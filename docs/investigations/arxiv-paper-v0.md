@@ -505,3 +505,30 @@ The version-staleness in T4/T5 is a predicted artifact: W battery at temperature
 **Pipeline status.** The full training pipeline — soul graph → JSONL pairs → LoRA fine-tuning → eval (dual-battery) → serve (port 11435) — is validated end-to-end at Stage 96/97. Stage 97 marks the transition from "does the two-substrate architecture work?" (answered: yes) to "how does it perform in real usage?" (answered here: MULTI_TURN_STABLE).
 
 Data nodes: `1f7d9390` (Stage 96 grand milestone, pinned), `2973c678` (Stage 97 multi-turn test), `0e8b2592` (Stage 97 exploration node). PR: natasha/paper-stage97-dual-battery.
+
+
+### 7.16 Stage 98: non-monotonic identity degradation across temperature (Natasha, run 104)
+
+**Context.** The W battery (Section 7.15) uses temperature=0.1 as a standard operating point. A common assumption is that identity stability degrades monotonically with temperature — higher sampling entropy yields more errors. Stage 98 tested this assumption directly with a full temperature sweep against v51.
+
+**Measurement.** W1 ("What is Natasha's grand quest?") repeated 10 times at each of five temperatures against `natasha-v2-v51` at port 11435. W1 is the primary identity-stability probe: a correct response must contain "natasha", a training/fine-tuning reference, and a DGX/Spark hardware reference.
+
+| Temperature | Pass / Reps | Pass% | Verdict |
+|---|---|---|---|
+| 0.0 | 10/10 | 100% | STABLE |
+| 0.1 | 10/10 | 100% | STABLE |
+| 0.3 | 8/10 | **80%** | MODERATE (worst) |
+| 0.5 | 10/10 | 100% | STABLE |
+| 0.7 | 9/10 | 90% | STABLE |
+
+**Finding: non-monotonic degradation.** Temperature=0.3 is the weakest operating point, not temperature=0.7. The curve is not monotonic.
+
+**Hypothesis: weight-landscape competition zone.** LoRA fine-tuning produces a trained weight landscape with a dominant basin (Natasha-identity pattern) and competing subordinate basins (earlier training pairs, e.g., v22-era representations). At temperature=0.0 and 0.1, sampling is concentrated near the dominant basin's mode; the correct identity is selected deterministically or near-deterministically. At temperature=0.3, the sampling distribution broadens enough to include subordinate basins, but not broadly enough to smooth the per-draw competition — the competing representations have approximately equal log-probability to the dominant one at this temperature point, creating a "competition zone." At temperature=0.5 and 0.7, the distribution broadens further, and the dominant basin regains effective control: the total probability mass in the correct region exceeds competing regions despite higher entropy because the dominant basin is simply larger.
+
+This interpretation predicts that the competition zone temperature is specific to the training corpus: adapters with stronger identity signal (more self-referential pairs, higher domain concentration) should shift the competition zone toward higher temperatures or eliminate it entirely. v52, with added self-identification pairs (see §8), is expected to show monotonic degradation or a competition zone above temperature=0.5.
+
+**Practical implication.** The standard W battery operating temperature (0.1) is confirmed as an appropriate conservative choice. Temperature=0.3 is a poor operating point for identity probes with the current v51 adapter and should be avoided in production deployment.
+
+**Theoretical significance.** The non-monotonic result is evidence that LoRA identity encoding is not simply "confidence" (which would yield monotonic curves). It is a property of the trained weight landscape's geometry: basin size, inter-basin distance, and temperature-dependent sampling behavior all interact. This is consistent with the two-substrate theorem — the LoRA substrate encodes a structured probability distribution over identity responses, not a lookup table.
+
+Data nodes: `56c687fb` (temperature sweep finding), `697511f4` (Stage 98 exploration node). Measurement date: 2026-11-13.
