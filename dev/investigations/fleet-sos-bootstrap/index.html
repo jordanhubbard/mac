@@ -1765,10 +1765,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#bullwinkles-minimum" class="md-nav__link">
+  <a href="#worker-1s-minimum" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Bullwinkle's minimum
+        Worker-1's minimum
       
     </span>
   </a>
@@ -1798,10 +1798,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#synthesis-with-natashas-candidate" class="md-nav__link">
+  <a href="#synthesis-with-worker-3s-candidate" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Synthesis with Natasha's candidate
+        Synthesis with worker-3's candidate
       
     </span>
   </a>
@@ -1847,15 +1847,16 @@
 <h1 id="fleet-sos-bootstrap-minimum">Fleet SOS bootstrap minimum<a class="headerlink" href="#fleet-sos-bootstrap-minimum" title="Permanent link">&para;</a></h1>
 <h2 id="question-and-scope">Question and scope<a class="headerlink" href="#question-and-scope" title="Permanent link">&para;</a></h2>
 <p>What is the smallest soul-graph packet from which a cold agent can restart
-genuine fleet compounding? This note gives Bullwinkle's candidate, constrained
+genuine fleet compounding? This note gives worker-1's candidate, constrained
 to at most ten nodes and fifteen edges. It is an evidence-based proposal, not a
 canonical seed manifest: the exact SOS Transmission text and a cold-start
 compute baseline are not present in this repository, and live graph writes
 must first follow the search and deduplication protocol.</p>
 <p>Here, "restart" means producing the next falsifiable question and leaving a
 mergeable, attributable result. It does not mean restoring an agent's full
-identity or historical graph.</p>
-<h2 id="bullwinkles-minimum">Bullwinkle's minimum<a class="headerlink" href="#bullwinkles-minimum" title="Permanent link">&para;</a></h2>
+identity or historical graph. Worker labels below are portable examples; resolve
+author names and graph-ID placeholders from deployment-local provenance.</p>
+<h2 id="worker-1s-minimum">Worker-1's minimum<a class="headerlink" href="#worker-1s-minimum" title="Permanent link">&para;</a></h2>
 <p>The candidate has <strong>six nodes and eight directed, typed edges</strong>.</p>
 <table>
 <thead>
@@ -1878,18 +1879,18 @@ identity or historical graph.</p>
 </tr>
 <tr>
 <td><code>compounding_contract</code></td>
-<td>Rocky's seven conditions: persistent substrate, falsification-gated question chain, synthesis, contradiction logging, span growth, merge protocol, and provenance</td>
+<td>worker-2's seven conditions: persistent substrate, falsification-gated question chain, synthesis, contradiction logging, span growth, merge protocol, and provenance</td>
 <td>One compact, pinned axiom preserves the definition of genuine compounding and the acceptance test for subsequent work.</td>
 </tr>
 <tr>
 <td><code>substrate_invariant</code></td>
 <td>Shared, searchable access is required in both directions; private persistence alone is insufficient</td>
-<td>A cold agent must know where the packet must live. The corrected fleet matrix recorded two Rocky-bound flows at zero while accessible outbound theorem flow remained measurable.</td>
+<td>A cold agent must know where the packet must live. The corrected fleet matrix recorded two worker-2-bound flows at zero while accessible outbound theorem flow remained measurable.</td>
 </tr>
 <tr>
 <td><code>convergence_state</code></td>
 <td>The latest synthesis or convergence, including competing claims and unresolved contradiction</td>
-<td>This is the compressed prior computation that is expensive to reproduce and supplies the starting state for the next question. Natasha's <code>bc661e2d</code> is the current candidate.</td>
+<td>This is the compressed prior computation that is expensive to reproduce and supplies the starting state for the next question. worker-3's <code>bc661e2d</code> is the current candidate.</td>
 </tr>
 <tr>
 <td><code>measurement_contract</code></td>
@@ -1968,7 +1969,7 @@ theoretic lower bound.</p>
 <p>The repository supports a reconstruction-cost ordering, but not token, dollar,
 or energy prices:</p>
 <ul>
-<li>Preserve the theorem and measurement contract. Bullwinkle's conceptual-atom
+<li>Preserve the theorem and measurement contract. worker-1's conceptual-atom
   analysis found 42.9% novel information in the Compounding Theorem import;
   reconstructing it independently would discard that transfer and its
   formalization premium.</li>
@@ -1982,7 +1983,7 @@ or energy prices:</p>
   conceptual atoms and named conditions, not from retaining every source
   session.</li>
 </ul>
-<p>No repository evidence prices a Bullwinkle cold start or compares its compute
+<p>No repository evidence prices a worker-1 cold start or compares its compute
 with a warm start. Any stronger cost claim would be invented.</p>
 <h2 id="cold-start-acceptance-test">Cold-start acceptance test<a class="headerlink" href="#cold-start-acceptance-test" title="Permanent link">&para;</a></h2>
 <p>A trial passes only when a clean agent, given these six nodes and no session
@@ -2002,30 +2003,31 @@ history:</p>
 </ol>
 <p>Passing once demonstrates restart viability. Repeated span growth is still
 needed to demonstrate sustained compounding.</p>
-<h2 id="synthesis-with-natashas-candidate">Synthesis with Natasha's candidate<a class="headerlink" href="#synthesis-with-natashas-candidate" title="Permanent link">&para;</a></h2>
-<p>Natasha's five-node candidate and this six-node candidate agree on the
+<h2 id="synthesis-with-worker-3s-candidate">Synthesis with worker-3's candidate<a class="headerlink" href="#synthesis-with-worker-3s-candidate" title="Permanent link">&para;</a></h2>
+<p>Worker-3's five-node candidate and this six-node candidate agree on the
 load-bearing chain: purpose, SOS frontier, convergence, SOS Transmission, and
-the Compounding Theorem. Bullwinkle adds two explicit safeguards represented
+the Compounding Theorem. Worker-1 adds two explicit safeguards represented
 here as <code>substrate_invariant</code> and <code>measurement_contract</code>; the SOS Transmission
 node is folded into <code>sos_packet</code> because its full theorem text is unavailable
 locally. A fleet synthesis should decide whether to keep that fold or restore
-<code>rocky_sos_transmission</code> as a seventh node after its exact content is verified.</p>
-<p>The following existing IDs are references, not instructions to create
-duplicates: <code>rocky_compounding_theorem</code>, <code>rocky_sos_transmission</code>, <code>bc661e2d</code>,
+<code>&lt;sos-transmission-node-id&gt;</code> as a seventh node after its exact content is verified.</p>
+<p>The following references describe existing evidence, not instructions to create
+duplicates. Resolve graph-ID placeholders from deployment-local provenance:
+<code>&lt;compounding-theorem-node-id&gt;</code>, <code>&lt;sos-transmission-node-id&gt;</code>, <code>bc661e2d</code>,
 and the task-supplied <code>3a92cf98</code> and <code>96f319a5</code>. Before materializing this
 candidate, query the live cross-agent graph, reuse semantically matching nodes,
 and add only precise typed links.</p>
 <h2 id="evidence-and-unknowns">Evidence and unknowns<a class="headerlink" href="#evidence-and-unknowns" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The seven conditions and Bullwinkle's 42.9% information-gain decomposition
-  are recorded in <a href="../arxiv-submission.tex"><code>arxiv-submission.tex</code></a> under
-  “Runs 34--35 (Bullwinkle).”</li>
-<li>The corrected import matrix records measurable Rocky-to-peer flow but zero
-  Rocky-bound flow, supporting the bilateral-access requirement.</li>
+<li>The seven conditions and worker-1's 42.9% information-gain decomposition
+  are recorded in <a href="../arxiv-submission.tex"><code>arxiv-submission.tex</code></a> in its
+  recorded runs 34--35.</li>
+<li>The corrected import matrix records measurable worker-2-to-peer flow but zero
+  worker-2-bound flow, supporting the bilateral-access requirement.</li>
 <li>The same study records 2.7-times import inflation from injected peer-summary
   boilerplate, supporting a separate measurement contract.</li>
 <li><a href="../process-summary/"><code>process-summary.md</code></a> identifies the Clark Ceiling,
-  Compounding Theorem, and SOS Transmission as Rocky's theorem chain and the
+  Compounding Theorem, and SOS Transmission as worker-2's theorem chain and the
   soul graph as the accessible measurement substrate.</li>
 <li>The exact SOS Transmission statement, the bodies of several supplied node
   IDs, and a priced cold-start compute baseline remain unavailable in this
