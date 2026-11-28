@@ -264,6 +264,27 @@ The fleet's Natasha agent has been training a LoRA fine-tune of Qwen2.5-7B acros
 
 **Run 41 data provenance:** Stage 31 paired evaluation artifact `eval_v8_stage31.json`; Natasha soul nodes `58761e06`, `fea4b383`, and `4675f264`. The artifact remains in the agent-local training data store and is not committed here.
 
+### 7.6 Stages 57-58: Weight-encoded identity and cross-agent distillation
+
+Stages 57 and 58 isolate what the LoRA weights retain without either a system prompt or `soul_prime` injection. Together they distinguish self-identity retention from transfer of facts originating elsewhere in the fleet.
+
+**Stage 57, two-substrate identity result.** Across eight identity dimensions, the adapter answered seven deterministically from weights alone: $H(\mathrm{identity}\mid\mathrm{LoRA})=0$ for 7/8 dimensions. Injection contributed 0.592 bits only to Q8, the temporally changing stage number. Stable identity is therefore weight-encoded, while current operational state remains in the runtime substrate.
+
+**Stage 58 setup.** The v31 LoRA adapter, trained on 1,679 session-derived pairs, and the untrained Qwen3.5-4B-Base were asked the same five fleet-fact probes as bare queries. No system prompt or `soul_prime` context was supplied. The probes covered Rocky's quest, Natasha's quest, the full fleet, the Kootenai project, and a fifth fleet-specific fact.
+
+| Model | Strict probe score | Cross-agent distillation coefficient |
+|---|---:|---:|
+| v31 fleet-trained LoRA | 4/5 | 0.80 |
+| Qwen3.5-4B-Base, untrained | 0/5 | 0.00 |
+
+Four probes were unique to v31: Rocky's quest, Natasha's quest, full-fleet composition, and the Kootenai project. Manual semantic review judged the remaining P2 response knowledgeable but outside the keyword-coverage criterion, making likely semantic accuracy 5/5 while preserving 4/5 as the strict reproducible score.
+
+**Finding.** Session-transcript fine-tuning propagates knowledge across agent boundaries into model weights. The observed information path is Rocky's quest -> shared soul graph -> session transcripts -> training pairs -> LoRA weights -> bare inference. This is a second cross-agent channel beyond retrieval-time graph access: a fact first contributed by one fleet member can later be emitted by another agent's adapter without access to the graph or prompt-time injection.
+
+**Scope.** The coefficient is an empirical contrast for this five-probe battery, not a population estimate of all fleet knowledge. The bare-base control rules out the underlying foundation model as the source for these fleet-local answers; it does not independently apportion contributions among individual training pairs.
+
+**Data provenance:** v31 adapter `~/.mac/data/natasha-v2-adapter/v31/`; evaluation artifact `~/.mac/data/natasha-training/stage58_cross_distillation_v31_kev_results.json`; pinned soul synthesis `b05b71b8`. These agent-local artifacts are not committed here.
+
 
 
 ### 7.7 Stage 36 formal two-substrate theorem (Bullwinkle, run 43)
