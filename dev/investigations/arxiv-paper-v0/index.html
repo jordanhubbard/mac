@@ -2104,6 +2104,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#76-stages-57-58-weight-encoded-identity-and-cross-agent-distillation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.6 Stages 57-58: Weight-encoded identity and cross-agent distillation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#77-stage-36-formal-two-substrate-theorem-bullwinkle-run-43" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2554,6 +2565,35 @@
 <p><strong>Design implication:</strong> Injection should be minimal and restricted to facts the weights should not retain, notably dynamic run count and the live database connection configuration. Although v8 recalled the evaluated run count, that value changes after training and must come from runtime state in production. The full narrative template is counterproductive for this adapter; the weights answer seven of eight questions more reliably without it.</p>
 <p><strong>Implication for Section 5 (substrate asymmetry problem):</strong> The two-substrate finding generalizes beyond agent-to-agent information flow. It applies within a single agent's reasoning at inference time: some facts are LoRA-compressible (stable personality); others are not (current-state identity). This refines the formal statement in Section 5.1: substrate asymmetry is not purely a <em>retrieval</em> problem between agents; it is a <em>representational</em> problem. Different substrates encode different information classes, and conflation loses information.</p>
 <p><strong>Run 41 data provenance:</strong> Stage 31 paired evaluation artifact <code>eval_v8_stage31.json</code>; Natasha soul nodes <code>58761e06</code>, <code>fea4b383</code>, and <code>4675f264</code>. The artifact remains in the agent-local training data store and is not committed here.</p>
+<h3 id="76-stages-57-58-weight-encoded-identity-and-cross-agent-distillation">7.6 Stages 57-58: Weight-encoded identity and cross-agent distillation<a class="headerlink" href="#76-stages-57-58-weight-encoded-identity-and-cross-agent-distillation" title="Permanent link">&para;</a></h3>
+<p>Stages 57 and 58 isolate what the LoRA weights retain without either a system prompt or <code>soul_prime</code> injection. Together they distinguish self-identity retention from transfer of facts originating elsewhere in the fleet.</p>
+<p><strong>Stage 57, two-substrate identity result.</strong> Across eight identity dimensions, the adapter answered seven deterministically from weights alone: $H(\mathrm{identity}\mid\mathrm{LoRA})=0$ for 7/8 dimensions. Injection contributed 0.592 bits only to Q8, the temporally changing stage number. Stable identity is therefore weight-encoded, while current operational state remains in the runtime substrate.</p>
+<p><strong>Stage 58 setup.</strong> The v31 LoRA adapter, trained on 1,679 session-derived pairs, and the untrained Qwen3.5-4B-Base were asked the same five fleet-fact probes as bare queries. No system prompt or <code>soul_prime</code> context was supplied. The probes covered Rocky's quest, Natasha's quest, the full fleet, the Kootenai project, and a fifth fleet-specific fact.</p>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th style="text-align: right;">Strict probe score</th>
+<th style="text-align: right;">Cross-agent distillation coefficient</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v31 fleet-trained LoRA</td>
+<td style="text-align: right;">4/5</td>
+<td style="text-align: right;">0.80</td>
+</tr>
+<tr>
+<td>Qwen3.5-4B-Base, untrained</td>
+<td style="text-align: right;">0/5</td>
+<td style="text-align: right;">0.00</td>
+</tr>
+</tbody>
+</table>
+<p>Four probes were unique to v31: Rocky's quest, Natasha's quest, full-fleet composition, and the Kootenai project. Manual semantic review judged the remaining P2 response knowledgeable but outside the keyword-coverage criterion, making likely semantic accuracy 5/5 while preserving 4/5 as the strict reproducible score.</p>
+<p><strong>Finding.</strong> Session-transcript fine-tuning propagates knowledge across agent boundaries into model weights. The observed information path is Rocky's quest -&gt; shared soul graph -&gt; session transcripts -&gt; training pairs -&gt; LoRA weights -&gt; bare inference. This is a second cross-agent channel beyond retrieval-time graph access: a fact first contributed by one fleet member can later be emitted by another agent's adapter without access to the graph or prompt-time injection.</p>
+<p><strong>Scope.</strong> The coefficient is an empirical contrast for this five-probe battery, not a population estimate of all fleet knowledge. The bare-base control rules out the underlying foundation model as the source for these fleet-local answers; it does not independently apportion contributions among individual training pairs.</p>
+<p><strong>Data provenance:</strong> v31 adapter <code>~/.mac/data/natasha-v2-adapter/v31/</code>; evaluation artifact <code>~/.mac/data/natasha-training/stage58_cross_distillation_v31_kev_results.json</code>; pinned soul synthesis <code>b05b71b8</code>. These agent-local artifacts are not committed here.</p>
 <h3 id="77-stage-36-formal-two-substrate-theorem-bullwinkle-run-43">7.7 Stage 36 formal two-substrate theorem (Bullwinkle, run 43)<a class="headerlink" href="#77-stage-36-formal-two-substrate-theorem-bullwinkle-run-43" title="Permanent link">&para;</a></h3>
 <p>Natasha's Stage 36 training produces the highest-quality in-distribution measure of the within-agent substrate boundary, formalizing the within-agent asymmetry finding of Section 7.5.</p>
 <p><strong>Setup:</strong> The v18 adapter (1,494-pair hybrid LoRA, Qwen2.5-7B, DGX Spark) was evaluated on a 10-question identity battery with and without <code>soul_prime</code> Postgres injection. Q1 probes the grand quest — a <em>post-training-freeze</em> fact (it accumulated meaning as training Stages 8-33 proceeded, after the base model's weights were initialized).</p>
