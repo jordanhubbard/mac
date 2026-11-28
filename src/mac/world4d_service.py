@@ -7,6 +7,7 @@ launchd. World data remains in the existing PostgreSQL database.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager, ExitStack
 
 try:
     import fcntl
@@ -22,6 +23,7 @@ from pathlib import Path
 import plistlib
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -535,6 +537,28 @@ def load_environment(path: str) -> None:
     os.environ["PGOPTIONS"] = "-c statement_timeout=10000"
 
 
+@contextmanager
+def reserve_world_ports(worlds: list[dict]):
+    """Prove all exact world listeners available while holding them together.
+
+    TCP acceptance alone can be a transport response without an application.
+    Actual bind+listen refuses an independent listener. These temporary sockets
+    never enable SO_REUSEPORT and close before any owned payload starts. This is
+    a preflight check, not an atomic descriptor handoff to the later payload.
+    """
+    with ExitStack() as reservations:
+        for world in worlds:
+            port = world["port"]
+            try:
+                probe = reservations.enter_context(socket.socket())
+                probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+                probe.bind(("127.0.0.1", port))
+                probe.listen(1)
+            except OSError as exc:
+                raise RuntimeError(f"cannot reserve world port {port}") from exc
+        yield
+
+
 def run(config: dict) -> None:
     if fcntl is None:
         raise RuntimeError("World4D supervisor requires POSIX file locks")
@@ -553,14 +577,10 @@ def run(config: dict) -> None:
         )
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         try:
-            # Refuse to take over an independently running world.
-            import socket
-
-            for world in worlds:
-                with socket.socket() as probe:
-                    if probe.connect_ex(("127.0.0.1", world.settings["port"])) == 0:
-                        raise RuntimeError(f"world port {world.settings['port']} is already in use")
-            thread.start()
+            # Hold ALL world ports coherently through monitor startup, then
+            # close ALL reservations before the first World.start below.
+            with reserve_world_ports(config["worlds"]):
+                thread.start()
             while not stop.is_set():
                 if storage:
                     storage.poll()
