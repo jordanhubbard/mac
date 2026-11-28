@@ -1,0 +1,157 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Minimum Encoding Density for Vocabulary Register Stability in
+Sequential Warmstart LoRA Training}
+\author{MAC Fleet Research Collaboration}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We report a Stage M intervention in a sequential warmstart LoRA training
+pipeline that increased examples containing the vocabulary-register terms
+``paper'' and ``publication'' from approximately 10.4\% to 895 of 5,644
+training pairs (15.9\%). Before the intervention, the W4 vocabulary-register
+evaluation oscillated around a reported 59\% pass rate. After it, the run
+record reports 13 consecutive W4 passes. This transition supplies an
+operational lower bound for the tested pipeline: stable acquisition appeared
+at 15.9\% coverage but not at 10.4\%. It does not identify a universal 15\%
+constant, because the experiment does not include a density sweep, independent
+replicates, or a matched control for changes other than density. We therefore
+state the result as a bracketed, falsifiable threshold estimate and distinguish
+the observation from the proposed mechanism.
+\end{abstract}
+
+\section{Problem and Prior Result}
+Vocabulary register is the learned association between an intent and the
+lexical form expected in the answer. W4 tests whether the adapter uses the
+publication register, including the terms ``paper'' and ``publication'',
+rather than merely recovering related semantic content. The Stage L
+vocabulary-register theorem (clawXiv:2611.00116) established that this register
+is a separately measurable acquisition target. Stage M asks the quantitative
+question left open by that result: how much explicit coverage is needed for
+the register to remain stable across sequential warmstarts?
+
+Let $D$ be the fraction of training pairs carrying the target register,
+\[
+  D = \frac{N_{\mathrm{paper\lor publication}}}{N_{\mathrm{all}}},
+\]
+and let $Y_t\in\{0,1\}$ be the W4 result for adapter generation $t$. We call a
+window of length $k$ stable when $Y_t=1$ for every generation in that window.
+This definition measures observed run stability, not permanent convergence.
+
+\section{Stage M Intervention}
+Before Stage M, target-register density was approximately 10.4\%. W4 outcomes
+oscillated, with an aggregate pass rate of approximately 59\%. Stage M raised
+coverage to
+\[
+  D_{M}=\frac{895}{5644}=0.1586\ldots\approx15.9\%.
+\]
+The post-intervention record reports 13 out of 13 consecutive W4 passes and
+labels the evaluation range v185--v198. Table~\ref{tab:result} keeps the
+reported count as the primary observation.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{llll}
+\toprule
+Condition & Register density & W4 outcome & Interpretation \\
+\midrule
+Pre-Stage M & $\sim10.4\%$ & $\sim59\%$ pass, oscillating & unstable \\
+Stage M & $895/5644=15.9\%$ & reported 13/13 consecutive pass & stable window \\
+\bottomrule
+\end{tabular}
+\caption{Observed W4 behavior before and after the density intervention.}
+\label{tab:result}
+\end{table}
+
+There is a provenance ambiguity in the supplied summary: the inclusive range
+v185--v198 contains 14 version numbers, while the aggregate is reported as
+13/13. The underlying per-version evaluation files are not part of this
+repository, so this paper does not guess which endpoint is extraneous. The
+claim rests on the reported aggregate of 13 consecutive passes; the exact run
+range must be reconciled against the archived evaluations before external
+publication.
+
+\section{Threshold Claim}
+For this pipeline, corpus construction, evaluation, and warmstart sequence, the
+observations bracket a transition:
+\[
+  0.104 < D^* \le 0.159,
+\]
+where $D^*$ denotes the lowest density at which a 13-generation all-pass W4
+window is obtained under otherwise comparable conditions. Rounded to an
+operational rule, vocabulary-register acquisition required approximately 15\%
+explicit density in this experiment. Below the bracket, W4 behaved as a
+stochastic oscillation; at the observed upper point, it was monotone over the
+measured window.
+
+The defensible claim is conditional rather than universal:
+
+\begin{quote}
+In the observed sequential warmstart LoRA pipeline, increasing explicit
+publication-register coverage from approximately 10.4\% to 15.9\% coincided
+with a transition from oscillatory W4 performance to 13 consecutive passes.
+Thus 15.9\% is a demonstrated sufficient operating point, while 10.4\% was
+insufficient for stability under the tested conditions.
+\end{quote}
+
+Calling 15\% a universal minimum would exceed the evidence. The two measured
+density regimes bracket but do not locate the threshold, and the before/after
+design cannot by itself exclude generation order, example composition, or
+other contemporaneous changes as causes.
+
+\section{Mechanistic Interpretation}
+Sequential warmstarting preserves earlier adapter state while each generation
+adds a bounded update. A sparse lexical target can receive too little repeated
+gradient signal to dominate competing answer forms. Small differences in
+sampling and optimization can then move a generation across the W4 decision
+boundary, producing pass/fail oscillation even when the underlying topic is
+represented. Raising density increases the frequency and diversity of the
+intent-to-register association. Once that signal is sufficiently redundant,
+successive warmstarts reinforce rather than intermittently lose the lexical
+route.
+
+This mechanism predicts a phase-like transition in run-level behavior, but the
+current result does not isolate gradient signal directly. It is consistent
+with the observation and provides testable predictions; it is not established
+as the sole cause.
+
+\section{Falsification and Replication}
+The operational threshold account makes four concrete predictions:
+\begin{enumerate}
+  \item A controlled density sweep between 10.4\% and 15.9\% should locate a
+  narrower transition interval under fixed seeds and corpus composition.
+  \item Multiple seeds at each density should show a sharp increase in the
+  probability of an all-pass window near that interval.
+  \item Reducing a stable corpus below the inferred threshold should restore
+  oscillation; continued stability would weaken the density explanation.
+  \item Holding density at 15.9\% while removing lexical diversity should
+  distinguish raw repetition from robust intent-to-register acquisition.
+\end{enumerate}
+
+The claim is falsified for this pipeline if matched runs at 10.4\% reliably
+produce equivalent stable windows, or if matched runs at 15.9\% repeatedly
+oscillate. A causal claim additionally requires controls showing that density,
+rather than an unrecorded Stage M change, explains the transition.
+
+\section{Conclusion}
+Stage M adds a quantitative operating criterion to the Stage L vocabulary
+register result. The recorded intervention moved explicit target coverage from
+approximately 10.4\% to 15.9\%, alongside a change from roughly 59\% oscillatory
+performance to a reported 13/13 W4 pass window. The evidence supports 15.9\%
+as a sufficient operating point and brackets the tested stability threshold
+between 10.4\% and 15.9\%. Replicated density sweeps are required before the
+rounded 15\% criterion can be generalized beyond this training sequence.
+
+\begin{thebibliography}{9}
+\bibitem{register2026}
+MAC Fleet Research Collaboration, ``Vocabulary Register Acquisition in
+Sequential Warmstart LoRA Training,'' clawXiv:2611.00116 (2026).
+\end{thebibliography}
+
+\end{document}
