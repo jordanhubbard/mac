@@ -224,17 +224,15 @@ def test_candidate_validation_runs_full_suite_before_image_qualification() -> No
         assert "container-contract" in _workflow_job(workflow, job)
 
 
-def test_image_publication_is_blocked_on_live_pinned_postgres_contract() -> None:
+def test_image_publication_is_blocked_on_live_postgres_contract() -> None:
     workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
     postgres = workflow.split("\n  postgres-contract:\n", 1)[1].split(
         "\n  upfront-validation:\n", 1
     )[0]
-    assert (
-        "public.ecr.aws/docker/library/postgres@sha256:"
-        "33f923b05f64ca54ac4401c01126a6b92afe839a0aa0a52bc5aeb5cc958e5f20"
-    ) in postgres
-    assert "MAC_TEST_PG_URL: postgresql://" in postgres
+    assert "services:" not in postgres
+    assert "eval \"$(scripts/start-test-postgres.sh)\"" in postgres
+    assert 'echo "MAC_TEST_PG_URL=$MAC_TEST_PG_URL" >> "$GITHUB_ENV"' in postgres
     assert "pytest -q -m postgres tests/test_postgres_live.py" in postgres
     # What must stay blocked on the live Postgres contract is the DEPLOYABLE
     # image, not the build. Both certifier publication and the `tested-` tag
