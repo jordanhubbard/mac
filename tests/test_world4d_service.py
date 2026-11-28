@@ -17,6 +17,7 @@ import uuid
 import pytest
 
 from mac import world4d_service as service
+from tests.world4d_nonce_fixture import keeper_cleanup_proof
 
 
 def free_port():
@@ -352,15 +353,6 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
             return {"required": False, "platform": "portable", "proven": None}
         keeper_observation += 1
         rows = []
-        keys = {
-            "phase",
-            "operation",
-            "errno",
-            "children",
-            "terminal",
-            "deadline",
-            "payload_status_present",
-        }
         for source, identity, prefix in pinned_keepers:
             row = {"file": source.name, "proven": False}
             try:
@@ -372,31 +364,19 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
                 row.update(
                     snapshot=target.name, sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw)
                 )
-                events = [json.loads(line) for line in raw.splitlines()]
-                same_file = (info.st_dev, info.st_ino) == identity and raw.startswith(prefix)
-                shaped = all(type(event) is dict and set(event) == keys for event in events)
-                final = events[-3:]
-                zero = (
-                    shaped
-                    and len(final) == 3
-                    and all(
-                        type(event["children"]) is int
-                        and event["children"] == 0
-                        and type(event["terminal"]) is int
-                        and event["terminal"] == 0
-                        and event["payload_status_present"] is True
-                        and type(event["errno"]) is int
-                        and event["errno"] == 0
-                        for event in final
-                    )
+                row["same_pinned_file"] = (info.st_dev, info.st_ino) == identity and raw.startswith(
+                    prefix
                 )
-                strict_final = zero and [
-                    (event["operation"], event["phase"]) for event in final
-                ] == [("echild", "reap"), ("reap", "reap"), ("drained", "drained")]
                 row.update(
-                    proven=same_file and strict_final,
-                    same_pinned_file=same_file,
-                    final=final if shaped else [],
+                    keeper_cleanup_proof(
+                        raw,
+                        pinned_prefix=prefix,
+                        same_file=(info.st_dev, info.st_ino) == identity,
+                        posix=os.name == "posix",
+                        supervisor_returncode=proc.returncode,
+                        now=time.monotonic(),
+                        release_deadline=release_deadline,
+                    )
                 )
             except (OSError, ValueError) as exc:
                 # A partial append or not-yet-drained keeper is retried ONLY
@@ -406,6 +386,7 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
         return {
             "required": True,
             "files": rows,
+            "deadline": min((row["deadline"] for row in rows if row.get("proven")), default=None),
             "proven": len(rows) == len(config["worlds"]) == 2
             and all(row["proven"] for row in rows),
         }
@@ -504,13 +485,19 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
                 record()
                 success = (
                     time.monotonic() <= release_deadline
-                    and (not keeper_proof["required"] or keeper_proof["proven"])
+                    and (
+                        not keeper_proof["required"]
+                        or keeper_proof["proven"]
+                        and time.monotonic() <= keeper_proof["deadline"]
+                    )
                     and all(row["bind_listen"] and row["old_identity_absent"] for row in attempts)
                 )
                 if success:
                     evidence["chosen_release_proof"] = evidence["phases"][-1]
                     record()
-                    if time.monotonic() <= release_deadline:
+                    if time.monotonic() <= release_deadline and (
+                        not keeper_proof["required"] or time.monotonic() <= keeper_proof["deadline"]
+                    ):
                         return True
                     evidence.pop("chosen_release_proof")
                     record()
