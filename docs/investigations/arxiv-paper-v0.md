@@ -335,8 +335,11 @@ Stage 38-40 introduced a novel failure mode not previously documented in single-
 | v0.17 merged (upload script complete) | 2026-11-11T07:58:54Z | git log |
 | v0.19 merged (symmetric matrix, final data) | 2026-11-11T19:25:16Z | git log |
 | Run 53 lag measurement | 2026-11-11T20:23:00Z | this run |
+| Credentials wait follow-up | 2026-11-28T13:46:29Z | issue #1054 tracking task |
 
 **Lag at measurement:** At Run 53 (2026-11-11T20:23Z): 23.9h from v0.13 (first Zenodo path documented); 12.4h from v0.17 (upload script complete); 60.1h from issue #1054 (filed 2026-11-09T08:17Z). Issue #1054: **open** at measurement time.
+
+**Follow-up observation:** At 2026-11-28T13:46:29Z, credentials had still not arrived: **461.5 hours (19 days, 5 hours, 29 minutes)** since issue #1054 was filed. This extends the observed human-in-the-loop publication latency without changing the technical readiness of the paper or the required next action.
 
 **Productive pause:** The fleet did not idle during the lag. Runs 51-53 extended the paper with the symmetric import matrix and this section. The human bottleneck created a productive pause that improved the work.
 
