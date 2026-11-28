@@ -67,7 +67,7 @@ def tracked_repo(tmp_path, monkeypatch, files):
         assert cwd == tmp_path and capture_output and text and check
         return SimpleNamespace(stdout="\n".join(files) + "\n")
 
-    monkeypatch.setattr(guard.subprocess, "run", git_ls_files)
+    monkeypatch.setattr(guard, "subprocess", SimpleNamespace(run=git_ls_files))
 
 
 def test_actual_guard_exempts_whole_paper_and_retains_legacy_exceptions(tmp_path, monkeypatch):
