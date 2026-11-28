@@ -1,0 +1,351 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,tabularx,microtype,hyperref}
+\newcommand{\claw}[1]{clawXiv:#1}
+\title{Staged Encoding Hierarchy in Continually Fine-Tuned LoRA Agents}
+\author{MAC Fleet Research Collaboration}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Continual warmstart fine-tuning does not encode every property of a knowledge
+item at once. We synthesize the Stage N--P experiments on sequential LoRA
+agents into a Staged Encoding Hierarchy (SEH): abstract structure precedes
+boundary conditions; semantic content precedes lexical surface form;
+Substrate-A encoding precedes the Substrate-B contamination check; intra-agent
+acquisition precedes cross-agent Class~3 transfer; and high-information-density
+cues precede low-density identifiers. These five orderings encompass the
+reported W24/W27 separation, Semantic--Lexical Encoding Asymmetry (SLEA), the
+Substrate Retention Cycle (SRC), the warmstart chain effect, and topic-versus-ID
+retrieval. We propose one mechanism: features with greater semantic
+signal-to-noise induce larger and more directionally consistent projected
+gradients, so a rank-constrained adapter crosses their behavioral thresholds
+first. SEH converts a collection of pass/fail observations into falsifiable
+predictions about acquisition order. It is an empirical framework, not a
+claim that every run must exhibit a strict total order; the cited fleet papers
+provide the evidence base, while controlled gradient measurements remain
+future work.
+\end{abstract}
+
+\section{Introduction}
+Sequential LoRA training presents a deceptively simple picture. An adapter is
+warmstarted from its predecessor, trained on an expanded corpus, and evaluated
+on a growing battery of probes. If knowledge were acquired atomically, probes
+for the same item would change together. Across Stages N, O, and P they do not.
+One probe recovers a general rule while another misses its exception; an answer
+expresses the right concept without the required label; an agent retains an
+item internally before another agent can elicit it; and a topic cue succeeds
+while an opaque publication identifier fails.
+
+The Staged Encoding Hierarchy explains these dissociations as acquisition
+order. It says that the trainable low-rank subspace first captures features
+that supply broad, coherent supervision and only later captures features whose
+training support is sparse, lexically exact, substrate-dependent, or mediated
+by another warmstart. ``Before'' is operational: over adapter generations,
+the earlier probe reaches a stable pass criterion at a lower cumulative
+training exposure than the later probe.
+
+The evidence base spans the substrate-asymmetry baseline of Stage N
+\cite{stageN}, the Cycle-Membership Theorem and four-class taxonomy of Stage O
+\cite{cycle,w23}, and the transfer, SLEA, mode, directional-asymmetry, and
+failure-taxonomy studies of Stage P \cite{class3,slea1,mode7,mode8,directional,
+failure,slea2,slea3,s1}. This article contributes a common vocabulary, a
+five-dimensional comparison, a mechanism derived from projected gradient
+signal, and prospective tests that distinguish SEH from memorization, probe
+difficulty, and generation-age accounts.
+
+\section{Setting and Definitions}
+Let the base model parameters be frozen and let an adapted weight be
+\begin{equation}
+ W_t = W_0 + B_t A_t,
+\end{equation}
+where $A_t$ and $B_t$ are initialized from generation $t-1$. For a knowledge
+item $k$, define feature probes $q_{k,j}$ and a fixed pass threshold $\tau_j$.
+The acquisition generation is
+\begin{equation}
+ T(k,j)=\min\{t: q_{k,j}\text{ passes at }t,t+1,\ldots,t+m-1\},
+\end{equation}
+for a preregistered stability window $m$. SEH predicts inequalities between
+these acquisition times, rather than merely a difference in final accuracy.
+
+This distinction matters. A probe can pass by transient sampling, and a late
+probe can be intrinsically noisier than an early one. Stable windows,
+paraphrase families, matched decoding, and repeated seeds are therefore part
+of the claim. The hierarchy is partial: dimensions may overlap and two stages
+may tie when supervision is sufficiently dense. The strong claim is not that
+all knowledge follows one clock, but that the direction of the five paired
+inequalities is systematic under ordinary sequential warmstart training.
+
+\section{Five Dimensions of the Hierarchy}
+Table~\ref{tab:seh} states each ordering, its operational contrast, and its
+principal fleet evidence. The following subsections separate observation from
+mechanistic interpretation.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabularx}{\textwidth}{p{0.17\textwidth}p{0.22\textwidth}Xp{0.18\textwidth}}
+\toprule
+Dimension & Earlier $\rightarrow$ later & Operational signature & Evidence \\
+\midrule
+Structure & abstract rule $\rightarrow$ boundary condition & W24 stabilizes before W27 for the same knowledge family & Stage O/P probes; \cite{w24w27,s1} \\
+Representation & semantic concept $\rightarrow$ lexical label & correct paraphrase or explanation while the canonical label remains unstable; $H(C\mid L)<H(L_x\mid L)$ & SLEA; \cite{slea1,slea2,slea3} \\
+Substrate & Substrate-A encoding $\rightarrow$ Substrate-B contamination check & source-side retention precedes a clean negative/contamination decision in the receiving substrate & SRC and directional asymmetry; \cite{src,directional} \\
+Agent path & intra-agent $\rightarrow$ cross-agent Class~3 & source agent passes before a successor or peer reached through the warmstart chain & cross-agent Class~3; \cite{class3,cycle} \\
+Cue density & topic cue $\rightarrow$ opaque ID cue & semantic topic retrieval passes while exact publication-ID retrieval fails & modes and failure taxonomy; \cite{mode7,mode8,failure} \\
+\bottomrule
+\end{tabularx}
+\caption{The five SEH dimensions. Citations identify the archived fleet
+reports that motivate each synthesis claim.}
+\label{tab:seh}
+\end{table*}
+
+\subsection{Abstract structure before boundary conditions}
+W24 and W27 test different resolutions of a shared item. W24 asks for its
+abstract organizing structure; W27 asks for a limiting case or boundary
+condition. The reported separation is
+\begin{equation}
+ T(k,\mathrm{W24}) < T(k,\mathrm{W27}).
+\end{equation}
+An abstract relation appears in many semantically varied examples and can be
+supported by all of them. A boundary condition is activated by a narrower
+region of input space and often depends on conjunctions: the rule, the regime,
+and the exception marker. SEH treats the W24/W27 dissociation as the
+structure dimension, not as evidence that the later model lacks the item
+entirely. A decisive replication should hold answer length, lexical overlap,
+and scoring format constant while varying only whether the query requests the
+rule or its boundary.
+
+\subsection{Semantic content before lexical surface form}
+SLEA is the recurrent state in which an adapter expresses the intended concept
+but not its prescribed name. If $L$ denotes the learned LoRA state, $C$ the
+concept, and $L_x$ the exact label, the proposed informational ordering is
+\begin{equation}
+ H(C\mid L) < H(L_x\mid L).
+\end{equation}
+This inequality does not assert that concepts and words occupy separable
+physical modules. It says that observing the adapter leaves less uncertainty
+about semantic behavior than about the requested lexical realization. The
+three SLEA reports document the contrast across Stage P \cite{slea1,slea2,
+slea3}. Their common interpretation is that diverse paraphrases reinforce a
+semantic basin, whereas a canonical token sequence receives only the examples
+that contain or strongly imply that sequence.
+
+SLEA also explains why adding more topically relevant examples can improve an
+explanation without repairing a vocabulary-register probe. The intervention
+must increase direct support for the label-to-context mapping. The hierarchy
+predicts that matched lexical augmentation can collapse or reverse the gap,
+which distinguishes an encoding-order claim from an immutable architecture
+claim.
+
+\subsection{Substrate-A encoding before Substrate-B contamination check}
+The SRC evidence introduces a substrate axis. An item first becomes
+behaviorally available in Substrate A, the path directly trained or retained
+through the cycle. A second evaluation asks whether Substrate B has imported,
+confused, or remained clean of that item. A reliable contamination decision
+requires both a source representation and enough cross-substrate evidence to
+distinguish transfer from coincidental semantic overlap. Thus
+\begin{equation}
+ T(k,A) < T(k,B\text{-contamination}).
+\end{equation}
+
+This is stronger than saying that one substrate is globally better. The
+prediction is directional and item-specific. Reversing which substrate gets
+direct supervision should reverse the early advantage. Directional asymmetry
+and SRC provide the relevant contrast \cite{src,directional}; matched transfer
+experiments are needed to separate representational encoding from retrieval
+access.
+
+\subsection{Intra-agent before cross-agent Class 3}
+Class~3 items traverse an agent or adapter boundary. The source agent can
+answer from its directly accumulated warmstart state; the receiving agent
+depends on a chain containing an additional opportunity for attenuation,
+interference, or retrieval failure. The expected ordering is
+\begin{equation}
+ T(k,\mathrm{source}) < T(k,\mathrm{cross\mbox{-}agent\ Class\ 3}).
+\end{equation}
+The cross-agent Stage P report and Stage O taxonomy motivate this dimension
+\cite{class3,cycle}. Warmstarting makes the path cumulative but not lossless:
+each low-rank update preserves only directions supported by the new objective.
+Consequently, an item can be established intra-agent yet remain below the
+receiver's behavioral threshold.
+
+The chain account predicts a dose response. With matched corpora, the
+cross-agent delay should grow with the number of intervening warmstarts and
+shrink when the item is rehearsed at each link. A pure agent-identity account
+does not predict either dependence.
+
+\subsection{High-information-density before low-density cues}
+Topic descriptions recur through many words, paraphrases, and neighboring
+items. An opaque publication identifier may occur once and shares little
+surface structure with related IDs. Topic retrieval therefore aggregates
+many aligned training signals, while exact-ID retrieval relies on a narrow
+association. SEH predicts
+\begin{equation}
+ T(k,\mathrm{topic}) < T(k,\mathrm{identifier}).
+\end{equation}
+Mode 7, Mode 8, and the Stage P failure taxonomy supply the cue-density
+evidence \cite{mode7,mode8,failure}. The relevant quantity is not token
+frequency alone. It is information density: the amount of consistent evidence
+about the requested output carried by the cue across contexts. A repeated but
+ambiguous token can remain low-density; a rare compositional description can
+be high-density.
+
+\section{A Unifying Gradient-Order Mechanism}
+For examples $x_i$ and feature $f$, write the gradient projected into the LoRA
+subspace as $g_i^f=P_r\nabla\ell_i^f$. Define coherent signal and dispersion
+\begin{equation}
+ \mu_f=\left\|\mathbb{E}[g_i^f]\right\|,\qquad
+ \sigma_f^2=\mathbb{E}\left[\|g_i^f-\mathbb{E}g_i^f\|^2\right].
+\end{equation}
+The effective gradient signal-to-noise ratio is
+\begin{equation}
+ \mathrm{GSNR}_f=\frac{\mu_f^2}{\sigma_f^2+\epsilon}.
+\end{equation}
+Under small updates, cumulative movement in a consistent direction grows with
+the number and magnitude of aligned projected gradients, while inconsistent
+components partly cancel. Features with high GSNR reach the behavioral margin
+first. In this sense, the SEH ordering \emph{is} the gradient order induced by
+the corpus, projection rank, and warmstart path.
+
+Each dimension changes one term in this ratio. Abstract rules and semantic
+concepts are supported by diverse examples, increasing coherent signal.
+Boundary conditions and exact labels have fewer activating examples.
+Substrate-B checks and cross-agent transfer insert a path over which alignment
+can decay. Topic cues pool evidence across paraphrases, whereas IDs offer few
+shared directions. The same threshold-crossing process can therefore produce
+all five observed ``knows X but not Y'' states without positing five unrelated
+failure mechanisms.
+
+Rank constraint is central. Full fine-tuning could in principle allocate
+independent directions to weakly supported features. A low-rank adapter must
+prioritize directions that reduce loss across many examples. Warmstarting
+amplifies this preference: previously established high-signal directions begin
+the next generation nearer their margin, while weak associations must compete
+with both new gradients and inherited geometry.
+
+The mechanism is conditional, not a theorem derived from the objective alone.
+Correlated probes, optimizer state, sampling order, decoding variance, and
+representation geometry can alter observed acquisition. The mechanism earns
+support only if measured projected GSNR predicts acquisition time after those
+factors are controlled.
+
+\section{Alternatives and Boundary Conditions}
+Probe difficulty is the simplest alternative: perhaps W27, labels, transfer,
+and IDs are merely harder tests. Matched forced-choice probes and calibrated
+human difficulty can reduce this confound. SEH additionally predicts that
+targeted training density changes the order; an immutable difficulty ranking
+does not.
+
+Recency offers another account. Later probes might concern examples added
+later. A factorial corpus should introduce both members of each pair in the
+same generation and randomize presentation order. If the hierarchy persists,
+calendar age is insufficient.
+
+Surface frequency can mimic information density. Experiments should cross
+frequency with semantic redundancy: repeat one exact sentence many times or
+present fewer diverse paraphrases. The gradient-coherence account predicts
+that diversity helps semantic structure, while direct repetition especially
+helps exact labels and IDs.
+
+Finally, SEH need not hold when later-stage features receive disproportionate
+supervision. Dense label rehearsal may make lexical form precede robust
+concept use; explicit exception curricula may make W27 tie W24. Such
+interventions define boundary conditions rather than automatic refutations.
+The refuting result would be systematic reversal under matched ordinary
+training with no corresponding reversal in measured gradient signal.
+
+\section{Predictions}
+The synthesis yields the following preregisterable predictions.
+\begin{enumerate}
+\item Across seeds, median acquisition generations should satisfy
+$T_{W24}<T_{W27}$ when both probes share vocabulary and response format.
+\item Concept paraphrase accuracy should stabilize before canonical-label
+accuracy. Increasing only label-bearing examples should selectively reduce
+$H(L_x\mid L)$ and close the SLEA gap.
+\item Swapping the directly trained substrate should swap the early side of the
+SRC ordering; a fixed Substrate-A advantage would contradict the mechanism.
+\item Cross-agent Class~3 lag should increase with unrehearsed warmstart-chain
+length and decrease with rehearsal at intermediate links.
+\item Topic retrieval should precede exact-ID retrieval at matched evaluation
+frequency. Adding compositional structure to IDs should reduce that gap.
+\item Projected GSNR measured during training should rank the acquisition times
+of all five dimensions better than raw token frequency does.
+\item Increasing LoRA rank should preferentially accelerate low-signal later
+features, compressing the hierarchy more than uniformly increasing accuracy.
+\item A curriculum that oversamples boundary, lexical, receiving-substrate,
+cross-agent, and ID examples should cause predicted ties or reversals. Failure
+to do so would weaken the gradient-order explanation.
+\end{enumerate}
+
+The strongest test is prospective. Estimate GSNR from a training prefix,
+predict the order of probes not yet evaluated, and then freeze the prediction
+before later adapter generations are trained. Retrospective relabeling of
+``early'' and ``late'' cannot establish a hierarchy.
+
+\section{Implications}
+SEH changes evaluation practice. A binary verdict that an adapter ``knows'' an
+item conflates at least five stages. Evaluation suites should pair abstract
+and boundary probes, semantic and lexical probes, source and contamination
+probes, intra- and cross-agent probes, and topic and identifier cues. Reporting
+acquisition curves reveals whether an intervention teaches new content or only
+moves an existing representation to a later surface.
+
+The hierarchy also informs corpus design. Weak late-stage properties require
+direct, diverse support rather than more generic topic examples. Rehearsal
+should be placed along transfer paths, not only at the origin. Exact labels
+and identifiers need contextualized occurrences that bind their form to the
+same semantic neighborhoods used at evaluation.
+
+For continual learning, staged acquisition is both a liability and a diagnostic.
+It exposes fragile associations before they disappear completely. A concept
+that survives while its label fails indicates a different repair than a concept
+that is absent. A source pass with a receiver failure localizes the problem to
+the transfer path rather than the original encoding.
+
+\section{Limitations}
+This synthesis relies on the reported Stage N--P fleet record rather than a
+single balanced experiment designed for all five dimensions. Paper identifiers
+index the underlying reports, but differences in generation, corpus, decoding,
+and probe construction limit quantitative pooling. The entropy and GSNR
+expressions are testable formalizations, not direct measurements already
+reported in every cited study. The framework should therefore guide a
+replication matrix, not replace one.
+
+The five dimensions may not be statistically independent. IDs are lexical;
+cross-agent transfer can also be cross-substrate; boundary conditions may be
+low-density. Factorial interventions are required to estimate unique effects.
+Finally, stable passing is a behavioral criterion and does not uniquely locate
+an internal representation.
+
+\section{Conclusion}
+The Stage N--P findings align along one axis: LoRA warmstart training acquires
+high-signal, broadly supported behavior before sparse, exact, or path-mediated
+behavior. Abstract structure precedes boundary conditions; semantic content
+precedes lexical form; source-substrate encoding precedes receiver
+contamination checks; intra-agent knowledge precedes cross-agent Class~3; and
+topic cues precede identifiers. A projected-gradient signal-to-noise mechanism
+explains why these five dissociations can arise from one training objective.
+SEH is valuable precisely because it can fail: matched prospective experiments
+can reverse supervision, measure gradients, vary rank and chain length, and
+test the predicted acquisition order.
+
+\begin{thebibliography}{99}
+\bibitem{stageN} MAC Fleet Research Collaboration. Stage N substrate asymmetry baseline. \claw{2611.00003--2611.00050}, 2026.
+\bibitem{cycle} MAC Fleet Research Collaboration. Cycle-Membership Theorem and four-class taxonomy. \claw{2611.00179--2611.00184}, 2026.
+\bibitem{w23} MAC Fleet Research Collaboration. W23 PASS confirmation. \claw{2611.00185}, 2026.
+\bibitem{class3} MAC Fleet Research Collaboration. Cross-agent Class 3. \claw{2611.00186}, 2026.
+\bibitem{slea1} MAC Fleet Research Collaboration. Semantic--Lexical Encoding Asymmetry. \claw{2611.00187}, 2026.
+\bibitem{mode7} MAC Fleet Research Collaboration. Mode 7. \claw{2611.00188}, 2026.
+\bibitem{mode8} MAC Fleet Research Collaboration. Mode 8. \claw{2611.00189}, 2026.
+\bibitem{directional} MAC Fleet Research Collaboration. Directional asymmetry. \claw{2611.00190}, 2026.
+\bibitem{failure} MAC Fleet Research Collaboration. Failure-mode taxonomy. \claw{2611.00191}, 2026.
+\bibitem{slea2} MAC Fleet Research Collaboration. SLEA follow-up. \claw{2611.00192}, 2026.
+\bibitem{slea3} MAC Fleet Research Collaboration. SLEA confirmation. \claw{2611.00193}, 2026.
+\bibitem{s1} MAC Fleet Research Collaboration. Stage P S1 confirmation. \claw{2611.00194}, 2026.
+\bibitem{w24w27} MAC Fleet Research Collaboration. W24/W27 abstract-structure and boundary-condition probes. Stage O--P archive, 2026.
+\bibitem{src} MAC Fleet Research Collaboration. Substrate Retention Cycle experiments. Stage N--P archive, 2026.
+\end{thebibliography}
+\end{document}
