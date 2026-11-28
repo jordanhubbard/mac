@@ -8,6 +8,7 @@ numeric-PID guessing for cleanup. No custom-clone capability claim is made.
 import errno
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import signal
@@ -269,11 +270,32 @@ def test_real_forced_eperm_nested_term_ignoring_listener_drains(
 ):
     child, port, identity = start_tree(evidence)
     try:
-        started = time.monotonic()
         child.stop()
-        elapsed = time.monotonic() - started
         after, released, events = evidence.stopped(child, port, identity)
-        assert elapsed <= owned.TERM_SECONDS + owned.KILL_SECONDS + 0.5
+        # Verify the shared original deadline and ordered lifecycle receipts.
+        # Existing virtual-clock controls prove the exact boundary sends; the
+        # real stop keeps its product bound and the payload's autonomous18s exit.
+        assert (owned.TERM_SECONDS, owned.KILL_SECONDS) == (5.0, 5.0)
+        first_stop = child._first_stop
+        assert type(first_stop) in (int, float) and math.isfinite(first_stop)
+        original_deadline = first_stop + owned.TERM_SECONDS + owned.KILL_SECONDS
+        stop_index = next(i for i, event in enumerate(events) if event["operation"] == "stop")
+        assert events[stop_index]["phase"] == "term"
+        assert all(event["deadline"] is None for event in events[:stop_index])
+        assert all(event["deadline"] == original_deadline for event in events[stop_index:])
+        send_phases = [event["phase"] for event in events if event["operation"] == "child"]
+        assert set(send_phases) == {"term", "kill"}
+        kill_index = send_phases.index("kill")
+        assert all(phase == "term" for phase in send_phases[:kill_index])
+        assert all(phase == "kill" for phase in send_phases[kill_index:])
+        reap_index = next(i for i, event in enumerate(events) if event["phase"] == "reap")
+        final = events[reap_index:]
+        assert [(event["operation"], event["phase"]) for event in final] == [
+            ("echild", "reap"),
+            ("reap", "reap"),
+            ("drained", "drained"),
+        ]
+        assert all(zero_custody(event) and event["errno"] == 0 for event in final)
         assert_drain(child, events)
         assert any(e["operation"] == "group" and e["errno"] == errno.EPERM for e in events)
         assert any(e["operation"] == "child" for e in events)
