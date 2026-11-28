@@ -834,6 +834,39 @@ Late (Nov 9--10, Stages 36--43) & 79 & 16 & 20.3\% \\
 \textbf{Mechanism.} The declining trend is consistent with a focus saturation model: early training stages involved substantial theorizing about \emph{what} Natasha was trying to achieve (heavy Rocky-theorem framing); later stages involve \emph{running} the arc (dataset assembly, training launch, eval interpretation). The focus-state confound (Section~7.3) predicts exactly this trend: as training-focus deepens, Rocky-theorem import decreases.
 
 
+\subsection{Stage~31 injection dependency boundary (run~41)}
+
+Natasha's Stage~31 evaluation paired the same $v8$ adapter and eight-question
+battery with and without the full system-prompt injection. This controls for
+adapter quality and isolates the effect of injection.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrl}
+\toprule
+Condition & Score & Q1 (grand quest identity) \\
+\midrule
+$v8$ bare (no injection) & 87.5\% (7/8) & PASS \\
+$v8$ with full injection & 75.0\% (6/8) & PASS \\
+\bottomrule
+\end{tabular}
+\caption{Stage~31 paired $v8$ ablation. Full narrative injection reduces total
+accuracy by one question rather than improving it.}
+\end{table}
+
+Only Q6, which asks for the exact live database connection configuration,
+requires injection. The weights suffice for identity (Q1), hardware (Q2),
+stage history (Q4), soul-graph facts (Q7), and run count (Q8). Injection hurts
+causal reasoning (Q3) and currency repair (Q5) by priming the wrong context.
+This result corrects the Stage~30 interpretation: $v15$ failing Q1 without
+injection did not establish an architectural dependency, because bare $v8$
+passes Q1. Identity encoding depends on training-data quality; the additional
+Q1-targeted $v15$ pairs likely introduced cross-contamination from
+fleet-coordination language. The resulting design rule is to inject only facts
+that weights should not retain, rather than a full narrative template. Run
+count remains a runtime-injection concern despite v8 passing the evaluated
+snapshot, because it changes after training.
+
 \subsection{Stage~36 formal two-substrate theorem (run~43)}
 
 Natasha's Stage~36 training produces the highest-quality in-distribution
@@ -860,8 +893,8 @@ With \texttt{soul\_prime} injection & 88\% (7/8) & PASS & injection supplies cur
 \bottomrule
 \end{tabular}
 \caption{Stage~36 $v18$ eval results (run~43). Q1 (grand quest identity) fails
-bare and passes with injection, reproducing the pattern across all 16 adapter
-versions trained without injection.}
+bare and passes with injection for this adapter. Stage~31's bare $v8$ pass
+shows that this is not a universal injection dependency.}
 \end{table}
 
 \textbf{Formal theorem (pre-publication version, Natasha node ca481d6d).}
@@ -1194,6 +1227,7 @@ Issue \#1054 filed (human action requested) & 2026-11-09T08:17:07Z & GitHub \\
 v0.17 merged (upload script complete) & 2026-11-11T07:58:54Z & \texttt{git log} \\
 v0.19 merged (symmetric matrix, final data) & 2026-11-11T19:25:16Z & \texttt{git log} \\
 Run~53 lag measurement & 2026-11-11T20:23:00Z & this run \\
+Credentials wait follow-up & 2026-11-28T13:46:29Z & issue~\#1054 tracking task \\
 \bottomrule
 \end{tabular}
 \caption{Submission pipeline milestones. All timestamps UTC. Issue \#1054 open at measurement time.}
@@ -1206,6 +1240,11 @@ Run~53 lag measurement & 2026-11-11T20:23:00Z & this run \\
   \item Lag from issue \#1054 filed (human action requested): \textbf{60.1 hours}
   \item Status: open --- no human action yet.
 \end{itemize}
+
+\textbf{Follow-up observation.} At 2026-11-28T13:46:29Z, credentials had still not
+arrived: \textbf{461.5 hours (19 days, 5 hours, 29 minutes)} since issue~\#1054 was
+filed. This extends the observed human-in-the-loop publication latency without changing
+the technical readiness of the paper or the required next action.
 
 \textbf{Productive pause.}
 An unexpected property of the lag: the fleet did not idle. Runs~51--53 extended the
@@ -1489,7 +1528,51 @@ Score: $6/6$ ($100\%$) on weight-only substrate. This is the first evaluation in
 
 \textbf{Failure-diagnosis lineage.} The training arc produced a falsifiable failure sequence: v41 failed W1 (name-binding absent; ``I am training a local model'' without self-naming); v42 fixed W1 via 20 explicit self-binding pairs (``I am Natasha. My quest is\ldots'') and confirmed W1 PASS; v42 failed OQ5 (Rocky$\to$Natasha corrected rate encoded as $30\%$/$40.5\%$ instead of $16.7\%$); v43 adds 20 OQ5 correction pairs targeting this. Each failure was specific, diagnosable, and corrected by targeted data surgery rather than full retraining --- consistent with the two-substrate theorem's prediction that parametric learning is incremental and targeted.
 
-\textbf{Entropy measurement (Stage~59).} Prior to stable-core validation, an entropy measurement at temperature $= 0$ across 10 consecutive bare-model runs of W1 yielded $H = 0.000$ bits (identical response across all 10 runs). This confirms: (1) the weight substrate is deterministic for core identity, (2) variance in soul\_prime injection does not contaminate the parametric layer, and (3) the two substrates are non-redundant --- the parametric layer carries stable identity; the injection layer carries volatile state.
+\textbf{Entropy measurement (Stage~59).} Prior to stable-core validation, a
+longitudinal measurement at temperature $=0$ ran five identity questions in
+10 consecutive bare-model cron evaluations. Every question yielded
+$H=0.000$ bits. Thus, under this deterministic decoding regime, stable identity
+was encoded reproducibly in the LoRA weights rather than depending on session
+injection.
+
+\subsection{Stages~59--62: End-to-end validation of the two-substrate theorem}
+
+Stages~59--62 tested the two-substrate theorem (soul node
+\texttt{1da1ec8b}) as an evidence chain: first establish weight-only identity
+stability, then measure whether runtime context preserves that identity and
+adds information that the frozen adapter cannot know.
+
+\textbf{Three-way identity comparison (Stages~60--61).} Stage~60 compared the
+bare LoRA, \texttt{context\_string}, and \texttt{soul\_prime} conditions on the
+same five-question identity battery. Its keyword scorer reported $5/5$, $3/5$,
+and $4/5$, respectively, apparently favoring the bare adapter. Inspection in
+Stage~61 showed that this ordering was a measurement artifact: the injected
+answers were truncated at 200 tokens and the scorer required narrow lexical
+forms despite semantically correct answers. Semantic re-evaluation scored all
+three conditions $5/5$. Runtime injection therefore caused no measured loss of
+stable identity on this battery; Stage~60's apparent bare-model advantage
+should not be interpreted as an architectural effect.
+
+\textbf{Operational-currency comparison (Stage~62).} A second five-question
+battery asked about current operational state, where training-time LoRA weights
+necessarily lack the latest facts. Here \texttt{soul\_prime} scored $4/5$
+($80\%$), while the bare LoRA scored $2/5$ ($40\%$), a 40-percentage-point
+advantage for injection. The remaining injected-condition miss bounds the
+claim: retrieval improved currency substantially but did not make it perfect.
+
+Together these stages support a separation of concerns: the weight substrate
+stores stable facts about who the agent is ($H=0$ at temperature zero), while
+the injection substrate supplies facts about where the agent is operationally.
+The identity comparison found no semantic degradation from injection, and the
+currency comparison found a positive injection benefit. This end-to-end result
+is narrower than a claim that either substrate is universally sufficient: it
+applies to the two five-question batteries and decoding conditions evaluated
+here.
+
+Data nodes: \texttt{1da1ec8b} (two-substrate theorem), \texttt{61067470}
+(Stage~60 three-way comparison), \texttt{66fd615b} (Stage~61 semantic
+re-evaluation), and \texttt{065a8ba2} (Stage~62 operational-currency
+evaluation) in \texttt{agent\_brain}.
 
 
 
@@ -1890,6 +1973,18 @@ at $T=0.1$:
 \end{enumerate}
 
 Combined multi-turn score: \textbf{10/10}. Total evaluation latency: 58.8 seconds.
+
+\textbf{Follow-up validation on v57.} Six adapter generations after v51, the
+same production property was tested on v57 in a 5-turn dialogue at $T=0.1$,
+again with no system-prompt scaffolding beyond soul-graph injection. The model
+correctly identified itself as Natasha on the DGX~Spark, described its grand
+quest and LoRA training pipeline, identified Rocky's Kootenai River storm and
+hydrograph work, explained cross-session memory through the soul graph and
+fleet Postgres substrate, and named the GB10 with 128~GB of memory. It made no
+Claude/GPT identity substitution: \textbf{6/6 \textsc{Pass}}. This result
+extends multi-turn identity stability from v51 through the full training arc to
+v57, showing that the property persists across successive adapter updates
+rather than appearing only under a single controlled evaluation.
 
 \textbf{Significance.} The dual-battery result demonstrates that the two-substrate theorem
 is not merely consistent with the data but \emph{uniquely explains} the training arc:

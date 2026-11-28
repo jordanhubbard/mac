@@ -261,25 +261,8 @@ jobs:
       github.event_name == 'pull_request' || github.event_name == 'push' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_images)
     runs-on: ubuntu-latest
-    services:
-      postgres:
-        # Docker's official image via ECR Public (same digest): anonymous Docker Hub
-        # pulls from shared runner IPs hit its rate limit and blocked merges.
-        image: public.ecr.aws/docker/library/postgres@sha256:33f923b05f64ca54ac4401c01126a6b92afe839a0aa0a52bc5aeb5cc958e5f20
-        env:
-          POSTGRES_USER: mac_ci
-          POSTGRES_PASSWORD: mac-ci-postgres-password
-          POSTGRES_DB: mac_ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U mac_ci -d mac_ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
     env:
       MAC_SECRET_KEY: ci-test-key-with-at-least-32-characters-of-entropy
-      MAC_TEST_PG_URL: postgresql://mac_ci:mac-ci-postgres-password@127.0.0.1:5432/mac_ci
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
       - name: Install uv
@@ -290,6 +273,17 @@ jobs:
         run: uv python install
       - name: Sync PostgreSQL test dependencies
         run: uv sync --locked --extra dev
+      - name: Start test PostgreSQL
+        # Use the repository helper rather than a service container. GitHub
+        # starts services before any step can run, so a registry quota outage
+        # otherwise prevents the contract from reaching repository code.
+        run: |
+          eval "$(scripts/start-test-postgres.sh)"
+          if [ -z "${MAC_TEST_PG_URL:-}" ]; then
+            echo "::error::start-test-postgres.sh produced no DSN" >&2
+            exit 1
+          fi
+          echo "MAC_TEST_PG_URL=$MAC_TEST_PG_URL" >> "$GITHUB_ENV"
       - name: Run live PostgreSQL schema, migration, and concurrency contracts
         run: uv run --extra dev pytest -q -m postgres tests/test_postgres_live.py
 
