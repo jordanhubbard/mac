@@ -175,6 +175,20 @@ def test_acquire_requires_exact_current_live_top_level_lease(tmp_path, monkeypat
     assert receipt["expires"]
 
 
+@pytest.fixture
+def fixed_lease_clock(monkeypatch):
+    """Freeze only receipt validation here, never other tests or real CLI time."""
+    fixed_now = datetime(2030, 1, 1, tzinfo=timezone.utc)
+
+    class FixedDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return fixed_now.replace(tzinfo=None) if tz is None else fixed_now.astimezone(tz)
+
+    monkeypatch.setattr("mac.worker_slot.datetime", FixedDateTime)
+    return fixed_now
+
+
 @pytest.mark.parametrize(
     ("change", "match"),
     [
@@ -182,7 +196,7 @@ def test_acquire_requires_exact_current_live_top_level_lease(tmp_path, monkeypat
         ({"fence": True}, "fence"),
         ({"status": "mystery"}, "confirm"),
         ({"expires": "2000-01-01T00:00:00Z"}, "safe requested interval"),
-        ({"expires": _future(1000)}, "safe requested interval"),
+        ({"expires": timedelta(seconds=1000)}, "safe requested interval"),
         ({"lease": {"authority_node_id": NODE, "history_epoch": "epoch-1"}}, "current lease"),
         (
             {"lease": {"authority_node_id": NODE, "history_epoch": "epoch-1", "current": False}},
@@ -198,12 +212,17 @@ def test_acquire_requires_exact_current_live_top_level_lease(tmp_path, monkeypat
         ),
     ],
 )
-def test_unproven_acquire_is_rejected(tmp_path, monkeypatch, change, match):
+def test_unproven_acquire_is_rejected(tmp_path, monkeypatch, change, match, fixed_lease_clock):
+    # Parametrized data is built at collection; offsets do not age into the
+    # accepted interval while this case waits behind other xdist work.
+    change = dict(change)
+    if isinstance(change.get("expires"), timedelta):
+        change["expires"] = (fixed_lease_clock + change["expires"]).isoformat()
     grant = {
         "status": "reserved",
         "record_id": TICKET,
         "fence": 3,
-        "expires": _future(60),
+        "expires": (fixed_lease_clock + timedelta(seconds=60)).isoformat(),
         "lease": {"authority_node_id": NODE, "history_epoch": "epoch-1", "current": True},
         **change,
     }
@@ -212,6 +231,41 @@ def test_unproven_acquire_is_rejected(tmp_path, monkeypatch, change, match):
     )
     with pytest.raises(WorkerSlotError, match=match):
         client.action("acquire-reservation", RESOURCE, "acquire-0001", record_id=TICKET)
+
+
+@pytest.mark.parametrize(
+    ("seconds", "microseconds", "accepted"),
+    [
+        (4, 999999, False),
+        (5, 0, False),
+        (5, 1, True),
+        (904, 999999, True),
+        (905, 0, True),
+        (905, 1, False),
+    ],
+    ids=["below-5", "at-5", "above-5", "below-905", "at-905", "above-905"],
+)
+def test_acquire_safe_interval_boundaries(
+    tmp_path, monkeypatch, fixed_lease_clock, seconds, microseconds, accepted
+):
+    expiry = fixed_lease_clock + timedelta(seconds=seconds, microseconds=microseconds)
+    grant = {
+        "status": "reserved",
+        "record_id": TICKET,
+        "fence": 3,
+        "expires": expiry.isoformat(),
+        "lease": {"authority_node_id": NODE, "history_epoch": "epoch-1", "current": True},
+    }
+    client, _log, _binary = _client(
+        tmp_path, monkeypatch, [(0, _guide()), (0, _view()), (0, grant)]
+    )
+    if accepted:
+        receipt = client.action("acquire-reservation", RESOURCE, "acquire-0001", record_id=TICKET)
+        assert receipt["granted"] is True
+        assert receipt["expires"] == expiry.isoformat()
+    else:
+        with pytest.raises(WorkerSlotError, match="safe requested interval"):
+            client.action("acquire-reservation", RESOURCE, "acquire-0001", record_id=TICKET)
 
 
 def test_queued_acquire_is_valid_non_grant(tmp_path, monkeypatch):
