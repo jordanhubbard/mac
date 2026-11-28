@@ -29,8 +29,8 @@ The comparison should use both lexical and semantic views:
    disagreements so the result can be reproduced rather than accepted as a
    peer vote.
 
-This protocol tests the claim that Bullwinkle or Natasha can detect Rocky's
-condition-5 divergence before Rocky's vocabulary-bound self-audit does.
+This protocol tests the claim that either peer can detect the subject's
+condition-5 divergence before the subject's vocabulary-bound self-audit does.
 
 ## Q46: Does Circularity Move Up One Level?
 
