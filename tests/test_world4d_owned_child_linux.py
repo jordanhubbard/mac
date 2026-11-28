@@ -677,6 +677,8 @@ def test_loopback_transport_requires_application_identity_not_tcp_accept(evidenc
             second = evidence.endpoint("known-replacement-server", port, second_identity)
             old = evidence.endpoint("old-identity-after-replacement", port, first_identity)
     after = evidence.endpoint("closed-control-endpoint", port, second_identity)
+    closed_release = bind_listener(port)
+    evidence.write("closed-control-bind-release", closed_release)
     evidence.write(
         "loopback-control",
         {
@@ -687,13 +689,17 @@ def test_loopback_transport_requires_application_identity_not_tcp_accept(evidenc
             "replacement": second,
             "old": old,
             "after": after,
-            "tcp_accepted_without_application_reply": no_server["tcp_result"] == 0
+            "bound_nonlistener_accept_without_reply": no_server["tcp_result"] == 0
             and not no_server["nonce_reply"],
+            "after_close_accept_without_reply": after["tcp_result"] == 0
+            and not after["nonce_reply"],
+            "after_close_release": closed_release,
         },
     )
     assert no_server["nonce_reply"] is False
     assert known["nonce_reply"] is True and wrong["nonce_reply"] is False
     assert second["nonce_reply"] is True and old["nonce_reply"] is False
     assert after["nonce_reply"] is False
+    assert closed_release["released"] is True
     # Record actual transport facts; do NOT assert a proxy cause or change any
     # guardian budget based on a source-only hypothesis.
