@@ -6,10 +6,14 @@ numeric-PID guessing for cleanup. No custom-clone capability claim is made.
 """
 
 import errno
+import hashlib
 import json
 import os
 from pathlib import Path
 import signal
+import re
+import threading
+import uuid
 import selectors
 import socket
 import subprocess
@@ -19,10 +23,14 @@ import time
 import pytest
 
 from mac import world4d_owned_child as owned
+from tests.world4d_nonce_fixture import probe, bind_listener, serve
 
-pytestmark = pytest.mark.skipif(
-    not sys.platform.startswith("linux"), reason="Linux subreaper integration"
-)
+PROTOCOL_FILE = Path(__file__).with_name("world4d_nonce_fixture.py").resolve()
+
+pytestmark = [
+    pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux subreaper integration"),
+    pytest.mark.process_e2e,
+]
 
 
 def eventually(condition, timeout=12):
@@ -38,10 +46,121 @@ def eventually(condition, timeout=12):
     raise AssertionError("owned fixture did not reach required state")
 
 
-def listening(port):
-    with socket.socket() as sock:
-        sock.settimeout(0.1)
-        return sock.connect_ex(("127.0.0.1", port)) == 0
+class FixtureEvidence:
+    def __init__(self, root):
+        self.root = root
+        self.counter = 0
+
+    def write(self, name, value):
+        target = self.root / (name + ".json")
+        target.write_text(json.dumps(value, sort_keys=True) + "\n")
+        target.chmod(0o600)
+
+    def helper(self):
+        raw = Path(owned._HELPER).read_bytes()
+        digest = hashlib.sha256(raw).hexdigest()
+        target = self.root / ("executed-helper-" + digest + ".py")
+        target.write_bytes(raw)
+        target.chmod(0o400)
+        self.write("helper-identity", {"sha256": digest, "source": target.name})
+
+    def endpoint(self, label, port, identity):
+        result = probe(port, identity)
+        self.counter += 1
+        self.write(
+            f"endpoint-{self.counter:03d}-{label}", {"port": port, "identity": identity, **result}
+        )
+        return result
+
+    def stopped(self, child, port, identity):
+        after = self.endpoint("owned-after", port, identity)
+        released = bind_listener(port)
+        self.write("bind-listen-release", released)
+        events = self.guardian(child)
+        # Gather every observation before assertions, so an earlier transport
+        # assertion cannot erase ECHILD/group/foreign-survival evidence.
+        return after, released, events
+
+    def guardian(self, child):
+        raw = child.telemetry_path.read_bytes()
+        events = [json.loads(line) for line in raw.splitlines()]
+        self.write(
+            "guardian-proof",
+            {
+                "drained": child._drained,
+                "payload_returncode": child._exit,
+                "telemetry_file": child.telemetry_path.name,
+                "telemetry_sha256": hashlib.sha256(raw).hexdigest(),
+                "events": events,
+            },
+        )
+        return events
+
+
+@pytest.fixture(autouse=True)
+def evidence(tmp_path, request):
+    # Full runner clears MAC_*; derive ONLY this task's ancestor, never scan a
+    # peer tree or read task credentials. Keep exact sources/telemetry outside
+    # disposable pytest temp directories even on a failed full-run case.
+    task_root = None
+    current = Path.cwd().resolve()
+    for parent in (current, *list(current.parents)[:5]):
+        if re.fullmatch(r"task_[0-9a-f]{32}", parent.name) and (parent / "task.json").is_file():
+            task_root = parent
+            break
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", request.node.name)[:100]
+    root = (task_root / "guardian-fixture-evidence" if task_root else tmp_path) / (
+        name + "-" + uuid.uuid4().hex
+    )
+    root.mkdir(parents=True, mode=0o700)
+    value = FixtureEvidence(root)
+    value.write("fixture", {"schema": "mac.world4d.fixture_evidence.v1", "case": request.node.name})
+    # Always retain the reviewed base source as well as the executed injected
+    # helper, without importing/copying argv/env/provider diagnostics.
+    (root / "base-helper.py").write_bytes(Path(owned.__file__).read_bytes())
+    (root / "base-helper.py").chmod(0o400)
+    (root / "nonce-protocol-source.py").write_bytes(PROTOCOL_FILE.read_bytes())
+    (root / "nonce-protocol-source.py").chmod(0o400)
+    return value
+
+
+def zero_custody(event):
+    return (
+        type(event["children"]) is int
+        and event["children"] == 0
+        and type(event["terminal"]) is int
+        and event["terminal"] == 0
+        and event["payload_status_present"] is True
+    )
+
+
+def assert_drain(child, events, expected_exit=None):
+    assert child._drained is True and type(child._exit) is int
+    assert child._exit == (-signal.SIGKILL if expected_exit is None else expected_exit)
+    # An autonomous deadline must not stand in for the required KILL fallback.
+    assert any(event["operation"] == "child" and event["phase"] == "kill" for event in events)
+    keys = {
+        "phase",
+        "operation",
+        "errno",
+        "children",
+        "terminal",
+        "deadline",
+        "payload_status_present",
+    }
+    assert events and all(set(event) == keys for event in events)
+
+    assert events[-1]["operation"] == "drained" and events[-1]["phase"] == "drained"
+    assert zero_custody(events[-1])
+    assert any(
+        event["operation"] == "echild" and event["phase"] == "reap" and zero_custody(event)
+        for event in events[:-1]
+    )
+
+
+def assert_released(after, released):
+    assert after["nonce_reply"] is False
+    assert released["released"] is True, released
 
 
 def port_number():
@@ -51,7 +170,7 @@ def port_number():
 
 
 @pytest.fixture
-def denied_group_helper(tmp_path, monkeypatch):
+def denied_group_helper(evidence, monkeypatch):
     # Instrument the ACTUALLY EXECUTED helper copy, not the test parent's os.
     # No product permission knob or runtime/policy change exists for this.
     source = Path(owned.__file__).read_text()
@@ -64,16 +183,17 @@ def _fixture_group_denial(self, payload, decide):
 _Kernel.group_signal = _fixture_group_denial
 
 """
-    helper = tmp_path / "forced-group-helper.py"
+    helper = evidence.root / "forced-group-helper.py"
     helper.write_text(source.replace(marker, injection + marker))
     monkeypatch.setattr(owned, "_HELPER", helper)
     return helper
 
 
 TREE = """
-import json,os,signal,socket,sys,time
+import json,os,signal,socket,sys,time,runpy
 from pathlib import Path
 port=int(sys.argv[1]); ready=Path(sys.argv[2]); leader_exit=sys.argv[3]=='exit'
+identity=sys.argv[4];serve=runpy.run_path(sys.argv[5])['serve']
 end=time.monotonic()+18
 signal.signal(signal.SIGTERM, signal.SIG_IGN)
 first=os.fork()
@@ -84,13 +204,9 @@ if first==0:
         os._exit(0)
     with socket.socket() as sock:
         sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
-        sock.bind(('127.0.0.1',port));sock.listen();sock.settimeout(.05)
-        ready.write_text(json.dumps({'ready':True}))
-        while time.monotonic()<end:
-            try:
-                conn,_=sock.accept();conn.close()
-            except TimeoutError:
-                pass
+        sock.bind(('127.0.0.1',port));sock.listen()
+        ready.write_text(json.dumps({'ready':True,'identity':identity,'port':port}))
+        serve(sock,identity,end)
     os._exit(0)
 while not ready.exists() and time.monotonic()<end:
     time.sleep(.01)
@@ -101,18 +217,33 @@ while time.monotonic()<end:
 """
 
 
-def start_tree(tmp_path, *, leader_exit=False):
+def start_tree(evidence, *, leader_exit=False):
     port = port_number()
-    ready = tmp_path / "listener-ready.json"
+    identity = uuid.uuid4().hex
+    ready = evidence.root / "listener-ready.json"
+    evidence.helper()
     child = owned.OwnedChild.start(
-        [sys.executable, "-c", TREE, str(port), str(ready), "exit" if leader_exit else "stay"],
+        [
+            sys.executable,
+            "-c",
+            TREE,
+            str(port),
+            str(ready),
+            "exit" if leader_exit else "stay",
+            identity,
+            str(PROTOCOL_FILE),
+        ],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        telemetry_dir=tmp_path,
+        telemetry_dir=evidence.root,
     )
     try:
-        eventually(lambda: ready.exists() and listening(port))
-        return child, port
+        eventually(
+            lambda: (
+                ready.exists() and evidence.endpoint("owned-before", port, identity)["nonce_reply"]
+            )
+        )
+        return child, port, identity
     except BaseException:
         finish(child)
         raise
@@ -133,50 +264,43 @@ def finish(child):
                 stream.close()
 
 
-def test_real_forced_eperm_nested_term_ignoring_listener_drains(tmp_path, denied_group_helper):
-    child, port = start_tree(tmp_path)
+def test_real_forced_eperm_nested_term_ignoring_listener_drains(
+    tmp_path, denied_group_helper, evidence
+):
+    child, port, identity = start_tree(evidence)
     try:
         started = time.monotonic()
         child.stop()
         elapsed = time.monotonic() - started
+        after, released, events = evidence.stopped(child, port, identity)
         assert elapsed <= owned.TERM_SECONDS + owned.KILL_SECONDS + 0.5
-        assert not listening(port)
-        assert child._drained and type(child.returncode) is int
-        events = [json.loads(line) for line in child.telemetry_path.read_text().splitlines()]
+        assert_drain(child, events)
         assert any(e["operation"] == "group" and e["errno"] == errno.EPERM for e in events)
         assert any(e["operation"] == "child" for e in events)
-        assert events[-1]["operation"] == "drained"
-        assert all(
-            set(e)
-            == {
-                "phase",
-                "operation",
-                "errno",
-                "children",
-                "terminal",
-                "deadline",
-                "payload_status_present",
-            }
-            for e in events
-        )
+        assert_released(after, released)
     finally:
         finish(child)
 
 
-def test_exited_payload_still_drains_detached_adopted_listener(tmp_path, denied_group_helper):
-    child, port = start_tree(tmp_path, leader_exit=True)
+def test_exited_payload_still_drains_detached_adopted_listener(
+    tmp_path, denied_group_helper, evidence
+):
+    child, port, identity = start_tree(evidence, leader_exit=True)
     try:
-        # wait observes keeper completion, not merely the original leader's exit.
-        assert child.wait(timeout=12) == 0
-        assert not listening(port)
+        # The exact owned nonce was live before waiting for the keeper, so a
+        # generic proxy accept cannot stand in for initial application readiness.
+        code = child.wait(timeout=12)
         child.stop()
-        assert child._drained
+        after, released, events = evidence.stopped(child, port, identity)
+        assert code == 0
+        assert_drain(child, events, expected_exit=0)
+        assert_released(after, released)
     finally:
         finish(child)
 
 
-def test_explicit_force_poll_and_wait_keep_one_first_stop(tmp_path, denied_group_helper):
-    child, port = start_tree(tmp_path)
+def test_explicit_force_poll_and_wait_keep_one_first_stop(tmp_path, denied_group_helper, evidence):
+    child, port, identity = start_tree(evidence)
     try:
         assert child.poll() is None
         with pytest.raises(subprocess.TimeoutExpired):
@@ -185,16 +309,20 @@ def test_explicit_force_poll_and_wait_keep_one_first_stop(tmp_path, denied_group
         first = child._first_stop
         child.request_stop(force=True)
         child.stop(force=True)
+        after, released, events = evidence.stopped(child, port, identity)
         assert child._first_stop == first
-        assert not listening(port)
+        assert_drain(child, events)
+        assert_released(after, released)
     finally:
         finish(child)
 
 
-def test_stdio_env_cwd_and_payload_exit_are_preserved(tmp_path):
+def test_stdio_env_cwd_and_payload_exit_are_preserved(tmp_path, evidence):
     code = "import os,sys; print(os.path.basename(os.getcwd())+':'+sys.stdin.readline().strip());sys.exit(7)"
+    evidence.helper()
     result = owned.OwnedChild.run(
         [sys.executable, "-c", code],
+        telemetry_dir=evidence.root,
         input="payload-data\n",
         cwd=tmp_path,
         capture_output=True,
@@ -206,35 +334,36 @@ def test_stdio_env_cwd_and_payload_exit_are_preserved(tmp_path):
     assert result.stderr == ""
 
 
-def test_communicate_timeout_cleans_before_raising(tmp_path, denied_group_helper):
-    child, port = start_tree(tmp_path)
+def test_communicate_timeout_cleans_before_raising(tmp_path, denied_group_helper, evidence):
+    child, port, identity = start_tree(evidence)
     try:
         with pytest.raises(subprocess.TimeoutExpired):
             child.communicate(timeout=0.05)
-        assert child._drained and not listening(port)
+        after, released, events = evidence.stopped(child, port, identity)
+        assert_drain(child, events)
+        assert_released(after, released)
     finally:
         finish(child)
 
 
-def test_foreign_sibling_listener_survives_owned_cleanup(tmp_path, denied_group_helper):
+def test_foreign_sibling_listener_survives_owned_cleanup(tmp_path, denied_group_helper, evidence):
     foreign_port = port_number()
+    foreign_identity = uuid.uuid4().hex
     foreign = subprocess.Popen(
         [
             sys.executable,
             "-c",
             """
-import select,socket,sys,time
+import runpy,socket,sys,time
+serve=runpy.run_path(sys.argv[1])['serve']
 with socket.socket() as sock:
  sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
- sock.bind(('127.0.0.1',int(sys.argv[1])));sock.listen();print('ready',flush=True)
- end=time.monotonic()+18
- while time.monotonic()<end:
-  ready,_,_=select.select([sock,sys.stdin],[],[],.1)
-  if sys.stdin in ready and not sys.stdin.buffer.read(1):break
-  if sock in ready:
-   conn,_=sock.accept();conn.close()
+ sock.bind(('127.0.0.1',int(sys.argv[2])));sock.listen()
+ serve(sock,sys.argv[3],time.monotonic()+18,stop_reader=sys.stdin.buffer)
 """,
+            str(PROTOCOL_FILE),
             str(foreign_port),
+            foreign_identity,
         ],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
@@ -242,29 +371,48 @@ with socket.socket() as sock:
     )
     child = None
     try:
-        eventually(lambda: listening(foreign_port))
-        child, port = start_tree(tmp_path)
+        eventually(
+            lambda: evidence.endpoint("foreign-before", foreign_port, foreign_identity)[
+                "nonce_reply"
+            ]
+        )
+        child, port, identity = start_tree(evidence)
         child.stop(force=True)
-        assert not listening(port)
-        assert foreign.poll() is None and listening(foreign_port)
+        after, released, events = evidence.stopped(child, port, identity)
+        foreign_after = evidence.endpoint("foreign-after", foreign_port, foreign_identity)
+        wrong_identity = evidence.endpoint("foreign-wrong-identity", foreign_port, identity)
+        alive = foreign.poll() is None
+        evidence.write(
+            "foreign-survival", {"alive": alive, "correct": foreign_after, "wrong": wrong_identity}
+        )
+        assert_drain(child, events)
+        assert alive and foreign_after["nonce_reply"] is True
+        assert wrong_identity["nonce_reply"] is False
+        assert_released(after, released)
     finally:
-        if child is not None:
-            finish(child)
-        foreign.stdin.close()  # owned sacrificial EOF cleanup, not a signal
-        foreign.wait(timeout=2)
-        foreign.stdout.close()
+        try:
+            if child is not None:
+                finish(child)
+        finally:
+            foreign.stdin.close()
+            foreign.wait(timeout=2)
+            foreign.stdout.close()
 
 
-def test_supervisor_sigkill_eof_drains_without_payload_watchdog(tmp_path, denied_group_helper):
+def test_supervisor_sigkill_eof_drains_without_payload_watchdog(
+    tmp_path, denied_group_helper, evidence
+):
     port = port_number()
-    ready = tmp_path / "crash-listener.json"
+    identity = uuid.uuid4().hex
+    ready = evidence.root / "crash-listener.json"
+    evidence.helper()
     driver = """
 import importlib.util,sys,time
 spec=importlib.util.spec_from_file_location('owned_private',sys.argv[1])
 m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
 m._HELPER=__import__('pathlib').Path(sys.argv[2])
 reader,writer=m.os.pipe()
-child=m.OwnedChild.start([sys.executable,'-c',sys.argv[3],sys.argv[4],sys.argv[5],'stay'],parent_reader=reader,telemetry_dir=sys.argv[6])
+child=m.OwnedChild.start([sys.executable,'-c',sys.argv[3],sys.argv[4],sys.argv[5],'stay',sys.argv[7],sys.argv[8]],parent_reader=reader,telemetry_dir=sys.argv[6])
 m.os.close(reader)
 time.sleep(18)
 """
@@ -278,48 +426,68 @@ time.sleep(18)
             TREE,
             str(port),
             str(ready),
-            str(tmp_path),
+            str(evidence.root),
+            identity,
+            str(PROTOCOL_FILE),
         ]
     )
     try:
-        eventually(lambda: ready.exists() and listening(port))
-        proc.kill()  # exact own direct supervisor, as in the ORIGINAL crash test
+        eventually(
+            lambda: (
+                ready.exists() and evidence.endpoint("crash-before", port, identity)["nonce_reply"]
+            )
+        )
+        proc.kill()  # exact own supervisor, as in the ORIGINAL crash test
         proc.wait(timeout=5)
-        eventually(lambda: not listening(port), timeout=10)
-        events = [
-            json.loads(line)
-            for p in tmp_path.glob("guardian-*.jsonl")
-            for line in p.read_text().splitlines()
-        ]
-        assert any(e["operation"] == "failure" or e["operation"] == "eof" for e in events)
+
+        # One original 10s observation budget covers nonce absence AND final
+        # ECHILD evidence; no extra wait is added after a failed transport poll.
+        def final_events():
+            after = evidence.endpoint("crash-after", port, identity)
+            events = [
+                json.loads(line)
+                for path in evidence.root.glob("guardian-*.jsonl")
+                for line in path.read_text().splitlines()
+            ]
+            return (
+                events
+                if not after["nonce_reply"] and any(e["operation"] == "echild" for e in events)
+                else None
+            )
+
+        events = eventually(final_events, timeout=10)
+        released = bind_listener(port)
+        evidence.write("crash-final", {"events": events, "release": released})
+        assert any(e["operation"] == "echild" and zero_custody(e) for e in events)
+        assert any(e["operation"] in {"failure", "eof"} for e in events)
+        assert released["released"] is True
     finally:
-        # If test failed before SIGKILL, its own supervisor has an autonomous
-        # deadline; no numeric guardian/descendant recovery is attempted.
         if proc.poll() is None:
             proc.kill()
             proc.wait(timeout=5)
 
 
-def test_real_group_esrch_still_accounts_for_children(tmp_path, monkeypatch):
+def test_real_group_esrch_still_accounts_for_children(tmp_path, monkeypatch, evidence):
     source = Path(owned.__file__).read_text()
     injection = '\ndef _missing_group(self,payload,decide):\n    decide()\n    raise ProcessLookupError(errno.ESRCH,"forced own group")\n_Kernel.group_signal=_missing_group\n\n'
-    helper = tmp_path / "missing-group-helper.py"
+    helper = evidence.root / "missing-group-helper.py"
     helper.write_text(
         source.replace('if __name__ == "__main__":', injection + 'if __name__ == "__main__":')
     )
     monkeypatch.setattr(owned, "_HELPER", helper)
-    child, port = start_tree(tmp_path)
+    child, port, identity = start_tree(evidence)
     try:
         child.stop(force=True)
-        assert child._drained and not listening(port)
-        events = [json.loads(line) for line in child.telemetry_path.read_text().splitlines()]
+        after, released, events = evidence.stopped(child, port, identity)
+        assert_drain(child, events)
         assert any(e["operation"] == "group" and e["errno"] == errno.ESRCH for e in events)
         assert any(e["operation"] == "child" for e in events)
+        assert_released(after, released)
     finally:
         finish(child)
 
 
-def test_missing_executable_has_no_false_ready(tmp_path, monkeypatch):
+def test_missing_executable_has_no_false_ready(tmp_path, monkeypatch, evidence):
     processes = []
     original = owned.subprocess.Popen
 
@@ -329,16 +497,19 @@ def test_missing_executable_has_no_false_ready(tmp_path, monkeypatch):
         return process
 
     monkeypatch.setattr(owned.subprocess, "Popen", capture)
+    evidence.helper()
     with pytest.raises(owned.CustodyError):
-        owned.OwnedChild.start([str(tmp_path / "missing-payload")])
+        owned.OwnedChild.start([str(tmp_path / "missing-payload")], telemetry_dir=evidence.root)
     for process in processes:
         assert process.wait(timeout=12) != 0
 
 
-def test_large_private_configuration_is_not_limited_to_pipe_capacity():
+def test_large_private_configuration_is_not_limited_to_pipe_capacity(evidence):
     value = "x" * 100_000
+    evidence.helper()
     result = owned.OwnedChild.run(
         [sys.executable, "-c", "import sys;print(len(sys.argv[1]))", value],
+        telemetry_dir=evidence.root,
         capture_output=True,
         text=True,
         timeout=3,
@@ -346,7 +517,7 @@ def test_large_private_configuration_is_not_limited_to_pipe_capacity():
     assert result.returncode == 0 and result.stdout == "100000\n"
 
 
-def test_payload_has_no_keeper_control_or_telemetry_descriptors(tmp_path):
+def test_payload_has_no_keeper_control_or_telemetry_descriptors(tmp_path, evidence):
     code = """
 import json,os,stat
 leaks=[]
@@ -359,24 +530,29 @@ for name in os.listdir('/proc/self/fd'):
  if stat.S_ISFIFO(info.st_mode):leaks.append(fd)
 print(json.dumps(leaks))
 """
+    evidence.helper()
     result = owned.OwnedChild.run(
         [sys.executable, "-c", code],
         capture_output=True,
         text=True,
-        telemetry_dir=tmp_path,
+        telemetry_dir=evidence.root,
         timeout=3,
     )
     assert result.returncode == 0 and json.loads(result.stdout) == []
 
 
-def test_late_term_handler_generation_shares_original_stop_deadline(tmp_path, denied_group_helper):
+def test_late_term_handler_generation_shares_original_stop_deadline(
+    tmp_path, denied_group_helper, evidence
+):
     port = port_number()
-    ready = tmp_path / "late-listener.json"
+    identity = uuid.uuid4().hex
+    ready = evidence.root / "late-listener.json"
     code = """
-import os,signal,socket,sys,time
+import os,signal,socket,sys,time,runpy
 from pathlib import Path
 end=time.monotonic()+18;made=False
-port=int(sys.argv[1]);ready=Path(sys.argv[2])
+port=int(sys.argv[1]);ready=Path(sys.argv[2]);identity=sys.argv[3]
+serve=runpy.run_path(sys.argv[4])['serve']
 def term(_signal,_frame):
  global made
  if made:return
@@ -387,54 +563,137 @@ def term(_signal,_frame):
   signal.signal(signal.SIGTERM,signal.SIG_IGN)
   with socket.socket() as sock:
    sock.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
-   sock.bind(('127.0.0.1',port));sock.listen();sock.settimeout(.05)
+   sock.bind(('127.0.0.1',port));sock.listen()
    ready.write_text('ready')
-   while time.monotonic()<end:
-    try:
-     conn,_=sock.accept();conn.close()
-    except TimeoutError:pass
+   serve(sock,identity,end)
   os._exit(0)
  os._exit(0)
 signal.signal(signal.SIGTERM,term)
 print('handler-ready',flush=True)
 while time.monotonic()<end:time.sleep(.05)
 """
+    evidence.helper()
     child = owned.OwnedChild.start(
-        [sys.executable, "-c", code, str(port), str(ready)],
+        [sys.executable, "-c", code, str(port), str(ready), identity, str(PROTOCOL_FILE)],
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        telemetry_dir=tmp_path,
+        telemetry_dir=evidence.root,
     )
     try:
-        # Reading the fixed payload line ensures TERM handler installation;
-        # it is not a sleep-based readiness guess or raw process diagnostic.
         with selectors.DefaultSelector() as readable:
             readable.register(child._process.stdout, selectors.EVENT_READ)
             assert readable.select(3), "owned handler did not become ready"
             assert child._process.stdout.readline() == b"handler-ready\n"
         child.request_stop()
         first = child._first_stop
-        eventually(lambda: ready.exists() and listening(port))
+        eventually(
+            lambda: (
+                ready.exists() and evidence.endpoint("late-before", port, identity)["nonce_reply"]
+            )
+        )
         child.stop()
-        assert not listening(port)
+        after, released, events = evidence.stopped(child, port, identity)
         assert child._first_stop == first
-        events = [json.loads(line) for line in child.telemetry_path.read_text().splitlines()]
+        assert_drain(child, events, expected_exit=0)
         assert all(
             e["deadline"] == first + owned.TERM_SECONDS + owned.KILL_SECONDS
             for e in events
             if e["deadline"] is not None
         )
         assert any(e["children"] >= 2 for e in events)
+        assert_released(after, released)
     finally:
         finish(child)
 
 
-def test_nonpython_payload_restores_normal_popen_sigpipe_semantics():
+def test_nonpython_payload_restores_normal_popen_sigpipe_semantics(evidence):
+    evidence.helper()
     result = owned.OwnedChild.run(
         ["/bin/sh", "-c", "kill -PIPE $$; printf unexpected"],
+        telemetry_dir=evidence.root,
         capture_output=True,
         text=True,
         timeout=3,
     )
     assert result.returncode == -signal.SIGPIPE
     assert result.stdout == ""
+
+
+def test_loopback_transport_requires_application_identity_not_tcp_accept(evidence):
+    # Independent no-server/known-server/same-port replacement control. A
+    # bound-but-NOT-listening socket reserves the endpoint without a server;
+    # neither a proxy nor another fixture can be mistaken for our application.
+    from contextlib import contextmanager
+
+    @contextmanager
+    def running(listener, identity):
+        stopping = threading.Event()
+        errors = []
+
+        def run():
+            try:
+                serve(listener, identity, time.monotonic() + 18, stop_event=stopping)
+            except BaseException as exc:
+                errors.append(
+                    {
+                        "type": type(exc).__name__,
+                        "errno": exc.errno if isinstance(exc, OSError) else None,
+                    }
+                )
+
+        thread = threading.Thread(target=run)
+        thread.start()
+        try:
+            yield
+        finally:
+            stopping.set()
+            thread.join(timeout=1)
+            evidence.write(
+                "control-server-errors", {"errors": errors, "thread_stopped": not thread.is_alive()}
+            )
+            assert not thread.is_alive() and not errors
+
+    first_identity = uuid.uuid4().hex
+    second_identity = uuid.uuid4().hex
+    with socket.socket() as listener:
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        listener.bind(("127.0.0.1", 0))
+        port = listener.getsockname()[1]
+        no_server = evidence.endpoint("bound-not-listening", port, first_identity)
+        listener.listen(1)
+        with running(listener, first_identity):
+            known = evidence.endpoint("known-first-server", port, first_identity)
+            wrong = evidence.endpoint("known-wrong-identity", port, second_identity)
+    # Actual bind/listen release is mandatory BEFORE a replacement can answer;
+    # SO_REUSEPORT is never enabled, so a leaked old listener cannot be hidden.
+    release = bind_listener(port)
+    evidence.write("control-bind-release", release)
+    assert release["released"] is True
+    with socket.socket() as replacement:
+        replacement.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        replacement.bind(("127.0.0.1", port))
+        replacement.listen(1)
+        with running(replacement, second_identity):
+            second = evidence.endpoint("known-replacement-server", port, second_identity)
+            old = evidence.endpoint("old-identity-after-replacement", port, first_identity)
+    after = evidence.endpoint("closed-control-endpoint", port, second_identity)
+    evidence.write(
+        "loopback-control",
+        {
+            "no_server": no_server,
+            "first": known,
+            "wrong": wrong,
+            "release": release,
+            "replacement": second,
+            "old": old,
+            "after": after,
+            "tcp_accepted_without_application_reply": no_server["tcp_result"] == 0
+            and not no_server["nonce_reply"],
+        },
+    )
+    assert no_server["nonce_reply"] is False
+    assert known["nonce_reply"] is True and wrong["nonce_reply"] is False
+    assert second["nonce_reply"] is True and old["nonce_reply"] is False
+    assert after["nonce_reply"] is False
+    # Record actual transport facts; do NOT assert a proxy cause or change any
+    # guardian budget based on a source-only hypothesis.

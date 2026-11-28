@@ -202,6 +202,10 @@ class OwnedChild:
                             offset += os.write(config_w, payload[offset : offset + 4096])
                         except BlockingIOError:
                             continue
+                        except BrokenPipeError:
+                            raise CustodyError(
+                                "guardian configuration closed before READY"
+                            ) from None
             os.close(config_w)
             descriptors.remove(config_w)
             while time.monotonic() < until:
@@ -694,6 +698,7 @@ class _Keeper:
             "child",
             "failure",
             "reap",
+            "echild",
             "drained",
         }
         if operation not in operations or self.phase not in {
@@ -708,6 +713,15 @@ class _Keeper:
             raise CustodyError("invalid guardian telemetry field")
         if not _integer(error) or not 0 <= error <= 4095:
             raise CustodyError("invalid guardian telemetry errno")
+        if operation == "echild" and (
+            not self.drain_proven
+            or not self.reaping
+            or self.phase != "reap"
+            or self.retained
+            or self.observed_terminal
+            or not _integer(self.payload_status)
+        ):
+            raise CustodyError("unproven final ECHILD telemetry")
         # Counts describe this keeper's retained/observed custody snapshot, not
         # a scan or assertion about any unobserved peer process.
         data = _record(
@@ -917,6 +931,7 @@ class _Keeper:
         if self.retained or not _integer(payload_status):
             raise CustodyError("guardian payload exit status unproven")
         self.drain_proven = True
+        self.event("echild")
         self.event("reap")
         if not self.failed:
             if (

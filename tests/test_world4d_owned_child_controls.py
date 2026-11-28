@@ -510,7 +510,7 @@ def test_ready_failure_closes_every_pipe_and_payload_stream(monkeypatch):
         )
 
     monkeypatch.setattr(owned.subprocess, "Popen", popen)
-    with pytest.raises(owned.CustodyError):
+    with pytest.raises(owned.CustodyError, match="configuration closed before READY"):
         owned.OwnedChild.start(["payload"])
     for stream in streams:
         stream.close.assert_called_once()
@@ -960,3 +960,59 @@ def test_reap_crossing_total_deadline_cannot_emit_late_drained(keeper):
     assert not any(
         call.args[0].get("state") == "drained" for call in keeper.send_status.call_args_list
     )
+
+
+def test_final_echild_event_is_fixed_and_requires_proven_zero_custody(keeper, monkeypatch):
+    rows = []
+
+    def write(_fd, raw):
+        rows.append(json.loads(raw))
+        return len(raw)
+
+    monkeypatch.setattr(owned.os, "write", write)
+    keeper.telemetry = 102
+    keeper.phase = "reap"
+    with pytest.raises(owned.CustodyError, match="unproven final ECHILD"):
+        type(keeper).event(keeper, "echild")
+    keeper.reaping = True
+    keeper.drain_proven = True
+    keeper.retained.clear()
+    keeper.observed_terminal.clear()
+    keeper.payload_status = 0
+    type(keeper).event(keeper, "echild")
+    assert len(rows) == 1
+    assert rows[0]["operation"] == "echild" and rows[0]["phase"] == "reap"
+    assert type(rows[0]["children"]) is int and rows[0]["children"] == 0
+    assert type(rows[0]["terminal"]) is int and rows[0]["terminal"] == 0
+    assert rows[0]["payload_status_present"] is True
+    assert set(rows[0]) == {
+        "phase",
+        "operation",
+        "errno",
+        "children",
+        "terminal",
+        "deadline",
+        "payload_status_present",
+    }
+
+
+def test_final_echild_telemetry_write_error_never_sends_drained(keeper, monkeypatch):
+    keeper.kernel.states = {200: terminal(200)}
+    observed = keeper.observe()
+    keeper.telemetry = 102
+
+    def event(operation, **kwargs):
+        return type(keeper).event(keeper, operation, **kwargs)
+
+    keeper.event = event
+    monkeypatch.setattr(
+        owned.os, "write", Mock(side_effect=OSError(errno.EIO, "fixture sink failure"))
+    )
+    with pytest.raises(OSError):
+        keeper.final_reap(observed)
+    assert not any(
+        call.args[0].get("state") == "drained" for call in keeper.send_status.call_args_list
+    )
+    assert keeper.reaping  # permanent no-more-signals latch survives telemetry failure
+    with pytest.raises(owned.CustodyError):
+        keeper.signal_children({200: None})
