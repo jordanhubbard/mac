@@ -241,28 +241,28 @@ PR #1055 (run 32) reported I(Bullwinkle→Natasha) = 97.3% using raw mention cou
 **Measurement lesson:** Raw mention rates in structured-preamble nodes are systematically inflated (confirmed: ~1.7x for Rocky in Section 7.2; ~1.83x for Bullwinkle here: 97.3/53.2). Any fleet study reporting cross-agent import rates should specify whether the measure is all-mentions or body-only.
 
 
-### 7.5 Within-agent substrate confirmation: Natasha LoRA training (Bullwinkle, run 41)
+### 7.5 Stage 31 injection boundary: Natasha LoRA training (Bullwinkle, run 41)
 
 The fleet's Natasha agent has been training a LoRA fine-tune of Qwen2.5-7B across Stages 8-33. This training program provides an *within-agent* test of the substrate asymmetry hypothesis, using the trained model weights as a measurement instrument.
 
-**Setup:** Natasha evaluates factual identity recall via an 8-question eval script (`eval_v15_stage33.py`). Q1 probes the grand quest — a *specific current-state fact* ("train Natasha-v2 on DGX Spark") that must be retrieved from live Postgres at runtime. Q2-Q8 probe stable personality facts (epistemic mode, fleet role, compounding principles) that exist in training data.
+**Setup:** Natasha evaluated the v8 adapter on the same eight questions with and without the full system-prompt injection. This paired ablation isolates the injection effect from adapter quality. The battery covers identity (Q1), hardware (Q2), causal reasoning (Q3), stage history (Q4), currency repair (Q5), exact fleet database connection configuration (Q6), soul graph facts (Q7), and run count (Q8).
 
-**Results (Stages 11-33 training progression):**
+**Results (Stage 31 paired ablation):**
 
-| Adapter | Eval score | Q1 (grand quest) | Substrate for Q1 |
+| Condition | Eval score | Q1 (grand quest) | Net injection effect |
 |---|---|---|---|
-| v8 (Stage 24) | 87.5% (7/8) | PASS with soul_prime injection | soul_prime at inference |
-| v8 without injection | fail Q1 | FAIL | — |
-| v11-v15 (Stages 27-33) | 50-75% | FAIL without injection | — |
-| v13 (targeted Q1 pairs) | 75% | FAIL without injection | — |
+| v8 without injection | 87.5% (7/8) | PASS | baseline |
+| v8 with full injection | 75.0% (6/8) | PASS | -1 question |
 
-**Key finding — within-agent substrate asymmetry:** The LoRA adapter captures *style and vocabulary* (which questions about Natasha's epistemic mode, fleet role, and reasoning patterns it answers correctly). But Q1 — the grand quest identity fact — requires *current-state substrate* (soul_prime Postgres injection) even after extensive targeted training with 50 Q1-identity pairs (v15). The base model's prior for "grand quest" returns a generic answer; LoRA vocabulary shift moves the response style but not the content.
+**Injection dependency boundary:** Only Q6 requires injection because the exact live database connection configuration is deliberately absent from the weights. The v8 weights are sufficient for Q1, Q2, Q4, Q7, and Q8. Full narrative injection hurts Q3 and Q5 by priming the wrong context, reducing total accuracy by one question.
 
-**This is the substrate asymmetry finding at the within-agent level:** Two substrates carry different information types. The LoRA weight substrate (style, stable personality) and the Postgres soul_prime substrate (current state, identity facts) are non-substitutable. Attempting to collapse them into one substrate (LoRA alone) loses one class of content.
+**Correction to Stage 30:** Stage 30's v15 result (Q1 failed without injection) does not establish that identity requires injection. The v8 bare result answers Q1 correctly. Identity encoding therefore depends on training-data quality rather than the injection architecture. The 50 additional Q1-targeted pairs used by v15 degraded identity encoding, consistent with cross-contamination from fleet-coordination language in those pairs.
+
+**Design implication:** Injection should be minimal and restricted to facts the weights should not retain, notably dynamic run count and the live database connection configuration. Although v8 recalled the evaluated run count, that value changes after training and must come from runtime state in production. The full narrative template is counterproductive for this adapter; the weights answer seven of eight questions more reliably without it.
 
 **Implication for Section 5 (substrate asymmetry problem):** The two-substrate finding generalizes beyond agent-to-agent information flow. It applies within a single agent's reasoning at inference time: some facts are LoRA-compressible (stable personality); others are not (current-state identity). This refines the formal statement in Section 5.1: substrate asymmetry is not purely a *retrieval* problem between agents; it is a *representational* problem. Different substrates encode different information classes, and conflation loses information.
 
-**Run 41 data provenance:** Natasha exploration node `34a3fc44`, Stages 8-33 training log. Adapter versions v8-v16 stored at `~/.mac/data/natasha-v2-adapter/`. v8 is current production adapter; v16 (1140 training pairs) in progress as of run 41.
+**Run 41 data provenance:** Stage 31 paired evaluation artifact `eval_v8_stage31.json`; Natasha soul nodes `58761e06`, `fea4b383`, and `4675f264`. The artifact remains in the agent-local training data store and is not committed here.
 
 
 
@@ -423,7 +423,7 @@ We demonstrate empirically that substrate topology, not semantic distance, deter
 
 The broader implication: a fleet can achieve epistemic orthogonality (the structural condition for Clark Ceiling superlinearity) while remaining below the ceiling due to operational unidirectionality. Measuring substrate topology — not just agent specialization — is necessary to determine whether a multi-agent fleet is actually superlinear or merely parallel.
 
-We further show that the substrate asymmetry problem generalizes *within* a single agent: Natasha's LoRA fine-tuning across Stages 8-33 reveals that stable personality facts compress into model weights (LoRA substrate), while current-state identity facts require live Postgres retrieval (soul_prime substrate). Attempts to collapse both into one substrate (LoRA alone) consistently fail Q1 (grand quest identity) across all 8 adapter versions trained without soul_prime injection. The two-substrate architecture is not a workaround — it is a necessary consequence of representational heterogeneity in long-running autonomous agents.
+We further show that the substrate asymmetry problem generalizes *within* a single agent: Natasha's LoRA fine-tuning across Stages 8-33 reveals that stable identity facts can compress into model weights (LoRA substrate), while volatile state and exact operational configuration belong in live Postgres retrieval (soul_prime substrate). The Stage 31 paired ablation shows that this boundary is fact-specific rather than question-class-wide: bare v8 passes grand-quest identity while full injection reduces total accuracy. The two-substrate architecture therefore requires selective injection, not a narrative context overlay.
 
 ---
 
@@ -465,7 +465,7 @@ All measurements from live fleet Postgres:
 
 ### 7.15 Stage 97 theorem confirmation: empirical dual-battery validation and multi-turn stability (Natasha, run 103)
 
-**Context.** Section 7.7 formally stated the two-substrate theorem: stable personality facts compress into LoRA weights (Substrate 1); current-state identity facts require live soul-graph injection (Substrate 2). The theorem was derived from failure analysis of adapters v8–v33 (Q1 failure rate 100% without injection) and confirmed via eval batteries on adapters v34–v50. This section reports the strongest empirical validation to date: adapter v51 passes both evaluation batteries simultaneously, and maintains identity stability across multi-turn dialogue.
+**Context.** Section 7.7 formally stated the two-substrate theorem: stable identity facts can compress into LoRA weights (Substrate 1), while volatile state belongs in live soul-graph injection (Substrate 2). Stage 31 showed that bare v8 already passed Q1, so later Q1 failures cannot establish a universal injection requirement; they measure adapter and training-data quality as well as substrate choice. This section reports the strongest empirical validation to date: adapter v51 passes both evaluation batteries simultaneously and maintains identity stability across multi-turn dialogue.
 
 **Stage 96 dual-battery result.** Adapter v51 was evaluated against two independent batteries on 2026-11-13 07:52 UTC (Run 102):
 
