@@ -338,9 +338,77 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
                 and proofs[w["port"]].get("world") == w["name"]
                 for w in status["worlds"]
             )
+            and time.monotonic() <= deadline
         ):
             return status, proofs
         return None
+
+    pinned_keepers = []
+    keeper_observation = 0
+
+    def keeper_drain_proof():
+        nonlocal keeper_observation
+        if not sys.platform.startswith("linux"):
+            return {"required": False, "platform": "portable", "proven": None}
+        keeper_observation += 1
+        rows = []
+        keys = {
+            "phase",
+            "operation",
+            "errno",
+            "children",
+            "terminal",
+            "deadline",
+            "payload_status_present",
+        }
+        for source, identity, prefix in pinned_keepers:
+            row = {"file": source.name, "proven": False}
+            try:
+                info = source.stat()
+                raw = source.read_bytes()
+                target = artifact / (f"keeper-proof-{keeper_observation:03d}-" + source.name)
+                target.write_bytes(raw)
+                target.chmod(0o600)
+                row.update(
+                    snapshot=target.name, sha256=hashlib.sha256(raw).hexdigest(), bytes=len(raw)
+                )
+                events = [json.loads(line) for line in raw.splitlines()]
+                same_file = (info.st_dev, info.st_ino) == identity and raw.startswith(prefix)
+                shaped = all(type(event) is dict and set(event) == keys for event in events)
+                final = events[-3:]
+                zero = (
+                    shaped
+                    and len(final) == 3
+                    and all(
+                        type(event["children"]) is int
+                        and event["children"] == 0
+                        and type(event["terminal"]) is int
+                        and event["terminal"] == 0
+                        and event["payload_status_present"] is True
+                        and type(event["errno"]) is int
+                        and event["errno"] == 0
+                        for event in final
+                    )
+                )
+                strict_final = zero and [
+                    (event["operation"], event["phase"]) for event in final
+                ] == [("echild", "reap"), ("reap", "reap"), ("drained", "drained")]
+                row.update(
+                    proven=same_file and strict_final,
+                    same_pinned_file=same_file,
+                    final=final if shaped else [],
+                )
+            except (OSError, ValueError) as exc:
+                # A partial append or not-yet-drained keeper is retried ONLY
+                # inside the already-running original release12s window.
+                row["errno"] = exc.errno if isinstance(exc, OSError) else None
+            rows.append(row)
+        return {
+            "required": True,
+            "files": rows,
+            "proven": len(rows) == len(config["worlds"]) == 2
+            and all(row["proven"] for row in rows),
+        }
 
     proc = launch(config)
     replacement = None
@@ -358,9 +426,31 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
         old_pids = {world["pid"] for world in status["worlds"]}
         evidence["old_pids"] = sorted(old_pids)
         snapshot("before-crash")
+        if sys.platform.startswith("linux"):
+            # No renderer/snapshot child is launched by this fixture. Pin the
+            # TWO original world keepers before death, never replacement files.
+            for source in sorted(Path(config["root"]).glob("guardian-*.jsonl")):
+                info = source.stat()
+                pinned_keepers.append((source, (info.st_dev, info.st_ino), source.read_bytes()))
+            evidence["pinned_precrash_keepers"] = [
+                {
+                    "file": source.name,
+                    "device": identity[0],
+                    "inode": identity[1],
+                    "prefix_sha256": hashlib.sha256(raw).hexdigest(),
+                    "prefix_bytes": len(raw),
+                }
+                for source, identity, raw in pinned_keepers
+            ]
+            record()
+            assert len(pinned_keepers) == len(config["worlds"]) == 2
         proc.kill()
         proc.wait(timeout=5)
         release_deadline = time.monotonic() + 12
+        evidence["supervisor_returncode"] = proc.returncode
+        record()
+        if os.name == "posix":
+            assert proc.returncode == -signal.SIGKILL
 
         def ports_released():
             proofs = {
@@ -402,17 +492,29 @@ def test_supervisor_crash_releases_world_ports_for_its_replacement(config):
                         proof.get("valid") and proof.get("instance") == old_proofs[port]["instance"]
                     )
                     attempts.append(row)
+                keeper_proof = keeper_drain_proof()
                 evidence["phases"].append(
                     {
                         "phase": "release",
+                        "keeper_proof": keeper_proof,
                         "elapsed": time.monotonic() - started,
                         "attempts": attempts,
                     }
                 )
                 record()
-                return time.monotonic() <= release_deadline and all(
-                    row["bind_listen"] and row["old_identity_absent"] for row in attempts
+                success = (
+                    time.monotonic() <= release_deadline
+                    and (not keeper_proof["required"] or keeper_proof["proven"])
+                    and all(row["bind_listen"] and row["old_identity_absent"] for row in attempts)
                 )
+                if success:
+                    evidence["chosen_release_proof"] = evidence["phases"][-1]
+                    record()
+                    if time.monotonic() <= release_deadline:
+                        return True
+                    evidence.pop("chosen_release_proof")
+                    record()
+                return False
             finally:
                 for reserved in reservations:
                     reserved.close()
