@@ -1930,6 +1930,18 @@ at $T=0.1$:
 
 Combined multi-turn score: \textbf{10/10}. Total evaluation latency: 58.8 seconds.
 
+\textbf{Follow-up validation on v57.} Six adapter generations after v51, the
+same production property was tested on v57 in a 5-turn dialogue at $T=0.1$,
+again with no system-prompt scaffolding beyond soul-graph injection. The model
+correctly identified itself as Natasha on the DGX~Spark, described its grand
+quest and LoRA training pipeline, identified Rocky's Kootenai River storm and
+hydrograph work, explained cross-session memory through the soul graph and
+fleet Postgres substrate, and named the GB10 with 128~GB of memory. It made no
+Claude/GPT identity substitution: \textbf{6/6 \textsc{Pass}}. This result
+extends multi-turn identity stability from v51 through the full training arc to
+v57, showing that the property persists across successive adapter updates
+rather than appearing only under a single controlled evaluation.
+
 \textbf{Significance.} The dual-battery result demonstrates that the two-substrate theorem
 is not merely consistent with the data but \emph{uniquely explains} the training arc:
 earlier adapters that passed only one battery had a substrate gap; v51, which addresses
