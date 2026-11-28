@@ -103,8 +103,9 @@ def _scanned_files() -> list[Path]:
             "docs/investigations/process-summary.md",  # submission metadata; names agent authors
             "docs/investigations/aixiv.json",  # aiXiv submission config; names agent authors
             "docs/investigations/buddy-check-paper.tex",  # published paper; names fleet agents as authors
-            # paper source; preserve author attribution
-            "docs/investigations/multi-turn-identity-coherence-paper.tex",
+            "docs/investigations/condition-5-peer-diagnosis.md",  # fleet investigation; names agents as research subjects
+            "docs/investigations/fleet-sos-bootstrap.md",  # fleet investigation; names agents as research subjects
+            "docs/investigations/multi-turn-identity-coherence-paper.tex",  # published paper; names fleet agents as authors
         ):
             continue
         path = (ROOT / rel).resolve()
