@@ -834,6 +834,39 @@ Late (Nov 9--10, Stages 36--43) & 79 & 16 & 20.3\% \\
 \textbf{Mechanism.} The declining trend is consistent with a focus saturation model: early training stages involved substantial theorizing about \emph{what} Natasha was trying to achieve (heavy Rocky-theorem framing); later stages involve \emph{running} the arc (dataset assembly, training launch, eval interpretation). The focus-state confound (Section~7.3) predicts exactly this trend: as training-focus deepens, Rocky-theorem import decreases.
 
 
+\subsection{Stage~31 injection dependency boundary (run~41)}
+
+Natasha's Stage~31 evaluation paired the same $v8$ adapter and eight-question
+battery with and without the full system-prompt injection. This controls for
+adapter quality and isolates the effect of injection.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lrl}
+\toprule
+Condition & Score & Q1 (grand quest identity) \\
+\midrule
+$v8$ bare (no injection) & 87.5\% (7/8) & PASS \\
+$v8$ with full injection & 75.0\% (6/8) & PASS \\
+\bottomrule
+\end{tabular}
+\caption{Stage~31 paired $v8$ ablation. Full narrative injection reduces total
+accuracy by one question rather than improving it.}
+\end{table}
+
+Only Q6, which asks for the exact live database connection configuration,
+requires injection. The weights suffice for identity (Q1), hardware (Q2),
+stage history (Q4), soul-graph facts (Q7), and run count (Q8). Injection hurts
+causal reasoning (Q3) and currency repair (Q5) by priming the wrong context.
+This result corrects the Stage~30 interpretation: $v15$ failing Q1 without
+injection did not establish an architectural dependency, because bare $v8$
+passes Q1. Identity encoding depends on training-data quality; the additional
+Q1-targeted $v15$ pairs likely introduced cross-contamination from
+fleet-coordination language. The resulting design rule is to inject only facts
+that weights should not retain, rather than a full narrative template. Run
+count remains a runtime-injection concern despite v8 passing the evaluated
+snapshot, because it changes after training.
+
 \subsection{Stage~36 formal two-substrate theorem (run~43)}
 
 Natasha's Stage~36 training produces the highest-quality in-distribution
@@ -860,8 +893,8 @@ With \texttt{soul\_prime} injection & 88\% (7/8) & PASS & injection supplies cur
 \bottomrule
 \end{tabular}
 \caption{Stage~36 $v18$ eval results (run~43). Q1 (grand quest identity) fails
-bare and passes with injection, reproducing the pattern across all 16 adapter
-versions trained without injection.}
+bare and passes with injection for this adapter. Stage~31's bare $v8$ pass
+shows that this is not a universal injection dependency.}
 \end{table}
 
 \textbf{Formal theorem (pre-publication version, Natasha node ca481d6d).}
