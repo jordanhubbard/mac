@@ -1014,3 +1014,102 @@ def test_soul_promote_dispatches_via_mcp():
     _payload(tools.soul_explore("hyp_mcp", "MCP dispatch test hypothesis."))
     result = tools.dispatch("soul_promote", {"exp_id": "hyp_mcp", "parent_ids": ["a1"]})
     assert not result.get("isError"), result
+
+
+# Title field tests
+# ---------------------------------------------------------------------------
+
+
+def test_soul_add_auto_extracts_title():
+    """soul_add() without explicit title should auto-extract from content."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    result = _payload(
+        tools.soul_add("Agents share a soul graph via Postgres. This enables cross-agent recall.")
+    )
+    node_id = result["id"]
+    # title should be present and non-empty
+    assert "title" in result, "title must be in soul_add response"
+    assert result["title"], "title must not be empty"
+    # title should be derived from first sentence
+    assert "Agents share" in result["title"], f"title should start with content: {result['title']}"
+
+
+def test_soul_add_explicit_title_overrides_auto():
+    """soul_add() with explicit title should use the supplied value."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    result = _payload(
+        tools.soul_add(
+            "Long rambling content about something unrelated to the title.",
+            title="Custom Title",
+        )
+    )
+    assert result["title"] == "Custom Title"
+
+
+def test_soul_add_title_stored_in_metadata():
+    """The extracted title should be persisted in node.metadata['title']."""
+    g = SoulGraph(name="t")
+    g.add("FTS search retrieves by keyword.", node_id="n1")
+    node = g.nodes["n1"]
+    assert "title" in node.metadata, "title must be stored in metadata"
+    assert node.metadata["title"], "metadata title must be non-empty"
+
+
+def test_soul_add_title_capped_at_80_chars():
+    """Auto-extracted title must not exceed 80 characters."""
+    g = SoulGraph(name="t")
+    long_sentence = "A" * 200 + ". Rest of content."
+    n = g.add(long_sentence)
+    assert len(n.title) <= 80, f"title too long: {len(n.title)}"
+
+
+def test_brief_includes_title_when_present():
+    """_brief() must include title field when the node has a title."""
+    from mac.soul_mcp import _brief
+
+    g = SoulGraph(name="t")
+    n = g.add("Fleet agents compose a DAG of causal dependencies.", node_id="x1")
+    brief = _brief(n)
+    assert "title" in brief, "_brief must include title"
+    assert brief["title"], "title in brief must be non-empty"
+
+
+def test_brief_omits_title_when_empty():
+    """_brief() must omit title field when node has no title (legacy nodes)."""
+    from mac.soul_mcp import _brief
+    from mac.soul_graph import SoulNode
+
+    # Create a node with no title (legacy / manually constructed)
+    node = SoulNode(id="legacy", content="old node", title="")
+    brief = _brief(node)
+    assert "title" not in brief, "title must be absent from brief when empty"
+
+
+def test_soul_hot_includes_title():
+    """soul_hot() result nodes should include title when present."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    tools.soul_add("Soul graph enables persistent agent memory across sessions.")
+    data = _payload(tools.soul_hot(n=1))
+    node_data = data[0]
+    assert "title" in node_data, "soul_hot nodes must include title"
+    assert node_data["title"], "soul_hot title must be non-empty"
+
+
+def test_extract_title_handles_markdown_headers():
+    """_extract_title strips leading markdown headers."""
+    from mac.soul_graph import _extract_title
+
+    result = _extract_title("## Important principle\nAgents must share state.")
+    # Should strip the header and pick up the content
+    assert "##" not in result
+
+
+def test_extract_title_in_tool_spec():
+    """soul_add TOOL_SPEC must declare the title property."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_add"), None)
+    assert spec is not None, "soul_add missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "title" in props, "soul_add inputSchema must include title property"
