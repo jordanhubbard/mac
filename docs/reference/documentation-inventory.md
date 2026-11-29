@@ -183,6 +183,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/hub-cpu-20261126.md`](../investigations/hub-cpu-20261126.md) | Hub CPU and World4D containment |
 | supplemental reference | [`investigations/know-the-mountain-ingest-design.md`](../investigations/know-the-mountain-ingest-design.md) | Know the Mountain — Sensor Ingestion MVP Design |
 | supplemental reference | [`investigations/process-summary.md`](../investigations/process-summary.md) | Process Summary: Substrate Asymmetry Paper |
+| supplemental reference | [`investigations/q52-cross-agent-synthesis.md`](../investigations/q52-cross-agent-synthesis.md) | Q52: Cross-Agent Synthesis Experiment — Fleet Compounding Probe |
 | supplemental reference | [`investigations/read-only-verifier-process-ownership.md`](../investigations/read-only-verifier-process-ownership.md) | Read-only verifier process ownership |
 | supplemental reference | [`investigations/reasoning-atoms-schema-v2.md`](../investigations/reasoning-atoms-schema-v2.md) | reasoning\_atoms schema v2 |
 | supplemental reference | [`investigations/related-work-memory-bibliography.md`](../investigations/related-work-memory-bibliography.md) | Annotated bibliography: memory and knowledge flow in multi-agent AI |
