@@ -3755,6 +3755,20 @@ Defaults shown as <code>consumer-defined</code> are intentionally owned by the c
 <td>Core setting: max task lease seconds.</td>
 </tr>
 <tr>
+<td><code>MAC_MDNS_ADVERTISE</code></td>
+<td>bool</td>
+<td>consumer-defined</td>
+<td>core</td>
+<td>Publish <code>_mac._tcp</code> (PTR, SRV, and TXT only) so WebMux can find this hub. Unset is on for the production hub and off under pytest. <code>0</code>, <code>false</code>, <code>no</code>, or <code>off</code> disables publication. avahi or Bonjour keeps the hostname; this process does not answer A/AAAA.</td>
+</tr>
+<tr>
+<td><code>MAC_MDNS_TLS</code></td>
+<td>bool</td>
+<td>consumer-defined</td>
+<td>core</td>
+<td>Set <code>1</code>, <code>true</code>, <code>yes</code>, or <code>on</code> when the hub port itself is TLS, so the <code>_mac._tcp</code> text record says <code>tls=1</code>. Unset means <code>tls=0</code> because the hub listener is plain HTTP.</td>
+</tr>
+<tr>
 <td><code>MAC_MEMORY_EMBEDDING_DIM</code></td>
 <td>int</td>
 <td>consumer-defined</td>
