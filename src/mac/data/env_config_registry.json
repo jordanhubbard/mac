@@ -2993,6 +2993,31 @@
   },
   {
     "default": null,
+    "description": "Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. Unset is on for the production hub and off under pytest. `0`, `false`, `no`, or `off` disables publication. avahi or Bonjour keeps the hostname; this process does not answer A/AAAA.",
+    "family": "core",
+    "name": "MAC_MDNS_ADVERTISE",
+    "retired": false,
+    "sources": [
+      "deploy/systemd/mac.service",
+      "src/mac/hub_serve.py",
+      "src/mac/mdns_service.py"
+    ],
+    "type": "bool"
+  },
+  {
+    "default": null,
+    "description": "Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the `_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub listener is plain HTTP.",
+    "family": "core",
+    "name": "MAC_MDNS_TLS",
+    "retired": false,
+    "sources": [
+      "deploy/systemd/mac.service",
+      "src/mac/mdns_service.py"
+    ],
+    "type": "bool"
+  },
+  {
+    "default": null,
     "description": "Memory setting: memory embedding dim.",
     "family": "memory",
     "name": "MAC_MEMORY_EMBEDDING_DIM",
@@ -3734,7 +3759,8 @@
       "scripts/escrow-upstream-key.sh",
       "scripts/migrate-tokenhub-vault.sh",
       "src/mac/hub_serve.py",
-      "src/mac/local_console.py"
+      "src/mac/local_console.py",
+      "src/mac/mdns_service.py"
     ],
     "type": "int"
   },

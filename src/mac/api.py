@@ -56,6 +56,7 @@ from mac.hermes_config_surface import (
 )
 from mac.hermes_startup import build_hermes_startup_report
 from mac.loop_stall_detector import LoopStallDetector
+from mac.mdns_service import MacServiceAdvertiser, listen_port, mdns_tls, should_advertise
 from mac.mesh_bind import hosts_include_non_loopback, parse_bind_hosts, runtime_bind_error
 from mac.observability_console import (
     build_console_snapshot,
@@ -4066,6 +4067,16 @@ def create_app(
     # PostgreSQL backup failure is surfaced loudly, never downgraded to SQLite.
     loop_stall_detector = LoopStallDetector(cp)
     pg_backup_scheduler = PgBackupScheduler(cp, PgBackupConfig.from_env())
+    # _mac._tcp for WebMux. PTR/SRV/TXT only; avahi or Bonjour keeps the hostname.
+    # Injected apps (tests) skip this. A missing daemon must not stop the hub.
+    mdns_advertiser = None
+    if should_advertise(injected_app=injected_app):
+        try:
+            mdns_port = listen_port()
+        except ValueError as exc:
+            _log.warning("mDNS advertisement disabled: %s", exc)
+        else:
+            mdns_advertiser = MacServiceAdvertiser(cp, port=mdns_port, tls=mdns_tls())
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -4106,6 +4117,14 @@ def create_app(
             # hub wedged and the supervisor restarted it" into a measurement.
             ("loop_stall_detector", loop_stall_detector.start, loop_stall_detector.stop),
         ]
+        if mdns_advertiser is not None:
+            services.append(
+                (
+                    "mdns_service",
+                    mdns_advertiser.start,
+                    mdns_advertiser.stop,
+                )
+            )
         if local_console_service is not None:
             services.append(
                 (
