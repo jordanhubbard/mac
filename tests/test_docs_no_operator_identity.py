@@ -107,6 +107,7 @@ def _scanned_files() -> list[Path]:
                 "docs/investigations/buddy-check-paper.tex",  # published paper; names fleet agents as authors
                 "docs/investigations/condition-5-peer-diagnosis.md",  # fleet investigation; names agents as research subjects
                 "docs/investigations/fleet-sos-bootstrap.md",  # fleet investigation; names agents as research subjects
+                "docs/investigations/stageP-mode9-lsi-failure-taxonomy.md",  # fleet investigation; names agents as empirical research subjects
                 "docs/investigations/multi-turn-identity-coherence-paper.tex",  # published paper; names fleet agents as authors
             )
         ):

@@ -171,7 +171,9 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/2026-09-16-live-trust-acceptance.md`](../investigations/2026-09-16-live-trust-acceptance.md) | Live request and recovery acceptance, 2026-09-16 |
 | runbook | [`investigations/2026-09-21-ovswarm-deployment-liveness-death-spiral.md`](../investigations/2026-09-21-ovswarm-deployment-liveness-death-spiral.md) | Ovswarm deployment liveness death spiral RCCA, 2026-09-21 |
 | supplemental reference | [`investigations/2026-11-03-hierarchical-memory-access-tiers.md`](../investigations/2026-11-03-hierarchical-memory-access-tiers.md) | Hierarchical memory access tiers |
+| supplemental reference | [`investigations/2026-11-07-know-the-mountain-sensor-hardware-spec.md`](../investigations/2026-11-07-know-the-mountain-sensor-hardware-spec.md) | Know the Mountain — Sensor Hardware Spec |
 | supplemental reference | [`investigations/arxiv-paper-v0.md`](../investigations/arxiv-paper-v0.md) | Substrate Asymmetry in Multi-Agent Epistemic Networks: Measuring Cross-Agent Information Flow vs. Axiom Propagation |
+| supplemental reference | [`investigations/compounding-memory-bifurcation.md`](../investigations/compounding-memory-bifurcation.md) | Weak and Strong Compounding Memory |
 | supplemental reference | [`investigations/condition-5-peer-diagnosis.md`](../investigations/condition-5-peer-diagnosis.md) | Condition-5 Peer Diagnosis |
 | supplemental reference | [`investigations/condition-6-convergence-protocol.md`](../investigations/condition-6-convergence-protocol.md) | Condition-6 Convergence Protocol |
 | supplemental reference | [`investigations/dependency-drift.md`](../investigations/dependency-drift.md) | Dependency mutation during interpreter discovery |
@@ -187,6 +189,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/read-only-verifier-process-ownership.md`](../investigations/read-only-verifier-process-ownership.md) | Read-only verifier process ownership |
 | supplemental reference | [`investigations/reasoning-atoms-schema-v2.md`](../investigations/reasoning-atoms-schema-v2.md) | reasoning\_atoms schema v2 |
 | supplemental reference | [`investigations/related-work-memory-bibliography.md`](../investigations/related-work-memory-bibliography.md) | Annotated bibliography: memory and knowledge flow in multi-agent AI |
+| supplemental reference | [`investigations/stageP-mode9-lsi-failure-taxonomy.md`](../investigations/stageP-mode9-lsi-failure-taxonomy.md) | Stage P: Mode 9 (LSI) — Landmark Salience Interference Failure Taxonomy |
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
 | supplemental reference | [`memory-fisheye-convention.md`](../memory-fisheye-convention.md) | Memory fisheye convention |
@@ -196,6 +199,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`openshell-nemo-relay-integration.md`](../openshell-nemo-relay-integration.md) | OpenShell + NeMo Relay integration |
 | supplemental reference | [`openshell-sandbox.md`](../openshell-sandbox.md) | Running Hermes under the OpenShell sandbox |
 | supplemental reference | [`operations/fleet-update.md`](../operations/fleet-update.md) | Updating the fleet with `fleet-update` |
+| supplemental reference | [`operations/precis-local-database.md`](../operations/precis-local-database.md) | Connect precis-mcp to PostgreSQL |
 | supplemental reference | [`operations/release-manifest.md`](../operations/release-manifest.md) | The release manifest |
 | supplemental reference | [`operations/soul-postgres-sync.md`](../operations/soul-postgres-sync.md) | Soul graph sync to fleet_brain |
 | supplemental reference | [`operations/world4d.md`](../operations/world4d.md) | Running the World4D simulation after a reboot |
