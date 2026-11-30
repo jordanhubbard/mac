@@ -89,6 +89,8 @@ class FakeForge:
         self.close_error = ""
         self.failed_check_logs: dict = {}
         self.pr_state = "open"
+        self.pr_head_sha = ""
+        self.pr_number = 101
 
     def failed_check_details(self, repo_url, sha, failed, **_):
         return [
@@ -118,10 +120,13 @@ class FakeForge:
             "merged": bool(self.queue_merged_sha),
             "sha": self.queue_merged_sha,
             "state": "closed" if self.queue_merged_sha else self.pr_state,
-            "head_sha": "",
+            "head_sha": self.pr_head_sha,
             "head_ref": self.pr_head_ref,
             "mergeable_state": self.mergeable_state,
         }
+
+    def task_pull_request_state(self, repo_url, task_id, **_):
+        return self.pull_request_state(repo_url, self.pr_number) | {"number": self.pr_number}
 
     def update_pull_request_branch(self, repo_url, number, *, expected_head_sha=None, **_):
         """GitHub's update-branch: merge main into the PR branch, for real."""
@@ -149,6 +154,8 @@ class FakeForge:
 
     def land_from_queue(self, sha: str, number: int = 101) -> str:
         """Land the PR behind publication's back (a human, or a dead attempt)."""
+        self.pr_head_sha = sha
+        self.pr_number = number
         self.queue_merged_sha = self._squash(sha, number)
         return self.queue_merged_sha
 
@@ -187,6 +194,31 @@ class FakeForge:
         git(checkout, "push", "origin", "HEAD:refs/heads/main")
         return merged
 
+    def land_merged(self, sha: str, *, method: str, number: int = 101) -> str:
+        """Publish an already-reviewed head using a controlled Git strategy."""
+        if method == "squash":
+            return self.land_from_queue(sha, number)
+        checkout = self.workdir / ("prior-%s" % method)
+        subprocess.run(
+            ["git", "clone", "--branch", "main", str(self.remote), str(checkout)],
+            check=True,
+            capture_output=True,
+        )
+        git(checkout, "config", "user.email", "forge@example.com")
+        git(checkout, "config", "user.name", "Fake Forge")
+        git(checkout, "fetch", "origin")
+        if method == "normal":
+            git(checkout, "merge", "--no-ff", "-m", "merged (#%d)" % number, sha)
+        else:
+            git(checkout, "cherry-pick", "--no-commit", sha)
+            git(checkout, "commit", "-m", "rebased (#%d)" % number)
+        merged = git(checkout, "rev-parse", "HEAD")
+        git(checkout, "push", "origin", "HEAD:refs/heads/main")
+        self.pr_head_sha = sha
+        self.pr_number = number
+        self.queue_merged_sha = merged
+        return merged
+
 
 def install_forge(monkeypatch, forge: FakeForge, *, checks=("sanity",), strict=False):
     monkeypatch.setattr(gitops, "resolve_forge", lambda url: "github")
@@ -202,10 +234,19 @@ def install_forge(monkeypatch, forge: FakeForge, *, checks=("sanity",), strict=F
     monkeypatch.setattr(gitops, "merge_pull_request", forge.merge_pull_request)
     monkeypatch.setattr(gitops, "required_check_verdicts", forge.required_check_verdicts)
     monkeypatch.setattr(gitops, "pull_request_state", forge.pull_request_state)
+    monkeypatch.setattr(gitops, "task_pull_request_state", forge.task_pull_request_state)
     monkeypatch.setattr(gitops, "failed_check_details", forge.failed_check_details)
 
 
-def drive_to_approval(cp, source: Path, task_head: str, *, pull_request=None, repo_extra=None):
+def drive_to_approval(
+    cp,
+    source: Path,
+    task_head: str,
+    *,
+    pull_request=None,
+    repo_extra=None,
+    remote_ref="refs/heads/task/feature",
+):
     worker = register_agent(cp, "worker", ["python"])
     reviewer = register_agent(cp, "reviewer", ["review"])
     cp.create_project(
@@ -242,7 +283,7 @@ def drive_to_approval(cp, source: Path, task_head: str, *, pull_request=None, re
             "repo": {
                 "head_sha": task_head,
                 "pushed": True,
-                "remote_ref": "refs/heads/task/feature",
+                "remote_ref": remote_ref,
                 "dirty": False,
                 "files_changed": ["feature.txt"],
                 **({"pull_request": pull_request} if pull_request else {}),
@@ -341,6 +382,124 @@ def test_publication_opens_and_squash_merges_a_pull_request(cp, tmp_path, monkey
     assert proofs[0]["contains_reviewed_head"] is False
     assert proofs[0]["canonical_tip_sha"] == final
     assert proofs[0]["reviewed_head_sha"] == task_head
+
+
+@pytest.mark.parametrize(
+    ("method", "contains_reviewed_head"),
+    [("normal", True), ("squash", False), ("rebase", False)],
+)
+def test_reconciles_exact_merged_pr_before_fetching_deleted_source(
+    cp, tmp_path, monkeypatch, method, contains_reviewed_head
+):
+    remote, source, _main_head, task_head = build_repo(tmp_path)
+    forge = FakeForge(remote, tmp_path / "forge")
+    install_forge(monkeypatch, forge)
+    task, evidence, reviewer = drive_to_approval(
+        cp,
+        source,
+        task_head,
+        pull_request={
+            "opened": True,
+            "forge": "github",
+            "number": 101,
+            "url": "https://github.invalid/acme/widgets/pull/101",
+            "state": "open",
+            "base": "main",
+            "head": "task/feature",
+            "opened_by": "agent",
+        },
+    )
+    merged = forge.land_merged(task_head, method=method)
+    git(source, "push", "origin", "--delete", "task/feature")
+
+    publication = cp.publish_task(task.id, "git://main", reviewer.id, evidence_id=evidence.id)
+
+    assert publication.status == "published"
+    detail = published_detail(cp, task.id)
+    assert detail["publication_mode"] == "already_merged_pull_request"
+    assert detail["final_sha"] == merged
+    assert detail["head_sha"] == task_head
+    assert detail["contains_reviewed_head"] is contains_reviewed_head
+    assert not any(item["name"] == "fetch_source" for item in detail["commands"])
+    proof = [
+        item.metadata["verification"]["canonical_integration"]
+        for item in cp.list_evidence(task.id)
+        if item.metadata.get("verification", {}).get("canonical_integration")
+    ][0]
+    assert proof["canonical_tip_sha"] == merged
+    assert proof["reviewed_head_sha"] == task_head
+    assert proof["contains_reviewed_head"] is contains_reviewed_head
+
+
+def test_reconciles_exact_merged_pr_across_a_retained_retry_branch(cp, tmp_path, monkeypatch):
+    remote, source, _main_head, task_head = build_repo(tmp_path)
+    forge = FakeForge(remote, tmp_path / "forge")
+    install_forge(monkeypatch, forge)
+    git(source, "push", "origin", "%s:refs/heads/task/retry" % task_head)
+    task, evidence, reviewer = drive_to_approval(
+        cp,
+        source,
+        task_head,
+        remote_ref="refs/heads/task/retry",
+        pull_request={
+            "opened": True,
+            "forge": "github",
+            "number": 101,
+            "url": "https://github.invalid/acme/widgets/pull/101",
+            "state": "open",
+            "base": "main",
+            "head": "task/retry",
+            "opened_by": "agent",
+        },
+    )
+    merged = forge.land_merged(task_head, method="normal")
+    git(source, "push", "origin", "--delete", "task/feature")
+
+    cp.publish_task(task.id, "git://main", reviewer.id, evidence_id=evidence.id)
+
+    detail = published_detail(cp, task.id)
+    assert detail["final_sha"] == merged
+    assert forge.opened == []
+    assert git(source, "ls-remote", "origin", "refs/heads/task/retry")
+
+
+@pytest.mark.parametrize("failure", ["wrong_head", "closed", "unknown", "wrong_result"])
+def test_deleted_source_reconciliation_fails_closed(cp, tmp_path, monkeypatch, failure):
+    remote, source, _main_head, task_head = build_repo(tmp_path)
+    forge = FakeForge(remote, tmp_path / "forge")
+    install_forge(monkeypatch, forge)
+    task, evidence, reviewer = drive_to_approval(
+        cp,
+        source,
+        task_head,
+        pull_request={
+            "opened": True,
+            "forge": "github",
+            "number": 101,
+            "url": "https://github.invalid/acme/widgets/pull/101",
+            "state": "open",
+            "base": "main",
+            "head": "task/feature",
+            "opened_by": "agent",
+        },
+    )
+    forge.land_merged(task_head, method="squash")
+    git(source, "push", "origin", "--delete", "task/feature")
+    if failure == "wrong_head":
+        forge.pr_head_sha = "a" * 40
+    elif failure == "closed":
+        forge.queue_merged_sha = ""
+        forge.pr_state = "closed"
+    elif failure == "unknown":
+        monkeypatch.setattr(gitops, "pull_request_state", lambda *a, **k: {"known": False})
+        monkeypatch.setattr(gitops, "task_pull_request_state", lambda *a, **k: {"known": False})
+    else:
+        forge.queue_merged_sha = "b" * 40
+
+    with pytest.raises(ValidationError, match="fetch_source|publication"):
+        cp.publish_task(task.id, "git://main", reviewer.id, evidence_id=evidence.id)
+
+    assert cp.get_task(task.id).state != TaskState.COMPLETED.value
 
 
 def test_stopping_an_admitted_publisher_fences_the_forge_mutation(cp, tmp_path, monkeypatch):
