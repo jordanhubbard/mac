@@ -1,5 +1,11 @@
 """A loaded soul graph must not pin vacuum while a model keeps it in memory."""
 
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
 import uuid
 import time
 
@@ -10,6 +16,29 @@ import pytest
 from mac.soul_graph_pg import SoulGraphPG
 from mac.test_support import test_dsn as pg_test_dsn
 from tests.pg_worker_databases import WorkerDatabases
+
+
+def _source_identity() -> dict[str, str]:
+    source = Path(__file__).resolve()
+    return {
+        "path": "tests/test_soul_graph_pg_live.py",
+        "sha256": "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest(),
+        "prepared_head": os.environ.get("MAC_TASK_REPO_BASE_SHA", "unknown")[:40],
+    }
+
+
+def _write_failure_diagnostic(workspace: Path, payload: dict) -> None:
+    workspace.mkdir(parents=True, exist_ok=True)
+    target = workspace / "soul-graph-pg-failure.json"
+    temporary = target.with_suffix(".tmp")
+    temporary.write_text(json.dumps(payload, indent=2, sort_keys=True, default=str) + "\n")
+    temporary.replace(target)
+
+
+def _retain_failed_observation(workspace: Path, observation: tuple, expected: tuple, payload: dict):
+    if observation != expected:
+        _write_failure_diagnostic(workspace, payload)
+    assert observation == expected
 
 
 @pytest.fixture
@@ -44,12 +73,53 @@ def test_loaded_graph_releases_snapshot_and_remains_writable(soul_database, cros
     try:
         assert set(graph.nodes) == ({"root", "child", "peer"} if cross_agent else {"root", "child"})
         assert graph.nodes["child"].metadata["parent_rels"]["root"] == "supports"
-        assert graph._pg_conn.info.transaction_status == TransactionStatus.IDLE
-        state, xmin, started = observer.execute(
-            "SELECT state, backend_xmin, xact_start FROM pg_stat_activity WHERE pid=%s",
+        client_status = graph._pg_conn.info.transaction_status
+        assert client_status == TransactionStatus.IDLE
+        observed_at = datetime.now(timezone.utc)
+        state, xmin, started, backend_start, state_change = observer.execute(
+            """SELECT state, backend_xmin, xact_start, backend_start, state_change
+               FROM pg_stat_activity WHERE pid=%s""",
             (graph._pg_conn.info.backend_pid,),
         ).fetchone()
-        assert (state, xmin, started) == ("idle", None, None)
+        observation = (state, xmin, started)
+        expected = ("idle", None, None)
+        if observation != expected:
+            settings = dict(
+                observer.execute(
+                    """SELECT name, setting FROM pg_settings
+                       WHERE name IN ('server_version_num', 'track_activities',
+                                      'track_activity_query_size') ORDER BY name"""
+                ).fetchall()
+            )
+            diagnostic = {
+                "schema": "mac.soul_graph_pg_failure.v1",
+                "assertion": {
+                    "expected": list(expected),
+                    "observed": list(observation),
+                    "parameter": {"cross_agent": cross_agent},
+                },
+                "first_observation": {
+                    "observed_at": observed_at.isoformat(),
+                    "backend_pid": graph._pg_conn.info.backend_pid,
+                    "backend_start": backend_start,
+                    "state_change": state_change,
+                    "client_transaction_status": client_status.name,
+                },
+                "runtime": {
+                    "postgresql": settings,
+                    "psycopg": psycopg.__version__,
+                    "python": platform.python_version(),
+                },
+                "source": _source_identity(),
+            }
+        else:
+            diagnostic = {}
+        _retain_failed_observation(
+            Path(os.environ.get("MAC_TASK_WORKSPACE", Path.cwd())),
+            observation,
+            expected,
+            diagnostic,
+        )
         # The retained connection still groups node and edge writes and commits
         # them together; the fix must not turn each save statement into autocommit.
         assert not graph._pg_conn.autocommit
@@ -64,6 +134,21 @@ def test_loaded_graph_releases_snapshot_and_remains_writable(soul_database, cros
         ).fetchone() == ("child",)
     finally:
         graph._pg_conn.close()
+
+
+def test_failed_observation_remains_failed_and_is_retained(tmp_path):
+    observed = ("idle", None, "2026-11-30T11:59:24.307051Z")
+    expected = ("idle", None, None)
+    payload = {
+        "assertion": {"observed": list(observed), "expected": list(expected)},
+        "first_observation": {"client_transaction_status": "IDLE"},
+    }
+
+    with pytest.raises(AssertionError):
+        _retain_failed_observation(tmp_path, observed, expected, payload)
+
+    retained = json.loads((tmp_path / "soul-graph-pg-failure.json").read_text())
+    assert retained["assertion"] == payload["assertion"]
 
 
 def test_failed_load_closes_its_database_connection(soul_database):

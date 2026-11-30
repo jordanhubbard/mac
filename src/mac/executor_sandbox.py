@@ -3441,7 +3441,26 @@ _SANDBOX_DOWNLOAD_REGULAR_OUTPUT_NAMES = {
     # The agent's "act, then tell" reports (mac.human_reports), filed by the
     # worker after the run.
     "human-reports.jsonl",
+    "soul-graph-pg-failure.json",
 }
+
+
+def _soul_graph_pg_failure_artifact(workspace: Path) -> Optional[Dict[str, Any]]:
+    """Identify the bounded failure diagnostic harvested from the verifier."""
+
+    path = workspace / "soul-graph-pg-failure.json"
+    try:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 64 * 1024:
+            return None
+        content = path.read_bytes()
+    except OSError:
+        return None
+    return {
+        "name": path.name,
+        "size_bytes": len(content),
+        "sha256": "sha256:" + hashlib.sha256(content).hexdigest(),
+    }
 
 
 def _sandbox_download_path_in_repository(rel_path: Path, repository_roots: set[Path]) -> bool:
@@ -5293,6 +5312,7 @@ def _run_sandboxed(
             "error": str(active_error) if active_error is not None else "",
             "progress": progress_evidence,
             "wip_preservation": wip_preservation,
+            "soul_graph_pg_failure_artifact": _soul_graph_pg_failure_artifact(workspace),
             "at": utcnow(),
         }
         try:
