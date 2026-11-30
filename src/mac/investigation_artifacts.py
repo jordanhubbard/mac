@@ -44,6 +44,7 @@ PER_RUN_INVESTIGATION_ARTIFACTS: Tuple[str, ...] = (
     "harness-recovery-log.json",
     "mac-sandbox-verification.json",
     "openshell-salvage.json",
+    "soul-graph-pg-failure.json",
     "preserved-executor-worktree.json",
     "worker-result.json",
     "environment-contract.json",

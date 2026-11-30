@@ -6068,6 +6068,11 @@ def _durable_evidence_artifacts(task_dir: Path, primary_result_path: Path) -> Li
             "sandbox_verification",
         ),
         (task_dir / "openshell-salvage.json", "openshell-salvage.json", "sandbox_salvage"),
+        (
+            task_dir / "soul-graph-pg-failure.json",
+            "soul-graph-pg-failure.json",
+            "test_failure_diagnostic",
+        ),
         (task_dir / "repository-worktree.json", "repository-worktree.json", "repository_context"),
     ]
     try:

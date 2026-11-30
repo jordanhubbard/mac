@@ -1,4 +1,5 @@
 import base64
+import hashlib
 from pathlib import Path
 import json
 import subprocess
@@ -580,7 +581,10 @@ def test_mac_worker_records_failed_execution_and_blocks_task(tmp_path: Path):
     task = cp.create_task("Python task", required_capabilities=["python"])
     client = TestClient(create_app(control_plane=cp))
 
+    diagnostic = b'{"schema":"mac.soul_graph_pg_failure.v1"}\n'
+
     def executor(_task_payload: Dict[str, Any], _task_dir: Path) -> WorkerExecution:
+        (_task_dir / "soul-graph-pg-failure.json").write_bytes(diagnostic)
         return WorkerExecution(2, "pytest failed", stderr="pytest failed\n")
 
     worker = MacWorker(
@@ -597,6 +601,11 @@ def test_mac_worker_records_failed_execution_and_blocks_task(tmp_path: Path):
     assert cp.get_task(task.id).state == TaskState.BLOCKED.value
     evidence = cp.list_evidence(task.id)
     assert evidence[0].metadata["returncode"] == 2
+    artifacts = evidence[0].metadata["durable_artifacts"]["artifacts"]
+    artifact = next(item for item in artifacts if item["name"] == "soul-graph-pg-failure.json")
+    assert artifact["sha256"] == "sha256:" + hashlib.sha256(diagnostic).hexdigest()
+    retained = cp.get_evidence_artifact(evidence[0].id, artifact["id"])
+    assert base64.b64decode(retained["content_base64"]) == diagnostic
 
 
 def test_mac_worker_marks_openshell_verifier_start_failure_retryable(tmp_path: Path):
