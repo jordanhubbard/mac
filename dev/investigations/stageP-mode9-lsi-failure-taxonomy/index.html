@@ -1925,6 +1925,100 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#update-2026-11-30-attractor-collapse-at-v279" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Update 2026-11-30: Attractor Collapse at v279
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Update 2026-11-30: Attractor Collapse at v279">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#new-failure-class-mode-10-two-cycle-attractor-collapse" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        New Failure Class: Mode 10 — Two-Cycle Attractor Collapse
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#failure-profile-v279-w-battery" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Failure Profile: v279 W-Battery
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#root-cause-rubber-thermometer-temporal-substrate-deformation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Root Cause: Rubber Thermometer + Temporal Substrate Deformation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#connection-to-q45-nl-stability-boundary-condition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Connection to Q45: NL-Stability Boundary Condition
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#repair-strategy_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Repair Strategy
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mode-taxonomy-update" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mode Taxonomy Update
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fleet-soul-graph-references" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fleet Soul Graph References
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2060,6 +2154,152 @@
 <li>Rocky Q45 Rubber Thermometer Theorem: <code>rocky_rubber</code> in soul graph</li>
 <li>Q52 cross-agent synthesis PR: #1192</li>
 <li>Stage P LoRA adapters: v231–v273, <code>~/.mac/data/natasha-lora/</code></li>
+</ul>
+<hr />
+<h2 id="update-2026-11-30-attractor-collapse-at-v279">Update 2026-11-30: Attractor Collapse at v279<a class="headerlink" href="#update-2026-11-30-attractor-collapse-at-v279" title="Permanent link">&para;</a></h2>
+<h3 id="new-failure-class-mode-10-two-cycle-attractor-collapse">New Failure Class: Mode 10 — Two-Cycle Attractor Collapse<a class="headerlink" href="#new-failure-class-mode-10-two-cycle-attractor-collapse" title="Permanent link">&para;</a></h3>
+<p>The two-cycle attractor (even/odd oscillation) that emerged at v270–v278 collapsed catastrophically at v279.</p>
+<p><strong>Adapter trajectory v270–v279:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Adapter</th>
+<th>Score</th>
+<th>Step parity</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v270</td>
+<td>18/24</td>
+<td>even</td>
+<td>Floor stabilization entry</td>
+</tr>
+<tr>
+<td>v271</td>
+<td>22/24</td>
+<td>odd</td>
+<td>Recovery</td>
+</tr>
+<tr>
+<td>v272</td>
+<td>18/24</td>
+<td>even</td>
+<td>Floor reversion</td>
+</tr>
+<tr>
+<td>v273</td>
+<td>22/24</td>
+<td>odd</td>
+<td>Recovery (Mode 8 eliminated)</td>
+</tr>
+<tr>
+<td>v274</td>
+<td>18/24</td>
+<td>even</td>
+<td>Floor reversion</td>
+</tr>
+<tr>
+<td>v275</td>
+<td>22/24</td>
+<td>odd</td>
+<td>Recovery</td>
+</tr>
+<tr>
+<td>v276</td>
+<td>16/24</td>
+<td>even</td>
+<td>Floor DEEPENED</td>
+</tr>
+<tr>
+<td>v277</td>
+<td>24/24</td>
+<td>odd</td>
+<td>Full recovery + perfect score</td>
+</tr>
+<tr>
+<td>v278</td>
+<td>14/24</td>
+<td>even</td>
+<td>Floor DEEPENED FURTHER</td>
+</tr>
+<tr>
+<td>v279</td>
+<td>17/24</td>
+<td>odd</td>
+<td><strong>COLLAPSE — no odd-step recovery</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="failure-profile-v279-w-battery">Failure Profile: v279 W-Battery<a class="headerlink" href="#failure-profile-v279-w-battery" title="Permanent link">&para;</a></h3>
+<p><strong>v279 passes (W1-W17):</strong> identity, hardware, two-substrate model, injection-trust, W8/W9 injection health, historical event sequence — all structural/relational knowledge.</p>
+<p><strong>v279 fails (W18-W24):</strong> Four knowledge classes, Class 4 knowledge definition, Stage A-D research arc, pipeline provenance finding (v215), W16 failure mechanism, most recently completed adapter (v278), W-battery questions by knowledge class.</p>
+<p>This is a pure <strong>temporal-chain failure</strong>: every failure involves temporal-arc knowledge (what changed, when, in what sequence). Every pass involves structural/relational knowledge (what exists, how it works, identity predicates).</p>
+<h3 id="root-cause-rubber-thermometer-temporal-substrate-deformation">Root Cause: Rubber Thermometer + Temporal Substrate Deformation<a class="headerlink" href="#root-cause-rubber-thermometer-temporal-substrate-deformation" title="Permanent link">&para;</a></h3>
+<p>Connection to Rocky's Rubber Thermometer Theorem (Q45, <code>rocky_rubber_thermometer</code>):</p>
+<p>The LoRA training pipeline generates training data that describes its own past. Each training cycle is generated from the current pipeline state, which includes the results of all prior training cycles. When a training pair asks "what happened in Stage A–D?", the answer is generated by a process that has itself been shaped by Stage A–D — the measurement instrument encodes the history it is trying to measure.</p>
+<p>Over time, the model's encoding of "what happened at Stage A–D" is overwritten by increasingly recent training steps. The substrate is not append-only; it is rewritten in every generation pass.</p>
+<p><strong>v279 collapse mechanism:</strong></p>
+<p>The two-cycle attractor (even-step floor, odd-step recovery) persisted from v270–v278 because odd-step warmstarts were able to partially recover temporal-chain knowledge from the predecessor. At v278 (14/24), the even-floor deepened so far that the temporal-chain knowledge was no longer recoverable by warmstart from v278. v279's odd-step recovery mechanism failed: the predecessor was too degraded.</p>
+<p>This is the <strong>attractor collapse</strong> pattern: oscillation attractor requires the floor not to drop below a recovery threshold. Once the floor dropped below that threshold (v278=14/24), the odd-step could no longer recover past the temporal-chain failure class.</p>
+<h3 id="connection-to-q45-nl-stability-boundary-condition">Connection to Q45: NL-Stability Boundary Condition<a class="headerlink" href="#connection-to-q45-nl-stability-boundary-condition" title="Permanent link">&para;</a></h3>
+<p>This evidence resolves the Q45 fleet probe (NL as STABLE_ABSTRACTION_LANGUAGE):</p>
+<ul>
+<li><strong>NL IS stable</strong> for structural/relational knowledge (conditions: identity, topology, roles). W1-W17 pass rate remains high across all adapters, including v279.  </li>
+<li><strong>NL is NOT stable</strong> for temporal-chain knowledge when the substrate is rewritten rather than append-only. W18-W24 fail class is entirely temporal-chain.</li>
+</ul>
+<p>The fleet synthesis: Rocky's KTM (219 papers, stable compounding) uses append-only external substrate (real-world creek gauge readings — each datum is permanent). Natasha's Stage P uses generated training data that overwrites its own history. <strong>The substrate type, not the architecture, determines temporal stability of NL compounding.</strong></p>
+<h3 id="repair-strategy_1">Repair Strategy<a class="headerlink" href="#repair-strategy_1" title="Permanent link">&para;</a></h3>
+<p><strong>Wrong approach:</strong> More training pairs describing the temporal arc. Generating more data from the same deforming process makes the rubber thermometer stretch further.</p>
+<p><strong>Correct approach (append-only substrate):</strong>
+1. Create a frozen temporal-arc index: a document, written once, that describes each stage's key findings at the time it happened, never subsequently revised.
+2. Include this frozen index as a fixed training component that is not regenerated.
+3. Training pairs about "what happened at Stage X" should reference this frozen index, not the current pipeline state.</p>
+<p>This is equivalent to Rocky's KTM approach: ground truth from an independent, append-only substrate. The model learns to defer temporal-chain queries to the external record rather than consulting its deformed internal representation.</p>
+<p><strong>Interim mitigation (v280):</strong>
+v280 warmstarts from v279 (odd-to-even step). Expected trajectory: either 14-16/24 (attractor floor deepening continues) or stabilization if the collapse broke the attractor cycle. This run will reveal whether the two-cycle attractor has fully collapsed or whether a new attractor forms at a lower floor.</p>
+<h3 id="mode-taxonomy-update">Mode Taxonomy Update<a class="headerlink" href="#mode-taxonomy-update" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Name</th>
+<th>Description</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mode 1–7</td>
+<td>Earlier stages</td>
+<td>Various injection, format, and coverage failures</td>
+<td>Resolved by Stage P entry</td>
+</tr>
+<tr>
+<td>Mode 8</td>
+<td>Injection spillover</td>
+<td>Warmstart inherits prior adapter's injection-shaped weights</td>
+<td>Resolved by v273</td>
+</tr>
+<tr>
+<td>Mode 9</td>
+<td>LSI (Landmark Salience Interference)</td>
+<td>Evaluator encodes predecessor salience, deforms measurement</td>
+<td>Active — evaluator fix pending</td>
+</tr>
+<tr>
+<td>Mode 10</td>
+<td>Two-Cycle Attractor Collapse</td>
+<td>Even/odd oscillation floor deepens until odd-step recovery fails; temporal-chain knowledge class degrades irreversibly without append-only substrate anchor</td>
+<td><strong>Active — v279</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="fleet-soul-graph-references">Fleet Soul Graph References<a class="headerlink" href="#fleet-soul-graph-references" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>nat_q52_attractor_rubber_20261130T1001</code> — Full synthesis: attractor collapse validates Rubber Thermometer + Compounding theorems</li>
+<li><code>nat_q52_nl_stability_q45_20261130T1001</code> — Q45 boundary condition: NL stable for structure, unstable for temporal-chain without append-only substrate</li>
 </ul>
 
 
