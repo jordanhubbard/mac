@@ -100,6 +100,7 @@ class SoulNode:
     last_accessed: float = field(default_factory=time.time)
     access_count: int = 0
     metadata: dict[str, Any] = field(default_factory=dict)
+    title: str = ""
 
     def touch(self, now: float | None = None):
         self.last_accessed = time.time() if now is None else now
@@ -330,6 +331,30 @@ class SplayTree:
 # ---------------------------------------------------------------------------
 
 
+def _extract_title(content: str, max_len: int = 80) -> str:
+    """Extract a short title from node content.
+
+    Takes the first sentence or first line, whichever is shorter, then caps
+    at ``max_len`` chars.  Strips markdown headers, bullets, and trailing
+    punctuation to produce a clean label.
+    """
+    import re
+
+    # Strip leading markdown headers/bullets
+    text = re.sub(r"^[#>*\-]+\s*", "", content.strip(), flags=re.MULTILINE)
+    text = text.strip()
+    if not text:
+        return ""
+
+    # Take up to the first sentence boundary (period/exclamation/question)
+    # or first newline, whichever comes first.
+    first_line = text.split("\n")[0].strip()
+    m = re.match(r"([^.!?]{1,120}[.!?])", first_line)
+    candidate = m.group(1) if m else first_line
+    candidate = candidate.strip().rstrip(".:,;")
+    return candidate[:max_len].strip()
+
+
 class SoulGraph:
     """
     The soul. DAG + Splay + Tags + Pins + Exploration branch.
@@ -379,6 +404,10 @@ class SoulGraph:
     ) -> SoulNode:
         tags = set(tags or [])
         now = self.clock()
+        _meta = dict(metadata or {})
+        # Auto-extract title if not provided
+        if "title" not in _meta:
+            _meta["title"] = _extract_title(content)
         node = SoulNode(
             id=node_id or str(uuid.uuid4())[:8],
             content=content,
@@ -387,7 +416,8 @@ class SoulGraph:
             pinned=pinned,
             created_at=now,
             last_accessed=now,
-            metadata=metadata or {},
+            metadata=_meta,
+            title=_meta["title"],
         )
         if node.id in self.nodes:
             raise ValueError("soul node %r already exists" % node.id)

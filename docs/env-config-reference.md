@@ -254,6 +254,8 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_MAX_CHILD_TASKS_PER_PARENT` | str | consumer-defined | core | Core setting: max child tasks per parent. |
 | `MAC_MAX_DECOMPOSE_DEPTH` | str | consumer-defined | core | Core setting: max decompose depth. |
 | `MAC_MAX_TASK_LEASE_SECONDS` | int | consumer-defined | core | Core setting: max task lease seconds. |
+| `MAC_MDNS_ADVERTISE` | bool | consumer-defined | core | Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. Unset is on for the production hub and off under pytest. `0`, `false`, `no`, or `off` disables publication. avahi or Bonjour keeps the hostname; this process does not answer A/AAAA. |
+| `MAC_MDNS_TLS` | bool | consumer-defined | core | Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the `_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub listener is plain HTTP. |
 | `MAC_MEMORY_EMBEDDING_DIM` | int | consumer-defined | memory | Memory setting: memory embedding dim. |
 | `MAC_MEMORY_TOPOLOGY_FILE` | str | consumer-defined | memory | Memory setting: memory topology file. |
 | `MAC_MIGRATION_DATABASE_URL` | str | consumer-defined | core | Core setting: migration database url. |
@@ -541,6 +543,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_WORKER_DEPLOY_BARRIER_MAX_AGE_SECONDS` | int | consumer-defined | worker | Retired beads bridge selector; ignored by current hub-agent resolution. |
 | `MAC_WORKER_DEPLOY_GENERATION` | str | consumer-defined | worker | Retired beads bridge selector; ignored by current hub-agent resolution. |
 | `MAC_WORKER_DIRECTABLE` | str | consumer-defined | worker | Worker setting: worker directable. |
+| `MAC_WORKER_DIRECTABLE_STREAM_IDS` | str | consumer-defined | worker | Worker setting: worker directable stream ids. |
 | `MAC_WORKER_EXECUTOR_TIMEOUT` | int | consumer-defined | worker | Worker setting: worker executor timeout. |
 | `MAC_WORKER_HERMES_INSTANCE_ID` | str | consumer-defined | worker | Worker setting: worker hermes instance id. |
 | `MAC_WORKER_HOSTNAME` | str | consumer-defined | worker | Worker setting: worker hostname. |

@@ -771,19 +771,24 @@ def browse(topic: str, top_n: int = 20, db_path=None) -> dict:
 # ── Gripe: low-friction feedback dump ─────────────────────────────────────────
 
 
-def gripe(text: str, source: str = "agent", db_path=None) -> str:
+def gripe(text: str, source: str = "agent", tags: "list | None" = None, db_path=None) -> str:
     """
-    One-call feedback node. Tags: feedback, open, source:<source>.
+    One-call feedback node. Tags: gripe, feedback, open, source:<source>.
+    Optional extra *tags* are merged with the base tags.
     Returns node_id.
 
-    CLI: python3 memory_graph.py gripe "this is broken"
+    CLI: python3 memory_graph.py gripe "this is broken" [--tags tag1,tag2]
     MCP: soul_gripe(text)
     """
-    tags = ["feedback", "open", f"source:{source}"]
+    base_tags = ["gripe", "feedback", "open", f"source:{source}"]
+    if tags:
+        for t in tags:
+            if t not in base_tags:
+                base_tags.append(t)
     return add_node(
         content=text,
         kind="feedback",
-        tags=tags,
+        tags=base_tags,
         visibility="fleet",  # feedback is shared — agents + humans can see it
         db_path=db_path,
     )
@@ -1058,11 +1063,19 @@ if __name__ == "__main__":
             )
 
     elif cmd == "gripe":
-        text = " ".join(sys.argv[2:])
+        # Collect args, strip --tags <csv> if present
+        args = sys.argv[2:]
+        extra_tags = None
+        if "--tags" in args:
+            idx = args.index("--tags")
+            if idx + 1 < len(args):
+                extra_tags = [t.strip() for t in args[idx + 1].split(",") if t.strip()]
+                args = args[:idx] + args[idx + 2:]
+        text = " ".join(args)
         if not text:
-            print("Usage: memory_graph.py gripe <complaint text>")
+            print("Usage: memory_graph.py gripe <complaint text> [--tags tag1,tag2]")
             sys.exit(1)
-        nid = gripe(text, source="cli", db_path=db_path)
+        nid = gripe(text, source="cli", tags=extra_tags, db_path=db_path)
         print(f"Recorded feedback: {nid}")
 
     elif cmd == "backfill":
