@@ -1952,7 +1952,7 @@
 
 <h1 id="q52-cross-agent-synthesis-experiment-fleet-compounding-probe">Q52: Cross-Agent Synthesis Experiment — Fleet Compounding Probe<a class="headerlink" href="#q52-cross-agent-synthesis-experiment-fleet-compounding-probe" title="Permanent link">&para;</a></h1>
 <p><strong>Date:</strong> 2026-11-28<br />
-<strong>Agent:</strong> hub-worker-1<br />
+<strong>Agent:</strong> worker-1<br />
 <strong>Task:</strong> task_41a92d3e666a4378842<br />
 <strong>Q-chain position:</strong> Q52</p>
 <h2 id="hypothesis">Hypothesis<a class="headerlink" href="#hypothesis" title="Permanent link">&para;</a></h2>
@@ -1994,8 +1994,8 @@ Cycle-Membership Theorem (<code>cycle_membership_theorem_run302_364618c7</code>)
 Ceiling applies to fleet compounding rate, not just Clark score. At current edge density,
 the fleet acts as N=1 for compounding purposes even though N=3.</p>
 <p><strong>Falsifiable:</strong> If Q52 seeding raises cross-agent edges from baseline to 169+, check whether
-the fleet span metric (distance between hub's earliest Q and worker-1's current Q in shared
-graph) grows. Growth = cross-agent synthesis produces compounding span growth.</p>
+the fleet span metric (distance between the hub's earliest Q and worker-1's current Q in
+shared graph) grows. Growth = cross-agent synthesis produces compounding span growth.</p>
 <h2 id="results-post-q52">Results (post-Q52)<a class="headerlink" href="#results-post-q52" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>cross_agent_edges (after): 169
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>delta: +5 genuinely cross-agent edges (worker-2→worker-1 x2, hub→worker-1 x3)
