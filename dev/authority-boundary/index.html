@@ -1979,9 +1979,9 @@ that authorizes a build, test, or publication step.</p>
 <td>the task body</td>
 </tr>
 <tr>
-<td>May this run escape confinement, once?</td>
-<td>a lease-bound break-glass authorization</td>
-<td>any token scope</td>
+<td>May this task escape confinement?</td>
+<td>no: task execution is sandbox-only</td>
+<td>any token scope or legacy break-glass record</td>
 </tr>
 <tr>
 <td>What may the sandbox reach on the network?</td>
@@ -2058,7 +2058,7 @@ made a 62nd time.</p>
 <tr>
 <td><strong>Execution grant</strong></td>
 <td>"this exact operation may run, here, now, with these resources"</td>
-<td>scope + confinement policy + break-glass, per call</td>
+<td>scope + confinement policy, per call</td>
 </tr>
 </tbody>
 </table>
@@ -2066,10 +2066,10 @@ made a 62nd time.</p>
 holding a lease is not permission to escape its sandbox. The ledger's record of
 <em>who wanted it</em> and the runtime's record of <em>what was allowed</em> answer different
 questions and are stored separately on purpose.</p>
-<p>The clearest live example is break-glass: an operator's organizational decision
-to allow one host execution becomes a <strong>lease-bound, single-use, audited</strong>
-authorization, projected onto exactly one assignment and stripped from every
-other. Consent is durable and human; the grant is narrow, typed and expiring.</p>
+<p>The retired host break-glass route demonstrates why these layers remain
+separate. MAC refuses new authorizations and strips any legacy projection from
+task execution, so neither organizational consent nor a historical record can
+turn into permission to escape OpenShell.</p>
 <p>MAC enforces this more strictly than "strip it later": a task that tries to
 carry <code>runtime.break_glass_authorization</code> in its own metadata is <strong>refused at
 creation</strong> with <em>"break-glass execution metadata is control-plane-owned"</em>. The

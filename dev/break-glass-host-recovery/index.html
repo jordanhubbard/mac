@@ -80,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#break-glass-host-recovery" class="md-skip">
+        <a href="#sandbox-only-host-recovery" class="md-skip">
           Skip to content
         </a>
       
@@ -1622,10 +1622,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#safety-contract" class="md-nav__link">
+  <a href="#supported-recovery-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Safety contract
+        Supported recovery path
       
     </span>
   </a>
@@ -1633,32 +1633,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#operator-workflow" class="md-nav__link">
+  <a href="#legacy-records" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Operator workflow
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#referencing-host-work-from-sandboxed-work" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Referencing host work from sandboxed work
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#recovery-invariant" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recovery invariant
+        Legacy records
       
     </span>
   </a>
@@ -1907,10 +1885,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#safety-contract" class="md-nav__link">
+  <a href="#supported-recovery-path" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Safety contract
+        Supported recovery path
       
     </span>
   </a>
@@ -1918,32 +1896,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#operator-workflow" class="md-nav__link">
+  <a href="#legacy-records" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Operator workflow
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#referencing-host-work-from-sandboxed-work" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Referencing host work from sandboxed work
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#recovery-invariant" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Recovery invariant
+        Legacy records
       
     </span>
   </a>
@@ -1975,61 +1931,30 @@
   
 
 
-<h1 id="break-glass-host-recovery">Break-glass host recovery<a class="headerlink" href="#break-glass-host-recovery" title="Permanent link">&para;</a></h1>
-<p>Some infrastructure tasks cannot repair the environment from inside that same
-environment's sandbox. Examples include repairing OpenShell itself, replacing a
-broken worker launcher, correcting host-only routing or credential projection,
-and deploying a fix to the executor that would otherwise run the fix.</p>
-<p>MAC represents these as normal ledger tasks with a separate, durable
-<code>mac.break_glass_authorization.v1</code> record. Ordinary task metadata cannot select
-host execution.</p>
-<h2 id="safety-contract">Safety contract<a class="headerlink" href="#safety-contract" title="Permanent link">&para;</a></h2>
-<ul>
-<li>The authorization API requires an explicitly admin-scoped principal.</li>
-<li>One authorization binds one open task to one exact healthy agent on a trusted
-  machine.</li>
-<li>The unclaimed authorization expires after 60–3600 seconds and is single-use.</li>
-<li>Claiming atomically binds the authorization to the exact lease. Replays with a
-  different task, agent, or lease fail closed in the executor.</li>
-<li>The authorization may bypass a task hold, project pause, worker claim lane,
-  agent dispatch hold, normal task/agent compatibility checks, and OpenShell
-  only for that task/agent pair. Host trust, health, capacity, tenant isolation,
-  evidence, review, and push gates remain.</li>
-<li>Authorization, claim, revocation, command execution, and final evidence are
-  auditable. Secrets must never be placed in the reason or task description.</li>
-</ul>
-<h2 id="operator-workflow">Operator workflow<a class="headerlink" href="#operator-workflow" title="Permanent link">&para;</a></h2>
-<p>Create or identify the recovery task, leaving it staged if desired:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="go">mac task create &quot;Repair the OpenShell worker launcher&quot; --project=mac --no-dispatch</span>
+<h1 id="sandbox-only-host-recovery">Sandbox-only host recovery<a class="headerlink" href="#sandbox-only-host-recovery" title="Permanent link">&para;</a></h1>
+<p>MAC task execution is sandbox-only. The task break-glass authorization route is
+retired and refuses new host execution authorizations. Existing records remain
+listable and revocable so historical audit data can be inspected and cleaned up;
+they do not permit a task to run outside OpenShell.</p>
+<h2 id="supported-recovery-path">Supported recovery path<a class="headerlink" href="#supported-recovery-path" title="Permanent link">&para;</a></h2>
+<p>When the sandbox cannot repair its own launcher, routing, or credential
+projection, use an approved local operator maintenance path rather than a task
+executor. Record the maintenance in a staged ledger task so the action and its
+evidence remain durable without entering the dispatch pool:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="go">mac task create &quot;Record OpenShell launcher maintenance&quot; --project=mac --no-dispatch</span>
 </code></pre></div>
-<p>Verify the target host and its coding route outside the broken sandbox, then
-authorize the exact pair:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="go">mac task break-glass &lt;task_id&gt; &lt;agent_id&gt; \</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="go">  --reason=&quot;OpenShell launcher must be repaired from its trusted host&quot; \</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="go">  --ttl-seconds=900</span>
+<p>Keep the task under <code>metadata.no_dispatch=true</code>, attach the observed commands,
+checks, and outcome as evidence, and close it through the ordinary audited
+operator workflow. Do not clear fleet holds, fabricate task runtime metadata,
+or start a host-side task worker. Repository changes still go through the normal
+sandbox executor, test, review, and publication gates.</p>
+<h2 id="legacy-records">Legacy records<a class="headerlink" href="#legacy-records" title="Permanent link">&para;</a></h2>
+<p>The following commands exist only for historical records and cleanup:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="go">mac task break-glass-list &lt;task_id&gt;</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="go">mac task break-glass-revoke &lt;authorization_id&gt; --reason=&quot;Recovery no longer required&quot;</span>
 </code></pre></div>
-<p>The loop worker can claim that task even while the task and agent remain held.
-No broad <code>mac agent resume</code> is required. Inspect or revoke before claim with:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="go">mac task break-glass-list &lt;task_id&gt;</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="go">mac task break-glass-revoke &lt;authorization_id&gt; --reason=&quot;Recovery no longer required&quot;</span>
-</code></pre></div>
-<p>Once claimed, the authorization is bound to the running lease and cannot be
-revoked as if it had never started. Use the normal task cancellation and worker
-containment controls if an executing recovery must be stopped.</p>
-<p>After a claim, the task runs through the normal host task executor but OpenShell
-wrapping is disabled for that lease. The prompt explicitly identifies the host
-recovery boundary. Normal deterministic evidence and review still apply.</p>
-<h2 id="referencing-host-work-from-sandboxed-work">Referencing host work from sandboxed work<a class="headerlink" href="#referencing-host-work-from-sandboxed-work" title="Permanent link">&para;</a></h2>
-<p>A host recovery task remains an ordinary MAC task, so sandboxed tasks can depend
-on it through normal task dependencies. A downstream task stays blocked until
-the host task is reviewed and completed; it then executes under the ordinary
-sandbox boundary. The privileged execution boundary is not inherited through
-dependencies.</p>
-<h2 id="recovery-invariant">Recovery invariant<a class="headerlink" href="#recovery-invariant" title="Permanent link">&para;</a></h2>
-<p>Never clear every fleet hold merely to repair the hold mechanism. Verify one
-host, authorize only the recovery task on that host, repair and validate the
-execution environment, and clear ordinary holds only after end-to-end probes
-pass.</p>
+<p><code>mac task break-glass</code> always refuses because the fleet has no host task lane.
+Ordinary task metadata cannot select or restore host execution.</p>
 
 
 

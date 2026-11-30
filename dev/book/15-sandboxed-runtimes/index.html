@@ -1848,9 +1848,9 @@ boundaries. The sandbox is part of the execution contract: installing the
 binary without a policy, verified runtime image, coding CLI, and projected
 identity does not make a worker ready.</p>
 <p>Report executors and code executors have different permissions. A read-only
-report path cannot silently become a repository mutation path. Host execution
-requires an exact break-glass authorization when the ordinary sandbox route is
-unavailable.</p>
+report path cannot silently become a repository mutation path. Task execution
+is sandbox-only and fails closed when the ordinary sandbox route is unavailable;
+task break-glass cannot authorize host execution.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>mac<span class="w"> </span>admin<span class="w"> </span>openshell<span class="w"> </span>--help<span class="w"> </span>&gt;/dev/null
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>mac<span class="w"> </span>admin<span class="w"> </span>openshell<span class="w"> </span>policy<span class="w"> </span>--help<span class="w"> </span>&gt;/dev/null
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mac<span class="w"> </span>admin<span class="w"> </span>runtime<span class="w"> </span>--help<span class="w"> </span>&gt;/dev/null

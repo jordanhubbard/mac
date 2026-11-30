@@ -2286,7 +2286,7 @@ twice before the task blocks.</p>
 <h2 id="sandboxing">Sandboxing<a class="headerlink" href="#sandboxing" title="Permanent link">&para;</a></h2>
 <p>Task execution is confined by OpenShell, and the gate fails closed: if no
 verified sandbox is available, the task fails rather than running unconfined.
-Running unsandboxed requires explicit break-glass.</p>
+The retired task break-glass route cannot authorize unsandboxed execution.</p>
 <h2 id="agentbus">AgentBus<a class="headerlink" href="#agentbus" title="Permanent link">&para;</a></h2>
 <p>A fleet-wide message bus. Workers <strong>emit</strong> typed events from their own git and
 task paths — <code>git.pushed</code>, <code>git.branch_created</code>, <code>task.claimed</code>,
