@@ -270,6 +270,22 @@ maybe_sudo install -d -m 0750 "$QDRANT_DATA_DIR"
 maybe_sudo chown "$USER" "$QDRANT_DATA_DIR" || true
 mkdir -p "$MAC_HOME/bin" "$LOG_DIR"
 
+if [ "$SUPERVISOR_KIND" = launchd ]; then
+  uid="$(id -u)"
+  launchd_domain="gui/$uid"
+  launchd_label="com.${FLEET_NAME}.qdrant"
+  launchd_target="$launchd_domain/$launchd_label"
+  plist="$HOME/Library/LaunchAgents/${launchd_label}.plist"
+  wrapper="$MAC_HOME/bin/mac-qdrant-run"
+  mkdir -p "$HOME/Library/LaunchAgents"
+  mac_launchd_transaction_begin \
+    "$launchd_domain" "$plist" "$launchd_target" "$launchd_label"
+  mac_launchd_transaction_track_file "$ENV_DEST"
+  mac_launchd_transaction_track_file "${MAC_HOME}/mac.env"
+  mac_launchd_transaction_track_file "$wrapper"
+  mac_launchd_transaction_mark_mutating
+fi
+
 tmp_env="$(mktemp)"
 cat > "$tmp_env" <<EOF
 QDRANT_IMAGE=${QDRANT_IMAGE}
@@ -463,16 +479,6 @@ EOF
     ;;
   launchd)
     echo "[qdrant] Installing launchd agent"
-    uid="$(id -u)"
-    launchd_domain="gui/$uid"
-    launchd_label="com.${FLEET_NAME}.qdrant"
-    launchd_target="$launchd_domain/$launchd_label"
-    plist="$HOME/Library/LaunchAgents/${launchd_label}.plist"
-    wrapper="$MAC_HOME/bin/mac-qdrant-run"
-    mkdir -p "$HOME/Library/LaunchAgents"
-    mac_launchd_transaction_begin \
-      "$launchd_domain" "$plist" "$launchd_target" "$launchd_label"
-    mac_launchd_transaction_track_file "$wrapper"
     mac_launchd_transaction_set_rollback_hook stop_qdrant_container_if_present
     tmp_wrapper="$(mktemp "$MAC_HOME/bin/.mac-qdrant-run.XXXXXX")"
     mac_launchd_transaction_track_temporary "$tmp_wrapper"
@@ -500,7 +506,6 @@ EOF
     if command -v plutil >/dev/null 2>&1; then
       plutil -lint "$tmp_plist"
     fi
-    mac_launchd_transaction_mark_mutating
     mac_launchd_stop_job_if_present "$launchd_target" "$launchd_label"
     stop_qdrant_container_if_present
     mac_launchd_transaction_replace "$tmp_wrapper" "$wrapper"

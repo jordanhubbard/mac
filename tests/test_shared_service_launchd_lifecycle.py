@@ -74,7 +74,7 @@ def test_shared_service_stops_before_plist_replacement_and_loads_before_health(
     launchd_branch = script.index("  launchd)")
     source_helper = script.index("launchd-lifecycle.sh")
     stage_plist = script.index('cat > "$tmp_plist" <<EOF', launchd_branch)
-    transaction = script.index("mac_launchd_transaction_begin", launchd_branch)
+    transaction = script.index("mac_launchd_transaction_begin")
     stop = script.index(
         "mac_launchd_stop_job_if_present",
         launchd_branch,
@@ -84,7 +84,7 @@ def test_shared_service_stops_before_plist_replacement_and_loads_before_health(
     health = script.index(health_assignment, bootstrap)
     commit = script.index("mac_launchd_transaction_commit", health)
 
-    assert label in script[launchd_branch:stage_plist]
+    assert label in script[:stage_plist]
     assert source_path < source_helper < stage_plist
     assert transaction < stage_plist < stop < replace_plist < bootstrap < health < commit
     if wrapper_call:
@@ -95,6 +95,17 @@ def test_shared_service_stops_before_plist_replacement_and_loads_before_health(
         )
         assert transaction < wrapper_track < wrapper_stage < stop < wrapper_replace
     if installer_name == "install-qdrant-service.sh":
+        env_install = script.index('maybe_sudo install -m 0644 "$tmp_env" "$ENV_DEST"')
+        mac_env_write = script.index(
+            'set_env_key "${MAC_HOME}/mac.env" QDRANT_URL'
+        )
+        env_track = script.index('mac_launchd_transaction_track_file "$ENV_DEST"')
+        mac_env_track = script.index(
+            'mac_launchd_transaction_track_file "${MAC_HOME}/mac.env"'
+        )
+        mutating = script.index("mac_launchd_transaction_mark_mutating")
+        assert transaction < env_track < mac_env_track < mutating < env_install
+        assert mutating < mac_env_write < stage_plist
         container_stop = script.index("stop_qdrant_container_if_present", stop)
         assert stop < container_stop < replace_plist
     assert "launchctl bootout" not in script
@@ -217,6 +228,141 @@ def test_qdrant_launchd_stop_retires_daemon_owned_container(
     assert [call.split()[0] for call in calls] == expected_verbs
     if error:
         assert error in result.stderr
+
+
+@pytest.mark.process_e2e
+def test_qdrant_failed_launchd_update_restores_consumed_environment_and_urls(
+    tmp_path: Path,
+) -> None:
+    home = tmp_path / "home"
+    mac_home = home / ".mac"
+    fake_bin = tmp_path / "bin"
+    launch_agents = home / "Library" / "LaunchAgents"
+    service_env = mac_home / "service-env" / "qdrant.env"
+    mac_env = mac_home / "mac.env"
+    wrapper = mac_home / "bin" / "mac-qdrant-run"
+    plist = launch_agents / "com.mac.qdrant.plist"
+    data_dir = mac_home / "old-data"
+    for directory in (fake_bin, service_env.parent, wrapper.parent, launch_agents, data_dir):
+        directory.mkdir(parents=True, exist_ok=True)
+
+    old_service_env = "\n".join(
+        (
+            "QDRANT_IMAGE=old.example/qdrant:1",
+            "QDRANT_CONTAINER_NAME=old-qdrant",
+            "QDRANT_BIND_ADDR=127.0.0.10",
+            "QDRANT_PORT=6331",
+            f"QDRANT_DATA_DIR={data_dir}",
+            "QDRANT_MEMORY_LIMIT=1g",
+            "",
+        )
+    )
+    old_mac_env = "\n".join(
+        (
+            "UNRELATED_SETTING=preserved",
+            "QDRANT_URL=http://127.0.0.10:6331",
+            "QDRANT_ADDRESS=http://127.0.0.10:6331",
+            "QDRANT_FLEET_URL=http://127.0.0.10:6331",
+            "MAC_REQUIRE_QDRANT_MEMORY=0",
+            "MAC_QDRANT_MEMORY_ROLE=old_role",
+            "",
+        )
+    )
+    service_env.write_text(old_service_env, encoding="utf-8")
+    service_env.chmod(0o600)
+    mac_env.write_text(old_mac_env, encoding="utf-8")
+    mac_env.chmod(0o640)
+    (data_dir / "vectors").write_text("existing vectors\n", encoding="utf-8")
+    plist.write_text("old plist\n", encoding="utf-8")
+    wrapper.write_text(
+        "#!/bin/bash\n"
+        "set -eu\n"
+        f". {service_env}\n"
+        f". {mac_env}\n"
+        "printf '%s|%s|%s|%s|%s|%s\\n' \"$QDRANT_IMAGE\" \"$QDRANT_BIND_ADDR\" "
+        '"$QDRANT_PORT" "$QDRANT_DATA_DIR" "$QDRANT_URL" "$UNRELATED_SETTING" '
+        '>> "$RESTORED_JOB_CONFIG"\n',
+        encoding="utf-8",
+    )
+    wrapper.chmod(0o700)
+    unrelated_job = launch_agents / "com.mac.unrelated.plist"
+    unrelated_job.write_text("unrelated job\n", encoding="utf-8")
+
+    (tmp_path / "launchd-state").write_text("active\n", encoding="utf-8")
+    (fake_bin / "uname").write_text("#!/bin/sh\nprintf 'Darwin\\n'\n", encoding="utf-8")
+    (fake_bin / "sleep").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    (fake_bin / "curl").write_text("#!/bin/sh\nexit 22\n", encoding="utf-8")
+    (fake_bin / "plutil").write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    (fake_bin / "docker").write_text(
+        "#!/bin/sh\n"
+        "case \"$1\" in\n"
+        "  info) exit 0 ;;\n"
+        "  ps) exit 0 ;;\n"
+        "  run) exit 0 ;;\n"
+        "esac\n"
+        "exit 64\n",
+        encoding="utf-8",
+    )
+    (fake_bin / "launchctl").write_text(
+        "#!/bin/sh\n"
+        "set -eu\n"
+        'state=$(cat "$FAKE_LAUNCHD_STATE")\n'
+        "case \"$1\" in\n"
+        "  print)\n"
+        '    [ "$state" = active ] && exit 0\n'
+        "    echo 'Could not find service synthetic' >&2\n"
+        "    exit 113 ;;\n"
+        '  bootout) printf "inactive\\n" > "$FAKE_LAUNCHD_STATE" ;;\n'
+        "  enable) exit 0 ;;\n"
+        "  bootstrap)\n"
+        '    printf "active\\n" > "$FAKE_LAUNCHD_STATE"\n'
+        '    if [ "$(cat "$3")" = "old plist" ]; then "$HOME/.mac/bin/mac-qdrant-run"; fi ;;\n'
+        "  *) exit 64 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    for command in fake_bin.iterdir():
+        command.chmod(0o755)
+
+    result = subprocess.run(
+        ["/bin/bash", str(ROOT / "deploy" / "install-qdrant-service.sh")],
+        env=_without_coverage_tracing(
+            {
+                **os.environ,
+                "PATH": f"{fake_bin}:{os.environ['PATH']}",
+                "HOME": str(home),
+                "MAC_HOME": str(mac_home),
+                "WORKSPACE": str(ROOT),
+                "QDRANT_SUPERVISOR": "launchd",
+                "QDRANT_IMAGE": "new.example/qdrant:2",
+                "QDRANT_BIND_ADDR": "127.0.0.20",
+                "QDRANT_PORT": "7333",
+                "QDRANT_DATA_DIR": str(mac_home / "new-data"),
+                "QDRANT_MEMORY_LIMIT": "3g",
+                "FAKE_LAUNCHD_STATE": str(tmp_path / "launchd-state"),
+                "RESTORED_JOB_CONFIG": str(tmp_path / "restored-job-config"),
+                "MAC_LAUNCHD_POLL_INTERVAL_SECONDS": "0",
+            }
+        ),
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+
+    assert result.returncode != 0
+    assert "Qdrant did not become ready at http://127.0.0.20:7333/collections" in result.stderr
+    assert "restored prior launchd generation" in result.stderr
+    assert service_env.read_text(encoding="utf-8") == old_service_env
+    assert stat.S_IMODE(service_env.stat().st_mode) == 0o600
+    assert mac_env.read_text(encoding="utf-8") == old_mac_env
+    assert stat.S_IMODE(mac_env.stat().st_mode) == 0o640
+    assert (tmp_path / "restored-job-config").read_text(encoding="utf-8") == (
+        f"old.example/qdrant:1|127.0.0.10|6331|{data_dir}|"
+        "http://127.0.0.10:6331|preserved\n"
+    )
+    assert (data_dir / "vectors").read_text(encoding="utf-8") == "existing vectors\n"
+    assert unrelated_job.read_text(encoding="utf-8") == "unrelated job\n"
 
 
 def _run_launchd_bootstrap(
