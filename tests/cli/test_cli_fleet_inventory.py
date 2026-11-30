@@ -45,7 +45,9 @@ def test_inventory_plan_lists_every_entry_with_its_disposition(tmp_path, monkeyp
 
 def test_an_inconsistent_inventory_exits_nonzero(tmp_path, capsys):
     path = tmp_path / "fleets.yaml"
-    path.write_text(INVENTORY.replace("  other:\n", "    - {name: twin, target: x@10.0.0.1}\n  other:\n"))
+    path.write_text(
+        INVENTORY.replace("  other:\n", "    - {name: twin, target: x@10.0.0.1}\n  other:\n")
+    )
 
     rc, _ = _run(tmp_path, "admin", "fleet", "inventory", "--fleets-config", str(path))
 

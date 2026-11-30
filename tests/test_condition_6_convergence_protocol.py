@@ -2,10 +2,7 @@ from pathlib import Path
 
 
 DOCUMENT = (
-    Path(__file__).parents[1]
-    / "docs"
-    / "investigations"
-    / "condition-6-convergence-protocol.md"
+    Path(__file__).parents[1] / "docs" / "investigations" / "condition-6-convergence-protocol.md"
 )
 
 

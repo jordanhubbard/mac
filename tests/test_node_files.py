@@ -109,5 +109,10 @@ def test_cli_prints_one_json_line(source, tmp_path, capsys):
     assert node_files.main(["--source", str(source), "--role", "worker", "--home", str(home)]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["status"] == "ok" and out["role"] == "worker"
-    assert node_files.main(["--source", str(tmp_path / "nope"), "--role", "worker", "--home", str(home)]) == 2
+    assert (
+        node_files.main(
+            ["--source", str(tmp_path / "nope"), "--role", "worker", "--home", str(home)]
+        )
+        == 2
+    )
     assert json.loads(capsys.readouterr().out)["status"] == "error"

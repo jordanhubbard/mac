@@ -163,7 +163,9 @@ def test_pr_runtime_build_uses_frozen_scope_without_publication_credentials() ->
     serialized = repr(pr_job)
     assert "docker/login-action" not in serialized
     assert "secrets.GITHUB_TOKEN" not in serialized
-    build = next(step for step in pr_job["steps"] if "docker/build-push-action" in step.get("uses", ""))
+    build = next(
+        step for step in pr_job["steps"] if "docker/build-push-action" in step.get("uses", "")
+    )
     assert build["with"]["platforms"] == "linux/amd64"
     assert build["with"]["push"] is False
 
@@ -231,7 +233,7 @@ def test_image_publication_is_blocked_on_live_postgres_contract() -> None:
         "\n  upfront-validation:\n", 1
     )[0]
     assert "services:" not in postgres
-    assert "eval \"$(scripts/start-test-postgres.sh)\"" in postgres
+    assert 'eval "$(scripts/start-test-postgres.sh)"' in postgres
     assert 'echo "MAC_TEST_PG_URL=$MAC_TEST_PG_URL" >> "$GITHUB_ENV"' in postgres
     assert "pytest -q -m postgres tests/test_postgres_live.py" in postgres
     # What must stay blocked on the live Postgres contract is the DEPLOYABLE
@@ -420,7 +422,9 @@ def test_runtime_smoke_checks_only_the_shipped_coding_cli() -> None:
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
-    argv = module._smoke_argv("openshell-runtime", "docker", "ref@sha256:" + "0" * 64, "linux/amd64")
+    argv = module._smoke_argv(
+        "openshell-runtime", "docker", "ref@sha256:" + "0" * 64, "linux/amd64"
+    )
     command = argv[-1]
     assert "opencode --version | grep -F '%s'" % "1.18.18" in command
     for retired in ("codex", "claude", "cursor-agent", "pi --version"):

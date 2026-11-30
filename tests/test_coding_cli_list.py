@@ -164,9 +164,7 @@ def test_every_assignment_carries_the_hubs_list_not_the_tasks(monkeypatch):
     monkeypatch.setenv("MAC_CODING_AGENTS", "opencode,claude")
     monkeypatch.setenv("MAC_JUDGE_MODEL", "anthropic/claude-opus-5.5")
     cp = _plane()
-    task = cp.create_task(
-        "t", metadata={"runtime": {"coding_policy": {"agents": ["claude"]}}}
-    )
+    task = cp.create_task("t", metadata={"runtime": {"coding_policy": {"agents": ["claude"]}}})
     claimed, lease = cp.claim_task(task.id, "agent_alpha")
     payload = cp._assignment_task_payload(claimed, lease)
     policy = payload["metadata"]["runtime"]["coding_policy"]
@@ -247,7 +245,9 @@ def test_a_rate_limited_route_moves_to_the_next_cli(run_state, monkeypatch, tmp_
     posts = run_state
     _ran("claude")
     failures = {"claude": {"failure_class": "route_rate_limited", "status_code": 429}}
-    monkeypatch.setattr(ex, "_route_failure_since", lambda task_id, agent, since: failures.get(agent))
+    monkeypatch.setattr(
+        ex, "_route_failure_since", lambda task_id, agent, since: failures.get(agent)
+    )
     calls: List[Dict[str, Any]] = []
 
     def invoke(runner, prompt, workspace, audit_id, opts):
@@ -268,7 +268,9 @@ def test_a_rate_limited_route_moves_to_the_next_cli(run_state, monkeypatch, tmp_
     "result",
     [
         _Result(1),  # the route answered; the task itself failed
-        _Result(68, mac_repository_verification_failure={"failure_class": "repository_test_failed"}),
+        _Result(
+            68, mac_repository_verification_failure={"failure_class": "repository_test_failed"}
+        ),
         _Result(66, mac_read_only_repository_violation="wrote to the repository"),
         _Result(0),
     ],
@@ -337,12 +339,19 @@ def _route_event(path: str, status: int, created: str, sequence: int) -> Dict[st
         ([_route_event("/v1/messages", 401, "t1", 1)], "claude", "route_auth_failed"),
         ([_route_event("/v1/messages", 502, "t1", 1)], "claude", "route_upstream_unavailable"),
         (
-            [_route_event("/v1/messages", 429, "t1", 1), _route_event("/v1/messages", 200, "t2", 2)],
+            [
+                _route_event("/v1/messages", 429, "t1", 1),
+                _route_event("/v1/messages", 200, "t2", 2),
+            ],
             "claude",
             None,
         ),
         ([_route_event("/v1/chat/completions", 429, "t1", 1)], "claude", None),
-        ([_route_event("/v1/chat/completions", 503, "t1", 1)], "opencode", "route_upstream_unavailable"),
+        (
+            [_route_event("/v1/chat/completions", 503, "t1", 1)],
+            "opencode",
+            "route_upstream_unavailable",
+        ),
         ([_route_event("/v1/messages", 400, "t1", 1)], "claude", None),
         ([], "claude", None),
     ],

@@ -68,7 +68,9 @@ def test_board_reads_in_order_after_a_cursor():
     task = cp.create_task("board order")
     board = TaskBoard(cp.store)
     first = board.post(task.id, author_kind="human", author="jkh", kind="directive", body="use X")
-    second = board.post(task.id, author_kind="agent", author="agent_alpha", kind="status", body="on it")
+    second = board.post(
+        task.id, author_kind="agent", author="agent_alpha", kind="status", body="on it"
+    )
     assert [m.id for m in board.list(task.id)] == [first.id, second.id]
     assert [m.id for m in board.list(task.id, after=first.id)] == [second.id]
     assert [m.kind for m in board.list(task.id, kinds=["status"])] == ["status"]
@@ -91,7 +93,9 @@ def test_a_reply_must_stay_on_its_task_and_the_task_must_exist():
     board = TaskBoard(cp.store)
     question = board.post(one.id, author_kind="agent", author="a", kind="question", body="which?")
     with pytest.raises(ValidationError, match="same task"):
-        board.post(two.id, author_kind="human", author="h", kind="answer", body="X", reply_to=question.id)
+        board.post(
+            two.id, author_kind="human", author="h", kind="answer", body="X", reply_to=question.id
+        )
     with pytest.raises(NotFoundError):
         board.post("task_missing", author_kind="human", author="h", kind="message", body="hi")
 
@@ -219,7 +223,10 @@ def _anthropic() -> Provider:
 
 def test_provider_is_chosen_by_name_or_by_the_anthropic_host():
     other = Provider(name="openrouter", base_url="https://openrouter.ai/api/v1")
-    assert anthropic_passthrough.select_anthropic_provider([other, _anthropic()], {}).name == "anthropic"
+    assert (
+        anthropic_passthrough.select_anthropic_provider([other, _anthropic()], {}).name
+        == "anthropic"
+    )
     assert anthropic_passthrough.select_anthropic_provider([other], {}) is None
     assert (
         anthropic_passthrough.select_anthropic_provider(
@@ -263,14 +270,25 @@ def test_forward_relays_a_stream_and_reports_upstream_errors():
         return _Resp(b"event: message_start\ndata: {}\n\n")
 
     status, chunks, media = anthropic_passthrough.forward(
-        _anthropic(), "/messages", {"stream": True}, {}, key="k", stream=True, timeout=5, opener=streaming
+        _anthropic(),
+        "/messages",
+        {"stream": True},
+        {},
+        key="k",
+        stream=True,
+        timeout=5,
+        opener=streaming,
     )
     assert (status, media) == (200, "text/event-stream")
     assert b"".join(chunks).startswith(b"event: message_start")
 
     def failing(request, timeout):
         raise urllib.error.HTTPError(
-            request.full_url, 429, "busy", {}, io.BytesIO(b'{"type":"error","error":{"type":"rate_limit_error"}}')
+            request.full_url,
+            429,
+            "busy",
+            {},
+            io.BytesIO(b'{"type":"error","error":{"type":"rate_limit_error"}}'),
         )
 
     status, body, _ = anthropic_passthrough.forward(
@@ -288,7 +306,9 @@ def test_messages_route_serves_an_inference_token_through_the_hub_key(monkeypatc
 
     def opener(request, timeout):
         calls.append(request)
-        return _Resp(json.dumps({"type": "message", "content": [{"type": "text", "text": "hi"}]}).encode())
+        return _Resp(
+            json.dumps({"type": "message", "content": [{"type": "text", "text": "hi"}]}).encode()
+        )
 
     app = _app(cp)
     env = {
@@ -300,7 +320,11 @@ def test_messages_route_serves_an_inference_token_through_the_hub_key(monkeypatc
     reply = client.post(
         "/v1/messages",
         headers=_bearer(token),
-        json={"model": "claude-opus-4-8", "max_tokens": 8, "messages": [{"role": "user", "content": "hi"}]},
+        json={
+            "model": "claude-opus-4-8",
+            "max_tokens": 8,
+            "messages": [{"role": "user", "content": "hi"}],
+        },
     )
     assert reply.status_code == 200, reply.text
     assert reply.json()["content"][0]["text"] == "hi"
@@ -311,7 +335,8 @@ def test_the_provider_list_is_an_ordered_failover_chain():
     other = Provider(name="openrouter", base_url="https://openrouter.ai/api/v1")
     nvidia = Provider(name="nvidia", base_url="https://inference-api.nvidia.com/v1")
     chain = anthropic_passthrough.select_anthropic_providers(
-        [other, _anthropic(), nvidia], {"MAC_ROUTER_ANTHROPIC_PROVIDER": "nvidia, openrouter,missing"}
+        [other, _anthropic(), nvidia],
+        {"MAC_ROUTER_ANTHROPIC_PROVIDER": "nvidia, openrouter,missing"},
     )
     assert [p.name for p in chain] == ["nvidia", "openrouter"]
 
@@ -337,7 +362,9 @@ def test_messages_route_fails_over_when_an_account_is_out_of_credit(monkeypatch)
                 io.BytesIO(b'{"error":{"message":"This request requires more credits"}}'),
             )
         assert json.loads(request.data)["model"] == "azure/anthropic/claude-opus-5-5"
-        return _Resp(json.dumps({"type": "message", "content": [{"type": "text", "text": "hi"}]}).encode())
+        return _Resp(
+            json.dumps({"type": "message", "content": [{"type": "text", "text": "hi"}]}).encode()
+        )
 
     app = _app(cp)
     env = {
@@ -363,7 +390,9 @@ def test_messages_route_fails_over_when_an_account_is_out_of_credit(monkeypatch)
 
     def bad_request(request, timeout):
         hosts.append(urllib.parse.urlparse(request.full_url).hostname)
-        raise urllib.error.HTTPError(request.full_url, 400, "Bad Request", {}, io.BytesIO(b'{"error":{}}'))
+        raise urllib.error.HTTPError(
+            request.full_url, 400, "Bad Request", {}, io.BytesIO(b'{"error":{}}')
+        )
 
     app = _app(cp)
     assert anthropic_passthrough.mount_anthropic_messages(app, env=env, opener=bad_request)
@@ -377,6 +406,9 @@ def test_messages_route_fails_over_when_an_account_is_out_of_credit(monkeypatch)
 
 def test_no_anthropic_provider_means_no_messages_route():
     app = _app(_plane())
-    env = {"MAC_ROUTER_BACKEND": "inproc", "MAC_ROUTER_PROVIDERS": "nv=https://inference.example/v1,0"}
+    env = {
+        "MAC_ROUTER_BACKEND": "inproc",
+        "MAC_ROUTER_PROVIDERS": "nv=https://inference.example/v1,0",
+    }
     assert not anthropic_passthrough.mount_anthropic_messages(app, env=env)
     assert router_app is not None

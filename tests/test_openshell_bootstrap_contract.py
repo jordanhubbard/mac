@@ -276,7 +276,10 @@ esac
     ("existing_endpoint", "expected_mutations"),
     [
         ("http://127.0.0.1:17670", []),
-        ("http://stale.invalid", ["gateway remove openshell", "gateway add --name openshell http://127.0.0.1:17670"]),
+        (
+            "http://stale.invalid",
+            ["gateway remove openshell", "gateway add --name openshell http://127.0.0.1:17670"],
+        ),
         (None, ["gateway add --name openshell http://127.0.0.1:17670"]),
     ],
 )
@@ -300,7 +303,10 @@ def test_gateway_registration_returns_nonzero_when_add_fails(tmp_path: Path) -> 
 
     assert result.returncode != 0
     assert "failed to add local OpenShell gateway registration" in result.stderr
-    assert calls == ["gateway list --output json", "gateway add --name openshell http://127.0.0.1:17670"]
+    assert calls == [
+        "gateway list --output json",
+        "gateway add --name openshell http://127.0.0.1:17670",
+    ]
 
 
 def test_openshell_bootstrap_is_docker_engine_only():
@@ -570,9 +576,7 @@ def test_openshell_image_uses_pinned_offline_assets():
 
 
 def test_runtime_image_preserves_the_pnpm_limits_without_wrappers() -> None:
-    containerfile = (ROOT / "deploy/openshell/mac-hermes.Containerfile").read_text(
-        encoding="utf-8"
-    )
+    containerfile = (ROOT / "deploy/openshell/mac-hermes.Containerfile").read_text(encoding="utf-8")
 
     for setting in (
         "pnpm_config_network_concurrency=2",
@@ -585,11 +589,24 @@ def test_runtime_image_preserves_the_pnpm_limits_without_wrappers() -> None:
         "pnpm_config_pm_on_fail=ignore",
     ):
         assert setting in containerfile
-    assert "ln -sfn /usr/local/lib/node_modules/pnpm/bin/pnpm.mjs /usr/local/bin/pnpm" in containerfile
-    assert "ln -sfn /usr/local/lib/node_modules/pnpm/bin/pnpx.mjs /usr/local/bin/pnpx" in containerfile
-    assert 'runuser -u sandbox -- env HOME="$smoke_home" pnpm config get network-concurrency' in containerfile
-    assert 'runuser -u sandbox -- env HOME="$smoke_home" pnpm config get minimum-release-age' in containerfile
-    assert 'env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$smoke_home" pnpm config get' not in containerfile
+    assert (
+        "ln -sfn /usr/local/lib/node_modules/pnpm/bin/pnpm.mjs /usr/local/bin/pnpm" in containerfile
+    )
+    assert (
+        "ln -sfn /usr/local/lib/node_modules/pnpm/bin/pnpx.mjs /usr/local/bin/pnpx" in containerfile
+    )
+    assert (
+        'runuser -u sandbox -- env HOME="$smoke_home" pnpm config get network-concurrency'
+        in containerfile
+    )
+    assert (
+        'runuser -u sandbox -- env HOME="$smoke_home" pnpm config get minimum-release-age'
+        in containerfile
+    )
+    assert (
+        'env -i PATH=/usr/local/bin:/usr/bin:/bin HOME="$smoke_home" pnpm config get'
+        not in containerfile
+    )
     assert ': "${pnpm_config_network_concurrency:=2}"' not in containerfile
 
 
@@ -1300,9 +1317,7 @@ def test_source_identity_is_proven_before_any_binary_is_replaced():
     """
     bootstrap = _bootstrap_text()
 
-    precondition = bootstrap.index(
-        'DEPLOYED_SOURCE_REVISION="$(resolve_deployed_source_revision)"'
-    )
+    precondition = bootstrap.index('DEPLOYED_SOURCE_REVISION="$(resolve_deployed_source_revision)"')
     assert bootstrap.count("$(resolve_deployed_source_revision)") == 1
 
     later_steps = (
@@ -1855,7 +1870,9 @@ def test_env_recipe_only_removes_variables_it_rewrites():
         encoding="utf-8"
     )
     recipe = bootstrap.split("# --- 11. env recipe in mac.env", 1)[1]
-    sed_line = next(line for line in recipe.splitlines() if line.startswith("sed -i '/^# OpenShell"))
+    sed_line = next(
+        line for line in recipe.splitlines() if line.startswith("sed -i '/^# OpenShell")
+    )
     deleted = set(re.findall(r"/\^([A-Z_]+)=/d", sed_line))
     written = set(re.findall(r'echo "([A-Z_]+)=', recipe)) | set(
         re.findall(r'&& echo "([A-Z_]+)=', recipe)

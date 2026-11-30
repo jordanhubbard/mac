@@ -96,7 +96,11 @@ class Inventory:
                 if entry.disposition != "managed":
                     raise InventoryError(
                         "host '%s' is %s%s; fleet-update only acts on managed hosts"
-                        % (name, entry.disposition, (" (%s)" % entry.reason) if entry.reason else "")
+                        % (
+                            name,
+                            entry.disposition,
+                            (" (%s)" % entry.reason) if entry.reason else "",
+                        )
                     )
                 return entry
         raise InventoryError(
@@ -146,7 +150,9 @@ def _select_fleet(fleets: Dict[str, Any], wanted: Optional[str]) -> str:
         if wanted not in fleets:
             raise InventoryError("fleet '%s' is not in the inventory" % wanted)
         return wanted
-    defaults = [name for name, body in fleets.items() if isinstance(body, dict) and body.get("default")]
+    defaults = [
+        name for name, body in fleets.items() if isinstance(body, dict) and body.get("default")
+    ]
     if len(defaults) == 1:
         return defaults[0]
     if len(fleets) == 1:
@@ -233,7 +239,9 @@ def _check_conflicts(entries: Iterable[Entry]) -> None:
         owner = "%s/%s" % (entry.fleet, entry.name)
         for key in keys:
             if key in seen:
-                problems.append("%s %s is claimed by %s and %s" % (key[0], key[-1], seen[key], owner))
+                problems.append(
+                    "%s %s is claimed by %s and %s" % (key[0], key[-1], seen[key], owner)
+                )
             else:
                 seen[key] = owner
     hubs = [e for e in entries if e.disposition == "managed" and e.role == "hub"]
@@ -292,7 +300,10 @@ def classify_agent(agent_id: str, machine_id: str, classes: Dict[str, str]) -> s
 
 
 def _print_plan(inventory: Inventory) -> None:
-    print("fleet inventory %s (fleet %s, hub %s)" % (inventory.path, inventory.fleet, inventory.hub_url))
+    print(
+        "fleet inventory %s (fleet %s, hub %s)"
+        % (inventory.path, inventory.fleet, inventory.hub_url)
+    )
     for entry in inventory.entries:
         detail = entry.reason or entry.managed_by
         print(
@@ -311,15 +322,21 @@ def _print_plan(inventory: Inventory) -> None:
 
 
 def main(argv: Optional[List[str]] = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m mac.fleet_inventory", description=__doc__.split("\n")[0])
-    parser.add_argument("--file", type=Path, help="inventory path (default: mac_paths.fleets_config())")
+    parser = argparse.ArgumentParser(
+        prog="python -m mac.fleet_inventory", description=__doc__.split("\n")[0]
+    )
+    parser.add_argument(
+        "--file", type=Path, help="inventory path (default: mac_paths.fleets_config())"
+    )
     parser.add_argument("--fleet", help="fleet name (default: the one marked default)")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("plan", help="every entry with its disposition (human-readable)")
     sub.add_parser("json", help="the whole inventory as JSON")
     sub.add_parser("workers", help="managed workers: '<name> <ssh_target> <agent_id>' per line")
     sub.add_parser("hub", help="the managed hub: '<name> <ssh_target> <agent_id>'")
-    resolve = sub.add_parser("resolve", help="one managed host: '<name> <ssh_target> <agent_id> <role>'")
+    resolve = sub.add_parser(
+        "resolve", help="one managed host: '<name> <ssh_target> <agent_id> <role>'"
+    )
     resolve.add_argument("name")
     args = parser.parse_args(argv)
     try:
@@ -334,7 +351,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         elif args.cmd == "hub":
             hubs = [e for e in inventory.managed("hub") if e.fleet == inventory.fleet]
             if len(hubs) != 1:
-                raise InventoryError("fleet '%s' has %d managed hubs" % (inventory.fleet, len(hubs)))
+                raise InventoryError(
+                    "fleet '%s' has %d managed hubs" % (inventory.fleet, len(hubs))
+                )
             print(hubs[0].name, hubs[0].target, hubs[0].agent_id)
         else:
             entry = inventory.resolve(args.name)

@@ -151,7 +151,11 @@ def apply(source: Path, home: Path, role: str) -> Dict[str, object]:
             if action != "remove":
                 continue
             if backup is None:
-                backup = home / "backups" / ("node-files-%s" % time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()))
+                backup = (
+                    home
+                    / "backups"
+                    / ("node-files-%s" % time.strftime("%Y%m%dT%H%M%SZ", time.gmtime()))
+                )
             saved = backup / dest_rel
             saved.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(home / dest_rel, saved)
@@ -159,11 +163,18 @@ def apply(source: Path, home: Path, role: str) -> Dict[str, object]:
             actions[dest_rel] = "removed"
         _write_atomic(
             home / STATE_NAME,
-            (json.dumps({"schema": SCHEMA, "role": role, "files": state}, indent=2, sort_keys=True) + "\n").encode(),
+            (
+                json.dumps(
+                    {"schema": SCHEMA, "role": role, "files": state}, indent=2, sort_keys=True
+                )
+                + "\n"
+            ).encode(),
             0o600,
         )
         result["actions"] = actions
-        result["changed"] = sorted(a for a, v in actions.items() if v in {"installed", "updated", "removed"})
+        result["changed"] = sorted(
+            a for a, v in actions.items() if v in {"installed", "updated", "removed"}
+        )
         if backup is not None:
             result["backup"] = str(backup)
         return result

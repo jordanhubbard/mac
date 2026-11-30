@@ -1,4 +1,5 @@
 """Tests for Q52 cross-agent synthesis seeder."""
+
 from __future__ import annotations
 
 import json
@@ -13,6 +14,7 @@ import pytest
 # Helpers / stubs
 # ---------------------------------------------------------------------------
 
+
 def _make_node(node_id: str, agent: str, content: str, tags: list[str]) -> dict:
     return {"id": node_id, "agent": agent, "content": content, "tags": tags}
 
@@ -21,8 +23,12 @@ def _make_candidate(term: str, agent_a: str, agent_b: str) -> dict:
     return {
         "term": term,
         "agents": [agent_a, agent_b],
-        "node_a": _make_node(f"node_{agent_a}_1", agent_a, f"Content from {agent_a}", [term, "fleet"]),
-        "node_b": _make_node(f"node_{agent_b}_1", agent_b, f"Content from {agent_b}", [term, "fleet"]),
+        "node_a": _make_node(
+            f"node_{agent_a}_1", agent_a, f"Content from {agent_a}", [term, "fleet"]
+        ),
+        "node_b": _make_node(
+            f"node_{agent_b}_1", agent_b, f"Content from {agent_b}", [term, "fleet"]
+        ),
     }
 
 
@@ -30,10 +36,12 @@ def _make_candidate(term: str, agent_a: str, agent_b: str) -> dict:
 # Unit: synthesis content shape
 # ---------------------------------------------------------------------------
 
+
 class TestSynthesisContent:
     def test_synthesis_content_cites_both_agents(self):
         """Synthesis content must name both source agents."""
         from mac.q52_cross_agent_synthesis import write_synthesis_node_and_edges
+
         cand = _make_candidate("theorem", "bullwinkle", "natasha")
 
         # Capture the INSERT call
@@ -69,6 +77,7 @@ class TestSynthesisContent:
     def test_synthesis_uses_correct_relation(self):
         """soul_edges must use 'converges_with', which passes the check constraint."""
         from mac.q52_cross_agent_synthesis import write_synthesis_node_and_edges
+
         cand = _make_candidate("continuity", "bullwinkle", "natasha")
 
         executions: list[tuple] = []
@@ -81,8 +90,7 @@ class TestSynthesisContent:
         write_synthesis_node_and_edges(mock_conn, cand, dry_run=False)
 
         edge_calls = [
-            (sql, params) for sql, params in executions
-            if sql and "INSERT INTO soul_edges" in sql
+            (sql, params) for sql, params in executions if sql and "INSERT INTO soul_edges" in sql
         ]
         assert len(edge_calls) == 2, "Expected two soul_edge inserts (one per source)"
         for sql, _ in edge_calls:
@@ -91,6 +99,7 @@ class TestSynthesisContent:
     def test_dry_run_writes_nothing(self):
         """Dry run must not call commit or execute any INSERTs."""
         from mac.q52_cross_agent_synthesis import write_synthesis_node_and_edges
+
         cand = _make_candidate("research", "bullwinkle", "natasha")
 
         mock_conn = MagicMock()
@@ -104,6 +113,7 @@ class TestSynthesisContent:
 # ---------------------------------------------------------------------------
 # Unit: baseline measurement
 # ---------------------------------------------------------------------------
+
 
 class TestBaseline:
     def test_baseline_returns_expected_keys(self):
@@ -130,6 +140,7 @@ class TestBaseline:
 # Unit: candidate shape
 # ---------------------------------------------------------------------------
 
+
 class TestCandidateShape:
     def test_candidate_has_required_fields(self):
         """Candidate dict must have term, agents, node_a, node_b."""
@@ -155,7 +166,11 @@ class TestCandidateShape:
         node_id = write_synthesis_node_and_edges(mock_conn, cand, dry_run=False)
         # The id is passed as first param of soul_nodes INSERT
         insert_call = next(
-            ((sql, params) for sql, params in executions if sql and "INSERT INTO soul_nodes" in sql),
+            (
+                (sql, params)
+                for sql, params in executions
+                if sql and "INSERT INTO soul_nodes" in sql
+            ),
             None,
         )
         assert insert_call is not None

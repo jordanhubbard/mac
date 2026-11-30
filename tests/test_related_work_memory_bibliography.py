@@ -3,9 +3,7 @@ import re
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BIBLIOGRAPHY = (
-    ROOT / "docs" / "investigations" / "related-work-memory-bibliography.md"
-)
+BIBLIOGRAPHY = ROOT / "docs" / "investigations" / "related-work-memory-bibliography.md"
 
 
 def test_bibliography_is_a_complete_related_work_soul_node() -> None:

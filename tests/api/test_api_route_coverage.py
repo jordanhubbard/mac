@@ -631,7 +631,10 @@ network_policies:
     # A question for the chat-reply routes: a board question on its own task.
     chat_task = task("route chat question task")
     cp.post_task_message(
-        chat_task["id"], author_kind="agent", author="route-agent", kind="question",
+        chat_task["id"],
+        author_kind="agent",
+        author="route-agent",
+        kind="question",
         body="route coverage chat question?",
     )
     ctx["question_notification_id"] = cp.store.query_one(

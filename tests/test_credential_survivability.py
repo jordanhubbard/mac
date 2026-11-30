@@ -64,8 +64,11 @@ def test_expired_credential_is_named_as_expired():
     "registry, token, why",
     [
         (_registry("2026-09-24T12:00:00+00:00"), TOKEN, "still valid"),
-        (_registry("2026-09-22T12:00:00+00:00", revoked_at="2026-09-01T00:00:00+00:00"), TOKEN,
-         "revoked stays indistinguishable from unknown"),
+        (
+            _registry("2026-09-22T12:00:00+00:00", revoked_at="2026-09-01T00:00:00+00:00"),
+            TOKEN,
+            "revoked stays indistinguishable from unknown",
+        ),
         (_registry("2026-09-22T12:00:00+00:00"), "some-other-token", "unknown token"),
     ],
 )
@@ -78,7 +81,11 @@ def test_authorize_request_names_expiry_and_the_right_remedy():
     from mac.models import AuthorizationError
 
     def explain(token):
-        return {"reason": "expired", "client_id": "jkh-hub-admin", "expires_at": "2026-09-23T09:24:24+00:00"}
+        return {
+            "reason": "expired",
+            "client_id": "jkh-hub-admin",
+            "expires_at": "2026-09-23T09:24:24+00:00",
+        }
 
     with pytest.raises(AuthorizationError) as excinfo:
         _authorize_request(
@@ -120,9 +127,7 @@ def test_provider_explain_expired_reads_the_registry(tmp_path):
 
 def _diag_registry(tmp_path, monkeypatch, records):
     path = tmp_path / "client-principals.json"
-    path.write_text(
-        json.dumps({"schema": REGISTRY_SCHEMA, "clients": records}), encoding="utf-8"
-    )
+    path.write_text(json.dumps({"schema": REGISTRY_SCHEMA, "clients": records}), encoding="utf-8")
     path.chmod(0o600)
     monkeypatch.setenv("MAC_CLIENT_PRINCIPALS_FILE", str(path))
     return path
@@ -130,7 +135,12 @@ def _diag_registry(tmp_path, monkeypatch, records):
 
 def _client(name, delta_days):
     when = datetime.now(timezone.utc) + timedelta(days=delta_days)
-    return {"id": name, "expires_at": when.isoformat(), "scopes": ["read"], "token_hash": "sha256:x"}
+    return {
+        "id": name,
+        "expires_at": when.isoformat(),
+        "scopes": ["read"],
+        "token_hash": "sha256:x",
+    }
 
 
 def test_credential_expiry_check_is_quiet_when_healthy(tmp_path, monkeypatch):
@@ -176,7 +186,6 @@ def test_credential_expiry_is_a_registered_diagnostic():
     from mac.diagnostics import CHECKS
 
     assert any(check.name == "credential-expiry" for check in CHECKS)
-
 
 
 # --- C3: the lifetime is a fleet setting, not a hardcoded literal ---
@@ -382,10 +391,13 @@ def test_failed_renewal_is_reported_while_the_old_credential_still_works(isolate
     assert "Connection refused" in entry["reason"]
     # Still inside the credential's life: the fleet keeps working while the
     # operator has runway to fix the renewal path.
-    assert renewal_status(
-        {"issued_at": "2026-09-01T00:00:00+00:00", "expires_at": "2026-10-01T00:00:00+00:00"},
-        now=datetime(2026, 9, 16, tzinfo=timezone.utc),
-    )["expired"] is False
+    assert (
+        renewal_status(
+            {"issued_at": "2026-09-01T00:00:00+00:00", "expires_at": "2026-10-01T00:00:00+00:00"},
+            now=datetime(2026, 9, 16, tzinfo=timezone.utc),
+        )["expired"]
+        is False
+    )
 
 
 def test_one_profile_failing_does_not_suppress_another(isolated_mac_home):

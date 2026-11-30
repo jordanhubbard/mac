@@ -1,12 +1,7 @@
 from pathlib import Path
 
 
-PAPER = (
-    Path(__file__).parents[1]
-    / "docs"
-    / "investigations"
-    / "minimum-encoding-density-paper.tex"
-)
+PAPER = Path(__file__).parents[1] / "docs" / "investigations" / "minimum-encoding-density-paper.tex"
 
 
 def test_paper_records_stage_m_observations_and_threshold() -> None:

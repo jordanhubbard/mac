@@ -1070,7 +1070,7 @@ if __name__ == "__main__":
             idx = args.index("--tags")
             if idx + 1 < len(args):
                 extra_tags = [t.strip() for t in args[idx + 1].split(",") if t.strip()]
-                args = args[:idx] + args[idx + 2:]
+                args = args[:idx] + args[idx + 2 :]
         text = " ".join(args)
         if not text:
             print("Usage: memory_graph.py gripe <complaint text> [--tags tag1,tag2]")

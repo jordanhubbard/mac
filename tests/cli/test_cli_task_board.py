@@ -32,7 +32,11 @@ def test_say_posts_a_directive_and_messages_reads_it_back(tmp_path):
     )
     assert rc == 0
     posted = json.loads(posted)
-    assert (posted["kind"], posted["author_kind"], posted["author"]) == ("directive", "human", "jkh")
+    assert (posted["kind"], posted["author_kind"], posted["author"]) == (
+        "directive",
+        "human",
+        "jkh",
+    )
 
     rc, listed = _run(tmp_path, "task", "messages", task_id, "--jsonl")
     assert rc == 0

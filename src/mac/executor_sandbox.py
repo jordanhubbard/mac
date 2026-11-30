@@ -701,7 +701,9 @@ def _write_claude_agent_files(
     (agent_dir / "state").mkdir(parents=True, exist_ok=True)
     (agent_dir / "claude").mkdir(parents=True, exist_ok=True)
     hooks_source = Path(__file__).resolve().parent / "claude_hooks.py"
-    (agent_dir / "claude_hooks.py").write_text(hooks_source.read_text(encoding="utf-8"), encoding="utf-8")
+    (agent_dir / "claude_hooks.py").write_text(
+        hooks_source.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     board = agent_dir / "board"
     board.write_text(
         "#!/bin/sh\n"
@@ -725,7 +727,9 @@ def _write_claude_agent_files(
         }
     }
     settings_path = directory / _ca.CLAUDE_SETTINGS_FILE
-    settings_path.write_text(json.dumps(settings, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    settings_path.write_text(
+        json.dumps(settings, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     settings_path.chmod(0o600)
     sandbox_agent_dir = "%s/%s" % (config_directory.rstrip("/"), _ca.CLAUDE_AGENT_DIR)
     overlay = {
@@ -5978,8 +5982,6 @@ def _agent_argv(
     return _ca.coding_agent_argv(argv_choice, prompt)
 
 
-
-
 def _opts_with_route(opts: dict, route: Dict[str, str]) -> dict:
     """Carry the resolved coding-agent route into the runner's audit metadata.
 
@@ -6450,7 +6452,11 @@ _CODING_AGENT_RUNS: List[Dict[str, Any]] = []
 
 #: Router HTTP statuses that mean the route itself is unavailable, and the
 #: failure class each one maps to. Anything else is the task's own outcome.
-_ROUTE_FAILURE_STATUSES = {401: "route_auth_failed", 403: "route_auth_failed", 429: "route_rate_limited"}
+_ROUTE_FAILURE_STATUSES = {
+    401: "route_auth_failed",
+    403: "route_auth_failed",
+    429: "route_rate_limited",
+}
 
 
 def _route_paths(agent: str) -> Tuple[str, ...]:
@@ -6501,7 +6507,9 @@ def _route_failure_since(task_id: str, agent: str, since: str) -> Optional[Dict[
         if not isinstance(detail, dict):
             continue
         if any(path in str(detail.get("path") or "") for path in paths):
-            calls.append((str(event.get("created_at") or ""), int(event.get("sequence") or 0), detail))
+            calls.append(
+                (str(event.get("created_at") or ""), int(event.get("sequence") or 0), detail)
+            )
     if not calls:
         return None
     _created, _sequence, last = max(calls, key=lambda item: (item[0], item[1]))
@@ -6691,12 +6699,14 @@ def _write_needs_input_marker(workspace: Path, question: Mapping[str, Any]) -> N
     marker = {
         "questions": [item],
         "why": "the agent asked on the task board (message #%s) and cannot continue without "
-        "an answer; reply with `mac task say <task> --answer %s \"...\"`"
+        'an answer; reply with `mac task say <task> --answer %s "..."`'
         % (question.get("id"), question.get("id")),
         "board_message_id": question.get("id"),
     }
     try:
-        (workspace / _NEEDS_INPUT_MARKER).write_text(json.dumps(marker, sort_keys=True), encoding="utf-8")
+        (workspace / _NEEDS_INPUT_MARKER).write_text(
+            json.dumps(marker, sort_keys=True), encoding="utf-8"
+        )
     except OSError as exc:
         sys.stderr.write("[executor] could not record the blocking question: %s\n" % exc)
 
@@ -6747,7 +6757,7 @@ def _judge_task_change(task: Any, workspace: Path, messages: List[Dict[str, Any]
 
 _CONTINUE_FOOTER = (
     "\n\nContinue in this session; your earlier work is all still here. When it is "
-    "done, post `.mac-agent/board done \"...\"` again and stop."
+    'done, post `.mac-agent/board done "..."` again and stop.'
 )
 
 
@@ -6768,7 +6778,9 @@ def _report_judge_unavailable(task_id: str, verdict: Any) -> None:
             },
         )
     except Exception as exc:  # noqa: BLE001 - reporting must never fail the task
-        sys.stderr.write("[executor] WARNING: judge-unavailable report not filed: %s\n" % type(exc).__name__)
+        sys.stderr.write(
+            "[executor] WARNING: judge-unavailable report not filed: %s\n" % type(exc).__name__
+        )
 
 
 def _continue_claude_session(
@@ -6792,7 +6804,9 @@ def _continue_claude_session(
     if _LAST_CODING_ROUTE.get("agent") != _ca.CLAUDE_AGENT:
         return result
     try:
-        session_id = (workspace / _ca.CLAUDE_AGENT_DIR / "session-id").read_text(encoding="utf-8").strip()
+        session_id = (
+            (workspace / _ca.CLAUDE_AGENT_DIR / "session-id").read_text(encoding="utf-8").strip()
+        )
     except OSError:
         return result
     if not session_id:
@@ -6813,14 +6827,23 @@ def _continue_claude_session(
                 "The repository's own test gate failed on your change:\n%s\n\nFix the change so "
                 "the gate passes." % str(gate_failure.get("detail") or "")[-6000:]
             )
-            _post_board_as_hub(task_id, "verdict", "repository gate failed; sent back to the agent", gate="failed")
+            _post_board_as_hub(
+                task_id, "verdict", "repository gate failed; sent back to the agent", gate="failed"
+            )
         else:
             verdict = _judge_task_change(task, workspace, messages)
             _LAST_JUDGE_VERDICT.clear()
             _LAST_JUDGE_VERDICT.update({**verdict.to_dict(), "round": round_number})
-            emit_telemetry("judge_verdict", task_id=task_id, round=round_number, verdict=verdict.verdict)
+            emit_telemetry(
+                "judge_verdict", task_id=task_id, round=round_number, verdict=verdict.verdict
+            )
             if verdict.verdict == "unavailable":
-                _post_board_as_hub(task_id, "verdict", "judge unavailable: %s" % verdict.reason, verdict="unavailable")
+                _post_board_as_hub(
+                    task_id,
+                    "verdict",
+                    "judge unavailable: %s" % verdict.reason,
+                    verdict="unavailable",
+                )
                 _report_judge_unavailable(task_id, verdict)
                 return result
             _post_board_as_hub(
@@ -6830,7 +6853,9 @@ def _continue_claude_session(
                 % (
                     verdict.verdict,
                     verdict.reason,
-                    ("\nNext: " + verdict.next_steps) if verdict.next_steps and not verdict.met else "",
+                    ("\nNext: " + verdict.next_steps)
+                    if verdict.next_steps and not verdict.met
+                    else "",
                 ),
                 verdict=verdict.verdict,
                 model=verdict.model,

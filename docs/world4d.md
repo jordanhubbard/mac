@@ -18,13 +18,16 @@ world.patch_meta(h, {"color": "blue", "mass": 1e12})
 
 # Query
 objs = world.query_region(Vec4(-10, -10, -10, -1), Vec4(10, 10, 10, 1))
-obj  = world.get(h)
+obj = world.get(h)
 
 # Fields
-fh = world.add_field("gravity", FieldKind.scalar,
-                     origin=Vec4(-1000, -1000, -1000, -100),
-                     extent=Vec4(2000, 2000, 2000, 200),
-                     value={"g": -9.8})
+fh = world.add_field(
+    "gravity",
+    FieldKind.scalar,
+    origin=Vec4(-1000, -1000, -1000, -100),
+    extent=Vec4(2000, 2000, 2000, 200),
+    value={"g": -9.8},
+)
 fields = world.fields_at(Vec4(4, 5, 6, 1))
 
 # Real-time events (all agents see all changes)
