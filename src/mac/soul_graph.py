@@ -37,13 +37,42 @@ def default_soul_path(name: str = "soul") -> Path:
 
     return mac_paths.hermes_home() / f"{name}.json"
 
+
 # Words too common to say anything about what a node is about. Search and the
 # inverted index both skip them, so a query is matched on what it is about.
-_STOPWORDS = frozenset({
-    "a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "into",
-    "is", "it", "its", "no", "not", "of", "on", "or", "so", "that", "the", "this",
-    "to", "was", "when", "with", "without",
-})
+_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "as",
+        "at",
+        "be",
+        "by",
+        "for",
+        "from",
+        "in",
+        "into",
+        "is",
+        "it",
+        "its",
+        "no",
+        "not",
+        "of",
+        "on",
+        "or",
+        "so",
+        "that",
+        "the",
+        "this",
+        "to",
+        "was",
+        "when",
+        "with",
+        "without",
+    }
+)
 _TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_]*")
 
 
@@ -56,19 +85,22 @@ def tokens(text: str) -> set[str]:
 # Node
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class SoulNode:
     """A single experience, memory, axiom, or belief in the soul graph."""
+
     id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
     content: str = ""
     tags: set[str] = field(default_factory=set)
-    parents: list[str] = field(default_factory=list)   # DAG edges (causal/semantic)
+    parents: list[str] = field(default_factory=list)  # DAG edges (causal/semantic)
     children: list[str] = field(default_factory=list)
-    pinned: bool = False                                # axioms — never decay
+    pinned: bool = False  # axioms — never decay
     created_at: float = field(default_factory=time.time)
     last_accessed: float = field(default_factory=time.time)
     access_count: int = 0
     metadata: dict[str, Any] = field(default_factory=dict)
+    title: str = ""
 
     def touch(self, now: float | None = None):
         self.last_accessed = time.time() if now is None else now
@@ -137,8 +169,10 @@ class SoulNode:
 # SplayTree (lightweight, keyed on recency_score)
 # ---------------------------------------------------------------------------
 
+
 class _SplayNode:
     __slots__ = ("soul_id", "key", "left", "right", "parent")
+
     def __init__(self, soul_id: str, key: float):
         self.soul_id = soul_id
         self.key = key
@@ -296,6 +330,31 @@ class SplayTree:
 # SoulGraph
 # ---------------------------------------------------------------------------
 
+
+def _extract_title(content: str, max_len: int = 80) -> str:
+    """Extract a short title from node content.
+
+    Takes the first sentence or first line, whichever is shorter, then caps
+    at ``max_len`` chars.  Strips markdown headers, bullets, and trailing
+    punctuation to produce a clean label.
+    """
+    import re
+
+    # Strip leading markdown headers/bullets
+    text = re.sub(r"^[#>*\-]+\s*", "", content.strip(), flags=re.MULTILINE)
+    text = text.strip()
+    if not text:
+        return ""
+
+    # Take up to the first sentence boundary (period/exclamation/question)
+    # or first newline, whichever comes first.
+    first_line = text.split("\n")[0].strip()
+    m = re.match(r"([^.!?]{1,120}[.!?])", first_line)
+    candidate = m.group(1) if m else first_line
+    candidate = candidate.strip().rstrip(".:,;")
+    return candidate[:max_len].strip()
+
+
 class SoulGraph:
     """
     The soul. DAG + Splay + Tags + Pins + Exploration branch.
@@ -303,7 +362,7 @@ class SoulGraph:
 
     def __init__(self, name: str = "soul", exploration: bool = False, clock: Clock | None = None):
         self.name = name
-        self.exploration = exploration          # True = sandbox branch
+        self.exploration = exploration  # True = sandbox branch
         self.nodes: dict[str, SoulNode] = {}
         self.splay = SplayTree()
         self._tag_index: dict[str, set[str]] = {}  # tag → set of node ids
@@ -345,6 +404,10 @@ class SoulGraph:
     ) -> SoulNode:
         tags = set(tags or [])
         now = self.clock()
+        _meta = dict(metadata or {})
+        # Auto-extract title if not provided
+        if "title" not in _meta:
+            _meta["title"] = _extract_title(content)
         node = SoulNode(
             id=node_id or str(uuid.uuid4())[:8],
             content=content,
@@ -353,7 +416,8 @@ class SoulGraph:
             pinned=pinned,
             created_at=now,
             last_accessed=now,
-            metadata=metadata or {},
+            metadata=_meta,
+            title=_meta["title"],
         )
         if node.id in self.nodes:
             raise ValueError("soul node %r already exists" % node.id)
@@ -388,6 +452,17 @@ class SoulGraph:
             self.nodes[node_id].pinned = True
             self.splay.access(node_id, math.inf)
 
+    def unpin(self, node_id: str):
+        """Remove axiom status from a node — it will decay normally again."""
+        if node_id in self.nodes:
+            node = self.nodes[node_id]
+            node.pinned = False
+            # Restore a finite score so the splay tree can decay it.
+            # Use access_count as a proxy for earned relevance so the node
+            # doesn't immediately fall to the bottom.
+            restored_score = float(max(node.access_count, 1))
+            self.splay.access(node_id, restored_score)
+
     def touch(self, node_id: str, propagate_parents: bool = True) -> Optional[SoulNode]:
         """Access a node — promotes it in splay tree.
 
@@ -415,9 +490,19 @@ class SoulGraph:
     def get(self, node_id: str) -> Optional[SoulNode]:
         return self.nodes.get(node_id)
 
-    def link(self, parent_id: str, child_id: str) -> bool:
-        """Add a DAG edge. Returns False if either node is missing or the edge
-        would make a cycle (the graph must stay a DAG)."""
+    def link(self, parent_id: str, child_id: str, rel: str | None = None) -> bool:
+        """Add a DAG edge with an optional relation type.
+
+        Returns False if either node is missing or the edge would make a cycle
+        (the graph must stay a DAG).
+
+        ``rel`` is stored in ``child.metadata['parent_rels'][parent_id]`` and
+        used by ``related()`` to push contradicts-typed neighbours to the end
+        of results (repulsion weighting).  Recognised values: ``'contradicts'``,
+        ``'refines'``, ``'depends_on'``, ``'explains'``, ``'instance_of'``,
+        ``'learned_from'``, ``'applies_to'``, ``'implements'``.  When ``rel``
+        is omitted the edge is untyped (backward-compatible).
+        """
         if parent_id not in self.nodes or child_id not in self.nodes:
             return False
         if parent_id == child_id or child_id in self.ancestors(parent_id):
@@ -427,6 +512,8 @@ class SoulGraph:
             p.children.append(child_id)
         if parent_id not in c.parents:
             c.parents.append(parent_id)
+        if rel:
+            c.metadata.setdefault("parent_rels", {})[parent_id] = rel
         return True
 
     def tag(self, node_id: str, *tags: str):
@@ -544,18 +631,39 @@ class SoulGraph:
         task builds on, this found 0.60 of the dependencies older than six
         hours in its top five, against 0.20 for keyword search alone: the hit
         is usually a recent sibling, and the old foundation is its parent.
+
+        Repulsion weighting: neighbours connected via a ``'contradicts'`` edge
+        are pushed to the end of results.  They remain visible (they are known
+        exceptions, not noise) but do not lead recall.  The relation type is
+        read from ``child.metadata['parent_rels'][parent_id]``; untyped edges
+        are treated as neutral.
         """
-        out: list[SoulNode] = []
+        normal: list[SoulNode] = []
+        repulsed: list[SoulNode] = []
         seen: set[str] = set()
-        for node, _ in self.semantic_search(query, top_k, recency_weight=recency_weight):
-            for nid in [node.id] + list(node.parents) + list(node.children):
+
+        def _is_contradicts(nid: str, parent_id: str) -> bool:
+            """True if the edge parent_id → nid is typed 'contradicts'."""
+            node = self.nodes.get(nid)
+            if node is None:
+                return False
+            return node.metadata.get("parent_rels", {}).get(parent_id) == "contradicts"
+
+        for hit, _ in self.semantic_search(query, top_k, recency_weight=recency_weight):
+            for nid in [hit.id] + list(hit.parents) + list(hit.children):
                 if nid in seen or nid not in self.nodes:
                     continue
                 seen.add(nid)
-                out.append(self.nodes[nid])
-            if len(out) >= top_k:
+                neighbour = self.nodes[nid]
+                # Check if any edge connecting this neighbour to the hit is 'contradicts'
+                if _is_contradicts(nid, hit.id) or _is_contradicts(hit.id, nid):
+                    repulsed.append(neighbour)
+                else:
+                    normal.append(neighbour)
+            if len(normal) + len(repulsed) >= top_k:
                 break
-        out = out[:top_k]
+
+        out = (normal + repulsed)[:top_k]
         if touch:
             for node in out:
                 self.touch(node.id, propagate_parents=False)
@@ -762,8 +870,35 @@ class SoulGraph:
         pinned = [n for n in self.nodes.values() if n.pinned]
         lines.append(f"  Pinned axioms: {len(pinned)}")
         lines.append(f"  Tags: {sorted(self._tag_index.keys())}")
+
+        # ── Edge health metrics ────────────────────────────────────────────
+        all_ids = set(self.nodes.keys())
+        nodes_with_edges = set()
+        edge_type_counts: dict[str, int] = {}
+        for node in self.nodes.values():
+            if node.parents or node.children:
+                nodes_with_edges.add(node.id)
+            for parent_id in node.parents:
+                rel = node.metadata.get("parent_rels", {}).get(parent_id, "child")
+                edge_type_counts[rel] = edge_type_counts.get(rel, 0) + 1
+
+        orphan_ids = all_ids - nodes_with_edges
+        orphan_count = len(orphan_ids)
+        total = len(all_ids)
+        isolated_pct = round(100 * orphan_count / total) if total else 0
+        lines.append(
+            f"  Orphan nodes (no edges): {orphan_count} / {total} ({isolated_pct}% isolated)"
+        )
+        if edge_type_counts:
+            dist = ", ".join(
+                f"{rel}={cnt}" for rel, cnt in sorted(edge_type_counts.items(), key=lambda x: -x[1])
+            )
+            lines.append(f"  Edge type distribution: {dist}")
+
         lines.append(f"  Hot nodes (top 5):")
         for n in self.hot(5):
             pin_mark = " 📌" if n.pinned else ""
-            lines.append(f"    [{n.id}]{pin_mark} {n.content[:60]!r} (score={n.recency_score():.2f})")
+            lines.append(
+                f"    [{n.id}]{pin_mark} {n.content[:60]!r} (score={n.recency_score():.2f})"
+            )
         return "\n".join(lines)

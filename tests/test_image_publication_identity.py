@@ -445,3 +445,103 @@ def test_ci_reuses_only_verified_content_identity_and_still_emits_receipts() -> 
         assert "scripts/image-publication-identity.py receipt" in job
         assert f"{directory}/publication-receipt.json" in job
         assert "cancel-in-progress: false" in job
+
+
+@pytest.mark.parametrize(
+    "inspect_status,inspect_detail,allow_build",
+    [
+        (1, "manifest unknown", True),
+        (1, "denied", False),
+        (1, "toomanyrequests: Rate exceeded", False),
+        (0, '{"schemaVersion":2}', False),
+    ],
+)
+def test_containerd_not_found_requires_manifest_confirmation(
+    tmp_path, monkeypatch, inspect_status, inspect_detail, allow_build
+):
+    module = _load_module()
+    root = _minimal_root(tmp_path, module, "mac")
+    plan = module.build_plan(root, "mac", "a" * 40, [])
+    tag = plan["content_tag"]
+    calls = []
+
+    def run(command, *, env, allow_failure):
+        calls.append(command)
+        assert allow_failure
+        assert json.loads((Path(env["DOCKER_CONFIG"]) / "config.json").read_text()) == {"auths": {}}
+        if command[1] == "pull":
+            detail = (
+                f'Error response from daemon: failed to resolve reference "{tag}": {tag}: not found'
+            )
+            return subprocess.CompletedProcess(command, 1, "", detail)
+        return subprocess.CompletedProcess(command, inspect_status, "", inspect_detail)
+
+    monkeypatch.setattr(module, "_run", run)
+    if allow_build:
+        assert module.probe_reuse(plan, "docker") == {
+            "reuse": "false",
+            "digest": "",
+            "build_revision": "",
+        }
+    else:
+        with pytest.raises(module.IdentityError):
+            module.probe_reuse(plan, "docker")
+    assert calls == [
+        ["docker", "pull", "--platform", "linux/amd64", tag],
+        ["docker", "manifest", "inspect", tag],
+    ]
+
+
+def test_verify_inspects_each_pulled_platform(tmp_path, monkeypatch):
+    module = _load_module()
+    root = _minimal_root(tmp_path, module, "openshell-runtime")
+    revision = "a" * 40
+    digest = "sha256:" + "b" * 64
+    build_args = [
+        f"{name}={value}"
+        for name, value in module.IMAGE_SPECS["openshell-runtime"]["build_args"].items()
+    ]
+    plan = module.build_plan(root, "openshell-runtime", revision, build_args)
+    reference = f"{plan['repository']}@{digest}"
+    inspections = []
+    smokes = []
+
+    def run(command, *, env=None, allow_failure=False):
+        if command[1:3] == ["image", "inspect"]:
+            # The store defaults to the host platform even after an ARM pull.
+            platform = (
+                command[command.index("--platform") + 1]
+                if "--platform" in command
+                else "linux/amd64"
+            )
+            inspections.append(platform)
+            image = {
+                "Os": "linux",
+                "Architecture": platform.split("/", 1)[1],
+                "RepoDigests": [reference],
+                "Config": {
+                    "Labels": {
+                        "org.opencontainers.image.source": module.SOURCE,
+                        "org.opencontainers.image.revision": revision,
+                        "io.mac.frozen-inputs.sha256": plan["frozen_inputs_sha256"],
+                        "io.mac.image-kind": plan["kind"],
+                    }
+                },
+            }
+            return subprocess.CompletedProcess(command, 0, json.dumps([image]), "")
+        if command[1] == "run":
+            smokes.append(command[command.index("--platform") + 1])
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    monkeypatch.setattr(module, "_run", run)
+    result = module.verify_image(plan, "docker", digest, revision)
+
+    assert inspections == smokes == plan["platforms"]
+    assert [entry["platform"] for entry in result["platforms"]] == plan["platforms"]
+
+
+def test_certifier_readback_inspects_each_pulled_platform():
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    readback = workflow.split("name: Prove anonymous exact-digest certifier readback", 1)[1]
+    readback = readback.split("name: Sign GitHub build provenance", 1)[0]
+    assert 'docker image inspect --platform "$platform"' in readback

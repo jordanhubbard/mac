@@ -34,6 +34,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_API_TOKEN` | str | consumer-defined | api-auth | Api Auth setting: api token. |
 | `MAC_API_TOKENS` | str | consumer-defined | api-auth | Api Auth setting: api tokens. |
 | `MAC_API_TOKEN__JORDANH_HUB` | str | consumer-defined | api-auth | Api Auth setting: api token  jordanh hub. |
+| `MAC_API_TOKEN__MAC` | str | consumer-defined | api-auth | Api Auth setting: api token  mac. |
 | `MAC_API_URL` | str | consumer-defined | api-auth | Api Auth setting: api url. |
 | `MAC_ATTESTATION_HEAL_MIN_SECONDS` | int | consumer-defined | core | Core setting: attestation heal min seconds. |
 | `MAC_ATTESTATION_KEY` | str | consumer-defined | core | Core setting: attestation key. |
@@ -83,6 +84,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_CREDENTIAL_RENEW_AT_FRACTION` | str | consumer-defined | core | Core setting: credential renew at fraction. |
 | `MAC_DATABASE_URL` | str | consumer-defined | core | Core setting: database url. |
 | `MAC_DB` | str | consumer-defined | core | Core setting: db. |
+| `MAC_DB_URL` | str | consumer-defined | core | Core setting: db url. |
 | `MAC_DEAD_CODE_MIN_CONFIDENCE` | str | consumer-defined | core | Core setting: dead code min confidence. |
 | `MAC_DEBUG_TERMINAL_ENABLED` | bool | consumer-defined | core | Core setting: debug terminal enabled. |
 | `MAC_DEBUG_TERMINAL_SESSION_ID` | str | consumer-defined | core | Core setting: debug terminal session id. |
@@ -252,6 +254,8 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_MAX_CHILD_TASKS_PER_PARENT` | str | consumer-defined | core | Core setting: max child tasks per parent. |
 | `MAC_MAX_DECOMPOSE_DEPTH` | str | consumer-defined | core | Core setting: max decompose depth. |
 | `MAC_MAX_TASK_LEASE_SECONDS` | int | consumer-defined | core | Core setting: max task lease seconds. |
+| `MAC_MDNS_ADVERTISE` | bool | consumer-defined | core | Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. Unset is on for the production hub and off under pytest. `0`, `false`, `no`, or `off` disables publication. avahi or Bonjour keeps the hostname; this process does not answer A/AAAA. |
+| `MAC_MDNS_TLS` | bool | consumer-defined | core | Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the `_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub listener is plain HTTP. |
 | `MAC_MEMORY_EMBEDDING_DIM` | int | consumer-defined | memory | Memory setting: memory embedding dim. |
 | `MAC_MEMORY_TOPOLOGY_FILE` | str | consumer-defined | memory | Memory setting: memory topology file. |
 | `MAC_MIGRATION_DATABASE_URL` | str | consumer-defined | core | Core setting: migration database url. |
@@ -437,6 +441,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_SKIP_SLACK_VERIFY` | str | consumer-defined | core | Core setting: skip slack verify. |
 | `MAC_SLACK_RELAY_POLL_SECONDS` | int | consumer-defined | core | Core setting: slack relay poll seconds. |
 | `MAC_SLOW_REQUEST_SECONDS` | int | consumer-defined | core | Core setting: slow request seconds. |
+| `MAC_SOUL_PG_URL` | str | consumer-defined | core | Core setting: soul pg url. |
 | `MAC_SOURCE_COMMIT` | str | consumer-defined | core | Core setting: source commit. |
 | `MAC_SRC` | str | consumer-defined | core | Core setting: src. |
 | `MAC_STARTUP_CLEAR_HOLD` | str | consumer-defined | core | Core setting: startup clear hold. |
@@ -538,6 +543,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_WORKER_DEPLOY_BARRIER_MAX_AGE_SECONDS` | int | consumer-defined | worker | Retired beads bridge selector; ignored by current hub-agent resolution. |
 | `MAC_WORKER_DEPLOY_GENERATION` | str | consumer-defined | worker | Retired beads bridge selector; ignored by current hub-agent resolution. |
 | `MAC_WORKER_DIRECTABLE` | str | consumer-defined | worker | Worker setting: worker directable. |
+| `MAC_WORKER_DIRECTABLE_STREAM_IDS` | str | consumer-defined | worker | Worker setting: worker directable stream ids. |
 | `MAC_WORKER_EXECUTOR_TIMEOUT` | int | consumer-defined | worker | Worker setting: worker executor timeout. |
 | `MAC_WORKER_HERMES_INSTANCE_ID` | str | consumer-defined | worker | Worker setting: worker hermes instance id. |
 | `MAC_WORKER_HOSTNAME` | str | consumer-defined | worker | Worker setting: worker hostname. |
@@ -551,6 +557,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_WORKER_SHUTDOWN_EXIT` | str | consumer-defined | worker | Worker setting: worker shutdown exit. |
 | `MAC_WORKER_SHUTDOWN_GRACE_SECONDS` | int | consumer-defined | worker | Worker setting: worker shutdown grace seconds. |
 | `MAC_WORKER_TOKEN` | str | consumer-defined | worker | Worker setting: worker token. |
+| `MAC_WORKER_TOKEN__MAC` | str | consumer-defined | worker | Worker setting: worker token  mac. |
 | `MAC_WORKER_WORKSPACE` | str | consumer-defined | worker | Worker setting: worker workspace. |
 | `MAC_WORKER_WORKSPACE_GC_ENABLED` | bool | consumer-defined | worker | Worker setting: worker workspace gc enabled. |
 | `MAC_WORKER_WORKSPACE_GC_HIGH_WATER_GB` | str | consumer-defined | worker | Worker setting: worker workspace gc high water gb. |
@@ -559,6 +566,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_WORKER_WORKSPACE_GC_MAX_AGE_HOURS` | str | consumer-defined | worker | Worker setting: worker workspace gc max age hours. |
 | `MAC_WORKER_WORKSPACE_GC_MIN_FREE_GB` | str | consumer-defined | worker | Worker setting: worker workspace gc min free gb. |
 | `MAC_WORKFLOW_ADVANCEMENT_RESERVATION_SECONDS` | int | consumer-defined | core | Core setting: workflow advancement reservation seconds. |
+| `MAC_WORLD4D_MONITOR_PORT` | int | consumer-defined | core | Core setting: world4d monitor port. |
 
 ## Environment variable precedence
 

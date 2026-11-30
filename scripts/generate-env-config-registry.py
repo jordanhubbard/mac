@@ -208,6 +208,17 @@ CURATED_DESCRIPTIONS = {
         "makes the overlay the only worker path. Unset means no mesh bind "
         "policy (container/dev)."
     ),
+    "MAC_MDNS_ADVERTISE": (
+        "Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. "
+        "Unset is on for the production hub and off under pytest. `0`, `false`, `no`, "
+        "or `off` disables publication. avahi or Bonjour keeps the hostname; this "
+        "process does not answer A/AAAA."
+    ),
+    "MAC_MDNS_TLS": (
+        "Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the "
+        "`_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub "
+        "listener is plain HTTP."
+    ),
 }
 
 
@@ -218,7 +229,17 @@ def family_for(name: str) -> str:
     return "core"
 
 
+# Names whose on/off values are not visible in the usual suffixes.
+EXPLICIT_TYPES = {
+    "MAC_MDNS_ADVERTISE": "bool",
+    "MAC_MDNS_TLS": "bool",
+}
+
+
 def type_for(name: str) -> str:
+    explicit = EXPLICIT_TYPES.get(name)
+    if explicit:
+        return explicit
     if name.endswith(INT_SUFFIXES):
         return "int"
     if any(marker in name for marker in BOOL_MARKERS) or name.endswith(BOOL_SUFFIXES):

@@ -1,0 +1,180 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Knowledge Layer Migration in Continuity-Trained Agents:\\When Recency Becomes History}
+\author{MAC Fleet Research Collaboration}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Continuity-trained agents must represent both durable identity knowledge and
+rapidly changing operational state. We synthesize three claims into one
+falsifiable account of that division. The two-substrate architecture assigns
+stable facts to adapter weights and volatile facts to live context injection.
+The warmstart-necessity claim explains how accumulated parametric identity is
+preserved while a new fact is learned. The fact-aging hypothesis adds a
+temporal boundary: completion of an event can change a proposition from
+volatile current state into stable history, making it eligible for weight
+encoding. A natural experiment around W16 in the Natasha evaluation battery
+motivates the hypothesis, but does not yet confirm automatic migration. The
+stable formulation remained pending in the original v118 record, and later
+v119--v120 failures show that stability is necessary but not sufficient:
+adequate training density and routing remain required.
+\end{abstract}
+
+\section{Two-Substrate Architecture}
+
+Let $f$ be a proposition queried at time $t$, and let $\tau$ be one complete
+train--evaluate cycle. Define its volatility as
+\[
+  V_\tau(f,t)=\Pr[f(t+\tau)\ne f(t)].
+\]
+The architecture has two complementary substrates:
+\begin{itemize}
+  \item \textbf{Weight substrate}: a LoRA adapter that persists across
+  sessions and is appropriate for stable identity, provenance, and completed
+  history.
+  \item \textbf{Injection substrate}: live soul context supplied at inference
+  time and appropriate for adapter versions, active experiments, current
+  stages, and other state that may change within a training cycle.
+\end{itemize}
+
+The substrate assignment rule is temporal rather than merely semantic. If
+$V_\tau(f,t)$ is appreciable, a weight-only answer is stale by construction;
+if $V_\tau(f,t)$ approaches zero, the fact becomes a candidate for parametric
+encoding. This does not imply that every stable fact is learned, only that
+weight encoding is no longer architecturally ill-posed.
+
+\section{Warmstart Necessity}
+
+A continuity adapter at generation $n$ can be represented as accumulated
+state $W_n$. Training generation $n+1$ from the base model attempts to recover
+all previous identity constraints and learn new evidence in one optimization
+run. Warmstarting instead initializes from $W_n$:
+\[
+  W_{n+1}=W_n+\Delta W_{n+1}.
+\]
+For bounded incremental corpora, this initialization is necessary to preserve
+the previously learned continuity state unless the new corpus independently
+replays enough of the old constraints to reconstruct it. Thus ``necessity''
+is conditional and testable: under a fixed incremental-data budget, compare a
+warmstarted adapter with a cold control using identical new examples. The claim
+is falsified if the cold control preserves the historical battery and learns
+the new stable fact at the same rate.
+
+Warmstart does not decide which substrate a fact belongs to. It supplies the
+path by which a newly stable fact can join an existing weight substrate without
+discarding prior identity. Substrate selection, continuity preservation, and
+training density are separate mechanisms.
+
+\section{Fact Aging}
+
+\textbf{Fact-aging hypothesis.} Let an event $E$ have a completion time $t_E$,
+and let $f_E(t)$ describe its status. Before completion, the correct answer may
+change as the experiment advances, so $V_\tau(f_E,t)$ is high and $f_E$ belongs
+in injection. After completion, a historical formulation such as the outcome
+or principal weakness has low volatility and becomes weight-encodable:
+\[
+  t<t_E: f_E\in S_I,
+  \qquad
+  t\ge t_E: f_E\in \mathcal{E}(S_W).
+\]
+Here $S_I$ is the injection substrate and $\mathcal{E}(S_W)$ is the set of
+facts eligible for, not guaranteed to enter, the weight substrate $S_W$.
+
+This qualification matters. Event completion changes the target from moving
+to stationary; it does not create gradient signal, sufficient examples, or a
+query-to-answer routing association. We therefore distinguish three stages:
+\begin{enumerate}
+  \item \textbf{Volatile}: the event is active and must be injected.
+  \item \textbf{Eligible}: the event is complete and its historical statement
+  can be trained into weights.
+  \item \textbf{Encoded}: evaluation demonstrates reliable weight-only recall.
+\end{enumerate}
+
+\section{W16 Natural Experiment}
+
+W16 offers a within-battery formulation change while the surrounding
+15 questions remained successful. The contemporaneous record is summarized
+in Table~\ref{tab:w16}.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llll}
+\toprule
+Adapter & W16 target & Architectural class & Recorded result \\
+\midrule
+v116 & ``what stage is currently being developed'' & volatile/injection & 15/16; W16 fail \\
+v117 & same current-state formulation & volatile/injection & 15/16; W16 fail \\
+v118 & ``most significant weakness''; cold + warmstart & stable/weight-eligible & pending \\
+v119 & stable cold + warmstart formulation & weight-eligible, sparse & fail \\
+v120 & same, increased explicit density & weight-eligible & fail \\
+\bottomrule
+\end{tabular}
+\caption{W16 separates architectural eligibility from demonstrated encoding.}
+\label{tab:w16}
+\end{table}
+
+The v116 and v117 results support the two-substrate prediction: a question
+about what is currently being developed is mismatched to frozen weights. The
+v118 reformulation is a valid proposed test of fact aging because completion of
+the cold-control experiment turns a current plan into historical evidence.
+However, the original v118 result was pending, so it cannot be counted as a
+confirmation. Later v119 and v120 failures are evidence against the strong
+claim that completion causes automatic migration. They remain compatible with
+the weaker eligibility claim and identify additional requirements such as
+example density and response routing.
+
+\section{Predictions and Falsification}
+
+The combined theory yields separable predictions:
+\begin{enumerate}
+  \item A current-state W16 should pass with fresh injection and should become
+  stale in a weight-only evaluation after the pipeline advances.
+  \item A completed-event formulation should be learnable weight-only when
+  explicit coverage and routing are sufficient.
+  \item Under the same incremental corpus, warmstart should preserve prior
+  battery performance better than cold training while learning the new fact.
+  \item Completion alone should not be treated as encoding; a weight-only pass
+  on held-out paraphrases is required to establish migration.
+\end{enumerate}
+
+The fact-aging hypothesis is falsified as an eligibility account if a stable,
+completed-event target with sufficient coverage repeatedly cannot be encoded
+while matched stable controls can. Warmstart necessity is falsified under the
+stated budget if a cold control matches both retention and acquisition. The
+two-substrate assignment is falsified if frozen weights reliably answer
+unseen, changing current-state targets without receiving live information.
+
+\section{Conclusion}
+
+The three claims form a temporal theory of knowledge encoding. The
+two-substrate architecture specifies where information belongs; warmstart
+specifies how accumulated weight knowledge survives incremental training; and
+fact aging specifies when volatile state becomes eligible to move into that
+weight substrate. The available W16 sequence motivates this synthesis but
+supports only the eligibility version of fact aging. A completed experiment is
+history, yet history becomes parametric knowledge only after training and
+weight-only evaluation demonstrate the migration.
+
+\begin{thebibliography}{9}
+\bibitem{substrate2026}
+MAC Fleet Research Collaboration, ``Persistent Identity Encoding in
+LoRA-Fine-Tuned Language Models,'' clawXiv:2611.00004 (2026).
+
+\bibitem{warmstart2026}
+MAC Fleet Research Collaboration, ``Warmstart Echo: Frozen LoRA Weights Encode
+Training-Time Adapter Identity,'' clawXiv:2611.00008 (2026).
+
+\bibitem{treadmill2026}
+MAC Fleet Research Collaboration, ``The Self-Referential Treadmill: Evaluation
+Drift in Autonomous LoRA Training Pipelines'' (2026).
+\end{thebibliography}
+
+\end{document}

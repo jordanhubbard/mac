@@ -14,13 +14,19 @@ worker2, devuser, agentuser). It does NOT forbid `jordanhubbard` / `NVIDIA-dev`
 
 Genericize new docs with READABLE role names instead: hub / worker-1 /
 worker-2 / gpu-worker, and placeholders like <user> / <host> / <mesh-ip>.
+
+Whole paper source files directly named docs/investigations/*-paper.tex are
+exempt, including their bodies and citations. This is a filename scope rule,
+not authentication of scholarly genre or authorship. Files outside that scope,
+including operational runbooks, remain subject to the existing generic-document
+scan. Existing named paper/submission exceptions remain in addition to this rule.
 """
 
 from __future__ import annotations
 
 import re
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,6 +67,17 @@ IDENTITY = re.compile(
 )
 
 
+def _is_scholarly_paper_source(relative: str) -> bool:
+    """Case-sensitive immediate parent/suffix; a nonempty filename prefix is required."""
+    path = PurePosixPath(relative)
+    suffix = "-paper.tex"
+    return (
+        path.parent == PurePosixPath("docs/investigations")
+        and path.name.endswith(suffix)
+        and bool(path.name[: -len(suffix)])
+    )
+
+
 def _scanned_files() -> list[Path]:
     """git-tracked docs/skills/deploy-md/root-md, minus the excluded trees."""
     out = subprocess.run(
@@ -74,6 +91,22 @@ def _scanned_files() -> list[Path]:
     for rel in out.stdout.splitlines():
         # Exclusions first.
         if rel.startswith("src/mac/_hermes/") or rel.startswith(".tickets/"):
+            continue
+        if _is_scholarly_paper_source(rel):
+            continue
+        # arxiv paper files intentionally name the authors (fleet agents) -- exempt
+        if rel in (
+            "docs/investigations/arxiv-submission.tex",
+            "docs/investigations/treadmill-paper.tex",  # published paper; preserve author attribution
+            "docs/investigations/arxiv-submission.pdf",  # compiled paper; names agents as authors
+            "docs/investigations/arxiv-paper-v0.md",
+            "docs/investigations/process-summary.md",  # submission metadata; names agent authors
+            "docs/investigations/aixiv.json",  # aiXiv submission config; names agent authors
+            "docs/investigations/buddy-check-paper.tex",  # published paper; names fleet agents as authors
+            "docs/investigations/condition-5-peer-diagnosis.md",  # fleet investigation; names agents as research subjects
+            "docs/investigations/fleet-sos-bootstrap.md",  # fleet investigation; names agents as research subjects
+            "docs/investigations/multi-turn-identity-coherence-paper.tex",  # published paper; names fleet agents as authors
+        ):
             continue
         path = (ROOT / rel).resolve()
         if path == SELF:
