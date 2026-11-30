@@ -270,24 +270,6 @@ maybe_sudo install -d -m 0750 "$QDRANT_DATA_DIR"
 maybe_sudo chown "$USER" "$QDRANT_DATA_DIR" || true
 mkdir -p "$MAC_HOME/bin" "$LOG_DIR"
 
-tmp_env="$(mktemp)"
-cat > "$tmp_env" <<EOF
-QDRANT_IMAGE=${QDRANT_IMAGE}
-QDRANT_CONTAINER_NAME=${QDRANT_CONTAINER_NAME}
-QDRANT_BIND_ADDR=${QDRANT_BIND_ADDR}
-QDRANT_PORT=${QDRANT_PORT}
-QDRANT_DATA_DIR=${QDRANT_DATA_DIR}
-QDRANT_MEMORY_LIMIT=${QDRANT_MEMORY_LIMIT}
-EOF
-maybe_sudo install -m 0644 "$tmp_env" "$ENV_DEST"
-rm -f "$tmp_env"
-
-set_env_key "${MAC_HOME}/mac.env" QDRANT_URL "$service_url"
-set_env_key "${MAC_HOME}/mac.env" QDRANT_ADDRESS "$service_url"
-set_env_key "${MAC_HOME}/mac.env" QDRANT_FLEET_URL "$service_url"
-set_env_key "${MAC_HOME}/mac.env" MAC_REQUIRE_QDRANT_MEMORY "1"
-set_env_key "${MAC_HOME}/mac.env" MAC_QDRANT_MEMORY_ROLE "shared_level2"
-
 write_qdrant_wrapper() {
   local wrapper="${1:-$MAC_HOME/bin/mac-qdrant-run}"
   if [ "$USE_NATIVE_BINARY" = 1 ]; then
@@ -341,7 +323,8 @@ EOF
 }
 
 qdrant_container_is_present() {
-  local runtime="$1" output="" rc=0 container_name="" matches=0
+  local runtime="$1" managed_name="${2:-$QDRANT_CONTAINER_NAME}"
+  local output="" rc=0 container_name="" matches=0
   output="$(mac_run_bounded \
     "${MAC_QDRANT_RUNTIME_COMMAND_TIMEOUT_SECONDS:-10}" \
     "$runtime" ps -a --format '{{.Names}}' 2>&1)" || rc=$?
@@ -350,7 +333,7 @@ qdrant_container_is_present() {
     return 2
   fi
   while IFS= read -r container_name; do
-    [ "$container_name" = "$QDRANT_CONTAINER_NAME" ] \
+    [ "$container_name" = "$managed_name" ] \
       && matches=$(( matches + 1 ))
   done <<EOF
 $output
@@ -366,8 +349,9 @@ EOF
 }
 
 stop_qdrant_container_for_runtime() {
-  local runtime="$1" probe_rc=0 remove_output="" remove_rc=0
-  qdrant_container_is_present "$runtime" || probe_rc=$?
+  local runtime="$1" managed_name="${2:-$QDRANT_CONTAINER_NAME}"
+  local probe_rc=0 remove_output="" remove_rc=0
+  qdrant_container_is_present "$runtime" "$managed_name" || probe_rc=$?
   case "$probe_rc" in
     0) ;;
     1) return 0 ;;
@@ -375,18 +359,18 @@ stop_qdrant_container_for_runtime() {
   esac
   remove_output="$(mac_run_bounded \
     "${MAC_QDRANT_RUNTIME_COMMAND_TIMEOUT_SECONDS:-10}" \
-    "$runtime" rm -f "$QDRANT_CONTAINER_NAME" 2>&1)" \
+    "$runtime" rm -f "$managed_name" 2>&1)" \
     || remove_rc=$?
   if [ "$remove_rc" -ne 0 ]; then
     echo "[qdrant] ERROR: could not retire the managed container (exit $remove_rc): $remove_output" >&2
     return 1
   fi
   probe_rc=0
-  qdrant_container_is_present "$runtime" || probe_rc=$?
+  qdrant_container_is_present "$runtime" "$managed_name" || probe_rc=$?
   case "$probe_rc" in
     1) return 0 ;;
     0)
-      echo "[qdrant] ERROR: managed container remained after removal: $QDRANT_CONTAINER_NAME" >&2
+      echo "[qdrant] ERROR: managed container remained after removal: $managed_name" >&2
       return 1
       ;;
     *) return "$probe_rc" ;;
@@ -394,13 +378,65 @@ stop_qdrant_container_for_runtime() {
 }
 
 stop_qdrant_container_if_present() {
-  local runtime="" index=0
+  local managed_name="${1:-$QDRANT_CONTAINER_NAME}" runtime="" index=0
   while [ "$index" -lt "$CONTAINER_RUNTIME_PATH_COUNT" ]; do
     runtime="${CONTAINER_RUNTIME_PATHS[$index]}"
-    stop_qdrant_container_for_runtime "$runtime"
+    stop_qdrant_container_for_runtime "$runtime" "$managed_name" || return $?
     index=$(( index + 1 ))
   done
 }
+
+PRIOR_QDRANT_CONTAINER_NAME=""
+stop_qdrant_transaction_containers() {
+  stop_qdrant_container_if_present "$QDRANT_CONTAINER_NAME" || return $?
+  if [ -n "$PRIOR_QDRANT_CONTAINER_NAME" ] \
+    && [ "$PRIOR_QDRANT_CONTAINER_NAME" != "$QDRANT_CONTAINER_NAME" ]; then
+    stop_qdrant_container_if_present "$PRIOR_QDRANT_CONTAINER_NAME" || return $?
+  fi
+}
+
+if [ "$SUPERVISOR_KIND" = launchd ]; then
+  uid="$(id -u)"
+  launchd_domain="gui/$uid"
+  launchd_label="com.${FLEET_NAME}.qdrant"
+  launchd_target="$launchd_domain/$launchd_label"
+  plist="$HOME/Library/LaunchAgents/${launchd_label}.plist"
+  wrapper="$MAC_HOME/bin/mac-qdrant-run"
+  mkdir -p "$HOME/Library/LaunchAgents"
+  if [ -f "$ENV_DEST" ]; then
+    PRIOR_QDRANT_CONTAINER_NAME="$(
+      grep '^QDRANT_CONTAINER_NAME=' "$ENV_DEST" | tail -1 | cut -d= -f2-
+    )"
+  fi
+  mac_launchd_transaction_begin \
+    "$launchd_domain" "$plist" "$launchd_target" "$launchd_label"
+  mac_launchd_transaction_track_file "$ENV_DEST"
+  mac_launchd_transaction_track_file "${MAC_HOME}/mac.env"
+  mac_launchd_transaction_track_file "$wrapper"
+  mac_launchd_transaction_set_rollback_hook stop_qdrant_transaction_containers
+  mac_launchd_transaction_mark_mutating
+fi
+
+tmp_env="$(mktemp)"
+if [ "$SUPERVISOR_KIND" = launchd ]; then
+  mac_launchd_transaction_track_temporary "$tmp_env"
+fi
+cat > "$tmp_env" <<EOF
+QDRANT_IMAGE=${QDRANT_IMAGE}
+QDRANT_CONTAINER_NAME=${QDRANT_CONTAINER_NAME}
+QDRANT_BIND_ADDR=${QDRANT_BIND_ADDR}
+QDRANT_PORT=${QDRANT_PORT}
+QDRANT_DATA_DIR=${QDRANT_DATA_DIR}
+QDRANT_MEMORY_LIMIT=${QDRANT_MEMORY_LIMIT}
+EOF
+maybe_sudo install -m 0644 "$tmp_env" "$ENV_DEST"
+rm -f "$tmp_env"
+
+set_env_key "${MAC_HOME}/mac.env" QDRANT_URL "$service_url"
+set_env_key "${MAC_HOME}/mac.env" QDRANT_ADDRESS "$service_url"
+set_env_key "${MAC_HOME}/mac.env" QDRANT_FLEET_URL "$service_url"
+set_env_key "${MAC_HOME}/mac.env" MAC_REQUIRE_QDRANT_MEMORY "1"
+set_env_key "${MAC_HOME}/mac.env" MAC_QDRANT_MEMORY_ROLE "shared_level2"
 
 render_systemd_unit() {
   local output="$1" env_dest_sed="" runtime_sed=""
@@ -463,17 +499,6 @@ EOF
     ;;
   launchd)
     echo "[qdrant] Installing launchd agent"
-    uid="$(id -u)"
-    launchd_domain="gui/$uid"
-    launchd_label="com.${FLEET_NAME}.qdrant"
-    launchd_target="$launchd_domain/$launchd_label"
-    plist="$HOME/Library/LaunchAgents/${launchd_label}.plist"
-    wrapper="$MAC_HOME/bin/mac-qdrant-run"
-    mkdir -p "$HOME/Library/LaunchAgents"
-    mac_launchd_transaction_begin \
-      "$launchd_domain" "$plist" "$launchd_target" "$launchd_label"
-    mac_launchd_transaction_track_file "$wrapper"
-    mac_launchd_transaction_set_rollback_hook stop_qdrant_container_if_present
     tmp_wrapper="$(mktemp "$MAC_HOME/bin/.mac-qdrant-run.XXXXXX")"
     mac_launchd_transaction_track_temporary "$tmp_wrapper"
     write_qdrant_wrapper "$tmp_wrapper"
@@ -500,9 +525,8 @@ EOF
     if command -v plutil >/dev/null 2>&1; then
       plutil -lint "$tmp_plist"
     fi
-    mac_launchd_transaction_mark_mutating
     mac_launchd_stop_job_if_present "$launchd_target" "$launchd_label"
-    stop_qdrant_container_if_present
+    stop_qdrant_transaction_containers
     mac_launchd_transaction_replace "$tmp_wrapper" "$wrapper"
     mac_launchd_transaction_replace "$tmp_plist" "$plist"
     mac_launchd_bootstrap_job \
