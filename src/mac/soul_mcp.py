@@ -67,7 +67,12 @@ def _score(node: SoulNode) -> Any:
 
 
 def _brief(node: SoulNode) -> JsonDict:
-    return {"id": node.id, "content": node.content, "tags": sorted(node.tags)}
+    result: JsonDict = {"id": node.id, "content": node.content, "tags": sorted(node.tags)}
+    # Include title if present — extracted at node-add time or stored in metadata
+    title = node.title or node.metadata.get("title", "")
+    if title:
+        result["title"] = title
+    return result
 
 
 class SoulTools:
@@ -339,6 +344,7 @@ class SoulTools:
         tags: Optional[List[str]] = None,
         parents: Optional[List[str]] = None,
         pinned: bool = False,
+        title: Optional[str] = None,
     ) -> JsonDict:
         """Add a node. Cross-agent dedup: if a close match exists in the fleet
         graph (score >= _DEDUP_THRESHOLD), link to it instead of minting a new
@@ -393,8 +399,17 @@ class SoulTools:
         if pinned and not any(t.startswith("visibility:") for t in tag_set):
             tag_set.add("visibility:fleet-canonical")
 
+        # Build metadata with explicit title override if provided
+        add_meta: dict = {}
+        if title is not None:
+            add_meta["title"] = title[:80].strip()
         node = self._g.add(
-            content, tags=tag_set, parents=list(parents or []), pinned=pinned, node_id=id
+            content,
+            tags=tag_set,
+            parents=list(parents or []),
+            pinned=pinned,
+            node_id=id,
+            metadata=add_meta if add_meta else None,
         )
         return _text(dict(_brief(node), parents=node.parents, pinned=node.pinned))
 
@@ -693,6 +708,10 @@ class SoulTools:
                     "tags": {"type": "array", "items": {"type": "string"}},
                     "parents": {"type": "array", "items": {"type": "string"}},
                     "pinned": {"type": "boolean", "default": False},
+                    "title": {
+                        "type": "string",
+                        "description": "Optional explicit title (max 80 chars). Auto-extracted from content if omitted.",
+                    },
                 },
                 "required": ["content"],
             },

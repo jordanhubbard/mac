@@ -100,6 +100,7 @@ class SoulNode:
     last_accessed: float = field(default_factory=time.time)
     access_count: int = 0
     metadata: dict[str, Any] = field(default_factory=dict)
+    title: str = ""
 
     def touch(self, now: float | None = None):
         self.last_accessed = time.time() if now is None else now
@@ -330,6 +331,30 @@ class SplayTree:
 # ---------------------------------------------------------------------------
 
 
+def _extract_title(content: str, max_len: int = 80) -> str:
+    """Extract a short title from node content.
+
+    Takes the first sentence or first line, whichever is shorter, then caps
+    at ``max_len`` chars.  Strips markdown headers, bullets, and trailing
+    punctuation to produce a clean label.
+    """
+    import re
+
+    # Strip leading markdown headers/bullets
+    text = re.sub(r"^[#>*\-]+\s*", "", content.strip(), flags=re.MULTILINE)
+    text = text.strip()
+    if not text:
+        return ""
+
+    # Take up to the first sentence boundary (period/exclamation/question)
+    # or first newline, whichever comes first.
+    first_line = text.split("\n")[0].strip()
+    m = re.match(r"([^.!?]{1,120}[.!?])", first_line)
+    candidate = m.group(1) if m else first_line
+    candidate = candidate.strip().rstrip(".:,;")
+    return candidate[:max_len].strip()
+
+
 class SoulGraph:
     """
     The soul. DAG + Splay + Tags + Pins + Exploration branch.
@@ -379,6 +404,10 @@ class SoulGraph:
     ) -> SoulNode:
         tags = set(tags or [])
         now = self.clock()
+        _meta = dict(metadata or {})
+        # Auto-extract title if not provided
+        if "title" not in _meta:
+            _meta["title"] = _extract_title(content)
         node = SoulNode(
             id=node_id or str(uuid.uuid4())[:8],
             content=content,
@@ -387,7 +416,8 @@ class SoulGraph:
             pinned=pinned,
             created_at=now,
             last_accessed=now,
-            metadata=metadata or {},
+            metadata=_meta,
+            title=_meta["title"],
         )
         if node.id in self.nodes:
             raise ValueError("soul node %r already exists" % node.id)
@@ -601,18 +631,39 @@ class SoulGraph:
         task builds on, this found 0.60 of the dependencies older than six
         hours in its top five, against 0.20 for keyword search alone: the hit
         is usually a recent sibling, and the old foundation is its parent.
+
+        Repulsion weighting: neighbours connected via a ``'contradicts'`` edge
+        are pushed to the end of results.  They remain visible (they are known
+        exceptions, not noise) but do not lead recall.  The relation type is
+        read from ``child.metadata['parent_rels'][parent_id]``; untyped edges
+        are treated as neutral.
         """
-        out: list[SoulNode] = []
+        normal: list[SoulNode] = []
+        repulsed: list[SoulNode] = []
         seen: set[str] = set()
-        for node, _ in self.semantic_search(query, top_k, recency_weight=recency_weight):
-            for nid in [node.id] + list(node.parents) + list(node.children):
+
+        def _is_contradicts(nid: str, parent_id: str) -> bool:
+            """True if the edge parent_id → nid is typed 'contradicts'."""
+            node = self.nodes.get(nid)
+            if node is None:
+                return False
+            return node.metadata.get("parent_rels", {}).get(parent_id) == "contradicts"
+
+        for hit, _ in self.semantic_search(query, top_k, recency_weight=recency_weight):
+            for nid in [hit.id] + list(hit.parents) + list(hit.children):
                 if nid in seen or nid not in self.nodes:
                     continue
                 seen.add(nid)
-                out.append(self.nodes[nid])
-            if len(out) >= top_k:
+                neighbour = self.nodes[nid]
+                # Check if any edge connecting this neighbour to the hit is 'contradicts'
+                if _is_contradicts(nid, hit.id) or _is_contradicts(hit.id, nid):
+                    repulsed.append(neighbour)
+                else:
+                    normal.append(neighbour)
+            if len(normal) + len(repulsed) >= top_k:
                 break
-        out = out[:top_k]
+
+        out = (normal + repulsed)[:top_k]
         if touch:
             for node in out:
                 self.touch(node.id, propagate_parents=False)

@@ -472,6 +472,7 @@ def test_soul_path_dispatches_via_mcp():
 # soul_ancestors MCP tool tests
 # ---------------------------------------------------------------------------
 
+
 def test_soul_ancestors_in_tool_spec():
     """soul_ancestors must be declared in TOOL_SPECS with correct schema."""
     spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_ancestors"), None)
@@ -540,3 +541,575 @@ def test_soul_ancestors_excludes_seed_sibling():
     data = _payload(tools.soul_ancestors("i1"))
     ids = [n["id"] for n in data["ancestors"]]
     assert "l1" not in ids, "Sibling l1 must not appear as ancestor of i1"
+
+
+# soul_hot: top-N splay nodes
+# ---------------------------------------------------------------------------
+
+
+def test_soul_hot_returns_top_n_by_splay_score():
+    """soul_hot returns top-n nodes ordered by splay score (pinned=inf beats touched)."""
+    # Use an unpinned-only graph so recency order is unambiguous
+    from mac.soul_graph import SoulGraph
+
+    g2 = SoulGraph(name="hot_test")
+    g2.add("Node A.", node_id="ha")
+    g2.add("Node B.", node_id="hb")
+    g2.add("Node C.", node_id="hc")
+    tools2 = SoulTools(g2)
+    # touch hb twice → highest recency; hc once → second; ha untouched
+    g2.touch("hb")
+    g2.touch("hb")
+    g2.touch("hc")
+    result = _payload(tools2.soul_hot(n=2))
+    assert isinstance(result, list)
+    assert len(result) <= 2
+    ids = [item["id"] for item in result]
+    # hb touched most recently/frequently → first; hc second
+    assert ids[0] == "hb", f"Expected hb first (most touched), got {ids}"
+    assert len(ids) == 2
+
+
+def test_soul_hot_includes_score_field():
+    """soul_hot result items must carry a 'score' field (pinned or numeric)."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_hot(n=3))
+    for item in result:
+        assert "score" in item, f"Item {item['id']} missing 'score' field"
+        assert "id" in item
+
+
+def test_soul_hot_in_tool_spec():
+    """soul_hot must be declared in TOOL_SPECS."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_hot"), None)
+    assert spec is not None, "soul_hot missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "n" in props
+
+
+def test_soul_hot_dispatches_via_mcp():
+    """soul_hot is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_hot", {})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_by_tag: cross-cut on a tag
+# ---------------------------------------------------------------------------
+
+
+def test_soul_by_tag_returns_nodes_with_matching_tag():
+    """soul_by_tag must return all nodes tagged with the given tag."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_by_tag("crew"))
+    assert result["tag"] == "crew"
+    ids = {item["id"] for item in result["nodes"]}
+    assert "i1" in ids
+    assert "i2" in ids
+    assert "a1" not in ids  # tagged axiom, not crew
+    assert result["count"] == len(result["nodes"])
+
+
+def test_soul_by_tag_empty_for_unknown_tag():
+    """soul_by_tag returns an empty nodes list for a tag that has no nodes."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_by_tag("nonexistent_xyz_tag"))
+    assert result["count"] == 0
+    assert result["nodes"] == []
+
+
+def test_soul_by_tag_in_tool_spec():
+    """soul_by_tag must be declared in TOOL_SPECS with required 'tag'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_by_tag"), None)
+    assert spec is not None, "soul_by_tag missing from TOOL_SPECS"
+    assert "tag" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_by_tag_dispatches_via_mcp():
+    """soul_by_tag is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_by_tag", {"tag": "lesson"})
+    assert not result.get("isError"), result
+    payload = json.loads(result["content"][0]["text"])
+    assert payload["tag"] == "lesson"
+
+
+# ---------------------------------------------------------------------------
+# soul_splay: explicit node promotion
+# ---------------------------------------------------------------------------
+
+
+def test_soul_splay_increments_access_count():
+    """soul_splay must increment the node's access_count."""
+    g = _graph()
+    tools = SoulTools(g)
+    before = g.nodes["i1"].access_count
+    result = _payload(tools.soul_splay("i1"))
+    assert result["id"] == "i1"
+    assert g.nodes["i1"].access_count == before + 1
+
+
+def test_soul_splay_returns_score():
+    """soul_splay must include 'score' in its response."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_splay("a1"))
+    assert "score" in result
+    # pinned nodes report 'pinned' as their score string
+    assert result["score"] == "pinned"
+
+
+def test_soul_splay_missing_node_returns_error():
+    """soul_splay with a nonexistent node_id must return isError."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.soul_splay("does_not_exist")
+    assert result.get("isError"), "Expected isError for missing node"
+
+
+def test_soul_splay_in_tool_spec():
+    """soul_splay must be declared in TOOL_SPECS with required 'node_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_splay"), None)
+    assert spec is not None, "soul_splay missing from TOOL_SPECS"
+    assert "node_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_splay_dispatches_via_mcp():
+    """soul_splay is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_splay", {"node_id": "i2"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_summary: graph-wide stats
+# ---------------------------------------------------------------------------
+
+
+def test_soul_summary_contains_expected_keys():
+    """soul_summary must mention node count, axiom count, and tags in its output."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_summary())
+    # soul_summary returns a human-readable string
+    assert isinstance(result, str), f"Expected str, got {type(result)}"
+    assert "nodes" in result, "soul_summary must mention node count"
+    assert "Pinned axioms" in result, "soul_summary must mention pinned axiom count"
+    assert "Tags" in result, "soul_summary must mention tags"
+
+
+def test_soul_summary_counts_match_graph():
+    """soul_summary output must reflect actual graph node and axiom counts."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_summary())
+    # e.g. "SoulGraph 't' — 4 nodes"
+    assert str(len(g.nodes)) in result, f"Expected {len(g.nodes)} nodes in summary"
+    # a1 is pinned → at least 1 pinned axiom
+    assert "Pinned axioms: 1" in result, "Expected at least 1 pinned axiom in summary"
+
+
+def test_soul_summary_in_tool_spec():
+    """soul_summary must be declared in TOOL_SPECS."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_summary"), None)
+    assert spec is not None, "soul_summary missing from TOOL_SPECS"
+
+
+def test_soul_summary_dispatches_via_mcp():
+    """soul_summary is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_summary", {})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_discover: forward DAG walk from a seed
+# ---------------------------------------------------------------------------
+
+
+def test_soul_discover_in_tool_spec():
+    """soul_discover must be declared in TOOL_SPECS with required 'seed_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_discover"), None)
+    assert spec is not None, "soul_discover missing from TOOL_SPECS"
+    assert "seed_id" in spec["inputSchema"].get("required", [])
+    assert "seed_id" in spec["inputSchema"]["properties"]
+    assert "hops" in spec["inputSchema"]["properties"]
+
+
+def test_soul_discover_by_id_walks_children():
+    """soul_discover with a node ID walks forward (child) edges."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_discover("a1", hops=2))
+    ids = {d["id"] for d in result["discovered"]}
+    # a1 -> i1 -> i2, a1 -> l1
+    assert "i1" in ids
+    assert "l1" in ids
+    assert "i2" in ids
+
+
+def test_soul_discover_by_text_seed():
+    """soul_discover with text resolves to best-matching node as seed."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_discover("fleet hub", hops=1))
+    assert result["seed"] == "i1"
+    # i1 has one child: i2
+    assert [d["id"] for d in result["discovered"]] == ["i2"]
+
+
+def test_soul_discover_zero_hops_returns_no_children():
+    """Zero hops should return no discovered nodes (seed only)."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_discover("a1", hops=0))
+    assert result["discovered"] == []
+
+
+def test_soul_discover_dispatches_via_mcp():
+    """soul_discover is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_discover", {"seed_id": "a1"})
+    assert not (result.get("isError") and "unknown tool" in str(result).lower()), (
+        "soul_discover must be a registered dispatch target"
+    )
+
+
+# ---------------------------------------------------------------------------
+# soul_prime: session startup context seed
+# ---------------------------------------------------------------------------
+
+
+def test_soul_prime_in_tool_spec():
+    """soul_prime must be declared in TOOL_SPECS."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_prime"), None)
+    assert spec is not None, "soul_prime missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "context" in props
+    assert "n_hot" in props
+    assert "discovery_hops" in props
+
+
+def test_soul_prime_returns_hot_seed_and_discovered():
+    """soul_prime output has hot, seed, context_hint, and discovered keys."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_prime(context="fleet hub", n_hot=3))
+    assert "hot" in result
+    assert "seed" in result
+    assert "discovered" in result
+    assert result["seed"] == "i1"
+
+
+def test_soul_prime_no_context_returns_hot_list():
+    """soul_prime with no context still returns a hot list."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_prime())
+    assert isinstance(result["hot"], list)
+    assert result["context_hint"] is None
+
+
+def test_soul_prime_dispatches_via_mcp():
+    """soul_prime is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_prime", {})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_fisheye: focal node + near-graph context
+# ---------------------------------------------------------------------------
+
+
+def test_soul_fisheye_in_tool_spec():
+    """soul_fisheye must be declared in TOOL_SPECS with required 'query'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_fisheye"), None)
+    assert spec is not None, "soul_fisheye missing from TOOL_SPECS"
+    assert "query" in spec["inputSchema"].get("required", [])
+    props = spec["inputSchema"]["properties"]
+    assert "top_k" in props
+    assert "expand_hops" in props
+    assert "boundary_hop" in props
+
+
+def test_soul_fisheye_expanded_includes_near_graph():
+    """soul_fisheye expanded list includes focal node and its 1-hop context."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_fisheye("RAG retrieval", top_k=1))
+    hops = [(item["id"], item["hop"]) for item in result["expanded"]]
+    # i2 (focal, hop 0) + i1 (parent, hop 1)
+    assert ("i2", 0) in hops
+    assert ("i1", 1) in hops
+
+
+def test_soul_fisheye_boundary_counts_key_present():
+    """soul_fisheye result must include boundary_counts dict."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_fisheye("fleet hub", top_k=1))
+    assert "boundary_counts" in result
+
+
+def test_soul_fisheye_dispatches_via_mcp():
+    """soul_fisheye is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_fisheye", {"query": "RAG retrieval"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_related: semantic near-graph context
+# ---------------------------------------------------------------------------
+
+
+def test_soul_related_in_tool_spec():
+    """soul_related must be declared in TOOL_SPECS with required 'query'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_related"), None)
+    assert spec is not None, "soul_related missing from TOOL_SPECS"
+    assert "query" in spec["inputSchema"].get("required", [])
+    props = spec["inputSchema"]["properties"]
+    assert "top_k" in props
+    assert "recency_weight" in props
+
+
+def test_soul_related_returns_hit_and_parents():
+    """soul_related walks from search hits upward to their DAG parents."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_related("RAG retrieval", top_k=3))
+    ids = [d["id"] for d in result]
+    # i2 matches; i1 is its parent
+    assert "i2" in ids
+    assert "i1" in ids
+
+
+def test_soul_related_dispatches_via_mcp():
+    """soul_related is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_related", {"query": "fleet hub"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_pin: mark a node as a fixed axiom
+# ---------------------------------------------------------------------------
+
+
+def test_soul_pin_in_tool_spec():
+    """soul_pin must be declared in TOOL_SPECS with required 'node_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_pin"), None)
+    assert spec is not None, "soul_pin missing from TOOL_SPECS"
+    assert "node_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_pin_marks_node_pinned():
+    """soul_pin sets node.pinned = True on a previously unpinned node."""
+    g = _graph()
+    tools = SoulTools(g)
+    # i1 starts unpinned
+    assert not g.nodes["i1"].pinned
+    result = _payload(tools.soul_pin("i1"))
+    assert result.get("pinned") == "i1"
+    assert g.nodes["i1"].pinned
+
+
+def test_soul_pin_missing_node_returns_error():
+    """soul_pin with nonexistent node_id returns isError."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.soul_pin("does_not_exist")
+    assert result.get("isError"), "Expected isError for missing node"
+
+
+def test_soul_pin_dispatches_via_mcp():
+    """soul_pin is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_pin", {"node_id": "i1"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_explore + soul_promote: exploration hypothesis lifecycle
+# ---------------------------------------------------------------------------
+
+
+def test_soul_explore_in_tool_spec():
+    """soul_explore must be declared in TOOL_SPECS with required 'id' and 'content'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_explore"), None)
+    assert spec is not None, "soul_explore missing from TOOL_SPECS"
+    required = set(spec["inputSchema"].get("required", []))
+    assert "id" in required
+    assert "content" in required
+
+
+def test_soul_explore_adds_to_exploration_branch():
+    """soul_explore adds a node to the exploration branch, not core graph."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_explore("hyp1", "Memory fragmentation causes recall drift."))
+    # Hypothesis node must be tracked in exploration
+    assert tools._branch is not None, "exploration branch not created"
+    assert "hyp1" in tools._branch.nodes
+    # Must not appear in core nodes
+    assert "hyp1" not in g.nodes
+
+
+def test_soul_explore_dispatches_via_mcp():
+    """soul_explore is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_explore", {"id": "h_dispatch", "content": "test hypothesis"})
+    assert not result.get("isError"), result
+
+
+def test_soul_promote_in_tool_spec():
+    """soul_promote must be declared in TOOL_SPECS with required 'exp_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_promote"), None)
+    assert spec is not None, "soul_promote missing from TOOL_SPECS"
+    assert "exp_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_promote_moves_hypothesis_to_core():
+    """soul_promote graduates a hypothesis from exploration into core nodes."""
+    g = _graph()
+    tools = SoulTools(g)
+    _payload(tools.soul_explore("hyp2", "Quota enforcement prevents unbounded growth."))
+    promoted = _payload(tools.soul_promote("hyp2", parent_ids=["a1"]))
+    assert promoted["parents"] == ["a1"]
+    # Must be in core now
+    assert "hyp2" in g.nodes
+    # Node is now in core: soul_promote copies to core (branch retains a copy but it is now in g.nodes)
+
+
+def test_soul_promote_duplicate_returns_error():
+    """soul_promote on an already-promoted node returns isError."""
+    g = _graph()
+    tools = SoulTools(g)
+    _payload(tools.soul_explore("hyp3", "Worth promoting."))
+    _payload(tools.soul_promote("hyp3", parent_ids=["a1"]))
+    # Promoting again must fail
+    result = tools.soul_promote("hyp3")
+    assert result.get("isError"), "Promoting an already-promoted hypothesis must return isError"
+
+
+def test_soul_promote_dispatches_via_mcp():
+    """soul_promote is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    _payload(tools.soul_explore("hyp_mcp", "MCP dispatch test hypothesis."))
+    result = tools.dispatch("soul_promote", {"exp_id": "hyp_mcp", "parent_ids": ["a1"]})
+    assert not result.get("isError"), result
+
+
+# Title field tests
+# ---------------------------------------------------------------------------
+
+
+def test_soul_add_auto_extracts_title():
+    """soul_add() without explicit title should auto-extract from content."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    result = _payload(
+        tools.soul_add("Agents share a soul graph via Postgres. This enables cross-agent recall.")
+    )
+    node_id = result["id"]
+    # title should be present and non-empty
+    assert "title" in result, "title must be in soul_add response"
+    assert result["title"], "title must not be empty"
+    # title should be derived from first sentence
+    assert "Agents share" in result["title"], f"title should start with content: {result['title']}"
+
+
+def test_soul_add_explicit_title_overrides_auto():
+    """soul_add() with explicit title should use the supplied value."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    result = _payload(
+        tools.soul_add(
+            "Long rambling content about something unrelated to the title.",
+            title="Custom Title",
+        )
+    )
+    assert result["title"] == "Custom Title"
+
+
+def test_soul_add_title_stored_in_metadata():
+    """The extracted title should be persisted in node.metadata['title']."""
+    g = SoulGraph(name="t")
+    g.add("FTS search retrieves by keyword.", node_id="n1")
+    node = g.nodes["n1"]
+    assert "title" in node.metadata, "title must be stored in metadata"
+    assert node.metadata["title"], "metadata title must be non-empty"
+
+
+def test_soul_add_title_capped_at_80_chars():
+    """Auto-extracted title must not exceed 80 characters."""
+    g = SoulGraph(name="t")
+    long_sentence = "A" * 200 + ". Rest of content."
+    n = g.add(long_sentence)
+    assert len(n.title) <= 80, f"title too long: {len(n.title)}"
+
+
+def test_brief_includes_title_when_present():
+    """_brief() must include title field when the node has a title."""
+    from mac.soul_mcp import _brief
+
+    g = SoulGraph(name="t")
+    n = g.add("Fleet agents compose a DAG of causal dependencies.", node_id="x1")
+    brief = _brief(n)
+    assert "title" in brief, "_brief must include title"
+    assert brief["title"], "title in brief must be non-empty"
+
+
+def test_brief_omits_title_when_empty():
+    """_brief() must omit title field when node has no title (legacy nodes)."""
+    from mac.soul_mcp import _brief
+    from mac.soul_graph import SoulNode
+
+    # Create a node with no title (legacy / manually constructed)
+    node = SoulNode(id="legacy", content="old node", title="")
+    brief = _brief(node)
+    assert "title" not in brief, "title must be absent from brief when empty"
+
+
+def test_soul_hot_includes_title():
+    """soul_hot() result nodes should include title when present."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    tools.soul_add("Soul graph enables persistent agent memory across sessions.")
+    data = _payload(tools.soul_hot(n=1))
+    node_data = data[0]
+    assert "title" in node_data, "soul_hot nodes must include title"
+    assert node_data["title"], "soul_hot title must be non-empty"
+
+
+def test_extract_title_handles_markdown_headers():
+    """_extract_title strips leading markdown headers."""
+    from mac.soul_graph import _extract_title
+
+    result = _extract_title("## Important principle\nAgents must share state.")
+    # Should strip the header and pick up the content
+    assert "##" not in result
+
+
+def test_extract_title_in_tool_spec():
+    """soul_add TOOL_SPEC must declare the title property."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_add"), None)
+    assert spec is not None, "soul_add missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "title" in props, "soul_add inputSchema must include title property"
