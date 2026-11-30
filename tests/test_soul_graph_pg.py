@@ -17,6 +17,7 @@ from mac.soul_graph_pg import SoulGraphPG
 # Schema routing helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_pg(agent: str = "rocky", schema: str = "public") -> SoulGraphPG:
     return SoulGraphPG(pg_url="postgresql://x/y", agent=agent, schema=schema, name=agent)
 
@@ -61,8 +62,10 @@ def test_fleet_memory_agent_val_prefixes_bare_names():
 # save_pg routes to correct table
 # ---------------------------------------------------------------------------
 
+
 def test_save_pg_uses_public_soul_nodes_by_default():
     import mac.soul_graph_pg as sgpg
+
     g = _make_pg(schema="public")
     g.add("test node", node_id="n1")
 
@@ -80,6 +83,7 @@ def test_save_pg_uses_public_soul_nodes_by_default():
 
 def test_save_pg_uses_fleet_memory_nodes_when_schema_set():
     import mac.soul_graph_pg as sgpg
+
     g = _make_pg(schema="fleet_memory")
     g.add("test node", node_id="n1")
 
@@ -97,6 +101,7 @@ def test_save_pg_uses_fleet_memory_nodes_when_schema_set():
 
 def test_save_pg_uses_owner_agent_col_for_fleet_memory():
     import mac.soul_graph_pg as sgpg
+
     g = _make_pg(agent="natasha", schema="fleet_memory")
     g.add("test node", node_id="n1")
 
@@ -116,14 +121,14 @@ def test_save_pg_uses_owner_agent_col_for_fleet_memory():
 # soul_mcp: main() routes to serve_pg when SOUL_PG_URL is set
 # ---------------------------------------------------------------------------
 
+
 def test_main_routes_to_serve_pg_via_env(monkeypatch):
     import mac.soul_mcp as mcp
 
     monkeypatch.setenv("SOUL_PG_URL", "postgresql://fleet_agent:pw@host/agent_brain")
     monkeypatch.setenv("SOUL_PG_AGENT", "rocky")
 
-    with patch.object(mcp, "serve_pg") as mock_serve_pg, \
-         patch.object(mcp, "serve") as mock_serve:
+    with patch.object(mcp, "serve_pg") as mock_serve_pg, patch.object(mcp, "serve") as mock_serve:
         mcp.main([])
         mock_serve_pg.assert_called_once_with(
             "postgresql://fleet_agent:pw@host/agent_brain", "rocky"
@@ -137,8 +142,7 @@ def test_main_routes_to_serve_via_file_when_no_pg_url(monkeypatch, tmp_path):
     monkeypatch.delenv("SOUL_PG_URL", raising=False)
     soul_file = tmp_path / "test_soul.json"
 
-    with patch.object(mcp, "serve") as mock_serve, \
-         patch.object(mcp, "serve_pg") as mock_serve_pg:
+    with patch.object(mcp, "serve") as mock_serve, patch.object(mcp, "serve_pg") as mock_serve_pg:
         mcp.main(["--soul-file", str(soul_file)])
         mock_serve.assert_called_once_with(soul_file)
         mock_serve_pg.assert_not_called()

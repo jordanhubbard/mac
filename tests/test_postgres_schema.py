@@ -518,9 +518,7 @@ def test_schema_migration_authority_is_separate_from_legacy_receipts() -> None:
         "0010_inference_tokens": (
             "fef5787c0a7c0f6ac8987d572760c11e463fa59d0cd95d76066a79561a6545bd"
         ),
-        "0011_task_messages": (
-            "1a94bf85e74d55ef23056c0fb8fbdf2eb8faf96cf5bdedbe2f28cecc81e08309"
-        ),
+        "0011_task_messages": ("1a94bf85e74d55ef23056c0fb8fbdf2eb8faf96cf5bdedbe2f28cecc81e08309"),
         "0012_drop_conversation_execution_ledger": (
             "e2511c41e8b87ff941816cdd0f0416d1d9f22f2eecc2ddd5067558d9f27b48eb"
         ),

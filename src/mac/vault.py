@@ -55,8 +55,7 @@ def _derive_vault_key() -> bytes:
 
     if not token:
         raise RuntimeError(
-            "MAC_WORKER_TOKEN not set — cannot derive vault key. "
-            "Source ~/.mac/mac.env first."
+            "MAC_WORKER_TOKEN not set — cannot derive vault key. Source ~/.mac/mac.env first."
         )
 
     # HKDF-SHA256: salt = b"fleet-vault-v1", info = b"agent-secret-encryption"
@@ -99,19 +98,23 @@ def _ensure_table(cur) -> None:
 # Public API
 # ---------------------------------------------------------------------------
 
+
 def vault_set(agent_name: str, service: str, key_name: str, value: str) -> None:
     """Encrypt and store (or update) a secret."""
     ct = _fernet().encrypt(value.encode())
     with _connect() as conn:
         with conn.cursor() as cur:
             _ensure_table(cur)
-            cur.execute(f"""
+            cur.execute(
+                f"""
                 INSERT INTO {_TABLE} (agent_name, service, key_name, ciphertext, updated_at)
                 VALUES (%s, %s, %s, %s, now())
                 ON CONFLICT (agent_name, service, key_name)
                 DO UPDATE SET ciphertext = EXCLUDED.ciphertext,
                               updated_at = now()
-            """, (agent_name, service, key_name, ct))
+            """,
+                (agent_name, service, key_name, ct),
+            )
         conn.commit()
 
 
@@ -120,10 +123,13 @@ def vault_get(agent_name: str, service: str, key_name: str) -> Optional[str]:
     with _connect() as conn:
         with conn.cursor() as cur:
             _ensure_table(cur)
-            cur.execute(f"""
+            cur.execute(
+                f"""
                 SELECT ciphertext FROM {_TABLE}
                 WHERE agent_name=%s AND service=%s AND key_name=%s
-            """, (agent_name, service, key_name))
+            """,
+                (agent_name, service, key_name),
+            )
             row = cur.fetchone()
     if row is None:
         return None
@@ -136,10 +142,13 @@ def vault_list(agent_name: Optional[str] = None) -> list[dict]:
         with conn.cursor() as cur:
             _ensure_table(cur)
             if agent_name:
-                cur.execute(f"""
+                cur.execute(
+                    f"""
                     SELECT agent_name, service, key_name, created_at, updated_at
                     FROM {_TABLE} WHERE agent_name=%s ORDER BY service, key_name
-                """, (agent_name,))
+                """,
+                    (agent_name,),
+                )
             else:
                 cur.execute(f"""
                     SELECT agent_name, service, key_name, created_at, updated_at
@@ -148,8 +157,11 @@ def vault_list(agent_name: Optional[str] = None) -> list[dict]:
             rows = cur.fetchall()
     return [
         {
-            "agent": r[0], "service": r[1], "key": r[2],
-            "created_at": str(r[3]), "updated_at": str(r[4])
+            "agent": r[0],
+            "service": r[1],
+            "key": r[2],
+            "created_at": str(r[3]),
+            "updated_at": str(r[4]),
         }
         for r in rows
     ]
@@ -160,10 +172,13 @@ def vault_delete(agent_name: str, service: str, key_name: str) -> bool:
     with _connect() as conn:
         with conn.cursor() as cur:
             _ensure_table(cur)
-            cur.execute(f"""
+            cur.execute(
+                f"""
                 DELETE FROM {_TABLE}
                 WHERE agent_name=%s AND service=%s AND key_name=%s
-            """, (agent_name, service, key_name))
+            """,
+                (agent_name, service, key_name),
+            )
             deleted = cur.rowcount > 0
         conn.commit()
     return deleted
@@ -173,8 +188,10 @@ def vault_delete(agent_name: str, service: str, key_name: str) -> bool:
 # CLI entrypoint
 # ---------------------------------------------------------------------------
 
+
 def _cli():
     import json
+
     args = sys.argv[1:]
     if not args:
         print(__doc__)

@@ -788,7 +788,13 @@ class RemoteDispatch:
         # The hub decides author_kind and author from the token; they are
         # accepted here only so local and remote dispatch share a signature.
         payload = _drop_none(
-            {"kind": kind, "body": body, "reply_to": reply_to, "metadata": metadata, "author": author}
+            {
+                "kind": kind,
+                "body": body,
+                "reply_to": reply_to,
+                "metadata": metadata,
+                "author": author,
+            }
         )
         return self._post("/tasks/%s/messages" % quote(task_id, safe=""), payload)
 

@@ -1,12 +1,7 @@
 from pathlib import Path
 
 
-PAPER = (
-    Path(__file__).parents[1]
-    / "docs"
-    / "investigations"
-    / "fact-aging-paper.tex"
-)
+PAPER = Path(__file__).parents[1] / "docs" / "investigations" / "fact-aging-paper.tex"
 
 
 def test_fact_aging_paper_connects_all_three_claims() -> None:

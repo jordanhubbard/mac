@@ -286,7 +286,11 @@ def fleet(tmp_path: Path):
         )
 
     def run(*args: str, **extra: str) -> subprocess.CompletedProcess[str]:
-        requested = args[-1] if args and len(args[-1]) >= 7 and args[-1] not in {"hub", "all", "natasha"} else shas["c"]
+        requested = (
+            args[-1]
+            if args and len(args[-1]) >= 7 and args[-1] not in {"hub", "all", "natasha"}
+            else shas["c"]
+        )
         requested = next((sha for sha in shas.values() if sha.startswith(requested)), requested)
         return subprocess.run(
             ["bash", str(SCRIPT), *args],
@@ -312,7 +316,9 @@ def test_dry_run_resolves_short_sha_lists_new_migrations_and_changes_nothing(fle
     assert "0002_more.sql" in result.stdout
     assert "PLAN: hub:" in result.stdout
     assert _git(fleet.src, "rev-parse", "HEAD") == fleet.shas["a"]
-    assert not any(call.startswith(("launchctl ", "sudo ", "ssh ", "mac ")) for call in _calls(fleet))
+    assert not any(
+        call.startswith(("launchctl ", "sudo ", "ssh ", "mac ")) for call in _calls(fleet)
+    )
     logs = list((fleet.tmp / "home" / ".mac" / "logs").glob("fleet-update-*.log"))
     assert len(logs) == 1 and "0002_more.sql" in logs[0].read_text()
 
@@ -373,7 +379,9 @@ def test_default_target_is_newest_promoted_main_commit(fleet) -> None:
 
 def test_promotion_uses_github_token_resolved_from_environment(fleet) -> None:
     token = "ghp_" + "a" * 36
-    result = fleet.run("--dry-run", "hub", fleet.shas["c"], GH_TOKEN=token, FAKE_EXPECT_GH_TOKEN=token)
+    result = fleet.run(
+        "--dry-run", "hub", fleet.shas["c"], GH_TOKEN=token, FAKE_EXPECT_GH_TOKEN=token
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert token not in result.stdout + result.stderr
 
@@ -381,8 +389,12 @@ def test_promotion_uses_github_token_resolved_from_environment(fleet) -> None:
 def test_promotion_uses_github_token_resolved_from_hub(fleet) -> None:
     token = "ghp_" + "b" * 36
     result = fleet.run(
-        "--dry-run", "hub", fleet.shas["c"],
-        GH_TOKEN="", FAKE_HUB_TOKEN=token, FAKE_EXPECT_GH_TOKEN=token,
+        "--dry-run",
+        "hub",
+        fleet.shas["c"],
+        GH_TOKEN="",
+        FAKE_HUB_TOKEN=token,
+        FAKE_EXPECT_GH_TOKEN=token,
         FLEET_UPDATE_PYTHON=str(fleet.tmp / "bin" / "token-python"),
     )
     assert result.returncode == 0, result.stdout + result.stderr
@@ -391,7 +403,11 @@ def test_promotion_uses_github_token_resolved_from_hub(fleet) -> None:
 
 def test_promotion_refuses_when_no_github_credential_resolves(fleet) -> None:
     result = fleet.run(
-        "--dry-run", "hub", fleet.shas["c"], GH_TOKEN="", FAKE_EXPECT_GH_TOKEN="",
+        "--dry-run",
+        "hub",
+        fleet.shas["c"],
+        GH_TOKEN="",
+        FAKE_EXPECT_GH_TOKEN="",
         FLEET_UPDATE_PYTHON=str(fleet.tmp / "bin" / "token-python"),
     )
     assert result.returncode != 0
@@ -474,7 +490,9 @@ def test_retired_and_external_hosts_are_never_updated(fleet, host, why) -> None:
 
 def test_a_conflicting_inventory_stops_before_any_host_is_touched(fleet) -> None:
     inventory = fleet.tmp / "inventory.yaml"
-    inventory.write_text(INVENTORY + "    - {name: natasha2, target: jkh@100.87.229.125, os: linux}\n")
+    inventory.write_text(
+        INVENTORY + "    - {name: natasha2, target: jkh@100.87.229.125, os: linux}\n"
+    )
     result = fleet.run("--yes", "all", fleet.shas["b"], FLEET_UPDATE_INVENTORY=str(inventory))
     assert result.returncode != 0
     assert "ssh host 100.87.229.125 is claimed by rocky/natasha and rocky/natasha2" in result.stdout
@@ -517,7 +535,9 @@ def test_worker_prestages_before_holding(fleet) -> None:
     result = fleet.run("--yes", "natasha", fleet.shas["b"])
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    prestage = next(i for i, c in enumerate(calls) if "cat-file -e %s^{commit}" % fleet.shas["b"] in c)
+    prestage = next(
+        i for i, c in enumerate(calls) if "cat-file -e %s^{commit}" % fleet.shas["b"] in c
+    )
     hold = next(i for i, c in enumerate(calls) if c.startswith("mac agent hold"))
     assert prestage < hold
 
@@ -724,9 +744,7 @@ def test_remote_update_repins_the_image_when_asked(fleet, worker_home) -> None:
 def test_a_failed_repin_restores_the_checkout_and_never_restarts(fleet, worker_home) -> None:
     home, target = worker_home
     image = "ghcr.io/jordanhubbard/mac-openshell-runtime@sha256:" + "b" * 64
-    result = _run_remote(
-        fleet, home, target, image, "sha256:" + "c" * 64, FAKE_PIN_FAILS="1"
-    )
+    result = _run_remote(fleet, home, target, image, "sha256:" + "c" * 64, FAKE_PIN_FAILS="1")
     assert result.returncode == 4
     assert "runtime image repin failed" in result.stderr
     assert _git(fleet.src, "rev-parse", "HEAD") == fleet.shas["a"]
@@ -760,7 +778,9 @@ def test_remote_update_restores_the_old_checkout_when_import_fails(fleet, worker
     assert "import mac failed" in result.stderr
     assert _git(fleet.src, "rev-parse", "HEAD") == fleet.shas["a"]
     calls = _calls(fleet)
-    assert sum(c.startswith("python -m mac.native_runtime --source") for c in calls) == 2  # forward + back
+    assert (
+        sum(c.startswith("python -m mac.native_runtime --source") for c in calls) == 2
+    )  # forward + back
     assert not any("restart" in c for c in calls)
 
 
@@ -811,8 +831,7 @@ def hub(fleet):
     venv_bin = mac_home / "venv" / "bin"
     venv_bin.mkdir(parents=True)
     stubs = {
-        venv_bin
-        / "python": (
+        venv_bin / "python": (
             '#!/bin/sh\necho "import $*" >> "$FAKE_CALLS"\n'
             'case "$*" in *mac.node_files*) PYTHONPATH="$REAL_SRC" exec "$REAL_PY" "$@" ;;\n'
             # The deployed (old) venv has no mac.credential_aliases: the hub
@@ -876,7 +895,9 @@ def test_hub_update_runs_the_manual_swap_in_order(fleet, hub) -> None:
     backup = order[1]
     assert backup.endswith("dsn=postgresql://stub/mac") and "--dsn" not in backup
     assert "postgresql://stub/mac" not in result.stdout
-    assert any(c.startswith("launchctl bootout gui/") and c.endswith("/com.mac.agent") for c in calls)
+    assert any(
+        c.startswith("launchctl bootout gui/") and c.endswith("/com.mac.agent") for c in calls
+    )
     assert not any("kickstart" in c and c.endswith("/com.mac.agent") for c in calls)
     assert any("agent delete agent_rocky --actor fleet-update" in c for c in calls)
     assert any(c.endswith("/ai.hermes.gateway") for c in calls)
@@ -955,7 +976,10 @@ def test_hub_repairs_a_stale_locked_runtime_while_it_is_stopped(fleet, hub) -> N
     assert "hub: locked runtime baseline does not hold; reinstalling it" in result.stdout
     calls = _calls(fleet)
     install = next(c for c in calls if c.startswith("import -m mac.native_runtime --source"))
-    assert "--venv %s/venv " % hub in install and "--footprint %s/agent-footprint.json" % hub in install
+    assert (
+        "--venv %s/venv " % hub in install
+        and "--footprint %s/agent-footprint.json" % hub in install
+    )
     stop = calls.index("sudo -n launchctl bootout system/com.mac.control-plane")
     assert stop < calls.index(install) < calls.index("import -c import mac.services")
 
@@ -967,10 +991,16 @@ def test_hub_failure_before_migrate_restores_the_old_checkout(fleet, hub) -> Non
     assert _git(fleet.src, "rev-parse", "HEAD") == fleet.shas["a"]
     calls = _calls(fleet)
     assert not any(c.startswith("mac-schema-migrate") for c in calls)
-    restart = "sudo -n launchctl bootstrap system /Library/LaunchDaemons/com.mac.control-plane.plist"
+    restart = (
+        "sudo -n launchctl bootstrap system /Library/LaunchDaemons/com.mac.control-plane.plist"
+    )
     # The old hub is serving again, so the drain holds are released after it.
     acts = [c for c in calls if not c.startswith("mac agent show")]
-    assert acts[-3:] == [restart, "mac agent resume agent_natasha", "mac agent resume agent_bullwinkle"]
+    assert acts[-3:] == [
+        restart,
+        "mac agent resume agent_natasha",
+        "mac agent resume agent_bullwinkle",
+    ]
 
 
 @pytest.mark.parametrize("failure", [{"FAKE_MIGRATE_RC": "1"}, {"FAKE_HEALTH": "0"}])
@@ -1079,14 +1109,20 @@ def test_hub_drains_every_worker_before_stopping_and_resumes_them_once_healthy(f
 
 def test_a_busy_worker_leaves_the_hub_untouched(fleet, hub) -> None:
     result = fleet.run(
-        "--yes", "hub", fleet.shas["b"], FAKE_BUSY_AGENT="agent_bullwinkle", FAKE_BUSY_TASK="task_long"
+        "--yes",
+        "hub",
+        fleet.shas["b"],
+        FAKE_BUSY_AGENT="agent_bullwinkle",
+        FAKE_BUSY_TASK="task_long",
     )
     assert result.returncode == 1
     assert "hub: still running bullwinkle (task_long); nothing changed" in result.stdout
     assert "--no-drain" in result.stdout
     calls = _calls(fleet)
     assert not any("launchctl" in c or c.startswith("mac-pg-backup") for c in calls)
-    assert "mac agent resume agent_natasha" in calls and "mac agent resume agent_bullwinkle" in calls
+    assert (
+        "mac agent resume agent_natasha" in calls and "mac agent resume agent_bullwinkle" in calls
+    )
     assert _git(fleet.src, "rev-parse", "HEAD") == fleet.shas["a"]
 
 
@@ -1103,17 +1139,24 @@ def test_the_hub_drain_never_releases_a_hold_it_did_not_set(fleet, hub) -> None:
 
 
 def test_no_drain_restarts_the_hub_without_holding_anyone(fleet, hub) -> None:
-    result = fleet.run("--yes", "--no-drain", "hub", fleet.shas["b"], FAKE_BUSY_AGENT="agent_natasha")
+    result = fleet.run(
+        "--yes", "--no-drain", "hub", fleet.shas["b"], FAKE_BUSY_AGENT="agent_natasha"
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     assert "--no-drain: in-flight tasks lose the hub" in result.stdout
     assert not any(c.startswith("mac agent hold") for c in _calls(fleet))
 
 
 def test_a_hub_stuck_after_migrating_keeps_its_workers_held(fleet, hub) -> None:
-    result = fleet.run("--yes", "hub", fleet.shas["b"], FAKE_PENDING='["0002_more"]', FAKE_HEALTH="0")
+    result = fleet.run(
+        "--yes", "hub", fleet.shas["b"], FAKE_PENDING='["0002_more"]', FAKE_HEALTH="0"
+    )
     assert result.returncode == 1
     assert "NOT HEALTHY" in result.stdout
-    assert "agent_natasha stays held. When the hub is healthy: mac agent resume agent_natasha" in result.stdout
+    assert (
+        "agent_natasha stays held. When the hub is healthy: mac agent resume agent_natasha"
+        in result.stdout
+    )
     assert not any(c.startswith("mac agent resume") for c in _calls(fleet))
     assert json.loads(fleet.state.read_text())["dispatch_hold"] is True
 

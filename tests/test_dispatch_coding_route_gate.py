@@ -279,7 +279,11 @@ def test_the_default_proof_is_exempt():
 
 def test_proof_ignores_unlisted_clis_and_unions_listed_models():
     env = {"MAC_OPENSHELL_REPO_REQUIRES_CODING_AGENT": "1"}
-    clis = {**_route("opencode", model="a"), **_route("claude", model="b"), **_route("codex", model="c")}
+    clis = {
+        **_route("opencode", model="a"),
+        **_route("claude", model="b"),
+        **_route("codex", model="c"),
+    }
     proof = proof_from_resources(
         _resources(clis), requires_openshell=True, listed_agents=["opencode", "claude"], env=env
     )

@@ -228,9 +228,7 @@ def _renew_over_ssh(
             continue
         if isinstance(manifest, Mapping) and manifest.get("credential"):
             return dict(manifest)
-    raise CredentialRenewalError(
-        "hub renew for %s produced no enrollment manifest" % client_id
-    )
+    raise CredentialRenewalError("hub renew for %s produced no enrollment manifest" % client_id)
 
 
 def renew_profile(
@@ -326,9 +324,7 @@ def renew_due_profiles(
     from mac.client_profiles import list_profiles
 
     names = profile_names or [
-        str(entry.get("profile") or "")
-        for entry in list_profiles()
-        if entry.get("profile")
+        str(entry.get("profile") or "") for entry in list_profiles() if entry.get("profile")
     ]
     results: List[Dict[str, Any]] = []
     for name in names:

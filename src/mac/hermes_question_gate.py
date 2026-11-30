@@ -125,7 +125,9 @@ def ensure_enabled(config: Path) -> str:
         if "disabled" in keys and PLUGIN_NAME in _list_names(lines, keys["disabled"], end):
             return "disabled"
         if "enabled" not in keys:
-            new_lines = lines[: start + 1] + ["  enabled:", "    - %s" % PLUGIN_NAME] + lines[start + 1 :]
+            new_lines = (
+                lines[: start + 1] + ["  enabled:", "    - %s" % PLUGIN_NAME] + lines[start + 1 :]
+            )
         else:
             at = keys["enabled"]
             names = _list_names(lines, at, end)
@@ -137,7 +139,9 @@ def ensure_enabled(config: Path) -> str:
             else:
                 last = at + len(names)
                 indent = re.match(r"^(\s*)-", lines[last]).group(1) if names else "    "
-                new_lines = lines[: last + 1] + ["%s- %s" % (indent, PLUGIN_NAME)] + lines[last + 1 :]
+                new_lines = (
+                    lines[: last + 1] + ["%s- %s" % (indent, PLUGIN_NAME)] + lines[last + 1 :]
+                )
 
     stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
     shutil.copy2(config, config.with_name("%s.bak-%s-pre-question-gate" % (config.name, stamp)))
@@ -193,8 +197,12 @@ def refresh_runtime_context(home: Path) -> str:
     from mac import hermes_runtime, mac_paths
 
     env = read_env_file(home / ".env")
-    json_path = Path(env.get("MAC_HERMES_RUNTIME_CONTEXT_FILE") or home / "mac-runtime-context.json")
-    md_path = Path(env.get("MAC_HERMES_RUNTIME_CONTEXT_MARKDOWN") or home / "mac-runtime-context.md")
+    json_path = Path(
+        env.get("MAC_HERMES_RUNTIME_CONTEXT_FILE") or home / "mac-runtime-context.json"
+    )
+    md_path = Path(
+        env.get("MAC_HERMES_RUNTIME_CONTEXT_MARKDOWN") or home / "mac-runtime-context.md"
+    )
     if not json_path.is_file():
         return "skipped: no runtime context at %s" % json_path
     old = json.loads(json_path.read_text(encoding="utf-8"))
@@ -214,11 +222,15 @@ def refresh_runtime_context(home: Path) -> str:
     new = hermes_runtime.build_runtime_context(**kwargs)
     changed = [key for key in IDENTITY_KEYS if old.get(key) != new.get(key)]
     if changed:
-        return "skipped: refreshing would change %s; reinstall the gateway instead" % ", ".join(changed)
+        return "skipped: refreshing would change %s; reinstall the gateway instead" % ", ".join(
+            changed
+        )
     stale = {k: v for k, v in old.items() if k != "generated_at"}
     if stale == {k: v for k, v in new.items() if k != "generated_at"}:
         return "unchanged"
-    blocks = _blocks(md_path.read_text(encoding="utf-8", errors="replace")) if md_path.is_file() else []
+    blocks = (
+        _blocks(md_path.read_text(encoding="utf-8", errors="replace")) if md_path.is_file() else []
+    )
     hermes_runtime.write_runtime_context(
         context_path=json_path, markdown_path=md_path, hermes_env_path=home / ".env", **kwargs
     )
@@ -235,7 +247,9 @@ def install(home: Path) -> Dict[str, str]:
     if not config.is_file():
         return {"status": "skipped", "reason": "no Hermes config at %s" % config}
     result = {"status": "ok", "plugin": ensure_plugin(home)}
-    result["enabled"] = ensure_enabled(config) if not result["plugin"].startswith("skipped") else "skipped"
+    result["enabled"] = (
+        ensure_enabled(config) if not result["plugin"].startswith("skipped") else "skipped"
+    )
     result["runtime_context"] = refresh_runtime_context(home)
     return result
 

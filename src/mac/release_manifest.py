@@ -97,7 +97,9 @@ def _git(source: Path, *args: str) -> str:
         ["git", "-C", str(source), *args], capture_output=True, text=True, check=False
     )
     if result.returncode != 0:
-        raise ManifestError("git %s failed in %s: %s" % (" ".join(args), source, result.stderr.strip()))
+        raise ManifestError(
+            "git %s failed in %s: %s" % (" ".join(args), source, result.stderr.strip())
+        )
     return result.stdout.strip()
 
 
@@ -151,7 +153,8 @@ def _hermes(source: Path) -> Dict[str, Any]:
         raise ManifestError("no reviewed Hermes source manifests under deploy/hermes")
     value = recipe(manifests)
     value["patches"] = {
-        path.name: file_digest(path) for path in sorted((source / "deploy" / "hermes").glob("*.patch"))
+        path.name: file_digest(path)
+        for path in sorted((source / "deploy" / "hermes").glob("*.patch"))
     }
     return value
 
@@ -193,7 +196,10 @@ def _images(receipt: Optional[Dict[str, Any]], commit: str, identity: Any) -> Di
         return {"status": "unresolved", "reason": "no runtime image publication receipt"}
     if receipt.get("schema") != identity.RECEIPT_SCHEMA or receipt.get("status") != "passed":
         raise ManifestError("runtime image receipt is not a passed %s" % identity.RECEIPT_SCHEMA)
-    if receipt.get("kind") != "openshell-runtime" or receipt.get("repository") != RUNTIME_REPOSITORY:
+    if (
+        receipt.get("kind") != "openshell-runtime"
+        or receipt.get("repository") != RUNTIME_REPOSITORY
+    ):
         raise ManifestError("receipt is not for the worker runtime image")
     if receipt.get("requested_revision") != commit:
         raise ManifestError(
@@ -225,9 +231,13 @@ def build(
     if _git(source, "rev-parse", "HEAD") != commit:
         raise ManifestError("the source tree is not checked out at %s" % commit)
     if _git(source, "status", "--porcelain", "--untracked-files=no"):
-        raise ManifestError("the source tree has uncommitted changes; a manifest needs exact source")
+        raise ManifestError(
+            "the source tree has uncommitted changes; a manifest needs exact source"
+        )
     identity = _identity_module(source)
-    tools = _shell_assignments(source / "deploy" / "reviewed-tool-assets.sh", r"MAC_REVIEWED_[A-Z]+_VERSION")
+    tools = _shell_assignments(
+        source / "deploy" / "reviewed-tool-assets.sh", r"MAC_REVIEWED_[A-Z]+_VERSION"
+    )
     python_version = (source / ".python-version").read_text().strip()
     if tools.get("MAC_REVIEWED_PYTHON_VERSION") != python_version:
         raise ManifestError(

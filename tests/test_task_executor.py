@@ -3776,7 +3776,10 @@ def test_agent_argv_sandboxed_repo_task_cannot_opt_into_fallback_when_no_coding_
     argv = te._agent_argv("do it", tmp_path, confined=True, task=task)
     joined = " ".join(argv)
     assert "hermes_cli.main" not in joined
-    assert "no coding CLI on the list (none) is configured and verified inside the task sandbox" in joined
+    assert (
+        "no coding CLI on the list (none) is configured and verified inside the task sandbox"
+        in joined
+    )
 
 
 def test_agent_argv_sandboxed_repo_task_default_on_fails_closed_when_no_coding_agent(
@@ -3793,7 +3796,10 @@ def test_agent_argv_sandboxed_repo_task_default_on_fails_closed_when_no_coding_a
     argv = te._agent_argv("do it", tmp_path, confined=True, task=task)
     joined = " ".join(argv)
     assert "hermes_cli.main" not in joined
-    assert "no coding CLI on the list (none) is configured and verified inside the task sandbox" in joined
+    assert (
+        "no coding CLI on the list (none) is configured and verified inside the task sandbox"
+        in joined
+    )
 
 
 def test_agent_argv_sandboxed_repo_task_default_on_fails_closed_when_not_verified(
@@ -3880,7 +3886,10 @@ def test_agent_argv_sandboxed_repo_task_strict_mode_fails_closed_when_no_coding_
     argv = te._agent_argv("do it", tmp_path, confined=True, task=task)
     joined = " ".join(argv)
     assert "hermes_cli.main" not in joined
-    assert "no coding CLI on the list (none) is configured and verified inside the task sandbox" in joined
+    assert (
+        "no coding CLI on the list (none) is configured and verified inside the task sandbox"
+        in joined
+    )
 
 
 def test_sandbox_mode_off_never_probes(monkeypatch):

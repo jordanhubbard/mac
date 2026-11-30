@@ -146,7 +146,9 @@ def test_supervisor_refuses_missing_openshell_instead_of_running_child(monkeypat
     monkeypatch.setenv("MAC_OPENSHELL_REQUIRED", "0")
     monkeypatch.setattr("mac.openshell_supervisor.shutil.which", lambda _binary: None)
     called = []
-    monkeypatch.setattr("mac.openshell_supervisor.subprocess.call", lambda argv: called.append(argv))
+    monkeypatch.setattr(
+        "mac.openshell_supervisor.subprocess.call", lambda argv: called.append(argv)
+    )
 
     result = main(
         [

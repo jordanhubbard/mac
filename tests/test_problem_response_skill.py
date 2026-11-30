@@ -7,9 +7,7 @@ from mac.harness_plugin import install
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills" / "problem-response" / "SKILL.md"
-BUNDLED_SKILL = (
-    ROOT / "src" / "mac" / "data" / "hermes_skills" / "problem-response" / "SKILL.md"
-)
+BUNDLED_SKILL = ROOT / "src" / "mac" / "data" / "hermes_skills" / "problem-response" / "SKILL.md"
 
 
 def test_problem_response_skill_is_valid_and_bundled():

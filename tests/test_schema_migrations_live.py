@@ -1236,6 +1236,7 @@ def test_fresh_bootstrap_has_inference_tokens(pg_dsn: str) -> None:
             is not None
         )
 
+
 # The removed OpenClaw direct-execution ledger that 0012 drops.
 _DIRECT_EXECUTION_LEDGER = "openclaw_conversation_executions"
 

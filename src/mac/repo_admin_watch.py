@@ -162,7 +162,9 @@ def snapshot(
             # a state ("none"), not an unreadable section.
             text = str(exc).lower()
             sections["branch_protection"] = (
-                {"protected": False} if "not protected" in text or "404" in text else {"unreadable": str(exc)}
+                {"protected": False}
+                if "not protected" in text or "404" in text
+                else {"unreadable": str(exc)}
             )
     return {"repository": "%s/%s" % (owner, repo), "sections": sections}
 
@@ -241,7 +243,10 @@ def describe(changes: List[JsonDict]) -> str:
         if change.get("enforcement"):
             text += ", enforcement %s" % change["enforcement"]
         if "before" in change or "after" in change:
-            text += ": %s -> %s" % (_canonical(change.get("before")), _canonical(change.get("after")))
+            text += ": %s -> %s" % (
+                _canonical(change.get("before")),
+                _canonical(change.get("after")),
+            )
         lines.append("- %s" % text)
     if len(changes) > MAX_LISTED_CHANGES:
         lines.append("- ... and %d more" % (len(changes) - MAX_LISTED_CHANGES))

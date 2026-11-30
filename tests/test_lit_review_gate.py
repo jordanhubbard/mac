@@ -5,6 +5,7 @@ Tests the pure-Python logic using importlib + mock — no network, no disk.
 Covers: LaTeX parsing, citation classification, gate evaluation logic,
 known-good lookup, arXiv ID extraction, claim query building.
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -70,6 +71,7 @@ FLEET_TEX = r"""
 # LaTeX Parsing
 # ---------------------------------------------------------------------------
 
+
 class TestExtractMetadata(unittest.TestCase):
     def test_extracts_title(self):
         title, _ = _gate.extract_metadata(MINIMAL_TEX)
@@ -97,8 +99,9 @@ class TestExtractSectionHeaders(unittest.TestCase):
     def test_skips_boilerplate_headers(self):
         headers = _gate.extract_section_headers(MINIMAL_TEX)
         boilerplate = {"Introduction", "Conclusion", "Related Work"}
-        assert not (boilerplate & set(headers)), \
+        assert not (boilerplate & set(headers)), (
             f"Boilerplate headers leaked through: {boilerplate & set(headers)}"
+        )
 
     def test_empty_tex_returns_empty_list(self):
         assert _gate.extract_section_headers("no sections here") == []
@@ -124,6 +127,7 @@ class TestExtractBibKeys(unittest.TestCase):
 # Citation classification
 # ---------------------------------------------------------------------------
 
+
 class TestIsFleetCitation(unittest.TestCase):
     def test_clawxiv_key_is_fleet(self):
         assert _gate.is_fleet_citation("clawxiv.2611.00001", "fleet paper")
@@ -132,7 +136,9 @@ class TestIsFleetCitation(unittest.TestCase):
         assert _gate.is_fleet_citation("somekey", "clawxiv.2611.00002 Bullwinkle 2026")
 
     def test_arxiv_key_is_not_fleet(self):
-        assert not _gate.is_fleet_citation("vaswani2017", "Attention Is All You Need arXiv:1706.03762")
+        assert not _gate.is_fleet_citation(
+            "vaswani2017", "Attention Is All You Need arXiv:1706.03762"
+        )
 
     def test_rocky_prefix_is_fleet(self):
         assert _gate.is_fleet_citation("rocky_theorem", "rocky's theorem paper")
@@ -145,11 +151,11 @@ class TestIsFleetCitation(unittest.TestCase):
 # Citation verification — known-good list
 # ---------------------------------------------------------------------------
 
+
 class TestVerifyArxivCitationKnownGood(unittest.TestCase):
     def test_brown_gpt3_resolves_from_known_good(self):
         result = _gate.verify_arxiv_citation(
-            "brown2020gpt3",
-            "T. Brown et al., Language models are few-shot learners"
+            "brown2020gpt3", "T. Brown et al., Language models are few-shot learners"
         )
         assert result.verified is True
         assert result.url is not None
@@ -157,15 +163,13 @@ class TestVerifyArxivCitationKnownGood(unittest.TestCase):
 
     def test_kirkpatrick_resolves_from_known_good(self):
         result = _gate.verify_arxiv_citation(
-            "kirkpatrick2017overcoming",
-            "Overcoming catastrophic forgetting"
+            "kirkpatrick2017overcoming", "Overcoming catastrophic forgetting"
         )
         assert result.verified is True
 
     def test_biderman_lora_resolves_from_known_good(self):
         result = _gate.verify_arxiv_citation(
-            "biderman2024lora",
-            "LoRA Learns Less and Forgets Less"
+            "biderman2024lora", "LoRA Learns Less and Forgets Less"
         )
         assert result.verified is True
 
@@ -173,6 +177,7 @@ class TestVerifyArxivCitationKnownGood(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # Citation verification — arXiv ID path (mocked network)
 # ---------------------------------------------------------------------------
+
 
 class TestVerifyArxivCitationArxivID(unittest.TestCase):
     def test_fetches_arxiv_id_from_raw(self):
@@ -184,25 +189,20 @@ class TestVerifyArxivCitationArxivID(unittest.TestCase):
 
         with patch("urllib.request.urlopen", return_value=mock_resp):
             result = _gate.verify_arxiv_citation(
-                "vaswani2017attention",
-                "A. Vaswani et al., arXiv:1706.03762"
+                "vaswani2017attention", "A. Vaswani et al., arXiv:1706.03762"
             )
         assert result.verified is True
         assert "1706.03762" in result.url
 
     def test_network_failure_returns_unverified(self):
         with patch("urllib.request.urlopen", side_effect=Exception("timeout")):
-            result = _gate.verify_arxiv_citation(
-                "someref",
-                "Some paper arXiv:1234.56789"
-            )
+            result = _gate.verify_arxiv_citation("someref", "Some paper arXiv:1234.56789")
         assert result.verified is False
         assert result.error is not None
 
     def test_no_arxiv_id_no_title_returns_unverified(self):
         result = _gate.verify_arxiv_citation(
-            "mystery2024",
-            "A paper with no ID and no quoted title"
+            "mystery2024", "A paper with no ID and no quoted title"
         )
         # Should fall through to unverified (no network needed)
         assert result.verified is False
@@ -212,21 +212,18 @@ class TestVerifyArxivCitationArxivID(unittest.TestCase):
 # Claim query building
 # ---------------------------------------------------------------------------
 
+
 class TestBuildClaimQueries(unittest.TestCase):
     def test_includes_abstract_core_claim(self):
         queries = _gate.build_claim_queries(
-            "My Paper",
-            "We present a novel method. It achieves 90% accuracy.",
-            []
+            "My Paper", "We present a novel method. It achieves 90% accuracy.", []
         )
         labels = [label for label, _ in queries]
         assert any("Abstract" in label for label in labels)
 
     def test_includes_section_queries(self):
         queries = _gate.build_claim_queries(
-            "My Paper",
-            "Abstract sentence.",
-            ["Methodology", "Experiments"]
+            "My Paper", "Abstract sentence.", ["Methodology", "Experiments"]
         )
         labels = [label for label, _ in queries]
         assert any("Methodology" in label for label in labels)
@@ -242,6 +239,7 @@ class TestBuildClaimQueries(unittest.TestCase):
 # ---------------------------------------------------------------------------
 # Gate evaluation logic (mocked run_gate internals)
 # ---------------------------------------------------------------------------
+
 
 class TestGateReport(unittest.TestCase):
     def _make_report(self, citations, claim_results=None, min_ext=5):
@@ -275,14 +273,10 @@ class TestGateReport(unittest.TestCase):
         return report
 
     def _ext(self, key, verified=True):
-        return _gate.CitationResult(
-            key=key, raw=key, is_fleet=False, verified=verified
-        )
+        return _gate.CitationResult(key=key, raw=key, is_fleet=False, verified=verified)
 
     def _fleet(self, key):
-        return _gate.CitationResult(
-            key=key, raw=key, is_fleet=True, verified=True
-        )
+        return _gate.CitationResult(key=key, raw=key, is_fleet=True, verified=True)
 
     def _claim(self, grounded=True):
         cr = _gate.ClaimSearchResult(claim="test", query="test")
@@ -350,9 +344,11 @@ class TestGateReport(unittest.TestCase):
 # arxiv_query retries on 429 (mocked)
 # ---------------------------------------------------------------------------
 
+
 class TestArxivQueryRetry(unittest.TestCase):
     def test_retries_on_429(self):
         import urllib.error
+
         resp_429 = urllib.error.HTTPError("url", 429, "Too Many Requests", {}, None)
 
         call_count = [0]

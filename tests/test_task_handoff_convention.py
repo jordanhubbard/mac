@@ -82,9 +82,7 @@ def test_convention_defines_three_handoff_before_after_validation():
 
 
 def test_memory_write_skill_rejects_generic_relation_types():
-    text = (ROOT / "skills" / "record-user-directed-work" / "SKILL.md").read_text(
-        encoding="utf-8"
-    )
+    text = (ROOT / "skills" / "record-user-directed-work" / "SKILL.md").read_text(encoding="utf-8")
     assert "Use specific memory relations" in text
     assert "Do not use catch-all" in text
     for relation in ("implements", "depends_on", "contradicts", "supersedes", "evidenced_by"):

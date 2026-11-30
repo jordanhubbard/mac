@@ -291,9 +291,7 @@ def _credential_expiry(
 
     path = default_registry_path()
     if not path.exists():
-        return [
-            Finding("credential-expiry", "ok", "no client-principal registry on this host")
-        ]
+        return [Finding("credential-expiry", "ok", "no client-principal registry on this host")]
     try:
         registry = ClientPrincipalStore(path).read()
     except Exception as exc:  # noqa: BLE001 - an unreadable registry is a finding, not a crash
