@@ -1855,8 +1855,9 @@ Outside the lab, point it at your own database and keep passing it explicitly:</
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>mac<span class="w"> </span>--db<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DOCS_DB</span><span class="s2">&quot;</span><span class="w"> </span>admin<span class="w"> </span>diagnostics
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>mac<span class="w"> </span>--db<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$DOCS_DB</span><span class="s2">&quot;</span><span class="w"> </span>task<span class="w"> </span>stats<span class="w"> </span>--all
 </code></pre></div>
-<p>A successful diagnostic report ends with <code>ok: True</code>. The database is now a
-complete single-process authority suitable for the foundational chapters.</p>
+<p>A successful diagnostic report has its <code>ok</code> field set to <code>true</code>, independently
+of how the report is rendered. The database is now a complete single-process
+authority suitable for the foundational chapters.</p>
 <p>For repository development, <code>python3 scripts/bootstrap-project.py</code> creates the
 project environment and <code>make test</code> runs the mandatory contract gate. Those are
 checkout-maintenance operations, while <code>mac --db ...</code> drives the product.</p>
