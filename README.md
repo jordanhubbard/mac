@@ -229,7 +229,11 @@ make clean         # generated artifacts only
 make distclean     # also remove .venv and node_modules
 ```
 
-Use `make install-cli` or `make install-gui` when only one surface is needed.
+`make` (or `make help`) lists the common commands. `make help-dev` lists
+specialist commands for component builds, test slices, documentation, releases,
+and prototypes. Their recipes live in `make/developer.mk`, with shared settings
+in `make/config.mk`. Existing target names still work; use `make install-cli` or
+`make install-gui` when only one surface is needed.
 Installation requires Python 3.14.7 (pinned in `.python-version`), `uv`, Git,
 GitHub CLI (`gh`), and npm. `uv python install` provisions the reviewed Python
 version. See [the Python baseline](docs/python-baseline.md) for environment
