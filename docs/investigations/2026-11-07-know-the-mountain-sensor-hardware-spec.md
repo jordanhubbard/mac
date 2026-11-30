@@ -190,11 +190,11 @@ Each node runs a minimal Python/MicroPython daemon that:
 the hub agent reads AgentBus events via:
 ```python
 # In the hub agent's cron loop (sketch)
-events = agentbus.poll('watershed/#', since=last_poll)
+events = agentbus.poll("watershed/#", since=last_poll)
 for ev in events:
     world_model.update(ev)
     if ev.anomaly:
-        mg.add_node(f"WATERSHED ANOMALY: {ev}", tags=['creek', 'anomaly'])
+        mg.add_node(f"WATERSHED ANOMALY: {ev}", tags=["creek", "anomaly"])
 ```
 
 The world model accumulates: creek level baselines, storm response curves, seasonal soil moisture patterns, wildlife acoustic events, microclimate gradients.
