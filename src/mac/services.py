@@ -14912,6 +14912,8 @@ class ControlPlane:
         allow_resurrection: bool = False,
         owner_human_id: Optional[str] = None,
         visibility: Optional[str] = None,
+        dispatch_hold: bool = False,
+        dispatch_hold_reason: Optional[str] = None,
     ) -> Agent:
         self.get_machine(machine_id)
         resolved_owner = self._resolve_agent_owner(owner_human_id)
@@ -14936,6 +14938,11 @@ class ControlPlane:
             )
         if not name:
             raise ValidationError("agent name is required")
+        hold_reason = str(dispatch_hold_reason or "").strip()
+        if dispatch_hold and not hold_reason:
+            raise ValidationError("held agent registration requires a dispatch hold reason")
+        if hold_reason and not dispatch_hold:
+            raise ValidationError("dispatch hold reason requires dispatch_hold=true")
         # ``persona_instance_id`` is the runtime-neutral linkage name; accept
         # the deprecated ``hermes_instance_id`` keyword for one release. The
         # persisted ``agents`` column remains ``hermes_instance_id`` during the
@@ -15088,8 +15095,9 @@ class ControlPlane:
                     status, health_status,
                     current_task_id, created_at, updated_at, last_seen_at,
                     hermes_instance_id, attestation_key_ciphertext,
-                    owner_human_id, visibility
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+                    owner_human_id, visibility, dispatch_hold,
+                    dispatch_hold_reason, dispatch_hold_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     machine_id = excluded.machine_id,
                     name = excluded.name,
@@ -15118,9 +15126,21 @@ class ControlPlane:
                     -- `agents.*` is the pre-update row, so non-deleted agents keep
                     -- any operator-set hold; only a decommissioned one is cleared.
                     deleted_at = NULL,
-                    dispatch_hold = CASE WHEN agents.deleted_at IS NOT NULL THEN 0 ELSE agents.dispatch_hold END,
-                    dispatch_hold_reason = CASE WHEN agents.deleted_at IS NOT NULL THEN NULL ELSE agents.dispatch_hold_reason END,
-                    dispatch_hold_at = CASE WHEN agents.deleted_at IS NOT NULL THEN NULL ELSE agents.dispatch_hold_at END
+                    dispatch_hold = CASE
+                        WHEN excluded.dispatch_hold = 1 THEN 1
+                        WHEN agents.deleted_at IS NOT NULL THEN 0
+                        ELSE agents.dispatch_hold
+                    END,
+                    dispatch_hold_reason = CASE
+                        WHEN excluded.dispatch_hold = 1 THEN excluded.dispatch_hold_reason
+                        WHEN agents.deleted_at IS NOT NULL THEN NULL
+                        ELSE agents.dispatch_hold_reason
+                    END,
+                    dispatch_hold_at = CASE
+                        WHEN excluded.dispatch_hold = 1 THEN excluded.dispatch_hold_at
+                        WHEN agents.deleted_at IS NOT NULL THEN NULL
+                        ELSE agents.dispatch_hold_at
+                    END
                 WHERE agents.deleted_at IS NULL OR ? = 1
                 """,
                 (
@@ -15139,6 +15159,9 @@ class ControlPlane:
                     attestation_ciphertext,
                     resolved_owner,
                     resolved_visibility,
+                    int(dispatch_hold),
+                    hold_reason or None,
+                    now if dispatch_hold else None,
                     int(bool(allow_resurrection)),
                 ),
             )
@@ -15160,6 +15183,8 @@ class ControlPlane:
                     ),
                     "status": registration_status,
                     "health_status": health_value,
+                    "dispatch_hold": dispatch_hold,
+                    "dispatch_hold_reason": hold_reason or None,
                     "hermes_instance_id": hermes_instance_id,
                 },
                 now,

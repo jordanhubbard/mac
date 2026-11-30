@@ -75,7 +75,7 @@ request and response definitions.
 | `POST` | `/artifacts` | Register Artifact |
 | `DELETE` | `/artifacts/{artifact_id_or_digest}` | Delete Artifact |
 | `GET` | `/artifacts/{artifact_id_or_digest}` | Get Artifact |
-| `POST` | `/break-glass-authorizations/{authorization_id}/revoke` | Revoke Break Glass |
+| `POST` | `/break-glass-authorizations/{authorization_id}/revoke` | Revoke Legacy Break Glass |
 | `GET` | `/bridge/items` | List Project Items |
 | `POST` | `/bridge/items` | Import Project Item |
 | `GET` | `/bridge/repositories` | List Project Repositories |
@@ -286,8 +286,8 @@ request and response definitions.
 | `POST` | `/tasks/{task_id}/activity` | Append Task Activity |
 | `POST` | `/tasks/{task_id}/answer` | Answer Task |
 | `POST` | `/tasks/{task_id}/ask` | Ask Task |
-| `GET` | `/tasks/{task_id}/break-glass-authorizations` | List Break Glass Authorizations |
-| `POST` | `/tasks/{task_id}/break-glass-authorizations` | Authorize Break Glass |
+| `GET` | `/tasks/{task_id}/break-glass-authorizations` | List Legacy Break Glass Authorizations |
+| `POST` | `/tasks/{task_id}/break-glass-authorizations` | Refuse Retired Host Break Glass |
 | `POST` | `/tasks/{task_id}/children` | Add Child Tasks |
 | `POST` | `/tasks/{task_id}/claim` | Claim Task |
 | `GET` | `/tasks/{task_id}/dispatch-explain` | Task Dispatch Explain |
