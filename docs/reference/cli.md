@@ -113,7 +113,7 @@ Recovery:
   recover-stalled-finalizer  resume a deterministic finalizer that stalled (timeout/cancel/crash) after harvesting verified work
 
 Break-glass:
-  break-glass         admin-only: authorize an exact task/agent pair for single-use direct host execution
+  break-glass         retired: new host execution authorizations are refused (sandbox-only)
   break-glass-list    list durable break-glass authorizations for a task
   break-glass-revoke  admin-only: revoke an unclaimed host authorization
 

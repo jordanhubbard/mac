@@ -846,6 +846,8 @@ class AgentRegister(BaseModel):
     #: the safe one for new registrations.
     owner_human_id: Optional[str] = None
     visibility: Optional[str] = None
+    dispatch_hold: bool = False
+    dispatch_hold_reason: Optional[str] = None
 
 
 class TaskMessageCreate(BaseModel):
@@ -5233,7 +5235,7 @@ def create_app(
         return result
 
     @app.get("/tasks/{task_id}/break-glass-authorizations")
-    def list_break_glass_authorizations(
+    def list_legacy_break_glass_authorizations(
         task_id: str,
         principal: TokenPrincipal = Depends(_get_principal),
     ) -> List[Dict[str, Any]]:
@@ -5241,7 +5243,7 @@ def create_app(
         return [item.to_dict() for item in cp.list_task_break_glass_authorizations(task_id=task_id)]
 
     @app.post("/tasks/{task_id}/break-glass-authorizations")
-    def authorize_break_glass(
+    def refuse_retired_host_break_glass(
         task_id: str,
         body: BreakGlassAuthorizeRequest,
         principal: TokenPrincipal = Depends(_get_principal),
@@ -5257,7 +5259,7 @@ def create_app(
         ).to_dict()
 
     @app.post("/break-glass-authorizations/{authorization_id}/revoke")
-    def revoke_break_glass(
+    def revoke_legacy_break_glass(
         authorization_id: str,
         body: BreakGlassRevokeRequest,
         principal: TokenPrincipal = Depends(_get_principal),
