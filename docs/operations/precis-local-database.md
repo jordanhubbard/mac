@@ -17,7 +17,7 @@ delivery mechanism, not in Git, task text, chat logs, or command-line arguments:
 
 Set the delivered DSN only in the process environment:
 
-```sh
+```console
 export PRECIS_DATABASE_URL='postgresql://USER:PASSWORD@HOST:5432/precis?sslmode=require'
 precis doctor
 ```
@@ -31,20 +31,18 @@ Install PostgreSQL and pgvector using the platform's normal package mechanism.
 Then create an isolated role and database as a PostgreSQL administrator. The
 example prompts for the password so it does not enter shell history:
 
-```sh
-read -r -s -p 'precis database password: ' PRECIS_DB_PASSWORD
-printf '\n'
-psql postgres -v ON_ERROR_STOP=1 \
-  -v password="$PRECIS_DB_PASSWORD" <<'SQL'
-CREATE ROLE precis LOGIN PASSWORD :'password';
+```console
+psql postgres -v ON_ERROR_STOP=1 <<'SQL'
+CREATE ROLE precis LOGIN;
 CREATE DATABASE precis OWNER precis;
 SQL
+psql postgres -c '\password precis'
 psql -d precis -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION vector;'
 ```
 
 Use a percent-encoded password in a URL. For a database on the same node:
 
-```sh
+```console
 export PRECIS_DATABASE_URL='postgresql://precis:PERCENT_ENCODED_PASSWORD@127.0.0.1:5432/precis'
 export PRECIS_EMBEDDER=mock
 precis migrate
@@ -61,7 +59,7 @@ for initial structural-envelope work without downloading an embedding model.
 The web UI requires the `web` extra. Create its account interactively before
 starting it; a new database has no usable web credentials:
 
-```sh
+```console
 precis users add FLEET_LOGIN --abbrev fl
 precis web --host 127.0.0.1 --port 9100
 ```
@@ -75,7 +73,7 @@ in the fleet secret/configuration system. Never commit the account password.
 After migration, verify the database connection and ask the installed build for
 its authoritative capability list:
 
-```sh
+```console
 precis doctor
 precis eval "get(kind='skill', id='precis-help')"
 precis eval "get(kind='skill', id='precis-se-help')"
