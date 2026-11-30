@@ -32,8 +32,12 @@ mac --db "$DOCS_DB" admin binding register tenant_tutorial hermes_guide \
 mac --db "$DOCS_DB" admin hermes context hermes_guide >/dev/null
 ```
 
-The hub serves one browser UI, the read-only observability console, at
-`<hub>/ui`. `make run-gui` runs that same source tree locally against a hub.
+The hub serves one browser UI, the observability console, at `<hub>/ui`.
+Observation and the Mission Control graph remain read-only (`GET`/`HEAD`). The
+task board has one deliberately bounded write: it may append a validated
+`message`, `directive`, or `answer` with `POST /tasks/<id>/messages`. It cannot
+mutate task or lease state and is not a second control plane. `make run-gui`
+runs that same source tree locally against a hub.
 
 The Fleet IDE in `ide/` is a client of the same hub API, but it is an unshipped
 prototype: no hub serves it, and it runs only from a checkout with

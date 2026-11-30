@@ -11,8 +11,13 @@ timeout_seconds: 90
 Independent task loops work for small isolated jobs, but parallel repository
 changes need explicit coordination. Task dependencies are how that
 coordination is expressed: they form a directed acyclic graph the ledger
-enforces, so downstream work cannot start before the work it relies on has
-completed.
+enforces, so downstream work cannot start until its dependency join policy is
+satisfied. Ordinary tasks default to `all_success`, which accepts completion or
+an explicitly resolved `duplicate`, `superseded`, or `not_applicable`
+cancellation. Cooperative integration defaults to `all_settled`, which also
+accepts terminal failure or cancellation and supervised blocked-unsatisfied
+resolution. The claim gate rechecks the selected policy before granting a
+lease.
 
 Here the second task is held until the first completes; `task ready` exposes
 only dispatchable work.

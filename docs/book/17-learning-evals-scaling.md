@@ -41,8 +41,11 @@ Fleet directives turn an operator rule into versioned control-plane data. They
 are deliberately narrower than agent prompts: conditions use a small typed
 language, substitutions are marked, conflicts are checked before approval, and
 an activation does not become effective until its live worker cohort has
-acknowledged the exact digest. Workflow macros create held DAGs; an operator
-must still inspect and activate those packages.
+acknowledged the exact digest. The production service does not wire a macro
+expander: a directive containing a workflow macro is persisted blocked because
+the former work-package expansion pipeline was removed. Macro schemas and
+examples are illustrative compatibility references, not an available way to
+create or activate a held DAG.
 
 This executable example activates an unconditional boolean rule on a local
 authority with no workers. A production cohort would leave the activation in
@@ -78,5 +81,5 @@ mac --db "$DOCS_DB" --json admin directive effective | \
 ```
 
 The complete directive schema, binding precedence, conflict rules, waiver
-boundary, and Make-to-Bazel workflow example are in the
+boundary, and unsupported illustrative Make-to-Bazel macro are in the
 [fleet directive reference](../fleet-directives.md).

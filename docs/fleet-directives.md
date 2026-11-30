@@ -46,11 +46,12 @@ macro:
       - template: "repository:${repository.id}:build-system"
 ```
 
-The policy above does not execute a conversion itself. When it matches, MAC
-loads the enabled, exact-version `build-system.make-to-bazel` workflow and
-files the resulting mutation and verification tasks. Those tasks remain held.
-An operator reviews the generated graph and releases it through the normal
-task lifecycle.
+The policy above is an unsupported illustrative macro, retained to document the
+schema. Production construction of `DirectiveService` does not supply a macro
+expander because the work-package pipeline was removed. If this directive
+matches, activation persists the instance blocked with an unavailable-expansion
+error; it does not create a held DAG. The bounded policy-only lifecycle below,
+without `macro`, remains supported.
 
 ## Conditions and facts
 

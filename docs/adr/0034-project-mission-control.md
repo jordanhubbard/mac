@@ -41,6 +41,13 @@ Add **Mission Control** to the observability console (`observe/`), read-only.
    is omitted and shown as unavailable, never as an empty DAG. The console
    still cannot issue POST.
 
+**Current exception (2026-11-30).** The Mission Control graph and general
+observation surface remain GET/HEAD-only. The console's task board now has one
+validated append operation: `POST /tasks/<id>/messages` for `message`,
+`directive`, or `answer`. It cannot mutate a task, lease, or graph. This note
+records the bounded communication exception without changing this ADR's
+historical decision about the graph or turning the console into the IDE.
+
 ## Consequences
 
 - Operators can watch a project's real DAG at `/ui` without opening a snapshot

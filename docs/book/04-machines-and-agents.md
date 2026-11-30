@@ -50,9 +50,13 @@ provider inventory, while a successful `hgx ssh <session>` proves that a listed
 session is actually reachable. A replacement host key must still be
 re-attested through the provider before its strict SSH pin is changed.
 
-Fungibility is also distinct from the legacy `resources.ephemeral` TTL flag. A
-fungible agent may retain a durable MAC identity across replacement compute;
-an ephemeral agent identity is tombstoned after its heartbeat TTL expires.
+Fungibility also supplies expiry behavior: a fungible agent has a default
+heartbeat TTL of 3600 seconds even without the legacy `resources.ephemeral`
+flag. An explicit positive `ephemeral_ttl_seconds` applies to either eligibility
+path and is floored at 30 seconds. The reaper measures silence from
+`last_seen_at`, preserves agents with active task leases or deployment holds,
+and otherwise tombstones the agent while retaining its historical identity.
+Replacement compute must still be re-attested before rebinding that identity.
 
 Production agents authenticate with their own revocable worker credentials.
 They must never copy the hub administrator token. A heartbeat advertises current

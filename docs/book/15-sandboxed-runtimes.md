@@ -13,10 +13,15 @@ boundaries. The sandbox is part of the execution contract: installing the
 binary without a policy, verified runtime image, coding CLI, and projected
 identity does not make a worker ready.
 
-Report executors and code executors have different permissions. A read-only
-report path cannot silently become a repository mutation path. Task execution
-is sandbox-only and fails closed when the ordinary sandbox route is unavailable;
-task break-glass cannot authorize host execution.
+Report executors and code executors have different permissions. Source-changing
+task execution is sandbox-only and fails closed when the ordinary sandbox route
+is unavailable; task break-glass cannot authorize host execution. The explicit
+native macOS read-only repository-report posture in ADR 0015 is the narrow
+exception. `macos_host` provides no container, VM, seccomp, or egress
+confinement: it requires empty container-only fields, binds the exact executor,
+Python, script, source, and runtime-configuration digests, and withholds the
+report until a fresh Linux OpenShell verifier validates the prepared source and
+repository contract. Digest binding proves identity, not confinement.
 
 ```bash
 mac admin openshell --help >/dev/null

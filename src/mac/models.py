@@ -1487,7 +1487,8 @@ class Agent:
     # Static agents are durable named installations such as Rocky, Natasha,
     # and Bullwinkle. Fungible agents may be rebound to replacement compute
     # instances after re-attestation.
-    # This is independent of resources.ephemeral, which controls identity TTL.
+    # Fungible agents receive a default identity TTL; resources.ephemeral can
+    # also opt an agent into TTL expiry or provide an explicit TTL.
     instance_kind: str = AgentInstanceKind.STATIC.value
     #: WHO owns this agent, and who the hub may talk to about it. This is a
     #: communication boundary, NOT a dispatch gate: since 2026-08-17 an agent's

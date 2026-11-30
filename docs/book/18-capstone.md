@@ -19,6 +19,12 @@ This compact local exercise revisits the durable core: active project, qualified
 identities, leased execution, evidence, independent review, completion, and
 cross-resource audit.
 
+This is a disposable bookkeeping fixture, not a production acceptance run. The
+all-zero `worktree_digest` and `docs-certifier` model label exercise signing,
+API linkage, and review-target bookkeeping only; they do not prove artifact
+validation, an external or LLM review, native runtime qualification, or
+production provenance.
+
 ```bash
 mac --db "$DOCS_DB" admin init
 MAC_DB="$DOCS_DB" MAC_API_ALLOW_OPEN=1 \
@@ -88,10 +94,13 @@ mac --hub-url "$DOCS_HUB_URL" admin events list --subject-type task \
 ```
 
 In production, replace the standalone database with a scoped hub profile, bind
-the project to its repository contract, and let the managed package pipeline
-provide assembly, external certification, and guarded publication. Before fleet
-activation, require the qualified immutable images and synchronized cutover
-receipt described in Chapters 14 and 15.
+the project to its repository contract, and require real executor and reviewer
+provenance, artifact validation, guarded publication, and the qualified
+immutable image evidence described in Chapters 14 and 15. Fleet updates are an
+operator-run one-host-at-a-time process using the promoted exact-source
+manifest, drain and health checks, and rollback on failure; there is no
+synchronized cutover receipt. Do not treat the fixture statements above as
+production evidence.
 
 The system's unifying idea is not that every worker runs at the same speed. It
 is that intent, authority, identity, evidence, and publication advance through

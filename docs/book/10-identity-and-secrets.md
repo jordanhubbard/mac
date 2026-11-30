@@ -12,9 +12,12 @@ MAC separates human clients, workers, reviewers, deployers, and global fleet
 administrators. Tokens are scoped and revocable. Worker credentials bind to one
 agent identity; an agent cannot claim to be a peer by changing a JSON field.
 
-Secrets are encrypted at rest, revealed only through an audited access handle,
-and redacted from listings. Values should arrive on standard input or from a
-protected file, never as command-line arguments.
+Secrets are encrypted at rest and redacted from listings. Remote agents request
+audited, expiring, single-use handles before reveal. Trusted consumers
+co-located with the control plane can instead use the audited in-process
+resolution path; it requires no remote handle and still respects the secret's
+`enabled` flag. Values should arrive on standard input or from a protected
+file, never as command-line arguments.
 
 ```bash
 mac --db "$DOCS_DB" admin init

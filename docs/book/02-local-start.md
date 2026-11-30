@@ -24,7 +24,9 @@ mac --db "$DOCS_DB" admin diagnostics
 mac --db "$DOCS_DB" task stats --all
 ```
 
-A successful diagnostic report ends with `ok: True`. The database is now a
+A successful diagnostic report has its semantic `ok` flag set to `true`.
+Noninteractive output is JSON and also includes `findings` and `data_source`,
+so no particular final rendered line is guaranteed. The database is now a
 complete single-process authority suitable for the foundational chapters.
 
 For repository development, `python3 scripts/bootstrap-project.py` creates the

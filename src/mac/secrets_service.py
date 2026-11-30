@@ -1,9 +1,9 @@
 """Secrets domain service.
 
 Owns the ``secrets`` and ``secret_access_audit`` tables and the encryption
-boundary. Plaintext values cross the boundary exactly twice per lifecycle:
-once at ``create_secret``/``rotate_secret`` (caller → ciphertext) and once
-at ``reveal_secret`` (ciphertext → caller, single-use, time-limited).
+boundary. Plaintext enters at ``create_secret``/``rotate_secret`` and leaves
+through either remote ``reveal_secret`` (single-use, time-limited handle) or
+audited ``resolve_secret_value`` for a trusted in-process hub consumer.
 
 The service does not own the Fernet key — ``ControlPlane`` derives it from
 ``MAC_SECRET_KEY`` and passes it in. Agent/machine lookups are also injected
