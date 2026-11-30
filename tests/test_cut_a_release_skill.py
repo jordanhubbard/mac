@@ -50,7 +50,10 @@ def test_every_repository_path_it_names_exists():
 def test_every_make_target_it_invokes_is_real():
     """`make docs-check` failing because the target was renamed is a bad way to
     learn that the release checklist is stale."""
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (ROOT / "Makefile", *sorted((ROOT / "make").glob("*.mk")))
+    )
     declared = set(re.findall(r"^([a-zA-Z0-9_-]+):", makefile, re.M))
     invoked = set(re.findall(r"\bmake ([a-z][a-z0-9-]*)", _text()))
     unknown = sorted(invoked - declared)
