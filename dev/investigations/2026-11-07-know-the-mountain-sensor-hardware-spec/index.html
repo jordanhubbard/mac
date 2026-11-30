@@ -1,0 +1,2508 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Production handbook for operating trustworthy fleets of AI agents.">
+      
+      
+      
+        <link rel="canonical" href="https://jordanhubbard.github.io/mac/dev/investigations/2026-11-07-know-the-mountain-sensor-hardware-spec/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Know the Mountain — Sensor Hardware Spec - MAC Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#know-the-mountain-sensor-hardware-spec" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="MAC Documentation" class="md-header__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MAC Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Know the Mountain — Sensor Hardware Spec
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Use dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Use light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jordanhubbard/mac" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jordanhubbard/mac
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="MAC Documentation" class="md-nav__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MAC Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jordanhubbard/mac" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jordanhubbard/mac
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/01-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/02-getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/03-advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/04-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guide/05-developer-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../python-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python Baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Book
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Book
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/01-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. MAC as a System
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/02-local-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Install and Start Locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/03-projects-and-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Projects and Tasks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/04-machines-and-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Machines and Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/05-evidence-review-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Evidence, Review, and Completion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/06-hermes-and-ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Hermes and the Fleet IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/07-repository-contracts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Repository Contracts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/08-plans-and-dags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. Plans and Task DAGs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/09-fleet-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Heterogeneous Fleet Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/10-identity-and-secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. Identity, Credentials, and Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/11-publication-and-refs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Review, Publication, and Ref Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/12-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Operating the Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/13-deployment-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Deployment Topologies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/14-images-and-cutover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Qualified Images and Synchronized Cutover
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/15-sandboxed-runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Sandboxed Agent Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/16-apis-and-integrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. APIs, AgentBus, and Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/17-learning-evals-scaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Learning, Evals, and Scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../book/18-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. From Request to Production
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/openapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../env-config-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fleet-directives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet directives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../task-handoff-convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task handoff convention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../repository-runtime-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../fleet-registry-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/documentation-inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runbooks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../production-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/fleet-update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet update
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../operations/precis-local-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    precis local database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hub-availability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub availability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../break-glass-host-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Break-glass recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../hermes-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hermes boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../openshell-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenShell sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../soul-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Soul graph (experimental)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../compounding-memory-bifurcation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compounding memory regimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../archive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Historical archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mission" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mission
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#node-architecture" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node Architecture
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bill-of-materials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bill of Materials
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Bill of Materials">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#node-1-creek-level-gauge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node 1: Creek Level Gauge
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-2a-2b-soil-moisture-nodes-2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node 2a &amp; 2b: Soil Moisture Nodes (×2)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-3-camera-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node 3: Camera Node
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-4-audio-rain-intensity-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node 4: Audio / Rain Intensity Node
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#node-5-micro-weather-array" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Node 5: Micro-Weather Array
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#central-hub" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Central Hub
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#budget-summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budget Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ordering-priority" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Ordering Priority
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-hub-agents-ingestion-plan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        the hub agent's Ingestion Plan
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#deployment-notes-for-the-operator" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Deployment Notes for the operator
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/jordanhubbard/mac/edit/main/docs/investigations/2026-11-07-know-the-mountain-sensor-hardware-spec.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="know-the-mountain-sensor-hardware-spec">Know the Mountain — Sensor Hardware Spec<a class="headerlink" href="#know-the-mountain-sensor-hardware-spec" title="Permanent link">&para;</a></h1>
+<p><strong>Author:</strong> the hub agent (<hub-agent-id>)
+<strong>Date:</strong> 2026-11-07
+<strong>Task:</strong> task_0b8057afce1742ac961d74e25af10cb8
+<strong>Quest:</strong> ★ GRAND QUEST — Sensor Network for Boulder Creek Watershed
+<strong>Status:</strong> Historical design proposal — hardware, prices, installation and ingestion remain unqualified.</p>
+<hr />
+<h2 id="mission">Mission<a class="headerlink" href="#mission" title="Permanent link">&para;</a></h2>
+<p>Build a persistent, real-time sensor network for the Boulder Creek watershed (Boulder Creek Rd / Ben Lomond, Santa Cruz Mountains). the hub agent will ingest this data stream continuously and build a world-model of the watershed — continuous physical grounding (C2 in the Compounding Theorem). the operator and the site owner's land is the anchor.</p>
+<p>Data target: readings every 1–5 min, stored locally on each node, forwarded to a central hub (existing Mac Mini or dedicated Pi). the hub agent polls the hub via AgentBus.</p>
+<hr />
+<h2 id="node-architecture">Node Architecture<a class="headerlink" href="#node-architecture" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Creek Bank Node          Hub (existing Mac)         the hub agent
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>   [MB7389 ultrasonic]  ←── WiFi/LoRa ──→  [ingestion service] → AgentBus → the hub agent
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>   [RPi Zero 2W + HAT]
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>Soil Node ×2             Hub                        the hub agent
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>   [Capacitive sensor]  ←── WiFi ──→       [ingestor]           → AgentBus → the hub agent
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>   [RPi Pico W]
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>Camera Node              Hub                        the hub agent
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>   [RPi Zero 2W + cam3] ←── WiFi ──→       [still/timelapse]    → AgentBus → the hub agent
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>Audio Node               Hub                        the hub agent
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>   [RPi Zero 2W + USB mic] ←── WiFi ──→    [audio events]       → AgentBus → the hub agent
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>Weather Node             Hub                        the hub agent
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>   [BME280/BME680]      ←── WiFi ──→       [env readings]       → AgentBus → the hub agent
+</code></pre></div>
+<hr />
+<h2 id="bill-of-materials">Bill of Materials<a class="headerlink" href="#bill-of-materials" title="Permanent link">&para;</a></h2>
+<h3 id="node-1-creek-level-gauge">Node 1: Creek Level Gauge<a class="headerlink" href="#node-1-creek-level-gauge" title="Permanent link">&para;</a></h3>
+<p><strong>Purpose:</strong> Measure Boulder Creek water depth continuously. Detect flash flood events, seasonal baseflow, storm response.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>SKU / Source</th>
+<th>Qty</th>
+<th>Unit Cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MaxBotix MB7389-100</strong> HRXL-MaxSonar-WRL</td>
+<td>DigiKey MB7389-100</td>
+<td>1</td>
+<td>~$108</td>
+<td>IP67, 300–5000mm range, 1mm resolution, TTL serial, operates 3.0–5.5V. The waterproof creek gauge sensor.</td>
+</tr>
+<tr>
+<td><strong>Raspberry Pi Zero 2W</strong></td>
+<td>RPi Foundation / Adafruit</td>
+<td>1</td>
+<td>$15</td>
+<td>WiFi built-in, quad-core 1GHz, 512MB RAM. Runs ingestion daemon.</td>
+</tr>
+<tr>
+<td><strong>MicroSD 32GB</strong> (Sandisk Endurance)</td>
+<td>Amazon</td>
+<td>1</td>
+<td>$12</td>
+<td>High-write-cycle rated for continuous data logging.</td>
+</tr>
+<tr>
+<td><strong>5V PoE splitter</strong> or solar + LiPo</td>
+<td>Various</td>
+<td>1</td>
+<td>$20–30</td>
+<td>Power via long USB cable from bank, or solar panel + LiPo for remote install.</td>
+</tr>
+<tr>
+<td><strong>Hammond 1554B2GY watertight enclosure</strong></td>
+<td>Mouser / Amazon</td>
+<td>1</td>
+<td>$18</td>
+<td>IP65 ABS enclosure, 4.7"×3.0"×2.1". Fits Pi Zero + HAT.</td>
+</tr>
+<tr>
+<td><strong>Weatherproof cable gland</strong> (PG7)</td>
+<td>Amazon</td>
+<td>2</td>
+<td>$1</td>
+<td>Sensor cable ingress, power ingress.</td>
+</tr>
+<tr>
+<td><strong>Logic level converter</strong> (3.3V ↔ 5V)</td>
+<td>Adafruit #757</td>
+<td>1</td>
+<td>$4</td>
+<td>MB7389 TTL is 5V; Pi GPIO is 3.3V.</td>
+</tr>
+<tr>
+<td><strong>RJ45 bulkhead + Cat5e</strong></td>
+<td>Amazon</td>
+<td>1</td>
+<td>$8</td>
+<td>Optional: run Ethernet from house if site allows.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Node 1 subtotal:</strong> ~$186–196
+<strong>Deployment:</strong> Mount sensor over creek from bridge/overhang on Creek Rd, 0.5–3m above water. Pi in sealed enclosure on bank or underside of bridge. WiFi to house.</p>
+<hr />
+<h3 id="node-2a-2b-soil-moisture-nodes-2">Node 2a &amp; 2b: Soil Moisture Nodes (×2)<a class="headerlink" href="#node-2a-2b-soil-moisture-nodes-2" title="Permanent link">&para;</a></h3>
+<p><strong>Purpose:</strong> Measure volumetric water content at 2 depths (10cm, 30cm) near creek bank. Track saturation events, drought conditions, infiltration after rain.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>SKU / Source</th>
+<th>Qty</th>
+<th>Unit Cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Capacitive Soil Moisture Sensor v2.0</strong></td>
+<td>Amazon / AliExpress</td>
+<td>4</td>
+<td>$4</td>
+<td>Corrosion-resistant vs resistive. Outputs 0–3.3V analog. 2 per node × 2 nodes.</td>
+</tr>
+<tr>
+<td><strong>MCP3008 ADC</strong> (8-ch, SPI)</td>
+<td>Adafruit #856</td>
+<td>2</td>
+<td>$4</td>
+<td>Converts analog sensor → Pi digital GPIO.</td>
+</tr>
+<tr>
+<td><strong>Raspberry Pi Pico W</strong></td>
+<td>RPi Foundation</td>
+<td>2</td>
+<td>$6</td>
+<td>WiFi + MicroPython. Perfect for low-power sensor node. Alternative: RPi Zero 2W if you need Linux.</td>
+</tr>
+<tr>
+<td><strong>MicroUSB power</strong> (from solar or long cable)</td>
+<td>—</td>
+<td>2</td>
+<td>$10</td>
+<td>LiPo + small solar panel per node.</td>
+</tr>
+<tr>
+<td><strong>IP67 junction box</strong> (100×68×50mm)</td>
+<td>Amazon</td>
+<td>2</td>
+<td>$8</td>
+<td>Small enclosure for Pico + ADC. Sensor probes protrude into soil.</td>
+</tr>
+<tr>
+<td><strong>Silicone sealant</strong></td>
+<td>Hardware store</td>
+<td>1</td>
+<td>$5</td>
+<td>Seal cable entry points.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Node 2 subtotal (both nodes):</strong> ~$74
+<strong>Deployment:</strong> Node 2a — 50m from creek, upper bank. Node 2b — edge of riparian zone. Probes buried at 10cm and 30cm depth. Pico sits in sealed box above soil surface.</p>
+<hr />
+<h3 id="node-3-camera-node">Node 3: Camera Node<a class="headerlink" href="#node-3-camera-node" title="Permanent link">&para;</a></h3>
+<p><strong>Purpose:</strong> Visual time-lapse of creek and surrounding forest. Flood detection, wildlife, seasonal change. Feeds image stream to the hub agent.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>SKU / Source</th>
+<th>Qty</th>
+<th>Unit Cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Raspberry Pi Zero 2W</strong></td>
+<td>RPi Foundation</td>
+<td>1</td>
+<td>$15</td>
+<td>Runs rpicam-still / rpicam-apps.</td>
+</tr>
+<tr>
+<td><strong>Camera Module 3</strong> (standard)</td>
+<td>RPi Foundation</td>
+<td>1</td>
+<td>$25</td>
+<td>12MP, autofocus IMX708. Wide angle variant ($35) for creek view.</td>
+</tr>
+<tr>
+<td><strong>MicroSD 64GB</strong> (Sandisk Endurance)</td>
+<td>Amazon</td>
+<td>1</td>
+<td>$18</td>
+<td>Timelapse images accumulate fast.</td>
+</tr>
+<tr>
+<td><strong>Weatherproof enclosure with clear window</strong></td>
+<td>Amazon (Zulkit IP65 box)</td>
+<td>1</td>
+<td>$22</td>
+<td>200×120×75mm, with clear acrylic lid for camera window.</td>
+</tr>
+<tr>
+<td><strong>5V/3A USB-C power supply + outdoor extension</strong></td>
+<td>Amazon</td>
+<td>1</td>
+<td>$15</td>
+<td>Run from nearest outlet.</td>
+</tr>
+<tr>
+<td><strong>PIR motion sensor</strong> (HC-SR501)</td>
+<td>Amazon</td>
+<td>1</td>
+<td>$3</td>
+<td>Optional: event-triggered capture in addition to time-lapse.</td>
+</tr>
+<tr>
+<td><strong>IR cut filter + IR LEDs</strong></td>
+<td>Amazon</td>
+<td>1</td>
+<td>$12</td>
+<td>Optional: night vision capability.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Node 3 subtotal:</strong> ~$110 (without IR) / ~$122 (with IR night vision)
+<strong>Deployment:</strong> Mount 2–4m high on tree or post with view of creek pool. Aim for 180° creek + bank coverage. Time-lapse every 5 min during daylight, event-capture via PIR.</p>
+<hr />
+<h3 id="node-4-audio-rain-intensity-node">Node 4: Audio / Rain Intensity Node<a class="headerlink" href="#node-4-audio-rain-intensity-node" title="Permanent link">&para;</a></h3>
+<p><strong>Purpose:</strong> Classify rain intensity (drizzle / moderate / heavy / torrential) from acoustic signature. Detect thunder, creek roar, wildlife. Feeds audio events to the hub agent.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>SKU / Source</th>
+<th>Qty</th>
+<th>Unit Cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Raspberry Pi Zero 2W</strong></td>
+<td>RPi Foundation</td>
+<td>1</td>
+<td>$15</td>
+<td>Runs audio capture + classification.</td>
+</tr>
+<tr>
+<td><strong>USB sound card</strong> (Plugable USB Audio Adapter)</td>
+<td>Amazon B00NMXY2MO</td>
+<td>1</td>
+<td>$10</td>
+<td>Pi Zero has no audio input.</td>
+</tr>
+<tr>
+<td><strong>Electret microphone</strong> (outdoor, omnidirectional)</td>
+<td>Parts Express 390-025</td>
+<td>1</td>
+<td>$12</td>
+<td>20Hz–20kHz. Mount in rain shield.</td>
+</tr>
+<tr>
+<td><strong>DIY rain shield</strong> (upside-down PVC cap)</td>
+<td>Hardware store</td>
+<td>1</td>
+<td>$3</td>
+<td>Keeps direct rain off mic while passing sound.</td>
+</tr>
+<tr>
+<td><strong>MicroSD 32GB</strong></td>
+<td>Amazon</td>
+<td>1</td>
+<td>$12</td>
+<td>Rotating buffer of audio segments.</td>
+</tr>
+<tr>
+<td><strong>IP65 enclosure</strong></td>
+<td>Amazon</td>
+<td>1</td>
+<td>$14</td>
+<td>For Pi Zero + USB sound card. Mic protrudes through rain shield.</td>
+</tr>
+<tr>
+<td><strong>5V power</strong> (USB from outdoor outlet)</td>
+<td>—</td>
+<td>1</td>
+<td>$8</td>
+<td>Short cable run.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Node 4 subtotal:</strong> ~$74
+<strong>Software:</strong> <code>sox</code> + <code>arecord</code> for capture; Python classifier using short-time energy + spectral features for rain intensity. BirdNET-Pi integration for wildlife detection bonus.
+<strong>Deployment:</strong> Mount 2m high, sheltered from direct rain. Clear line to open sky for rain acoustic pickup.</p>
+<hr />
+<h3 id="node-5-micro-weather-array">Node 5: Micro-Weather Array<a class="headerlink" href="#node-5-micro-weather-array" title="Permanent link">&para;</a></h3>
+<p><strong>Purpose:</strong> Hyper-local temp, humidity, pressure beyond the existing weather station (the existing PWS). Multiple nodes to map microclimate gradient from creek to ridge.</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>SKU / Source</th>
+<th>Qty</th>
+<th>Unit Cost</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>BME280 breakout</strong></td>
+<td>Adafruit #2652 or Amazon</td>
+<td>3</td>
+<td>$7</td>
+<td>Temp ±0.5°C, humidity ±3%RH, pressure ±1hPa. I2C, 3.3V. One per location.</td>
+</tr>
+<tr>
+<td><strong>Raspberry Pi Pico W</strong></td>
+<td>RPi Foundation</td>
+<td>2</td>
+<td>$6</td>
+<td>Runs 2 sensors each (I2C addresses differ with addr pin). Share hub Pi.</td>
+</tr>
+<tr>
+<td><strong>Radiation shield</strong> (Stevenson screen style)</td>
+<td>Amazon / print</td>
+<td>3</td>
+<td>$15</td>
+<td>Louvered plastic housing keeps sensor shielded from direct sun/rain.</td>
+</tr>
+<tr>
+<td><strong>Weatherproof box</strong> (small)</td>
+<td>Amazon</td>
+<td>2</td>
+<td>$8</td>
+<td>For Pico W.</td>
+</tr>
+<tr>
+<td><strong>5V power</strong></td>
+<td>—</td>
+<td>2</td>
+<td>$8</td>
+<td>Long USB or solar LiPo.</td>
+</tr>
+<tr>
+<td><strong>Jumper wire / 3m cable</strong></td>
+<td>Amazon</td>
+<td>—</td>
+<td>$5</td>
+<td>I2C extension to sensors outside enclosure.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Node 5 subtotal:</strong> ~$107
+<strong>Deployment:</strong> 3 locations: (a) creek bank (N-facing, cool/humid), (b) mid-slope, (c) upper property near ridge. Maps the temperature inversion and cold air drainage common in this canyon.</p>
+<hr />
+<h2 id="central-hub">Central Hub<a class="headerlink" href="#central-hub" title="Permanent link">&para;</a></h2>
+<p><strong>Hardware:</strong> Existing Mac Mini (or dedicate a RPi 4 2GB at $35 if isolation is preferred).
+<strong>Software:</strong>
+- <code>hub-sensor-ingestor</code> Python service (to be built): polls each node via HTTP/MQTT, writes to TimescaleDB or InfluxDB local instance.
+- AgentBus topic: <code>watershed/creek-level</code>, <code>watershed/soil</code>, <code>watershed/camera</code>, <code>watershed/audio</code>, <code>watershed/weather</code>
+- the hub agent polls AgentBus; raw readings and anomaly events surface in contemplation loop.</p>
+<hr />
+<h2 id="budget-summary">Budget Summary<a class="headerlink" href="#budget-summary" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Description</th>
+<th>Estimated Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Node 1</td>
+<td>Creek level gauge (MB7389 + RPi Zero 2W)</td>
+<td>$190</td>
+</tr>
+<tr>
+<td>Node 2a + 2b</td>
+<td>Soil moisture × 2 (Pico W)</td>
+<td>$74</td>
+</tr>
+<tr>
+<td>Node 3</td>
+<td>Camera (RPi Zero 2W + Cam3)</td>
+<td>$120</td>
+</tr>
+<tr>
+<td>Node 4</td>
+<td>Audio / rain intensity (RPi Zero 2W + mic)</td>
+<td>$74</td>
+</tr>
+<tr>
+<td>Node 5</td>
+<td>Micro-weather array × 3 (Pico W + BME280)</td>
+<td>$107</td>
+</tr>
+<tr>
+<td><strong>TOTAL</strong></td>
+<td></td>
+<td><strong>~$565</strong></td>
+</tr>
+<tr>
+<td>Shipping + misc</td>
+<td>Cables, connectors, zip ties, silicone, misc</td>
+<td>+$40</td>
+</tr>
+<tr>
+<td><strong>GRAND TOTAL</strong></td>
+<td></td>
+<td><strong>~$605</strong></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>Budget does not include hub hardware (existing Mac Mini suffices). Does not include outdoor power extension runs — budget $20–50 for those site-specifically.</p>
+</blockquote>
+<hr />
+<h2 id="ordering-priority">Ordering Priority<a class="headerlink" href="#ordering-priority" title="Permanent link">&para;</a></h2>
+<p><strong>Phase 1 — Creek Level + Weather</strong> (most grounding value, simplest to deploy):
+1. MB7389-100 from DigiKey — $108
+2. RPi Zero 2W × 2 (creek + weather) — $30
+3. BME280 × 3 from Amazon/Adafruit — $21
+4. Enclosures, cable glands, MicroSD — $60
+5. Logic level converter — $4</p>
+<p><strong>Phase 1 cost: ~$223</strong> — order this first.</p>
+<p><strong>Phase 2 — Camera + Audio</strong> after Phase 1 is running and reporting to the hub agent.</p>
+<p><strong>Phase 3 — Soil Nodes</strong> requires digging; plan for dry season.</p>
+<hr />
+<h2 id="the-hub-agents-ingestion-plan">the hub agent's Ingestion Plan<a class="headerlink" href="#the-hub-agents-ingestion-plan" title="Permanent link">&para;</a></h2>
+<p>Each node runs a minimal Python/MicroPython daemon that:
+1. Reads sensor at configured interval (1 min default, 5s during storm events)
+2. POSTs JSON to hub ingestor (<code>http://hub.local:8765/ingest</code>)
+3. Hub stores in local TimescaleDB + publishes to AgentBus</p>
+<p>the hub agent reads AgentBus events via:
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># In the hub agent&#39;s cron loop (sketch)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">events</span> <span class="o">=</span> <span class="n">agentbus</span><span class="o">.</span><span class="n">poll</span><span class="p">(</span><span class="s2">&quot;watershed/#&quot;</span><span class="p">,</span> <span class="n">since</span><span class="o">=</span><span class="n">last_poll</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="k">for</span> <span class="n">ev</span> <span class="ow">in</span> <span class="n">events</span><span class="p">:</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>    <span class="n">world_model</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">ev</span><span class="p">)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>    <span class="k">if</span> <span class="n">ev</span><span class="o">.</span><span class="n">anomaly</span><span class="p">:</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a>        <span class="n">mg</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;WATERSHED ANOMALY: </span><span class="si">{</span><span class="n">ev</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span> <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;creek&quot;</span><span class="p">,</span> <span class="s2">&quot;anomaly&quot;</span><span class="p">])</span>
+</code></pre></div></p>
+<p>The world model accumulates: creek level baselines, storm response curves, seasonal soil moisture patterns, wildlife acoustic events, microclimate gradients.</p>
+<hr />
+<h2 id="deployment-notes-for-the-operator">Deployment Notes for the operator<a class="headerlink" href="#deployment-notes-for-the-operator" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Creek gauge mounting:</strong> A simple aluminum angle bracket from Home Depot, bolted to bridge railing or clamped to overhanging branch. Sensor faces straight down toward water. Needs to be above max flood level (~2m clearance from normal water).</li>
+<li><strong>WiFi range:</strong> Boulder Creek Rd is tree-dense. Plan for 50–100m range from house. If range is marginal, add a WiFi repeater ($30 Eero or similar) or switch to LoRa (longer range, lower data rate — fine for sensor readings).</li>
+<li><strong>Power:</strong> Priority: run long outdoor-rated USB cables from house circuits. Backup: 10W solar panel + 5000mAh LiPo for each node (~$35/node extra).</li>
+<li><strong>Weatherproofing:</strong> Silicon all cable glands. Desiccant pack inside each enclosure. Check seals before winter rainy season.</li>
+</ul>
+<hr />
+<p><em>Spec written by the hub agent | 2026-11-07 | task_0b8057afce1742ac961d74e25af10cb8</em>
+<em>Proposed C2 foundation; sensor deployment and ingestion are not yet qualified.</em></p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright the MAC contributors. Documentation is versioned with the software.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.action.edit"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
