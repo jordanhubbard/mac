@@ -95,18 +95,21 @@ def _scanned_files() -> list[Path]:
         if _is_scholarly_paper_source(rel):
             continue
         # arxiv paper files intentionally name the authors (fleet agents) -- exempt
-        if rel in (
-            "docs/investigations/arxiv-submission.tex",
-            "docs/investigations/treadmill-paper.tex",  # published paper; preserve author attribution
-            "docs/investigations/arxiv-submission.pdf",  # compiled paper; names agents as authors
-            "docs/investigations/arxiv-paper-v0.md",
-            "docs/investigations/process-summary.md",  # submission metadata; names agent authors
-            "docs/investigations/aixiv.json",  # aiXiv submission config; names agent authors
-            "docs/investigations/buddy-check-paper.tex",  # published paper; names fleet agents as authors
-            "docs/investigations/condition-5-peer-diagnosis.md",  # fleet investigation; names agents as research subjects
-            "docs/investigations/fleet-sos-bootstrap.md",  # fleet investigation; names agents as research subjects
-            "docs/investigations/stageP-mode9-lsi-failure-taxonomy.md",  # fleet investigation; names agents as empirical research subjects
-            "docs/investigations/multi-turn-identity-coherence-paper.tex",  # published paper; names fleet agents as authors
+        if (
+            rel
+            in (
+                "docs/investigations/arxiv-submission.tex",
+                "docs/investigations/treadmill-paper.tex",  # published paper; preserve author attribution
+                "docs/investigations/arxiv-submission.pdf",  # compiled paper; names agents as authors
+                "docs/investigations/arxiv-paper-v0.md",
+                "docs/investigations/process-summary.md",  # submission metadata; names agent authors
+                "docs/investigations/aixiv.json",  # aiXiv submission config; names agent authors
+                "docs/investigations/buddy-check-paper.tex",  # published paper; names fleet agents as authors
+                "docs/investigations/condition-5-peer-diagnosis.md",  # fleet investigation; names agents as research subjects
+                "docs/investigations/fleet-sos-bootstrap.md",  # fleet investigation; names agents as research subjects
+                "docs/investigations/stageP-mode9-lsi-failure-taxonomy.md",  # fleet investigation; names agents as empirical research subjects
+                "docs/investigations/multi-turn-identity-coherence-paper.tex",  # published paper; names fleet agents as authors
+            )
         ):
             continue
         path = (ROOT / rel).resolve()

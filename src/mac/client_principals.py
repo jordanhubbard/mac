@@ -692,9 +692,7 @@ def _expiry_reason_from_registry(
         if not isinstance(record, Mapping) or record.get("revoked_at"):
             continue
         registered = str(record.get("token_hash") or "")
-        if not registered.startswith("sha256:") or not hmac.compare_digest(
-            registered, token_hash
-        ):
+        if not registered.startswith("sha256:") or not hmac.compare_digest(registered, token_hash):
             continue
         try:
             expires_at = _parse_timestamp(record.get("expires_at"))

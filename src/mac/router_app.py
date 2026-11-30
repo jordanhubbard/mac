@@ -152,7 +152,11 @@ def _waitable(failures: List[Dict[str, Any]]) -> bool:
 def outage_headers(status: int, body: Any) -> Dict[str, str]:
     """``Retry-After`` for the router's own all-providers-unavailable 503."""
     error = body.get("error") if isinstance(body, dict) else None
-    if status == 503 and isinstance(error, dict) and error.get("type") == "all_providers_unavailable":
+    if (
+        status == 503
+        and isinstance(error, dict)
+        and error.get("type") == "all_providers_unavailable"
+    ):
         return {"Retry-After": str(OUTAGE_RETRY_AFTER_SECONDS)}
     return {}
 
@@ -606,7 +610,9 @@ class ProviderProxy:
             attempts.append(failure)
             failure_attempts.append(failure)
             route_attempts[-1]["outcome"] = outcome
-            logger.info("route model=%s provider=%s status=%s failover", model, provider_name, status)
+            logger.info(
+                "route model=%s provider=%s status=%s failover", model, provider_name, status
+            )
 
         for idx, model in enumerate(candidates):
             is_last = idx == len(candidates) - 1

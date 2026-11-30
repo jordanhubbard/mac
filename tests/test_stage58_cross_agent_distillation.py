@@ -1,12 +1,7 @@
 from pathlib import Path
 
 
-PAPER = (
-    Path(__file__).resolve().parents[1]
-    / "docs"
-    / "investigations"
-    / "arxiv-paper-v0.md"
-)
+PAPER = Path(__file__).resolve().parents[1] / "docs" / "investigations" / "arxiv-paper-v0.md"
 
 
 def test_stage58_cross_agent_distillation_result_is_preserved() -> None:

@@ -92,7 +92,10 @@ def test_a_second_install_changes_nothing(tmp_path: Path) -> None:
 def test_a_moved_interpreter_updates_only_the_soul_entry(tmp_path: Path) -> None:
     home = _home(tmp_path)
     soul_install.install(home, PY)
-    assert soul_install.ensure_mcp_server(home / "config.yaml", "/opt/py", home / "soul.json") == "updated"
+    assert (
+        soul_install.ensure_mcp_server(home / "config.yaml", "/opt/py", home / "soul.json")
+        == "updated"
+    )
     config = yaml.safe_load((home / "config.yaml").read_text())
     assert config["mcp_servers"]["soul"]["command"] == "/opt/py"
     assert config["mcp_servers"]["codegraph"]["command"] == "codegraph"

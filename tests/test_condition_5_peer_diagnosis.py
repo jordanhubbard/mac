@@ -1,12 +1,7 @@
 from pathlib import Path
 
 
-DOCUMENT = (
-    Path(__file__).parents[1]
-    / "docs"
-    / "investigations"
-    / "condition-5-peer-diagnosis.md"
-)
+DOCUMENT = Path(__file__).parents[1] / "docs" / "investigations" / "condition-5-peer-diagnosis.md"
 
 
 def test_condition_5_finding_records_claim_and_limits():

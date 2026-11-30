@@ -624,9 +624,7 @@ def route_status(
         reported = _detect(
             agent, env, lambda command: reported_binary if command == agent else None
         )
-        reported_choice = _choice(
-            reported[0], reported[1], reported[2], [reported[3]], env, agent
-        )
+        reported_choice = _choice(reported[0], reported[1], reported[2], [reported[3]], env, agent)
         if checked.get("route_fingerprint") == reported_choice.route_fingerprint():
             configured, binary, source, detail = reported
 
@@ -713,9 +711,7 @@ def resolve_coding_agent(
 
     order = coding_agent_order(env)
     rationale: List[str] = list(order.notes)
-    rationale.append(
-        "coding CLIs in order: %s (from %s)" % (", ".join(order.agents), order.source)
-    )
+    rationale.append("coding CLIs in order: %s (from %s)" % (", ".join(order.agents), order.source))
 
     def _none(reason: str, skipped: List[Dict[str, str]]) -> CodingAgentChoice:
         rationale.append(reason)

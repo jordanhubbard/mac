@@ -17,9 +17,9 @@ protocol below is mandatory — not advisory.
 
 ```python
 # Required sequence:
-results = soul_related(query="<your concept>")        # semantic
+results = soul_related(query="<your concept>")  # semantic
 # or:
-results = soul_query(query="<keyword>")               # keyword
+results = soul_query(query="<keyword>")  # keyword
 ```
 
 If a node with cosine similarity ≥ 0.7 (or clearly the same concept) is
@@ -43,7 +43,7 @@ what you have:
 
 ```python
 # Linking pattern:
-soul_link(parent_id=existing_id, child_id=new_id, relation='refines')
+soul_link(parent_id=existing_id, child_id=new_id, relation="refines")
 ```
 
 Do NOT add a fresh root node with slightly different wording for the same

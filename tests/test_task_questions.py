@@ -57,7 +57,11 @@ def test_a_blocking_question_is_announced_once_when_the_task_parks():
     _, lease = cp.claim_task(task.id, "agent_alpha")
     cp.start_task(task.id, "agent_alpha", lease_id=lease.id)
     question = cp.post_task_message(
-        task.id, author_kind="agent", author="agent_alpha", kind="question", body="Which region?",
+        task.id,
+        author_kind="agent",
+        author="agent_alpha",
+        kind="question",
+        body="Which region?",
         metadata={"blocking": True},
     )
     assert _notifications(cp, "task.question") == []
@@ -78,7 +82,11 @@ def test_answering_the_parked_question_returns_the_task_to_the_queue():
     _, lease = cp.claim_task(task.id, "agent_alpha")
     cp.start_task(task.id, "agent_alpha", lease_id=lease.id)
     question = cp.post_task_message(
-        task.id, author_kind="agent", author="agent_alpha", kind="question", body="Which region?",
+        task.id,
+        author_kind="agent",
+        author="agent_alpha",
+        kind="question",
+        body="Which region?",
         metadata={"blocking": True},
     )
     cp.transition_task(
@@ -90,7 +98,12 @@ def test_answering_the_parked_question_returns_the_task_to_the_queue():
     )
     assert cp.get_task(task.id).state == "needs_input"
     cp.post_task_message(
-        task.id, author_kind="human", author="jkh", kind="answer", body="eu", reply_to=question["id"]
+        task.id,
+        author_kind="human",
+        author="jkh",
+        kind="answer",
+        body="eu",
+        reply_to=question["id"],
     )
     resumed = cp.get_task(task.id)
     assert resumed.state == "open"
@@ -104,7 +117,12 @@ def test_an_answer_to_a_task_that_is_not_parked_changes_nothing():
         task.id, author_kind="agent", author="agent_alpha", kind="question", body="rename it?"
     )
     cp.post_task_message(
-        task.id, author_kind="human", author="jkh", kind="answer", body="no", reply_to=question["id"]
+        task.id,
+        author_kind="human",
+        author="jkh",
+        kind="answer",
+        body="no",
+        reply_to=question["id"],
     )
     assert cp.get_task(task.id).state == "open"
 
@@ -113,15 +131,27 @@ def test_an_expired_question_with_a_default_answers_itself_and_one_without_is_fl
     cp = _plane()
     task = cp.create_task("defaults")
     with_default = cp.post_task_message(
-        task.id, author_kind="agent", author="agent_alpha", kind="question", body="tabs or spaces?",
+        task.id,
+        author_kind="agent",
+        author="agent_alpha",
+        kind="question",
+        body="tabs or spaces?",
         metadata={"default": "spaces", "expires_at": "2026-01-01T00:00:00Z"},
     )
     without = cp.post_task_message(
-        task.id, author_kind="agent", author="agent_alpha", kind="question", body="ship it?",
+        task.id,
+        author_kind="agent",
+        author="agent_alpha",
+        kind="question",
+        body="ship it?",
         metadata={"expires_at": "2026-01-01T00:00:00Z"},
     )
     later = cp.post_task_message(
-        task.id, author_kind="agent", author="agent_alpha", kind="question", body="later?",
+        task.id,
+        author_kind="agent",
+        author="agent_alpha",
+        kind="question",
+        body="later?",
         metadata={"default": "x", "expires_at": "2099-01-01T00:00:00Z"},
     )
     first = cp.expire_task_questions(now="2026-06-01T00:00:00+00:00")

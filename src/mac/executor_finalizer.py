@@ -1812,9 +1812,7 @@ def run_deterministic_git_finalizer(task_workspace: Path, task: Dict[str, Any]) 
         if publication is not None and not publication.ok:
             infrastructure_failure = git_transport_failure("guarded_push", publication.error)
         elif freshness_error is not None:
-            infrastructure_failure = git_transport_failure(
-                "publication_preflight", freshness_error
-            )
+            infrastructure_failure = git_transport_failure("publication_preflight", freshness_error)
     integration_target = publication.target if publication is not None else publication_target
     integrated_on_canonical = bool(
         all_ok

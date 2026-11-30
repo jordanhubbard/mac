@@ -72,12 +72,14 @@ def register_worker_fixture(cp: ControlPlane):
 def test_worker_ignores_retired_source_update_stream(tmp_path: Path):
     class Client:
         def get(self, path):
-            return [{
-                "id": "legacy-update",
-                "recipient_agent_id": "agent_worker",
-                "topic": "mac.repo.update.v1",
-                "content_type": "application/vnd.mac.repo-" + "update+json",
-            }]
+            return [
+                {
+                    "id": "legacy-update",
+                    "recipient_agent_id": "agent_worker",
+                    "topic": "mac.repo.update.v1",
+                    "content_type": "application/vnd.mac.repo-" + "update+json",
+                }
+            ]
 
     worker = MacWorker(
         Client(),

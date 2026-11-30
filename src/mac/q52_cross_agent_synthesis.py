@@ -14,6 +14,7 @@ CLI::
     python -m mac.q52_cross_agent_synthesis --seed 20      # write 20 synthesis nodes
 
 """
+
 from __future__ import annotations
 
 import argparse
@@ -30,6 +31,7 @@ SEEDER_AGENT = "agent_bullwinkle"
 def _connect(pg_url: str = PG_URL):
     import psycopg
     from psycopg.rows import dict_row
+
     return psycopg.connect(pg_url, row_factory=dict_row)
 
 
@@ -108,22 +110,28 @@ def find_synthesis_candidates(conn, limit: int = 50) -> list[dict]:
             agent_b = agents[1]
 
             # Best node per agent for this tag
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT id, agent, content, tags
                 FROM soul_nodes
                 WHERE %s = ANY(tags) AND agent = %s
                 ORDER BY score DESC NULLS LAST, length(content) DESC
                 LIMIT 1
-            """, (tag, agent_a))
+            """,
+                (tag, agent_a),
+            )
             row_a = cur.fetchone()
 
-            cur.execute("""
+            cur.execute(
+                """
                 SELECT id, agent, content, tags
                 FROM soul_nodes
                 WHERE %s = ANY(tags) AND agent = %s
                 ORDER BY score DESC NULLS LAST, length(content) DESC
                 LIMIT 1
-            """, (tag, agent_b))
+            """,
+                (tag, agent_b),
+            )
             row_b = cur.fetchone()
 
             if not row_a or not row_b:
@@ -136,12 +144,14 @@ def find_synthesis_candidates(conn, limit: int = 50) -> list[dict]:
                 continue
             seen_pairs.add(pair_key)
 
-            candidates.append({
-                "term": tag,
-                "agents": agents,
-                "node_a": row_a,
-                "node_b": row_b,
-            })
+            candidates.append(
+                {
+                    "term": tag,
+                    "agents": agents,
+                    "node_a": row_a,
+                    "node_b": row_b,
+                }
+            )
             if len(candidates) >= limit:
                 break
 
@@ -178,64 +188,87 @@ def write_synthesis_node_and_edges(conn, candidate: dict, dry_run: bool = False)
         return None
 
     with conn.cursor() as cur:
-        cur.execute("""
+        cur.execute(
+            """
             INSERT INTO soul_nodes
               (id, content, tags, parents, pinned, score, created_at, updated_at,
                last_accessed, access_count, metadata, agent)
             VALUES (%s, %s, %s, %s, false, 1.0, %s, %s, %s, 0, %s, %s)
             ON CONFLICT (id) DO NOTHING
             RETURNING id
-        """, (
-            new_id,
-            synthesis_content,
-            tags,
-            [node_a["id"], node_b["id"]],
-            now, now, now,
-            json.dumps({
-                "q52": True,
-                "term": term,
-                "source_a": node_a["id"],
-                "agent_a": node_a["agent"],
-                "source_b": node_b["id"],
-                "agent_b": node_b["agent"],
-                "visibility": "fleet",
-            }),
-            SEEDER_AGENT,
-        ))
+        """,
+            (
+                new_id,
+                synthesis_content,
+                tags,
+                [node_a["id"], node_b["id"]],
+                now,
+                now,
+                now,
+                json.dumps(
+                    {
+                        "q52": True,
+                        "term": term,
+                        "source_a": node_a["id"],
+                        "agent_a": node_a["agent"],
+                        "source_b": node_b["id"],
+                        "agent_b": node_b["agent"],
+                        "visibility": "fleet",
+                    }
+                ),
+                SEEDER_AGENT,
+            ),
+        )
         inserted = cur.fetchone()
         if not inserted:
             return None
 
         # Cross-agent soul_edges: synthesis node -> each source (typed "synthesises")
         for source_id in [node_a["id"], node_b["id"]]:
-            cur.execute("""
+            cur.execute(
+                """
                 INSERT INTO soul_edges (parent_id, child_id, relation)
                 VALUES (%s, %s, 'converges_with')
                 ON CONFLICT DO NOTHING
-            """, (new_id, source_id))
+            """,
+                (new_id, source_id),
+            )
 
         # Also seed fleet_memory.edges if the source nodes exist there
-        cur.execute("""
+        cur.execute(
+            """
             SELECT fn.id AS fleet_id, fn.owner_agent
             FROM fleet_memory.nodes fn
             WHERE fn.ext_id IN (%s, %s)
-        """, (node_a["id"], node_b["id"]))
+        """,
+            (node_a["id"], node_b["id"]),
+        )
         fleet_rows = {r["owner_agent"]: r["fleet_id"] for r in cur.fetchall()}
 
         if len(fleet_rows) >= 2:
             agent_keys = list(fleet_rows.keys())
             id1 = fleet_rows[agent_keys[0]]
             id2 = fleet_rows[agent_keys[1]]
-            cur.execute("""
+            cur.execute(
+                """
                 INSERT INTO fleet_memory.edges
                   (from_id, to_id, relation_type, weight, created_by, metadata)
                 VALUES (%s, %s, 'cross-agent-synthesis', 1.0, %s, %s)
                 ON CONFLICT DO NOTHING
-            """, (id1, id2, SEEDER_AGENT, json.dumps({
-                "q52": True,
-                "term": term,
-                "synthesis_node": new_id,
-            })))
+            """,
+                (
+                    id1,
+                    id2,
+                    SEEDER_AGENT,
+                    json.dumps(
+                        {
+                            "q52": True,
+                            "term": term,
+                            "synthesis_node": new_id,
+                        }
+                    ),
+                ),
+            )
 
     conn.commit()
     return new_id
@@ -259,8 +292,10 @@ def run_q52(pg_url: str, seed: int, dry_run: bool) -> None:
         for i, cand in enumerate(candidates):
             if written >= seed:
                 break
-            print(f"[{i+1}] tag='{cand['term']}' "
-                  f"agents={cand['node_a']['agent']} + {cand['node_b']['agent']}")
+            print(
+                f"[{i + 1}] tag='{cand['term']}' "
+                f"agents={cand['node_a']['agent']} + {cand['node_b']['agent']}"
+            )
             node_id = write_synthesis_node_and_edges(conn, cand, dry_run=dry_run)
             if node_id:
                 print(f"  -> wrote {node_id}")
@@ -272,10 +307,16 @@ def run_q52(pg_url: str, seed: int, dry_run: bool) -> None:
         if not dry_run:
             after = cross_agent_baseline(conn)
             delta_soul = after["soul_cross_agent_edges"] - baseline["soul_cross_agent_edges"]
-            delta_fleet = after["fleet_memory_cross_agent_edges"] - baseline["fleet_memory_cross_agent_edges"]
+            delta_fleet = (
+                after["fleet_memory_cross_agent_edges"] - baseline["fleet_memory_cross_agent_edges"]
+            )
             print("AFTER:")
-            print(f"  soul_nodes cross-agent edges: {after['soul_cross_agent_edges']} (+{delta_soul})")
-            print(f"  fleet_memory cross-agent edges: {after['fleet_memory_cross_agent_edges']} (+{delta_fleet})")
+            print(
+                f"  soul_nodes cross-agent edges: {after['soul_cross_agent_edges']} (+{delta_soul})"
+            )
+            print(
+                f"  fleet_memory cross-agent edges: {after['fleet_memory_cross_agent_edges']} (+{delta_fleet})"
+            )
             print(f"  synthesis nodes written: {written}")
         else:
             print(f"[dry-run] would write up to {min(seed, len(candidates))} nodes")
@@ -284,8 +325,9 @@ def run_q52(pg_url: str, seed: int, dry_run: bool) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Q52 cross-agent synthesis seeder")
     parser.add_argument("--pg-url", default=PG_URL)
-    parser.add_argument("--seed", type=int, default=20,
-                        help="Number of synthesis nodes to write (default 20)")
+    parser.add_argument(
+        "--seed", type=int, default=20, help="Number of synthesis nodes to write (default 20)"
+    )
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     run_q52(args.pg_url, args.seed, args.dry_run)

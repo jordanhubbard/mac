@@ -200,7 +200,15 @@ def test_a_socket_only_server_does_not_cost_the_gate_its_database(short_tmp, tmp
         # A throwaway test cluster skips fsync; on a slow sandbox disk every
         # per-test CREATE/DROP DATABASE otherwise waits on a checkpoint.
         fsync = subprocess.run(
-            [str(pg_bin / "psql"), "-h", "127.0.0.1", "-p", str(port), "-d", "mac_socket_only_probe"]
+            [
+                str(pg_bin / "psql"),
+                "-h",
+                "127.0.0.1",
+                "-p",
+                str(port),
+                "-d",
+                "mac_socket_only_probe",
+            ]
             + ["-U", _login_name(), "-Atc", "show fsync"],
             capture_output=True,
             text=True,

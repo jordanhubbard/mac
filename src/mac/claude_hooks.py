@@ -97,7 +97,12 @@ def _log_error(context: str, exc: BaseException) -> None:
         with path.open("a", encoding="utf-8") as handle:
             handle.write(
                 "%s %s: %s: %s\n"
-                % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), context, type(exc).__name__, exc)
+                % (
+                    time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    context,
+                    type(exc).__name__,
+                    exc,
+                )
             )
     except OSError:
         pass
@@ -156,9 +161,7 @@ def _new_for_agent(hub: Hub, state: Dict[str, Any]) -> List[Dict[str, Any]]:
     if messages:
         state["cursor"] = int(messages[-1]["id"])
     return [
-        m
-        for m in messages
-        if m.get("author_kind") != "agent" and m.get("kind") in FOR_AGENT_KINDS
+        m for m in messages if m.get("author_kind") != "agent" and m.get("kind") in FOR_AGENT_KINDS
     ]
 
 
@@ -174,7 +177,7 @@ def format_messages(messages: List[Dict[str, Any]]) -> str:
     note = (
         "A directive is an instruction from the person who owns this task: follow it, "
         "and if it conflicts with earlier instructions it wins. Acknowledge with "
-        "`.mac-agent/board say \"...\"` when you have acted on it."
+        '`.mac-agent/board say "..."` when you have acted on it.'
     )
     return "\n".join(lines + [note])
 
@@ -244,7 +247,14 @@ work is finished, post `done` (or `no-change`) and then stop."""
 #: activity lines are noise; direction, answers, verdicts and what earlier
 #: attempts reported are not.
 HISTORY_KINDS = (
-    "message", "answer", "directive", "verdict", "status", "done", "question", "report"
+    "message",
+    "answer",
+    "directive",
+    "verdict",
+    "status",
+    "done",
+    "question",
+    "report",
 )
 MAX_HISTORY_MESSAGES = 40
 
@@ -253,7 +263,11 @@ def format_history(messages: List[Dict[str, Any]]) -> str:
     kept = [m for m in messages if m.get("kind") in HISTORY_KINDS][-MAX_HISTORY_MESSAGES:]
     lines = []
     for m in kept:
-        who = "you (earlier)" if m.get("author_kind") == "agent" else (m.get("author") or m.get("author_kind"))
+        who = (
+            "you (earlier)"
+            if m.get("author_kind") == "agent"
+            else (m.get("author") or m.get("author_kind"))
+        )
         lines.append("#%s %s %s: %s" % (m.get("id"), who, m.get("kind"), m.get("body")))
     return "\n".join(lines)
 
@@ -340,7 +354,10 @@ def hook_stop(payload: Dict[str, Any], hub: Optional[Hub]) -> None:
         if new:
             state["message_refusals"] = int(state.get("message_refusals") or 0) + 1
             save_state(state)
-            _block("New messages arrived on the task board. Act on them before you stop.\n" + format_messages(new))
+            _block(
+                "New messages arrived on the task board. Act on them before you stop.\n"
+                + format_messages(new)
+            )
             return
     if state.get("handed_off") or state.get("asked_blocking"):
         save_state(state)
@@ -368,7 +385,9 @@ def hook_stop(payload: Dict[str, Any], hub: Optional[Hub]) -> None:
 def board_main(argv: List[str], hub: Optional[Hub]) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(prog=".mac-agent/board", description="Post to this task's board.")
+    parser = argparse.ArgumentParser(
+        prog=".mac-agent/board", description="Post to this task's board."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("status", "say", "done", "no-change"):
         p = sub.add_parser(name)

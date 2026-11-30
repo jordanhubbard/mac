@@ -27,19 +27,21 @@ from datetime import datetime, timezone
 
 DISK_WARN_PCT = int(os.environ.get("HEALTH_DISK_WARN_PCT", 80))
 DISK_CRIT_PCT = int(os.environ.get("HEALTH_DISK_CRIT_PCT", 90))
-MEM_WARN_MB   = int(os.environ.get("HEALTH_MEM_WARN_MB", 512))
-MEM_CRIT_MB   = int(os.environ.get("HEALTH_MEM_CRIT_MB", 256))
+MEM_WARN_MB = int(os.environ.get("HEALTH_MEM_WARN_MB", 512))
+MEM_CRIT_MB = int(os.environ.get("HEALTH_MEM_CRIT_MB", 256))
 
 
 def _disk_info(path="/"):
     total, used, free = shutil.disk_usage(path)
     pct = round(used / total * 100, 1)
+
     def _fmt(b):
         for unit in ("B", "KB", "MB", "GB", "TB"):
             if b < 1024:
                 return f"{b:.1f} {unit}"
             b /= 1024
         return f"{b:.1f} PB"
+
     status = "ok"
     if pct >= DISK_CRIT_PCT:
         status = "critical"
@@ -74,7 +76,8 @@ def _memory_info():
             except ValueError:
                 pass
 
-    def mb(b): return round(b / 1024 / 1024, 1)
+    def mb(b):
+        return round(b / 1024 / 1024, 1)
 
     free_mb = mb(stats.get("Pages free", 0))
     inactive_mb = mb(stats.get("Pages inactive", 0))
@@ -110,7 +113,8 @@ def _patch_staleness():
         plist_path = "/Library/Preferences/com.apple.SoftwareUpdate.plist"
         out = subprocess.check_output(
             ["defaults", "read", plist_path, "LastSuccessfulDate"],
-            text=True, stderr=subprocess.DEVNULL
+            text=True,
+            stderr=subprocess.DEVNULL,
         ).strip()
         if out:
             ts = datetime.strptime(out[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=timezone.utc)
@@ -144,8 +148,12 @@ def _system_health():
     patches = _patch_staleness()
     load = _load_avg()
 
-    statuses = [disk.get("status", "ok"), mem.get("status", "ok"),
-                patches.get("os_update_status", "ok"), patches.get("brew_status", "ok")]
+    statuses = [
+        disk.get("status", "ok"),
+        mem.get("status", "ok"),
+        patches.get("os_update_status", "ok"),
+        patches.get("brew_status", "ok"),
+    ]
     if "critical" in statuses:
         overall = "critical"
     elif "warning" in statuses or "stale" in statuses:
@@ -170,11 +178,15 @@ def _check_fleet_node(hostname: str, agent_id: str = None):
         "&& vm_stat | grep 'Pages free' | awk '{print $3}' | tr -d '.'"
     )
     try:
-        out = subprocess.check_output(
-            ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8",
-             f"jkh@{hostname}", cmd],
-            text=True, timeout=15
-        ).strip().splitlines()
+        out = (
+            subprocess.check_output(
+                ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", f"jkh@{hostname}", cmd],
+                text=True,
+                timeout=15,
+            )
+            .strip()
+            .splitlines()
+        )
         used_kb = int(out[0].split()[0])
         avail_kb = int(out[0].split()[1])
         pct_str = out[0].split()[2]
@@ -182,7 +194,11 @@ def _check_fleet_node(hostname: str, agent_id: str = None):
         free_mb = round(free_pages * 16384 / 1024 / 1024, 1)
 
         disk_pct = int(pct_str.rstrip("%"))
-        disk_status = "critical" if disk_pct >= DISK_CRIT_PCT else ("warning" if disk_pct >= DISK_WARN_PCT else "ok")
+        disk_status = (
+            "critical"
+            if disk_pct >= DISK_CRIT_PCT
+            else ("warning" if disk_pct >= DISK_WARN_PCT else "ok")
+        )
 
         return {
             "hostname": hostname,
@@ -191,13 +207,16 @@ def _check_fleet_node(hostname: str, agent_id: str = None):
             "disk_avail_gb": round(avail_kb / 1024 / 1024, 1),
             "disk_status": disk_status,
             "mem_free_mb": free_mb,
-            "mem_status": "critical" if free_mb < MEM_CRIT_MB else ("warning" if free_mb < MEM_WARN_MB else "ok"),
+            "mem_status": "critical"
+            if free_mb < MEM_CRIT_MB
+            else ("warning" if free_mb < MEM_WARN_MB else "ok"),
         }
     except Exception as e:
         return {"hostname": hostname, "error": str(e)}
 
 
 # ── MCP server (mcp 2.x / MCPServer API) ───────────────────────────────────
+
 
 def main():
     from mcp.server.mcpserver import MCPServer
