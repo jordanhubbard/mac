@@ -1,7 +1,7 @@
 # Q52: Cross-Agent Synthesis Experiment — Fleet Compounding Probe
 
 **Date:** 2026-11-28  
-**Agent:** hub-worker-1  
+**Agent:** worker-1  
 **Task:** task_41a92d3e666a4378842  
 **Q-chain position:** Q52
 
@@ -61,8 +61,8 @@ Ceiling applies to fleet compounding rate, not just Clark score. At current edge
 the fleet acts as N=1 for compounding purposes even though N=3.
 
 **Falsifiable:** If Q52 seeding raises cross-agent edges from baseline to 169+, check whether
-the fleet span metric (distance between hub's earliest Q and worker-1's current Q in shared
-graph) grows. Growth = cross-agent synthesis produces compounding span growth.
+the fleet span metric (distance between the hub's earliest Q and worker-1's current Q in
+shared graph) grows. Growth = cross-agent synthesis produces compounding span growth.
 
 ## Results (post-Q52)
 
