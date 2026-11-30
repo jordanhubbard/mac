@@ -89,6 +89,7 @@ class FakeForge:
         self.close_error = ""
         self.failed_check_logs: dict = {}
         self.pr_state = "open"
+        self.task_pr: dict = {"known": True, "found": False}
 
     def failed_check_details(self, repo_url, sha, failed, **_):
         return [
@@ -122,6 +123,9 @@ class FakeForge:
             "head_ref": self.pr_head_ref,
             "mergeable_state": self.mergeable_state,
         }
+
+    def task_pull_request_state(self, repo_url, task_id, **_):
+        return dict(self.task_pr)
 
     def update_pull_request_branch(self, repo_url, number, *, expected_head_sha=None, **_):
         """GitHub's update-branch: merge main into the PR branch, for real."""
@@ -202,6 +206,7 @@ def install_forge(monkeypatch, forge: FakeForge, *, checks=("sanity",), strict=F
     monkeypatch.setattr(gitops, "merge_pull_request", forge.merge_pull_request)
     monkeypatch.setattr(gitops, "required_check_verdicts", forge.required_check_verdicts)
     monkeypatch.setattr(gitops, "pull_request_state", forge.pull_request_state)
+    monkeypatch.setattr(gitops, "task_pull_request_state", forge.task_pull_request_state)
     monkeypatch.setattr(gitops, "failed_check_details", forge.failed_check_details)
 
 
@@ -274,6 +279,63 @@ def published_detail(cp, task_id):
     ]
     assert events, "no git publication was recorded"
     return events[0].detail
+
+
+def test_verified_normal_merge_reconciles_after_source_branch_deletion(
+    cp, tmp_path, monkeypatch
+):
+    remote, source, _, task_head = build_repo(tmp_path)
+    git(source, "merge", "--no-ff", "task/feature", "-m", "merge feature")
+    merged_sha = git(source, "rev-parse", "HEAD")
+    git(source, "push", "origin", "main")
+    git(source, "push", "origin", "--delete", "task/feature")
+    forge = FakeForge(remote, tmp_path / "forge")
+    forge.task_pr = {
+        "known": True,
+        "merged": True,
+        "number": 1199,
+        "sha": merged_sha,
+        "head_sha": task_head,
+        "head_ref": "historical/first-attempt",
+    }
+    install_forge(monkeypatch, forge)
+    task, evidence, reviewer = drive_to_approval(cp, source, task_head)
+
+    publication = cp.publish_task(task.id, "git://main", reviewer.id, evidence_id=evidence.id)
+
+    assert publication.status == "published"
+    assert forge.opened == []
+    detail = published_detail(cp, task.id)
+    assert detail["publication_mode"] == "already_integrated"
+    assert detail["final_sha"] == merged_sha
+    assert detail["pull_request_number"] == 1199
+    names = [command["name"] for command in detail["commands"]]
+    assert "verify_merged_pull_request" in names
+    assert "fetch_source" not in names
+
+
+def test_deleted_source_is_not_reconciled_from_a_merged_pr_for_the_wrong_head(
+    cp, tmp_path, monkeypatch
+):
+    remote, source, _, task_head = build_repo(tmp_path)
+    git(source, "merge", "--no-ff", "task/feature", "-m", "merge feature")
+    git(source, "push", "origin", "main")
+    git(source, "push", "origin", "--delete", "task/feature")
+    forge = FakeForge(remote, tmp_path / "forge")
+    forge.task_pr = {
+        "known": True,
+        "merged": True,
+        "number": 1199,
+        "head_sha": "0" * 40,
+        "head_ref": "historical/first-attempt",
+    }
+    install_forge(monkeypatch, forge)
+    task, evidence, reviewer = drive_to_approval(cp, source, task_head)
+
+    with pytest.raises(ValidationError, match="fetch_source failed"):
+        cp.publish_task(task.id, "git://main", reviewer.id, evidence_id=evidence.id)
+
+    assert forge.opened == []
 
 
 def test_publication_opens_and_squash_merges_a_pull_request(cp, tmp_path, monkeypatch):

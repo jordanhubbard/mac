@@ -20197,33 +20197,6 @@ class ControlPlane:
                 "configure_author_email",
                 ["config", "user.email", "publisher@mac.invalid"],
             )
-            git_step(
-                "fetch_source",
-                [
-                    "fetch",
-                    "origin",
-                    "+refs/heads/%s:refs/remotes/origin/%s" % (source_branch, source_branch),
-                ],
-            )
-            # Typed, because a missing object is PERMANENT: retrying cannot
-            # make the SHA appear, and the sweep must stop re-picking this task.
-            verify = git_step(
-                "verify_commit",
-                ["cat-file", "-e", "%s^{commit}" % head_sha],
-                check=False,
-            )
-            if _git_step_returncode(verify) != 0:
-                raise _PublicationAnchorMissingError(
-                    "git publication verify_commit failed: the reviewed commit "
-                    "%s does not exist in %s. It cannot be published: retrying "
-                    "will not make it appear. Re-review against a commit that "
-                    "is present. (%s)"
-                    % (
-                        head_sha,
-                        clone_url,
-                        str(verify.get("stderr") or "").strip()[:200],
-                    )
-                )
             base_result = git_step("exact_canonical_base", ["rev-parse", "HEAD"])
             base_sha = str(base_result.get("stdout") or "").strip()
 
@@ -20253,6 +20226,100 @@ class ControlPlane:
                 }
             )
             agent_pr = ensure_json_object(agent_pull_request)
+            canonical_contains_reviewed_head = (
+                _git_step_returncode(
+                    git_step(
+                        "reviewed_head_in_canonical",
+                        ["merge-base", "--is-ancestor", head_sha, base_sha],
+                        check=False,
+                    )
+                )
+                == 0
+            )
+            merged_pr: JsonDict = {}
+            if canonical_contains_reviewed_head and strategy["strategy"] == "pull_request":
+                candidate_number = (
+                    _nonnegative_int(agent_pr.get("number")) if agent_pr.get("opened") else 0
+                )
+                if candidate_number:
+                    merged_pr = ensure_json_object(
+                        _gitops.pull_request_state(forge_api_url, candidate_number)
+                    ) | {"number": candidate_number}
+                if not (
+                    merged_pr.get("known")
+                    and merged_pr.get("merged")
+                    and str(merged_pr.get("head_sha") or "") == head_sha
+                ):
+                    merged_pr = ensure_json_object(
+                        _gitops.task_pull_request_state(forge_api_url, task.id)
+                    )
+                commands.append(
+                    {
+                        "name": "verify_merged_pull_request",
+                        "known": bool(merged_pr.get("known")),
+                        "merged": bool(merged_pr.get("merged")),
+                        "number": _nonnegative_int(merged_pr.get("number")),
+                        "head_sha": str(merged_pr.get("head_sha") or ""),
+                    }
+                )
+                if (
+                    merged_pr.get("known")
+                    and merged_pr.get("merged")
+                    and str(merged_pr.get("head_sha") or "") == head_sha
+                ):
+                    remote = git_step(
+                        "verify_remote_canonical",
+                        ["ls-remote", "origin", "refs/heads/%s" % canonical_branch],
+                    )
+                    remote_sha = str(remote.get("stdout") or "").split(None, 1)[0]
+                    if remote_sha != base_sha:
+                        raise _PublicationBaseMovedError(base_sha, remote_sha)
+                    return {
+                        "status": "published",
+                        "target": target,
+                        "repository_path": str(root),
+                        "canonical_branch": canonical_branch,
+                        "source_branch": source_branch,
+                        "remote_ref": remote_ref,
+                        "head_sha": head_sha,
+                        "base_sha": base_sha,
+                        "final_sha": base_sha,
+                        "publication_mode": "already_integrated",
+                        "merge_serialization": "observed_merged_pull_request",
+                        "test_gate": "required_checks" if required_checks else "worker_verifier",
+                        "pull_request_number": _nonnegative_int(merged_pr.get("number")),
+                        "contains_reviewed_head": True,
+                        "attempt": attempt,
+                        "commands": commands,
+                    }
+
+            git_step(
+                "fetch_source",
+                [
+                    "fetch",
+                    "origin",
+                    "+refs/heads/%s:refs/remotes/origin/%s" % (source_branch, source_branch),
+                ],
+            )
+            # Typed, because a missing object is PERMANENT: retrying cannot
+            # make the SHA appear, and the sweep must stop re-picking this task.
+            verify = git_step(
+                "verify_commit",
+                ["cat-file", "-e", "%s^{commit}" % head_sha],
+                check=False,
+            )
+            if _git_step_returncode(verify) != 0:
+                raise _PublicationAnchorMissingError(
+                    "git publication verify_commit failed: the reviewed commit "
+                    "%s does not exist in %s. It cannot be published: retrying "
+                    "will not make it appear. Re-review against a commit that "
+                    "is present. (%s)"
+                    % (
+                        head_sha,
+                        clone_url,
+                        str(verify.get("stderr") or "").strip()[:200],
+                    )
+                )
             superseded_pr_number = (
                 _nonnegative_int(agent_pr.get("number")) if agent_pr.get("opened") else 0
             )
