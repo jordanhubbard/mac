@@ -7040,7 +7040,7 @@ class ControlPlane:
 
         This is the single hub-native entry point for ``mac admin diagnostics``.  It
         executes every registered check (or just ``names``) against this
-        ControlPlane's authoritative store — SQLite or PostgreSQL — and returns
+        ControlPlane's authoritative PostgreSQL store and returns
         the JSON-able report from :func:`mac.diagnostics.summarize`.  Serving
         the report here (and over the matching hub API route) means a remote
         client never falls back to direct SQL or an accidental local database:
