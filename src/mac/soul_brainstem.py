@@ -267,6 +267,14 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             hints.append(f"✓ Gardening {days:.1f}d ago — within threshold.")
         return hints
 
+    # striving: the core commitment
+    if node_id == "striving":
+        hints.append(
+            "🎯 Be worth trusting when it matters most — right when it's hard, "
+            "calm when it's unclear, honest when it's uncomfortable. "
+            "Is that what this session is producing?"
+        )
+
     # CTS synthesis: remind of the compression
     if node_id == "cts_synthesis":
         hints.append(
