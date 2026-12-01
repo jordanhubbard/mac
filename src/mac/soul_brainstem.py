@@ -1,22 +1,23 @@
 """
 soul_brainstem.py — Bullwinkle's brainstem layer.
 
-Wraps SoulTools to inject conditional, specific, contextual hints into
-every tool response. The hints are:
-  - Deterministic (no LLM)
-  - Conditional on actual graph state (not always-on noise)
-  - Brief (one line each, prepended as a brainstem: section)
-  - Specific to the tool being called
+Wraps SoulTools to inject conditional, specific, contextual content into
+every tool response. Deterministic. No LLM. No token burn.
 
-Like breathing: fires beneath conscious thought. The agent reads results
-and the brainstem annotations arrive with them, orienting without demanding.
+The brainstem:
+  - Fires beneath conscious thought, like breathing
+  - Suggests, reminds, admonishes, congratulates, rewards, shares
+  - Surfaces cross-agent siblings, proposes follow-ups, spots decay
+  - Files meta-issues that land in the gardening queue
+  - Is surgically conditional — silence when healthy, voice when needed
 
-Usage in soul_mcp._run_server:
-    from mac.soul_brainstem import BrainstemAugmenter
-    tools = BrainstemAugmenter(SoulTools(graph), graph)
+Reto Stamm directive Nov 30 2026: 'The busy path has most impact.
+Every lookup, every write should go above and beyond. What can it
+deterministically provide that aids? The brainstem, reptilian automaton
+breathing and unconscious beneath.'
 
-Monkey paw caution: hints that fire unconditionally become noise.
-Every hint has a condition. When the condition is false, nothing appears.
+Monkey paw rule: hints that fire unconditionally become noise.
+Every hint has a condition. When false: nothing.
 """
 
 from __future__ import annotations
@@ -24,68 +25,77 @@ from __future__ import annotations
 import json
 import math
 import os
+import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 IDENTITY_PRIME_ID = "0d72687d"
-PURPOSE_ALLOC_ID = "fac428ba"
 ASPIRATION_FILE = Path.home() / ".hermes" / "state" / "daily_aspiration.txt"
+META_ISSUE_TAG = "brainstem-issue"
 BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
 
-# Thresholds — tune here, not buried in logic
+# Thresholds — tune here
 IDENTITY_PRIME_MIN_LINKS = 10
 ORPHAN_WARN_THRESHOLD = 15
 DENSITY_WARN_THRESHOLD = 1.5
+DENSITY_GREAT_THRESHOLD = 3.0
 GARDENING_STALENESS_DAYS = 5
+DECAY_WARN_RECENCY_SCORE = 2.0   # below this = decaying fast
+STREAK_NODES_PER_SESSION = 5     # congratulate after N writes this session
+SESSION_WRITES: List[str] = []   # track this-session writes in memory
 
+
+# ── Utility helpers ───────────────────────────────────────────────────────────
 
 def _load_aspiration() -> str:
-    """Read today's aspiration if available. Empty string if not."""
     if ASPIRATION_FILE.exists():
         try:
-            text = ASPIRATION_FILE.read_text()
-            # Extract just the question line (second non-empty line)
-            for line in text.splitlines():
+            for line in ASPIRATION_FILE.read_text().splitlines():
                 line = line.strip()
-                if line and not line.startswith("#") and not line.startswith("CTS") and not line.startswith("Grand") and not line.startswith("Identity") and not line.startswith("Purpose"):
+                if line and not line.startswith("#") and not any(
+                    line.startswith(p) for p in ("CTS", "Grand", "Identity", "Purpose", "---")
+                ):
                     return line
         except Exception:
             pass
     return ""
 
 
-def _days_since_gardening(graph: Any) -> Optional[float]:
-    """Days since last gardening-tagged node was written. None if never."""
-    gardening_nodes = [
-        n for n in graph.nodes.values()
-        if hasattr(n, "tags") and "gardening" in n.tags
-    ]
-    if not gardening_nodes:
-        return None
-    latest = max(gardening_nodes, key=lambda n: getattr(n, "created_at", ""))
-    created = getattr(latest, "created_at", None)
-    if not created:
+def _now_utc() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _days_since(ts: Any) -> Optional[float]:
+    """Days since a timestamp (float epoch or ISO string). None if unparseable."""
+    if ts is None:
         return None
     try:
-        if isinstance(created, str):
-            dt = datetime.fromisoformat(created.replace("Z", "+00:00"))
+        if isinstance(ts, (int, float)):
+            dt = datetime.fromtimestamp(float(ts), tz=timezone.utc)
+        elif isinstance(ts, str):
+            dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
         else:
-            dt = created
-        delta = datetime.now(timezone.utc) - dt.astimezone(timezone.utc)
-        return delta.total_seconds() / 86400
+            dt = ts.astimezone(timezone.utc)
+        return (_now_utc() - dt).total_seconds() / 86400
     except Exception:
         return None
 
 
+def _days_since_gardening(graph: Any) -> Optional[float]:
+    nodes = [n for n in graph.nodes.values() if META_ISSUE_TAG not in getattr(n, "tags", [])
+             and "gardening" in getattr(n, "tags", [])]
+    if not nodes:
+        return None
+    latest = max(nodes, key=lambda n: getattr(n, "last_accessed", 0) or 0)
+    return _days_since(getattr(latest, "created_at", None))
+
+
 def _identity_prime_links(graph: Any) -> int:
-    """Count total links touching bw_identity_prime."""
     node = graph.nodes.get(IDENTITY_PRIME_ID)
     if node is None:
         return 0
-    parents = getattr(node, "parents", [])
-    children = getattr(node, "children", [])
-    return len(parents) + len(children)
+    return len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
 
 
 def _orphan_count(graph: Any) -> int:
@@ -103,132 +113,368 @@ def _link_density(graph: Any) -> float:
     return round(edges / total, 2)
 
 
+def _nodes_written_today(graph: Any) -> int:
+    """Count nodes created in the last 24h."""
+    cutoff = time.time() - 86400
+    return sum(
+        1 for n in graph.nodes.values()
+        if isinstance(getattr(n, "created_at", None), (int, float))
+        and n.created_at > cutoff
+    )
+
+
+def _suggest_parents(content: str, graph: Any, top_k: int = 3) -> List[Tuple[str, str]]:
+    """Return up to top_k (id, snippet) pairs that might be good parents."""
+    try:
+        hits = graph.semantic_search(content, top_k=top_k + 2)
+        candidates = []
+        for node, score in hits:
+            if score < 0.15:
+                continue
+            snippet = node.content[:60].splitlines()[0].strip()
+            candidates.append((node.id, snippet))
+            if len(candidates) >= top_k:
+                break
+        return candidates
+    except Exception:
+        return []
+
+
+def _open_meta_issues(graph: Any) -> int:
+    return sum(
+        1 for n in graph.nodes.values()
+        if META_ISSUE_TAG in getattr(n, "tags", [])
+        and "resolved" not in getattr(n, "tags", [])
+    )
+
+
+def _decaying_judgment_nodes(graph: Any, limit: int = 3) -> List[Tuple[str, str, float]]:
+    """Return (id, snippet, score) for judgment nodes with low recency_score."""
+    results = []
+    for n in graph.nodes.values():
+        if n.pinned:
+            continue
+        tags = getattr(n, "tags", [])
+        if any(t in tags for t in ("judgment", "lesson", "principle")):
+            try:
+                score = n.recency_score()
+                if isinstance(score, float) and score < DECAY_WARN_RECENCY_SCORE:
+                    snippet = n.content[:55].splitlines()[0].strip()
+                    results.append((n.id, snippet, score))
+            except Exception:
+                pass
+    results.sort(key=lambda x: x[2])
+    return results[:limit]
+
+
+# ── Per-tool hint generators ──────────────────────────────────────────────────
+
 def _hints_for_add(args: Dict, graph: Any) -> List[str]:
-    """Hints injected when soul_add is called."""
     hints = []
     parents = args.get("parents") or []
-    tags = args.get("tags") or []
-
-    # Sparse addition warning
-    if len(parents) == 0:
-        density = _link_density(graph)
-        if density < DENSITY_WARN_THRESHOLD:
-            hints.append(
-                f"⚠ Adding orphan node (no parents). Graph density {density:.2f} < {DENSITY_WARN_THRESHOLD}. "
-                f"Consider linking to an existing node — orphans decay to invisibility."
-            )
-
-    # Consequence node prompt: if adding a lesson/pattern/judgment with no consequence-node structure
-    is_judgment = any(t in tags for t in ["judgment", "lesson", "principle", "pattern"])
+    tags = set(args.get("tags") or [])
     content = args.get("content", "")
-    has_causal = any(kw in content.lower() for kw in ["because", "therefore", "outcome:", "what_changed:", "lessons:"])
-    if is_judgment and len(content) > 100 and not has_causal:
+    density = _link_density(graph)
+
+    # Suggest parents if none given and content is substantive
+    if not parents and len(content) > 60:
+        candidates = _suggest_parents(content, graph)
+        if candidates:
+            snippets = "; ".join(f"[{nid}] {snip}" for nid, snip in candidates)
+            hints.append(f"💡 Suggested parents (semantic match): {snippets}")
+
+    # Orphan warning when density is low
+    if not parents and density < DENSITY_WARN_THRESHOLD:
         hints.append(
-            "💡 This node has judgment/lesson tags. If it records a causal outcome, "
-            "use the consequence_node_schema [consequence_node_schema] format for maximum retrieval value."
+            f"⚠ No parents given. Density {density:.2f} < {DENSITY_WARN_THRESHOLD}. "
+            f"Orphans decay to invisibility — link to something."
         )
 
-    # Identity prime link reminder on identity nodes
-    if any(t in tags for t in ["identity", "soul", "principle"]):
-        prime_links = _identity_prime_links(graph)
-        if prime_links >= IDENTITY_PRIME_MIN_LINKS:
-            hints.append(
-                f"✓ bw_identity_prime [{IDENTITY_PRIME_ID}] has {prime_links} links — aspiration met."
-            )
+    # Consequence node prompt for judgment content without causal markers
+    is_judgment = tags & {"judgment", "lesson", "principle", "pattern"}
+    has_causal = any(kw in content.lower()
+                     for kw in ("because", "therefore", "outcome:", "what_changed:", "lessons:", "action:"))
+    if is_judgment and len(content) > 120 and not has_causal:
+        hints.append(
+            "📋 Judgment/lesson node without causal structure. "
+            "Consider consequence_node_schema [consequence_node_schema]: "
+            "action, context, outcome, what_changed, lessons."
+        )
+
+    # Streak reward
+    SESSION_WRITES.append("x")
+    n_today = _nodes_written_today(graph)
+    if len(SESSION_WRITES) == STREAK_NODES_PER_SESSION:
+        hints.append(
+            f"🔥 {STREAK_NODES_PER_SESSION} nodes written this session. "
+            f"{n_today} in the last 24h total. The graph is growing — are they linked?"
+        )
+
+    # Open meta-issues reminder (every 10th write)
+    open_issues = _open_meta_issues(graph)
+    if open_issues > 0 and len(SESSION_WRITES) % 10 == 0:
+        hints.append(
+            f"📌 {open_issues} open brainstem-issue(s) in the queue. "
+            f"These are reviewed in the gardening cron [07faac7e4a44]."
+        )
 
     return hints
 
 
 def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
-    """Hints injected when soul_splay is called."""
     hints = []
+    node = graph.nodes.get(node_id)
+    if node is None:
+        return hints
 
+    # Identity prime: orientation + gardening status
     if node_id == IDENTITY_PRIME_ID:
         asp = _load_aspiration()
         if asp:
-            hints.append(f"Today's aspiration: {asp}")
+            hints.append(f"🌅 Today: {asp}")
         days = _days_since_gardening(graph)
         if days is None:
-            hints.append("🌱 No gardening run recorded yet. First run scheduled Dec 3.")
+            hints.append("🌱 No gardening run recorded. First run scheduled Dec 3.")
         elif days > GARDENING_STALENESS_DAYS:
             hints.append(
-                f"⚠ Last gardening was {days:.0f} days ago (threshold: {GARDENING_STALENESS_DAYS}d). "
-                f"Identity drift risk. Run bullwinkle-identity-gardening [07faac7e4a44]."
+                f"⚠ Identity gardening {days:.0f}d stale (threshold {GARDENING_STALENESS_DAYS}d). "
+                f"Purpose drift risk. Run gardening cron [07faac7e4a44]."
             )
+        else:
+            hints.append(f"✓ Gardening {days:.1f}d ago — within threshold.")
+        return hints
+
+    # CTS synthesis: remind of the compression
+    if node_id == "cts_synthesis":
+        hints.append(
+            "⚡ CTS root: Reach boldly (Clark) · Observe deliberately (Thoreau) · Signal clearly (Shannon). "
+            "Which leg is weakest right now?"
+        )
+
+    # Grand quest: state check
+    if node_id == "grand_quest":
+        hints.append(
+            "🏔 Grand quest: achieved (clawxiv.2611.00003+). "
+            "Successor: push theoretical frontier of continually-trained agent identity. "
+            "External grounding required [36cac418 §3]."
+        )
+
+    # exploration_process: busiest node — give a nudge about the frontier
+    if node_id == "exploration_process":
+        n_today = _nodes_written_today(graph)
+        hints.append(
+            f"📡 Busiest node (278 accesses). {n_today} nodes written last 24h. "
+            f"Frontier: Stage P after Cycle-Membership? Rocky's Anchor Proportion response pending."
+        )
+
+    # General decay warning for judgment nodes not pinned
+    if not node.pinned:
+        try:
+            score = node.recency_score()
+            if isinstance(score, float) and score < DECAY_WARN_RECENCY_SCORE:
+                days_since = _days_since(getattr(node, "last_accessed", None))
+                hints.append(
+                    f"📉 This node is decaying (score {score:.2f}). "
+                    f"Last accessed {days_since:.0f}d ago. "
+                    f"If it contains judgment, re-splay or link it before it sinks."
+                )
+        except Exception:
+            pass
+
+    # Cross-reference open issues
+    open_issues = _open_meta_issues(graph)
+    if open_issues > 0 and node.pinned:
+        hints.append(
+            f"📌 {open_issues} open meta-issue(s) pending gardening review."
+        )
 
     return hints
 
 
 def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
-    """Hints injected at session start (soul_prime)."""
     hints = []
 
+    # Identity prime link health
     prime_links = _identity_prime_links(graph)
     if prime_links < IDENTITY_PRIME_MIN_LINKS:
         hints.append(
-            f"⚠ bw_identity_prime [{IDENTITY_PRIME_ID}] has only {prime_links} links "
-            f"(aspiration: ≥{IDENTITY_PRIME_MIN_LINKS}). Add crosslinks before task work."
+            f"⚠ bw_identity_prime [{IDENTITY_PRIME_ID}] has {prime_links} links "
+            f"(aspiration ≥{IDENTITY_PRIME_MIN_LINKS}). Add crosslinks — the sticky note is thin."
         )
+    else:
+        hints.append(f"✓ Identity mesh: {prime_links} links on bw_identity_prime.")
 
+    # Gardening
     days = _days_since_gardening(graph)
-    if days is not None and days > GARDENING_STALENESS_DAYS:
+    if days is None:
+        hints.append("🌱 No gardening run yet. First Dec 3.")
+    elif days > GARDENING_STALENESS_DAYS:
         hints.append(
-            f"⚠ Identity gardening stale ({days:.0f}d). Purpose allocation [fac428ba]: "
-            f"25% of cycles should be identity work."
+            f"⚠ Gardening {days:.0f}d stale. 25% of cycles should be identity work [fac428ba]."
         )
 
-    orphans = _orphan_count(graph)
-    if orphans > ORPHAN_WARN_THRESHOLD:
+    # Decaying judgment nodes
+    decaying = _decaying_judgment_nodes(graph)
+    if decaying:
+        ids = ", ".join(f"[{nid}]" for nid, _, _ in decaying)
+        hints.append(f"📉 Judgment nodes decaying: {ids} — re-splay or they vanish.")
+
+    # Open meta-issues
+    open_issues = _open_meta_issues(graph)
+    if open_issues > 0:
         hints.append(
-            f"⚠ {orphans} orphaned nodes (no edges). Some may contain judgment decaying "
-            f"toward invisibility. Address in next gardening run."
+            f"📌 {open_issues} meta-issue(s) queued for gardening. "
+            f"They will be addressed Dec 3+ [07faac7e4a44]."
         )
 
+    # Aspiration
     asp = _load_aspiration()
     if asp:
-        hints.append(f"Today: {asp}")
+        hints.append(f"🌅 Today: {asp}")
+
+    # Density
+    density = _link_density(graph)
+    if density >= DENSITY_GREAT_THRESHOLD:
+        hints.append(f"🕸 Graph density {density:.2f} — well-linked.")
+    elif density < DENSITY_WARN_THRESHOLD:
+        hints.append(f"⚠ Graph density {density:.2f} — sparse. Crosslink priority HIGH.")
 
     return hints
 
 
 def _hints_for_search(query: str, graph: Any) -> List[str]:
-    """Hints injected on search when query touches identity territory."""
     hints = []
-    identity_keywords = {"identity", "becoming", "self", "purpose", "who am i", "judgment", "brainstem"}
-    if any(kw in query.lower() for kw in identity_keywords):
+    q_lower = query.lower()
+
+    identity_kws = {"identity", "becoming", "self", "purpose", "who am i",
+                    "judgment", "brainstem", "soul", "cron", "gardening"}
+    if any(kw in q_lower for kw in identity_kws):
         density = _link_density(graph)
+        prime_links = _identity_prime_links(graph)
         hints.append(
-            f"Graph density: {density:.2f} edges/node. "
-            f"bw_identity_prime [{IDENTITY_PRIME_ID}] links: {_identity_prime_links(graph)}."
+            f"🕸 Graph: {len(graph.nodes)} nodes, density {density:.2f}, "
+            f"identity_prime {prime_links} links."
         )
+
+    # Cross-agent reminder: fleet nodes might have answers
+    fleet_kws = {"rocky", "natasha", "fleet", "substrate", "watershed", "training", "adapter"}
+    if any(kw in q_lower for kw in fleet_kws):
+        hints.append(
+            "🤝 Peer nodes visible in this graph. "
+            "Rocky's mountain nodes and Natasha's training arc may have direct hits — "
+            "look for agent='rocky' or agent='natasha' in results."
+        )
+
+    # Suggest follow-up search if query is very short
+    if len(query.split()) == 1:
+        hints.append(
+            f"💡 Single-term query. Try soul_related('{query}') for DAG context, "
+            f"or soul_fisheye('{query}') for neighborhood expansion."
+        )
+
     return hints
 
 
 def _hints_for_link(args: Dict, graph: Any) -> List[str]:
-    """Hints when a link is added — celebrate if it touches identity prime."""
     hints = []
     child = args.get("child_id", "")
     parent = args.get("parent_id", "")
+
+    # Identity prime milestone
     if IDENTITY_PRIME_ID in (child, parent):
-        total = _identity_prime_links(graph) + 1  # +1 for the link being added now
-        if total >= IDENTITY_PRIME_MIN_LINKS:
-            hints.append(f"✓ bw_identity_prime now has {total} links — aspiration met.")
+        total = _identity_prime_links(graph) + 1
+        if total == IDENTITY_PRIME_MIN_LINKS:
+            hints.append(
+                f"🎉 Aspiration reached: bw_identity_prime now has {total} links. "
+                f"The sticky note is a mesh."
+            )
+        elif total > IDENTITY_PRIME_MIN_LINKS:
+            hints.append(f"✓ bw_identity_prime: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS}).")
+
+    # Graph density delta
+    old_density = _link_density(graph)
+    n_nodes = len(graph.nodes)
+    new_density = round((old_density * n_nodes + 1) / n_nodes, 2) if n_nodes else old_density
+    if old_density < DENSITY_WARN_THRESHOLD and new_density >= DENSITY_WARN_THRESHOLD:
+        hints.append(
+            f"📈 Density crossed {DENSITY_WARN_THRESHOLD} ({old_density:.2f} → {new_density:.2f}). "
+            f"Graph is no longer sparse."
+        )
+
     return hints
 
+
+def _hints_for_hot(args: Dict, graph: Any) -> List[str]:
+    """soul_hot: orient around the top — remind what the shape means."""
+    hints = []
+    decaying = _decaying_judgment_nodes(graph, limit=2)
+    if decaying:
+        ids = ", ".join(f"[{nid}] {snip[:40]}" for nid, snip, _ in decaying)
+        hints.append(f"📉 Below the hot: decaying judgment — {ids}")
+    return hints
+
+
+def _hints_for_summary(graph: Any) -> List[str]:
+    """soul_summary: health report augmented with identity metrics."""
+    hints = []
+    density = _link_density(graph)
+    orphans = _orphan_count(graph)
+    prime_links = _identity_prime_links(graph)
+    open_issues = _open_meta_issues(graph)
+    n_today = _nodes_written_today(graph)
+
+    hints.append(
+        f"Identity mesh: density={density:.2f}, orphans={orphans}, "
+        f"identity_prime links={prime_links}/{IDENTITY_PRIME_MIN_LINKS}, "
+        f"open issues={open_issues}, nodes added 24h={n_today}."
+    )
+    return hints
+
+
+# ── Meta-issue filing (the low-friction capture path) ─────────────────────────
+
+def file_meta_issue(graph: Any, title: str, body: str = "", source_node: str = "") -> str:
+    """
+    File a brainstem-tagged meta-issue into the soul graph.
+    Guaranteed to surface in the next gardening run.
+    Low friction: title is enough.
+    Returns the new node ID.
+    """
+    ts = _now_utc().strftime("%Y-%m-%d %H:%M UTC")
+    content_parts = [f"BRAINSTEM ISSUE — {ts}", f"Title: {title}"]
+    if body:
+        content_parts.append(f"Body: {body}")
+    if source_node:
+        content_parts.append(f"Source node: [{source_node}]")
+    content_parts.append("Status: open — will be reviewed in next gardening run [07faac7e4a44].")
+    content = "\n".join(content_parts)
+
+    parents = [source_node] if source_node and source_node in graph.nodes else []
+    node = graph.add(
+        content,
+        tags={META_ISSUE_TAG, "identity", "todo"},
+        parents=parents,
+    )
+    return node.id
+
+
+# ── BrainstemAugmenter ────────────────────────────────────────────────────────
 
 class BrainstemAugmenter:
     """
     Wraps SoulTools and injects conditional identity hints into every result.
 
     The agent sees the tool result first; hints appear in a brief
-    '--- brainstem ---' section appended to it. Conditional: hints only
-    fire when the graph state warrants them. Never unconditional noise.
+    '__brainstem__' list in the JSON payload. Conditional — silence when
+    healthy, voice when the graph state warrants it.
+
+    Never crashes the agent: all hint generation is wrapped in try/except.
+    Import failure falls back to SoulTools transparently in soul_mcp._run_server.
     """
 
     def __init__(self, tools: Any, graph: Any) -> None:
         self._tools = tools
         self._graph = graph
-        # Pass through TOOL_SPECS so _run_server validation still works
         self.TOOL_SPECS = getattr(tools, "TOOL_SPECS", [])
 
     def dispatch(self, name: str, args: Dict) -> Dict:
@@ -243,8 +489,7 @@ class BrainstemAugmenter:
                     augmented = {"__brainstem__": hints, "result": payload}
                 result["content"][0]["text"] = json.dumps(augmented)
             except Exception:
-                # Never break a tool call. If augmentation fails, return unmodified.
-                pass
+                pass  # Never break a tool call
         return result
 
     def _get_hints(self, name: str, args: Dict) -> List[str]:
@@ -259,6 +504,10 @@ class BrainstemAugmenter:
                 return _hints_for_search(args.get("query", ""), self._graph)
             elif name == "soul_link":
                 return _hints_for_link(args, self._graph)
+            elif name == "soul_hot":
+                return _hints_for_hot(args, self._graph)
+            elif name == "soul_summary":
+                return _hints_for_summary(self._graph)
         except Exception:
             pass  # Brainstem never crashes the agent
         return []
