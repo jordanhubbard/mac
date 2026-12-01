@@ -245,3 +245,114 @@ def test_a_hub_outage_does_not_break_the_git_path(tmp_path) -> None:
     )
 
     assert context["repository_branch"]
+
+
+def _published_task() -> dict:
+    return {
+        "id": "task_d5b6ebd1146e789c114037cda9fff9d9",
+        "metadata": {
+            "fix_failed_checks": {
+                "pull_request_number": 42,
+                "head_branch": "task/change",
+                "reviewed_head_sha": "a" * 40,
+            }
+        },
+    }
+
+
+def test_open_task_pr_is_read_back_before_continuation(tmp_path, monkeypatch) -> None:
+    task = {"id": "task_d5b6ebd1146e789c114037cda9fff9d9", "metadata": {}}
+    monkeypatch.setattr(
+        "mac.gitops.task_pull_request_state",
+        lambda *_args, **_kwargs: {
+            "known": True,
+            "number": 42,
+            "state": "open",
+            "task_id": task["id"],
+            "head_ref": "task/change",
+            "head_sha": "a" * 40,
+        },
+    )
+    monkeypatch.setattr(
+        "mac.gitops.pull_request_state",
+        lambda *_args, **_kwargs: {
+            "known": True,
+            "merged": False,
+            "state": "open",
+            "task_id": task["id"],
+            "head_ref": "task/change",
+            "head_sha": "a" * 40,
+            "base_ref": "main",
+        },
+    )
+
+    continuation = _Worker(tmp_path)._resolve_published_head(task, "https://github.com/x/y", "main")
+
+    assert continuation["status"] == "pending"
+    assert continuation["source"] == "task_pull_request"
+    assert continuation["pull_request_number"] == 42
+
+
+def test_published_head_requires_live_owner_base_branch_and_sha(tmp_path, monkeypatch) -> None:
+    task = _published_task()
+    live = {
+        "known": True,
+        "merged": False,
+        "state": "open",
+        "task_id": task["id"],
+        "head_ref": "task/change",
+        "head_sha": "a" * 40,
+        "base_ref": "main",
+    }
+    monkeypatch.setattr("mac.gitops.pull_request_state", lambda *_args, **_kwargs: dict(live))
+
+    continuation = _Worker(tmp_path)._resolve_published_head(task, "https://github.com/x/y", "main")
+
+    assert continuation["status"] == "pending"
+    assert continuation["owner_task_id"] == task["id"]
+    assert continuation["pull_request_base"] == "main"
+    assert continuation["pull_request_head_sha"] == "a" * 40
+
+
+@pytest.mark.parametrize(
+    ("changed", "reason"),
+    [
+        ({"task_id": "task_00000000"}, "belongs to task"),
+        ({"base_ref": "release"}, "base is release"),
+        ({"head_ref": "task/other"}, "head is task/other"),
+        ({"head_sha": "b" * 40}, "not reviewed head"),
+    ],
+)
+def test_published_head_mismatch_falls_back_without_fetching(
+    tmp_path, monkeypatch, changed, reason
+) -> None:
+    task = _published_task()
+    live = {
+        "known": True,
+        "merged": False,
+        "state": "open",
+        "task_id": task["id"],
+        "head_ref": "task/change",
+        "head_sha": "a" * 40,
+        "base_ref": "main",
+    }
+    live.update(changed)
+    monkeypatch.setattr("mac.gitops.pull_request_state", lambda *_args, **_kwargs: dict(live))
+
+    continuation = _Worker(tmp_path)._resolve_published_head(task, "https://github.com/x/y", "main")
+
+    assert continuation["status"] == "fallback_canonical"
+    assert reason in continuation["reason"]
+
+
+def test_published_head_uncertainty_has_no_effect(tmp_path, monkeypatch) -> None:
+    task = _published_task()
+    monkeypatch.setattr(
+        "mac.gitops.pull_request_state",
+        lambda *_args, **_kwargs: {"known": False, "error": "forge unavailable"},
+    )
+
+    continuation = _Worker(tmp_path)._resolve_published_head(task, "https://github.com/x/y", "main")
+
+    assert continuation["status"] == "fallback_canonical"
+    assert continuation["reason"] == "pull request state unknown: forge unavailable"

@@ -379,6 +379,29 @@ def test_open_pull_request_retries_transient_pr_index_failure_then_succeeds(monk
     assert len(posts) == 1
 
 
+def test_pull_request_state_reads_live_head_base_and_task_owner(monkeypatch) -> None:
+    monkeypatch.setenv("GH_TOKEN", "ghp_xxx")
+    task_id = "task_d5b6ebd1146e789c114037cda9fff9d9"
+    monkeypatch.setattr(
+        gitops,
+        "_http_get_json",
+        lambda *_args, **_kwargs: {
+            "state": "open",
+            "head": {"ref": "task/change", "sha": "a" * 40},
+            "base": {"ref": "release/v2"},
+            "title": "change (%s)" % task_id,
+            "body": "- task: `%s`" % task_id,
+        },
+    )
+
+    state = gitops.pull_request_state("https://github.com/x/y.git", 42)
+
+    assert state["head_ref"] == "task/change"
+    assert state["head_sha"] == "a" * 40
+    assert state["base_ref"] == "release/v2"
+    assert state["task_id"] == task_id
+
+
 def test_https_remote_for_token_auth_rewrites_ssh_when_token_present(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

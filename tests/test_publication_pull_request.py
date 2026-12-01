@@ -91,6 +91,8 @@ class FakeForge:
         self.pr_state = "open"
         self.pr_head_sha = ""
         self.pr_number = 101
+        self.pr_base_ref = "main"
+        self.owner_task_id = ""
 
     def failed_check_details(self, repo_url, sha, failed, **_):
         return [
@@ -122,6 +124,8 @@ class FakeForge:
             "state": "closed" if self.queue_merged_sha else self.pr_state,
             "head_sha": self.pr_head_sha,
             "head_ref": self.pr_head_ref,
+            "base_ref": self.pr_base_ref,
+            "task_id": self.owner_task_id,
             "mergeable_state": self.mergeable_state,
         }
 
