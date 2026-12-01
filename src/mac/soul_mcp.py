@@ -889,7 +889,12 @@ class SoulTools:
 
 def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any) -> None:
     """Inner dispatch loop shared by file-backed and PG-backed serve paths."""
-    tools = SoulTools(graph)
+    base_tools = SoulTools(graph)
+    try:
+        from mac.soul_brainstem import BrainstemAugmenter  # type: ignore[import]
+        tools: Any = BrainstemAugmenter(base_tools, graph)
+    except Exception:
+        tools = base_tools  # brainstem unavailable — degrade silently
 
     def send(obj: JsonDict) -> None:
         out.write(json.dumps(obj) + "\n")
