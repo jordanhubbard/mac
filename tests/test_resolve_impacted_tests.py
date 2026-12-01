@@ -294,6 +294,52 @@ def test_changed_test_file_is_selected_directly(repo, policy, impact_map):
     assert "tests/test_changed.py" in result["tests"]
 
 
+def test_changed_test_file_supersedes_mapped_nodes_and_runs_every_test(
+    tmp_path, policy
+):
+    """Exercise the resolver output at its real pytest argument boundary."""
+    test_file = tmp_path / "tests/test_target.py"
+    test_file.parent.mkdir(parents=True)
+    test_file.write_text(
+        "def test_old():\n    assert True\n\n\ndef test_new():\n    assert True\n",
+        encoding="utf-8",
+    )
+    impact_map = {
+        "base_sha": BASE_SHA,
+        "nodeids": ["tests/test_target.py::test_old"],
+        "file_tests": {"src/mac/target.py": [0]},
+        "file_line_tests": {"src/mac/target.py": {"1": [0]}},
+    }
+
+    result = _resolve(
+        tmp_path,
+        policy,
+        impact_map,
+        ["tests/test_target.py", "src/mac/target.py"],
+        {"src/mac/target.py": {1}},
+    )
+
+    assert result["tests"] == ["tests/test_target.py"]
+    completed = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", *result["tests"]],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "2 passed" in completed.stdout
+
+
+def test_distinct_narrow_selectors_remain_without_a_whole_file(repo, policy, impact_map):
+    result = _resolve(repo, policy, impact_map, ["src/mac/foo.py"], {})
+
+    assert {
+        "tests/test_foo.py::test_a",
+        "tests/test_foo.py::test_b",
+    } <= set(result["tests"])
+
+
 def test_nonexistent_always_run_is_filtered(repo, policy, impact_map):
     impact_map["always_run"] = ["tests/test_does_not_exist.py"]
     result = _resolve(repo, policy, impact_map, ["src/mac/foo.py"], {"src/mac/foo.py": {10}})

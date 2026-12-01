@@ -182,6 +182,22 @@ def _resolvable(nodeids: Iterable[str], repo_root: Path) -> tuple[list[str], lis
     return kept, dropped
 
 
+def _normalize_selectors(selectors: Iterable[str]) -> list[str]:
+    """Remove node selectors already covered by a whole-file selector.
+
+    Pytest does not treat overlapping selectors as a union: when a file path is
+    followed by a node from that file, only the node is collected. Passing only
+    the file preserves the resolver's intended whole-file coverage.
+    """
+    selectors = sorted(set(selectors))
+    whole_files = {selector for selector in selectors if "::" not in selector}
+    return [
+        selector
+        for selector in selectors
+        if "::" not in selector or selector.partition("::")[0] not in whole_files
+    ]
+
+
 def _scopes(source: str) -> dict[str, tuple[int, int]]:
     """Qualified scope name -> inclusive line span, for every def/class.
 
@@ -506,6 +522,7 @@ def resolve(
     # entry (tests/test_control_plane_public_contract.py). That decomposition is
     # what identified the real cost of the in-sandbox gate, and reconstructing
     # it took hand-instrumentation because the resolver reported only a total.
+    resolvable = _normalize_selectors(resolvable)
     always_set = set(always_selected)
     return {
         "schema": SCHEMA,
