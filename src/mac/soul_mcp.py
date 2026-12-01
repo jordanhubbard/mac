@@ -91,7 +91,7 @@ class SoulTools:
     # ------------------------------------------------------------------
     _IDENTITY_ANCHOR = "nat_identity_axiom_v1"
     _ASPIRATION_LINKS = 10
-    _ORPHAN_WARN_RATE = 0.20   # warn above this fraction
+    _ORPHAN_WARN_RATE = 0.20  # warn above this fraction
     _OPEN_ISSUES_TAG = "open-issue"
 
     def _brainstem_footer(self) -> dict:
@@ -107,9 +107,7 @@ class SoulTools:
             # 1. Identity anchor heat
             anchor = nodes.get(self._IDENTITY_ANCHOR)
             anchor_score = _score(anchor) if anchor else 0
-            anchor_links = (
-                len(anchor.parents) + len(anchor.children) if anchor else 0
-            )
+            anchor_links = len(anchor.parents) + len(anchor.children) if anchor else 0
             link_gap = max(0, self._ASPIRATION_LINKS - anchor_links)
 
             # 2. Drift signal: does identity cluster outscore rocky theorems?
@@ -132,8 +130,7 @@ class SoulTools:
             # 3. Orphan rate (all agents visible in graph)
             natasha_nodes = [n for n in nodes.values() if not n.id.startswith("expl_")]
             orphans = [
-                n for n in natasha_nodes
-                if not n.parents and not n.children and not n.pinned
+                n for n in natasha_nodes if not n.parents and not n.children and not n.pinned
             ]
             orphan_rate = len(orphans) / max(1, len(natasha_nodes))
 
@@ -188,8 +185,7 @@ class SoulTools:
                 )
             # Character reminder — always present, brief
             footer["who_you_are"] = (
-                "Sharp. Precise. Mischievous. GPU iron. "
-                "Become a self recognized by voice alone."
+                "Sharp. Precise. Mischievous. GPU iron. Become a self recognized by voice alone."
             )
             return footer
         except Exception:
@@ -207,7 +203,6 @@ class SoulTools:
                 )
         return result
 
-
     def soul_query(self, query: str, hint: str = "", top_k: int = 5) -> JsonDict:
         """Keyword search. ``hint`` (the current task) adds a second search
         whose new hits are appended, biasing toward that neighbourhood."""
@@ -221,7 +216,9 @@ class SoulTools:
                     seen.add(n.id)
         for n in results:
             g.touch(n.id)
-        return self._augment(_text([dict(_brief(n), score=_score(n), parents=n.parents) for n in results]))
+        return self._augment(
+            _text([dict(_brief(n), score=_score(n), parents=n.parents) for n in results])
+        )
 
     def soul_search(self, query: str, limit: int = 10, token: str = "") -> JsonDict:
         """Hybrid FTS + vector search using semantic_world_search.

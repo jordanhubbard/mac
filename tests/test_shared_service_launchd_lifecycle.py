@@ -1323,7 +1323,7 @@ def _run_qdrant_installer(tmp_path: Path, mode: str) -> subprocess.CompletedProc
         plist.write_text("old plist\n", encoding="utf-8")
         plist.chmod(0o640)
         wrapper.write_text(
-            "#!/bin/sh\nset -a\n. \"$HOME/.mac/service-env/qdrant.env\"\nset +a\n"
+            '#!/bin/sh\nset -a\n. "$HOME/.mac/service-env/qdrant.env"\nset +a\n'
             'exec docker run --name "$QDRANT_CONTAINER_NAME" "$QDRANT_IMAGE"\n',
             encoding="utf-8",
         )
@@ -1451,8 +1451,10 @@ def test_qdrant_failed_update_restores_configuration_and_old_runtime(
 
     assert result.returncode != 0
     assert "synthetic" in result.stderr or "did not become ready" in result.stderr
-    assert (mac_home / "service-env/qdrant.env").read_text().startswith(
-        "QDRANT_IMAGE=old/image:v1\nQDRANT_CONTAINER_NAME=old-qdrant\n"
+    assert (
+        (mac_home / "service-env/qdrant.env")
+        .read_text()
+        .startswith("QDRANT_IMAGE=old/image:v1\nQDRANT_CONTAINER_NAME=old-qdrant\n")
     )
     assert stat.S_IMODE((mac_home / "service-env/qdrant.env").stat().st_mode) == 0o640
     assert "UNRELATED_SECRET=preserve-exactly\n" in (mac_home / "mac.env").read_text()
@@ -1510,8 +1512,7 @@ def test_qdrant_update_refuses_to_replace_while_old_container_survives(
     ]
     assert (case_dir / "launch-state").read_text() == "inactive\n"
     assert not any(
-        call == "started:new-qdrant"
-        for call in (case_dir / "calls").read_text().splitlines()
+        call == "started:new-qdrant" for call in (case_dir / "calls").read_text().splitlines()
     )
 
 

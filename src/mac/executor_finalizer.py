@@ -1627,7 +1627,11 @@ def run_deterministic_git_finalizer(task_workspace: Path, task: Dict[str, Any]) 
     prepared_base_sha = _repository_prepared_base(task)
     lease_id = _repository_lease_id(task)
     destination_branch = branch if branch != "HEAD" else ""
-    runtime = task.get("metadata", {}).get("runtime", {}) if isinstance(task.get("metadata"), dict) else {}
+    runtime = (
+        task.get("metadata", {}).get("runtime", {})
+        if isinstance(task.get("metadata"), dict)
+        else {}
+    )
     continuation = runtime.get("repository_continuation", {}) if isinstance(runtime, dict) else {}
     if isinstance(continuation, dict) and continuation.get("status") in {
         "continued",
