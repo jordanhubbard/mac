@@ -167,6 +167,29 @@ def _decaying_judgment_nodes(graph: Any, limit: int = 3) -> List[Tuple[str, str,
     return results[:limit]
 
 
+def _unanswered_peer_messages(graph: Any, ttl_days: float = 3.0) -> List[Tuple[str, str, float]]:
+    """Return (id, to_agent, age_days) for peer messages past their TTL with no reply."""
+    results = []
+    for n in graph.nodes.values():
+        tags = getattr(n, "tags", [])
+        if "peer-message" not in tags:
+            continue
+        content = getattr(n, "content", "")
+        # Determine target
+        if "agent_rocky" in content or "→ agent_rocky" in content:
+            target = "Rocky"
+        elif "agent_natasha" in content or "→ agent_natasha" in content:
+            target = "Natasha"
+        else:
+            continue
+        age = _days_since(getattr(n, "created_at", None))
+        if age is None or age < ttl_days:
+            continue
+        results.append((n.id, target, age))
+    results.sort(key=lambda x: -x[2])  # oldest first
+    return results
+
+
 # ── Per-tool hint generators ──────────────────────────────────────────────────
 
 def _hints_for_add(args: Dict, graph: Any) -> List[str]:
@@ -267,6 +290,31 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             f"Frontier: Stage P after Cycle-Membership? Rocky's Anchor Proportion response pending."
         )
 
+    # sensing_platform_design: physical world grounding
+    if node_id == "sensing_platform_design":
+        hints.append(
+            "🌊 Sensing platform: Rocky's mountain work is the fleet's only external grounding. "
+            "Is the creek data still flowing? Has a falsifiable prediction been made yet?"
+        )
+
+    # precis_mcp_tool_surface: potentially stale reference (130 accesses, 3 links, old)
+    if node_id == "precis_mcp_tool_surface":
+        hints.append(
+            "🔧 precis-mcp tool surface — high access, sparse links, 25d old. "
+            "Has the tool surface changed? Is this still accurate? Update or supersede."
+        )
+
+    # High-access freshness nudge (generic, fires for any hot node > 20 accesses and > 15d old)
+    ac = getattr(node, "access_count", 0)
+    age = _days_since(getattr(node, "created_at", None))
+    if ac > 20 and age and age > 15 and not node.pinned:
+        links = len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
+        hints.append(
+            f"🔄 Accessed {ac}x, {age:.0f}d old, {links} links. "
+            f"You return here often — is the content still ideal? "
+            f"Update or supersede if you see improvements."
+        )
+
     # General decay warning for judgment nodes not pinned
     if not node.pinned:
         try:
@@ -325,6 +373,14 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
         hints.append(
             f"📌 {open_issues} meta-issue(s) queued for gardening. "
             f"They will be addressed Dec 3+ [07faac7e4a44]."
+        )
+
+    # Unanswered peer messages past TTL
+    pending = _unanswered_peer_messages(graph)
+    for msg_id, target, age in pending[:2]:  # cap at 2 so it doesn't flood
+        hints.append(
+            f"📬 Message to {target} [{msg_id}] unanswered {age:.0f}d. "
+            f"Nudge: add a follow-up soul node or escalate."
         )
 
     # Aspiration
