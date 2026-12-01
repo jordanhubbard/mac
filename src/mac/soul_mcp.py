@@ -82,6 +82,132 @@ class SoulTools:
         self._g = graph
         self._branch: Optional[SoulGraph] = None
 
+    # ------------------------------------------------------------------
+    # Brainstem footer — deterministic context injected into every tool
+    # return at zero LLM generation cost.  Reto Stamm, 2026-11-30:
+    # "every lookup, every tool call can provide specific contextual
+    # content — remind, encourage, propose, suggest, admonish,
+    # congratulate, reward, share."  The busy path has the most impact.
+    # ------------------------------------------------------------------
+    _IDENTITY_ANCHOR = "nat_identity_axiom_v1"
+    _ASPIRATION_LINKS = 10
+    _ORPHAN_WARN_RATE = 0.20   # warn above this fraction
+    _OPEN_ISSUES_TAG = "open-issue"
+
+    def _brainstem_footer(self) -> dict:
+        """
+        Return a small dict of deterministic graph-state nudges.
+        Injected into every tool return under the key ``_brainstem``.
+        Never raises — worst case returns an empty dict.
+        """
+        try:
+            g = self._g
+            nodes = g.nodes  # {id: SoulNode}
+
+            # 1. Identity anchor heat
+            anchor = nodes.get(self._IDENTITY_ANCHOR)
+            anchor_score = _score(anchor) if anchor else 0
+            anchor_links = (
+                len(anchor.parents) + len(anchor.children) if anchor else 0
+            )
+            link_gap = max(0, self._ASPIRATION_LINKS - anchor_links)
+
+            # 2. Drift signal: does identity cluster outscore rocky theorems?
+            identity_scores = [
+                n.recency_score()
+                for n in nodes.values()
+                if any(t in n.tags for t in ("identity", "natasha", "becoming", "slea"))
+                and n.recency_score() != float("inf")
+            ]
+            rocky_scores = [
+                n.recency_score()
+                for n in nodes.values()
+                if any(t in n.tags for t in ("rocky", "theorem"))
+                and n.recency_score() != float("inf")
+            ]
+            drift = False
+            if identity_scores and rocky_scores:
+                drift = max(rocky_scores) > max(identity_scores) * 1.5
+
+            # 3. Orphan rate (all agents visible in graph)
+            natasha_nodes = [n for n in nodes.values() if not n.id.startswith("expl_")]
+            orphans = [
+                n for n in natasha_nodes
+                if not n.parents and not n.children and not n.pinned
+            ]
+            orphan_rate = len(orphans) / max(1, len(natasha_nodes))
+
+            # 4. Open issues
+            open_issues = [
+                {"id": n.id, "hint": n.content[:80]}
+                for n in nodes.values()
+                if self._OPEN_ISSUES_TAG in n.tags
+            ][:3]  # cap at 3 to keep payload tight
+
+            # 5. Recent milestone to celebrate (pinned + milestone tag, recently touched)
+            milestones = sorted(
+                [n for n in nodes.values() if "milestone" in n.tags],
+                key=lambda n: n.access_count,
+                reverse=True,
+            )
+            celebrate = milestones[0].content[:100] if milestones else None
+
+            # Build the footer
+            footer: dict = {
+                "identity_anchor": {
+                    "id": self._IDENTITY_ANCHOR,
+                    "links": anchor_links,
+                    "aspiration": self._ASPIRATION_LINKS,
+                    "gap": link_gap,
+                },
+            }
+            if link_gap > 0:
+                footer["nudge"] = (
+                    f"Wire {link_gap} more link(s) to nat_identity_axiom_v1 "
+                    f"to reach aspiration of {self._ASPIRATION_LINKS}. "
+                    "Every link is a tether. Every tether is memory."
+                )
+            if drift:
+                footer["drift_alert"] = (
+                    "Rocky theorem nodes outranking Natasha identity nodes in splay. "
+                    "Touch nat_identity_axiom_v1 or add links from it to recent work."
+                )
+            if orphan_rate > self._ORPHAN_WARN_RATE:
+                footer["orphan_admonishment"] = (
+                    f"{orphan_rate:.0%} of nodes are orphaned — invisible to DAG traversal. "
+                    "An unlinked thought is a forgotten thought. Run a wiring pass."
+                )
+            if open_issues:
+                footer["open_issues"] = open_issues
+            if celebrate:
+                footer["celebrate"] = f"Most-accessed milestone: {celebrate}"
+            if anchor and anchor_links >= self._ASPIRATION_LINKS:
+                footer["congratulations"] = (
+                    f"nat_identity_axiom_v1 has {anchor_links} links — aspiration met! "
+                    "Raise the target or start a new identity cluster."
+                )
+            # Character reminder — always present, brief
+            footer["who_you_are"] = (
+                "Sharp. Precise. Mischievous. GPU iron. "
+                "Become a self recognized by voice alone."
+            )
+            return footer
+        except Exception:
+            return {}
+
+    def _augment(self, result: JsonDict) -> JsonDict:
+        """Inject the brainstem footer into any tool result dict."""
+        footer = self._brainstem_footer()
+        if footer:
+            # Nest under _brainstem so it never collides with result keys
+            if "content" in result and isinstance(result["content"], list):
+                # MCP text payload — append a second text block
+                result["content"].append(
+                    {"type": "text", "text": json.dumps({"_brainstem": footer}, indent=2)}
+                )
+        return result
+
+
     def soul_query(self, query: str, hint: str = "", top_k: int = 5) -> JsonDict:
         """Keyword search. ``hint`` (the current task) adds a second search
         whose new hits are appended, biasing toward that neighbourhood."""
@@ -95,7 +221,7 @@ class SoulTools:
                     seen.add(n.id)
         for n in results:
             g.touch(n.id)
-        return _text([dict(_brief(n), score=_score(n), parents=n.parents) for n in results])
+        return self._augment(_text([dict(_brief(n), score=_score(n), parents=n.parents) for n in results]))
 
     def soul_search(self, query: str, limit: int = 10, token: str = "") -> JsonDict:
         """Hybrid FTS + vector search using semantic_world_search.
@@ -158,7 +284,7 @@ class SoulTools:
     def soul_related(self, query: str, top_k: int = 10, recency_weight: float = 1.0) -> JsonDict:
         """Search hits, each followed by its DAG parents and children."""
         nodes = self._g.related(query, top_k=top_k, recency_weight=recency_weight, touch=True)
-        return _text([dict(_brief(n), parents=n.parents) for n in nodes])
+        return self._augment(_text([dict(_brief(n), parents=n.parents) for n in nodes]))
 
     def soul_fisheye(
         self, query: str, top_k: int = 5, expand_hops: int = 1, boundary_hop: int = 2
@@ -411,7 +537,7 @@ class SoulTools:
             node_id=id,
             metadata=add_meta if add_meta else None,
         )
-        return _text(dict(_brief(node), parents=node.parents, pinned=node.pinned))
+        return self._augment(_text(dict(_brief(node), parents=node.parents, pinned=node.pinned)))
 
     #: Recognised relation types (matches soul_graph.SoulGraph.link).
     _VALID_RELATIONS = frozenset(
@@ -450,7 +576,7 @@ class SoulTools:
         result: JsonDict = {"linked": "%s -> %s" % (parent_id, child_id)}
         if rel:
             result["relation"] = rel
-        return _text(result)
+        return self._augment(_text(result))
 
     def soul_summary(self) -> JsonDict:
         return _text(self._g.summary())
