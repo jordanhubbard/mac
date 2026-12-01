@@ -1886,6 +1886,7 @@ def pull_request_state(
             "head_ref": "",
         }
     head = pr.get("head") if isinstance(pr.get("head"), dict) else {}
+    base = pr.get("base") if isinstance(pr.get("base"), dict) else {}
     return {
         "known": True,
         "merged": bool(pr.get("merged") or pr.get("merged_at")),
@@ -1893,6 +1894,7 @@ def pull_request_state(
         "state": str(pr.get("state") or ""),
         "head_sha": str((head or {}).get("sha") or "").strip(),
         "head_ref": str((head or {}).get("ref") or "").strip(),
+        "base_ref": str((base or {}).get("ref") or "").strip(),
         # The task that owns this pull request, from the marker every
         # MAC-authored PR body carries ("" for a PR MAC did not open).
         "task_id": _mac_task_id(str(pr.get("title") or ""), str(pr.get("body") or "")),
