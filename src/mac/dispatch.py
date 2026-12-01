@@ -726,6 +726,14 @@ class RemoteDispatch:
         body = _drop_none({"actor": actor, "reason": reason})
         return _Dictish(self._post("/tasks/%s/stop" % quote(task_id, safe=""), body))
 
+    def start_stopped_task(self, task_id: str, *, actor: str) -> _Dictish:
+        return _Dictish(
+            self._post(
+                "/tasks/%s/start-stopped" % quote(task_id, safe=""),
+                {"actor": actor},
+            )
+        )
+
     def update_task(self, task_id: str, **fields: Any) -> _Dictish:
         return _Dictish(self._put("/tasks/%s" % quote(task_id, safe=""), _drop_none(dict(fields))))
 

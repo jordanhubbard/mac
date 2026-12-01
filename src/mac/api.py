@@ -2105,7 +2105,7 @@ def _required_scope(method: str, path: str) -> Optional[str]:
         # by a plain `write` token (TokenPrincipal.has_scope), so a
         # non-fleet write-scoped caller still cannot flush the queue.
         return "review:advance"
-    if re.match(r"^/tasks/[^/]+/(force-complete|reopen|release|ask|answer)$", path):
+    if re.match(r"^/tasks/[^/]+/(force-complete|reopen|release|ask|answer|start-stopped)$", path):
         # These recovery/control-plane endpoints bypass normal worker flow or
         # make held work dispatchable. They must never be available to an
         # ordinary task writer.
@@ -5545,6 +5545,22 @@ def create_app(
     ) -> Dict[str, Any]:
         principal.require_admin()
         return cp.stop_task(task_id, actor=body.actor, reason=body.reason).to_dict()
+
+    @app.post("/tasks/{task_id}/start-stopped")
+    def start_stopped_task(
+        task_id: str,
+        body: TaskRecoveryRequest,
+        background_tasks: BackgroundTasks,
+        principal: TokenPrincipal = Depends(_get_principal),
+    ) -> Dict[str, Any]:
+        principal.require_admin()
+        task = cp.start_stopped_task(task_id, actor=body.actor, drain_outbox=False)
+        background_tasks.add_task(
+            cp.drain_task_transition_outbox_best_effort,
+            task_id=task_id,
+            limit=20,
+        )
+        return task.to_dict()
 
     def _authorize_task_board(
         principal: TokenPrincipal,
