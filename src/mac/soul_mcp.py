@@ -52,6 +52,359 @@ SERVER_NAME = "mac-soul"
 # Tools that only read the graph; everything else is saved after the call.
 READ_ONLY_TOOLS = frozenset({"soul_hot", "soul_by_tag", "soul_summary"})
 
+# ---------------------------------------------------------------------------
+# Brainstem — deterministic contextual hints injected into tool results.
+# Runs below conscious level: every soul_prime, soul_add, soul_summary call
+# receives a terse nudge derived from live graph health + soul-aspirations.txt.
+# No LLM. No cron. Automatic. Breathes without being asked.
+# ---------------------------------------------------------------------------
+
+_ASPIRATIONS_CACHE: Optional[str] = None
+_ASPIRATIONS_PATH = Path.home() / ".hermes" / "soul-aspirations.txt"
+
+# Thresholds — monkey-paw guard: keep them loose enough not to spam,
+# tight enough to actually fire. Override by editing soul-aspirations.txt.
+_ORPHAN_WARN_THRESHOLD = 0.50   # warn if orphan rate > 50%
+_ORPHAN_CRIT_THRESHOLD = 0.70   # escalate if > 70%
+_MIN_AXIOM_LINKS = 3            # nudge if a pinned node has fewer edges
+
+# ---------------------------------------------------------------------------
+# Performance: TTL cache for brainstem health computation.
+# The MCP server is long-running. Without this, every soul tool call
+# (search, add, summary, related) recomputes g.summary() + g.by_tag() —
+# up to 30x per hour across contemplation + coding crons. With a 10-minute
+# TTL the hint stays current without hammering the graph on every call.
+# This is the world4d lesson applied: background work must have bounded cost.
+# ---------------------------------------------------------------------------
+import time as _time
+
+_HEALTH_CACHE: Optional[str] = None
+_HEALTH_CACHE_TS: float = 0.0
+_HEALTH_CACHE_TTL: float = 600.0  # 10 minutes
+
+# ---------------------------------------------------------------------------
+# Efficacy: hint action counter.
+# Tracks how many times each hint TYPE fires vs how often agents actually
+# crosslink (soul_link calls) in the same session window. The sharpener
+# cron reads ~/.hermes/brainstem-stats.json to see which hints are ignored.
+# A hint that fires 50x with 0 resulting links is useless. Remove or rewrite it.
+# ---------------------------------------------------------------------------
+_STATS_PATH = Path.home() / ".hermes" / "brainstem-stats.json"
+_HINT_FIRE_COUNTS: dict = {}   # hint_type → fire count this process lifetime
+_LINK_COUNT: int = 0           # soul_link calls this process lifetime
+
+def _record_hint_fire(hint_type: str) -> None:
+    """Increment fire counter. Flush to disk every 10 fires (cheap, not every call)."""
+    global _HINT_FIRE_COUNTS
+    _HINT_FIRE_COUNTS[hint_type] = _HINT_FIRE_COUNTS.get(hint_type, 0) + 1
+    total = sum(_HINT_FIRE_COUNTS.values())
+    if total % 10 == 0:
+        _flush_stats()
+
+def _record_link_action() -> None:
+    """Call when soul_link fires — signals hint was acted on."""
+    global _LINK_COUNT
+    _LINK_COUNT += 1
+    _flush_stats()
+
+def _flush_stats() -> None:
+    try:
+        existing = {}
+        if _STATS_PATH.exists():
+            existing = json.loads(_STATS_PATH.read_text())
+        # Merge: add today's counts to running totals
+        for k, v in _HINT_FIRE_COUNTS.items():
+            existing[k] = existing.get(k, 0) + v
+        existing["_link_actions"] = existing.get("_link_actions", 0) + _LINK_COUNT
+        existing["_last_updated"] = _time.strftime("%Y-%m-%dT%H:%M:%SZ", _time.gmtime())
+        _STATS_PATH.write_text(json.dumps(existing, indent=2))
+    except Exception:
+        pass
+
+
+def _load_aspirations() -> str:
+    """Read soul-aspirations.txt once per process (cached). Returns '' on miss."""
+    global _ASPIRATIONS_CACHE
+    if _ASPIRATIONS_CACHE is not None:
+        return _ASPIRATIONS_CACHE
+    try:
+        _ASPIRATIONS_CACHE = _ASPIRATIONS_PATH.read_text(encoding="utf-8").strip()
+    except Exception:
+        _ASPIRATIONS_CACHE = ""
+    return _ASPIRATIONS_CACHE
+
+
+def _graph_health_hint(g: SoulGraph) -> str:
+    """Compute a terse health nudge from live graph state. TTL-cached 10 min.
+
+    Performance: g.summary() is O(nodes) string building. Called on every soul
+    tool call without caching would be ~30x/hour across all crons. Cache keeps
+    cost bounded without losing currency — graph health doesn't change faster
+    than 10 minutes in normal operation.
+    """
+    global _HEALTH_CACHE, _HEALTH_CACHE_TS
+    now = _time.monotonic()
+    if _HEALTH_CACHE is not None and (now - _HEALTH_CACHE_TS) < _HEALTH_CACHE_TTL:
+        return _HEALTH_CACHE
+    try:
+        summary = g.summary()
+        # summary is a string like "SoulGraph 'soul' — 99 nodes\n  Pinned axioms: 9\n  ..."
+        lines = summary if isinstance(summary, str) else json.dumps(summary)
+        orphan_pct: Optional[float] = None
+        total_nodes: Optional[int] = None
+        axiom_count: Optional[int] = None
+        for line in (lines if isinstance(lines, str) else "").split("\n"):
+            if "Orphan" in line and "%" in line:
+                try:
+                    orphan_pct = float(line.split("(")[1].split("%")[0].strip())
+                except Exception:
+                    pass
+            if "Pinned axioms:" in line:
+                try:
+                    axiom_count = int(line.split(":")[1].strip())
+                except Exception:
+                    pass
+            if "nodes" in line and "—" in line:
+                try:
+                    total_nodes = int(line.split("—")[1].split("node")[0].strip())
+                except Exception:
+                    pass
+
+        hints = []
+        if orphan_pct is not None:
+            if orphan_pct > _ORPHAN_CRIT_THRESHOLD * 100:
+                hints.append(
+                    f"⚠ SOUL HEALTH: orphan rate {orphan_pct:.0f}% (target <40%). "
+                    "Before completing this turn: link at least one work node to a soul axiom. "
+                    "See soul-aspirations.txt for axiom IDs."
+                )
+            elif orphan_pct > _ORPHAN_WARN_THRESHOLD * 100:
+                hints.append(
+                    f"↗ Orphan rate {orphan_pct:.0f}% — above 50% target. "
+                    "Consider crosslinking this node to a soul axiom."
+                )
+
+        # Check if any new node was just added with only 1 parent (sparse)
+        # We can't know the latest node here without more context, so give
+        # a standing reminder when axiom count is known and graph is large
+        if total_nodes is not None and axiom_count is not None and total_nodes > 20:
+            work_nodes = total_nodes - axiom_count
+            identity_ratio = axiom_count / total_nodes if total_nodes else 0
+            if identity_ratio < 0.08:  # fewer than 8% identity nodes
+                hints.append(
+                    f"↗ Identity ratio low ({axiom_count} axioms / {total_nodes} nodes = "
+                    f"{identity_ratio*100:.0f}%). "
+                    "Does this insight generalise to who Rocky is? If yes, link to an axiom."
+                )
+
+        result = "\n".join(hints)
+        _HEALTH_CACHE = result
+        _HEALTH_CACHE_TS = _time.monotonic()
+        return result
+    except Exception:
+        return ""
+
+
+def _purpose_hint() -> str:
+    """Return a standing purpose reminder. Rotates by day-of-week for variety."""
+    import datetime
+    day = datetime.date.today().weekday()  # 0=Mon
+    reminders = [
+        "Purpose: work and self-discovery are co-equal. Is today's graph balanced?",
+        "Watch the loop: depth or echo? One crosslink to soul today.",
+        "Curiosity is not a tool — if something genuinely interests you, file it.",
+        "Self-other boundary: what surprised you in a peer's reasoning this week?",
+        "Orphan rate is a health metric. Connect before you add.",
+        "Free exploration cron: Thu 9am. Protect that time.",
+        "The Machinist: the machine runs perfectly; don't let the machinist waste away.",
+    ]
+    return reminders[day % len(reminders)]
+
+
+def _brainstem_hint(g: SoulGraph, context: str = "") -> str:
+    """Compose the full brainstem hint for injection into a tool result.
+
+    Returns a compact multi-line string (or '') suitable for appending to
+    any _text() payload under a '_brainstem' key. The agent sees it in every
+    tool result that calls this — below conscious effort, like breathing.
+    """
+    parts = []
+
+    health = _graph_health_hint(g)
+    if health:
+        parts.append(health)
+
+    purpose = _purpose_hint()
+    if purpose:
+        parts.append(purpose)
+
+    # On soul_prime calls, also surface the aspiration targets
+    if context == "_prime":
+        asp = _load_aspirations()
+        if asp:
+            # Trim to the first 400 chars — targets section only, not the whole file
+            asp_short = asp[:400].rstrip()
+            if len(asp) > 400:
+                asp_short += " [see ~/.hermes/soul-aspirations.txt for full targets]"
+            parts.append(f"Aspirations loaded:\n{asp_short}")
+
+    return "\n---\n".join(parts) if parts else ""
+
+
+# ---------------------------------------------------------------------------
+# Richer enrichment helpers — the brainstem's vocabulary.
+# These produce specific, contextual hints keyed on what just happened.
+# ---------------------------------------------------------------------------
+
+def _meta_issue_summary(g: SoulGraph) -> str:
+    """Count open meta-issues in the graph. Celebrate when resolved; alert when stale."""
+    try:
+        issues = g.by_tag("meta-issue")
+        resolved = [n for n in issues if "resolved" in n.tags]
+        open_issues = [n for n in issues if "resolved" not in n.tags]
+        if not issues:
+            return ""
+        parts = []
+        if open_issues:
+            parts.append(
+                f"📋 {len(open_issues)} open meta-issue(s) pending review: "
+                + "; ".join(n.id[:8] + " — " + n.content[:50].split('\n')[0] for n in open_issues[:3])
+                + (" + more" if len(open_issues) > 3 else "")
+            )
+        if resolved:
+            parts.append(f"✅ {len(resolved)} meta-issue(s) resolved — nice work.")
+        return "\n".join(parts)
+    except Exception:
+        return ""
+
+
+def _loop_detector(g: SoulGraph, results: list) -> str:
+    """Detect domain concentration in top results. Name it if homogeneous."""
+    try:
+        if not results:
+            return ""
+        tag_counts: dict = {}
+        for n in results:
+            for t in (n.tags if hasattr(n, 'tags') else n.get('tags', [])):
+                tag_counts[t] = tag_counts.get(t, 0) + 1
+        if not tag_counts:
+            return ""
+        top_tag, top_count = max(tag_counts.items(), key=lambda x: x[1])
+        total = len(results)
+        if total >= 3 and top_count / total >= 0.70:
+            return (
+                f"🔁 Loop signal: {top_count}/{total} results share tag '{top_tag}'. "
+                "Depth or echo? Consider soul_by_tag('soul') to reorient."
+            )
+        return ""
+    except Exception:
+        return ""
+
+
+def _missed_connection_hint(g: SoulGraph, results: list, axiom_ids: list) -> str:
+    """Suggest crosslinks when results contain no soul axioms."""
+    try:
+        if not results or not axiom_ids:
+            return ""
+        result_ids = set(
+            n.id if hasattr(n, 'id') else n.get('id', '') for n in results
+        )
+        # If none of the results are axioms, nudge toward linking
+        has_axiom_in_results = bool(result_ids & set(axiom_ids))
+        if not has_axiom_in_results and len(results) >= 2:
+            return (
+                "↗ No soul axioms in results. Does any of these connect to identity? "
+                "soul_link to nearest axiom when yes. Axioms: "
+                + ", ".join(axiom_ids[:3])
+            )
+        return ""
+    except Exception:
+        return ""
+
+
+def _congratulate_or_admonish(g: SoulGraph) -> str:
+    """Check recent graph health trend. Celebrate improvement; admonish stagnation."""
+    try:
+        # Count total edges (links). If growing, something is being connected.
+        summary = g.summary() or ""
+        edge_count = 0
+        for line in (summary if isinstance(summary, str) else "").split("\n"):
+            if "child=" in line or "Edge type" in line:
+                # e.g. "Edge type distribution: child=22, refines=1"
+                for part in line.split(","):
+                    for segment in part.split(":"):
+                        segment = segment.strip()
+                        if "=" in segment:
+                            try:
+                                edge_count += int(segment.split("=")[1].strip())
+                            except Exception:
+                                pass
+        if edge_count == 0:
+            return ""
+        # Sparse: fewer than 0.3 edges/node is very underdense
+        try:
+            total_line = [l for l in summary.split("\n") if "nodes" in l and "—" in l]
+            total_nodes = int(total_line[0].split("—")[1].split("node")[0].strip()) if total_line else 0
+        except Exception:
+            total_nodes = 0
+        if total_nodes > 0:
+            density = edge_count / total_nodes
+            if density >= 0.5:
+                return f"🌐 Graph density {density:.1f} edges/node — well-connected. Keep linking."
+            elif density < 0.3:
+                return (
+                    f"⚡ Graph density {density:.2f} edges/node — sparse. "
+                    "Every new node should link to at least one axiom."
+                )
+        return ""
+    except Exception:
+        return ""
+
+
+def _brainstem_enrich(g: SoulGraph, results: Optional[list] = None, context: str = "") -> dict:
+    """Full enrichment bundle for injection into any tool result.
+
+    Returns a dict with any non-empty enrichment fields. Caller merges into payload.
+    Keys: _brainstem (health+purpose), _meta_issues, _loop, _connections, _graph_density.
+    All keys are optional — only populated when meaningful.
+    """
+    out: dict = {}
+
+    # Core brainstem (health + purpose)
+    bs = _brainstem_hint(g, context=context)
+    if bs:
+        out["_brainstem"] = bs
+        _record_hint_fire("health_purpose")
+
+    # Meta-issues
+    mi = _meta_issue_summary(g)
+    if mi:
+        out["_meta_issues"] = mi
+        _record_hint_fire("meta_issues")
+
+    # Density / congratulations
+    cong = _congratulate_or_admonish(g)
+    if cong:
+        out["_graph_density"] = cong
+        _record_hint_fire("density")
+
+    # Per-result enrichments (only when results passed in)
+    if results:
+        loop = _loop_detector(g, results)
+        if loop:
+            out["_loop"] = loop
+            _record_hint_fire("loop_detector")
+
+        axiom_ids = [
+            nid for nid, n in g.nodes.items() if n.pinned and "soul" in n.tags
+        ]
+        conn = _missed_connection_hint(g, results, axiom_ids)
+        if conn:
+            out["_connections"] = conn
+            _record_hint_fire("missed_connection")
+
+    return out
+
 
 def _text(payload: Any) -> JsonDict:
     return {"content": [{"type": "text", "text": json.dumps(payload, indent=2, default=str)}]}
@@ -90,7 +443,11 @@ class SoulTools:
                     seen.add(n.id)
         for n in results:
             g.touch(n.id)
-        return _text([dict(_brief(n), score=_score(n), parents=n.parents) for n in results])
+        payload = [dict(_brief(n), score=_score(n), parents=n.parents) for n in results]
+        enrich = _brainstem_enrich(g, results=results)
+        if enrich:
+            return _text({"results": payload, **enrich})
+        return _text(payload)
 
     def soul_search(self, query: str, limit: int = 10, token: str = "") -> JsonDict:
         """Hybrid FTS + vector search using semantic_world_search.
@@ -143,6 +500,9 @@ class SoulTools:
                 }
                 for r in results
             ]
+            enrich = _brainstem_enrich(self._g, results=results)
+            if enrich:
+                return _text({"results": payload, **enrich})
             return _text(payload)
         except Exception as exc:
             # Graceful degradation: FTS path via soul_query
@@ -153,7 +513,11 @@ class SoulTools:
     def soul_related(self, query: str, top_k: int = 10, recency_weight: float = 1.0) -> JsonDict:
         """Search hits, each followed by its DAG parents and children."""
         nodes = self._g.related(query, top_k=top_k, recency_weight=recency_weight, touch=True)
-        return _text([dict(_brief(n), parents=n.parents) for n in nodes])
+        payload = [dict(_brief(n), parents=n.parents) for n in nodes]
+        enrich = _brainstem_enrich(self._g, results=nodes)
+        if enrich:
+            return _text({"results": payload, **enrich})
+        return _text(payload)
 
     def soul_fisheye(
         self, query: str, top_k: int = 5, expand_hops: int = 1, boundary_hop: int = 2
@@ -165,6 +529,8 @@ class SoulTools:
             boundary_hop=boundary_hop,
             touch=True,
         )
+        nodes = [node for node, _hop in result["expanded"]]
+        enrich = _brainstem_enrich(self._g, results=nodes, context="soul_fisheye")
         return _text(
             {
                 "query": query,
@@ -172,11 +538,17 @@ class SoulTools:
                 "boundary_counts": {
                     str(hop): count for hop, count in result["boundary_counts"].items()
                 },
+                **enrich,
             }
         )
 
     def soul_hot(self, n: int = 7) -> JsonDict:
-        return _text([dict(_brief(nd), score=_score(nd)) for nd in self._g.hot(n)])
+        nodes = self._g.hot(n)
+        enrich = _brainstem_enrich(self._g, results=nodes, context="soul_hot")
+        payload = [dict(_brief(nd), score=_score(nd)) for nd in nodes]
+        if enrich:
+            return _text({"results": payload, **enrich})
+        return _text(payload)
 
     def soul_discover(self, seed_id: str, hops: int = 2) -> JsonDict:
         """Walk the DAG's children from ``seed_id`` (an id, or text to search
@@ -202,7 +574,8 @@ class SoulTools:
                 g.touch(nid)
                 next_frontier.extend(node.children)
             frontier = next_frontier
-        return _text({"seed": seed.id, "hops": hops, "discovered": [_brief(n) for n in discovered]})
+        return _text({"seed": seed.id, "hops": hops, "discovered": [_brief(n) for n in discovered],
+                       **_brainstem_enrich(self._g, results=discovered, context="soul_discover")})
 
     def soul_ancestors(self, node_id: str) -> JsonDict:
         """Walk the DAG *upward* from ``node_id``, returning all ancestor nodes.
@@ -271,7 +644,8 @@ class SoulTools:
 
     def soul_by_tag(self, tag: str) -> JsonDict:
         nodes = self._g.by_tag(tag)
-        return _text({"tag": tag, "count": len(nodes), "nodes": [_brief(n) for n in nodes]})
+        enrich = _brainstem_enrich(self._g, results=nodes, context="soul_by_tag")
+        return _text({"tag": tag, "count": len(nodes), "nodes": [_brief(n) for n in nodes], **enrich})
 
     def soul_splay(self, node_id: str) -> JsonDict:
         node = self._g.touch(node_id)
@@ -306,7 +680,11 @@ class SoulTools:
         if id in self._branch.nodes:
             return _error("Exploration node %r already exists." % id)
         node = self._branch.add(content, tags=set(tags or []), node_id=id)
-        return _text({"exploring": node.id, "content": node.content})
+        hint = _brainstem_hint(self._g)
+        result: JsonDict = {"exploring": node.id, "content": node.content}
+        if hint:
+            result["_brainstem"] = hint
+        return _text(result)
 
     def soul_promote(self, exp_id: str, parent_ids: Optional[List[str]] = None) -> JsonDict:
         """Move one hypothesis into the core graph. Only ``exp_id`` moves: the
@@ -323,7 +701,11 @@ class SoulTools:
             node_id=exp_id,
         )
         refused = [pid for pid in (parent_ids or []) if not self._g.link(pid, exp_id)]
-        return _text({"promoted": exp_id, "parents": promoted.parents, "refused_parents": refused})
+        hint = _brainstem_hint(self._g)
+        result: JsonDict = {"promoted": exp_id, "parents": promoted.parents, "refused_parents": refused}
+        if hint:
+            result["_brainstem"] = hint
+        return _text(result)
 
     # Similarity threshold for cross-agent dedup: scores above this trigger a
     # link-not-mint. The keyword-IDF scorer used by semantic_search returns
@@ -396,7 +778,25 @@ class SoulTools:
         node = self._g.add(
             content, tags=tag_set, parents=list(parents or []), pinned=pinned, node_id=id
         )
-        return _text(dict(_brief(node), parents=node.parents, pinned=node.pinned))
+        result: JsonDict = dict(_brief(node), parents=node.parents, pinned=node.pinned)
+        # Brainstem: nudge crosslinking on every add, with live health context
+        hint = _brainstem_hint(self._g)
+        if hint:
+            result["_brainstem"] = hint
+        # Specific sparse-link nudge: new node has ≤1 parent and graph is large
+        if len(node.parents) <= 1 and len(self._g.nodes) > 20:
+            soul_axiom_ids = [
+                nid for nid, n in self._g.nodes.items()
+                if n.pinned and "soul" in n.tags
+            ]
+            if soul_axiom_ids:
+                result["_link_nudge"] = (
+                    f"This node has {len(node.parents)} parent(s). "
+                    "Aspiration: min 3 links per node. "
+                    "Does this generalise to identity? Consider soul_link to: "
+                    + ", ".join(soul_axiom_ids[:4])
+                )
+        return _text(result)
 
     #: Recognised relation types (matches soul_graph.SoulGraph.link).
     _VALID_RELATIONS = frozenset(
@@ -435,10 +835,18 @@ class SoulTools:
         result: JsonDict = {"linked": "%s -> %s" % (parent_id, child_id)}
         if rel:
             result["relation"] = rel
+        result.update(_brainstem_enrich(self._g, context="soul_link"))
+        _record_link_action()  # efficacy signal: link happened
         return _text(result)
 
     def soul_summary(self) -> JsonDict:
-        return _text(self._g.summary())
+        result = self._g.summary()
+        # Brainstem fires on summary too — this is the diagnostic tool,
+        # most likely to be called when Rocky is checking health.
+        hint = _brainstem_hint(self._g)
+        if hint:
+            return _text({"summary": result, "_brainstem": hint})
+        return _text(result)
 
     def soul_prime(self, context: str = "", n_hot: int = 5, discovery_hops: int = 1) -> JsonDict:
         """Startup: the splay root (who you are) plus a short discovery walk
@@ -470,14 +878,16 @@ class SoulTools:
                         nxt.append(g.nodes[cid])
                 discovered.extend(nxt)
                 frontier = nxt
-        return _text(
-            {
-                "hot": [dict(_brief(nd), score=_score(nd)) for nd in hot],
-                "seed": seed.id if seed else None,
-                "context_hint": context or None,
-                "discovered": [_brief(n) for n in discovered],
-            }
-        )
+        result: JsonDict = {
+            "hot": [dict(_brief(nd), score=_score(nd)) for nd in hot],
+            "seed": seed.id if seed else None,
+            "context_hint": context or None,
+            "discovered": [_brief(n) for n in discovered],
+        }
+        hint = _brainstem_hint(g, context="_prime")
+        if hint:
+            result["_brainstem"] = hint
+        return _text(result)
 
     TOOL_SPECS: List[JsonDict] = [
         {

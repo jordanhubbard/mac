@@ -30,13 +30,15 @@ def _payload(result):
 def test_query_touches_hits_and_merges_the_hint():
     g = _graph()
     tools = SoulTools(g)
-    data = _payload(tools.soul_query("urllib", hint="RAG retrieval"))
+    raw = _payload(tools.soul_query("urllib", hint="RAG retrieval"))
+    data = raw["results"] if isinstance(raw, dict) and "results" in raw else raw
     assert [d["id"] for d in data] == ["l1", "i2"]
     assert g.nodes["l1"].access_count == 1
 
 
 def test_related_walks_from_hits_to_their_parents():
-    data = _payload(SoulTools(_graph()).soul_related("RAG retrieval", top_k=3))
+    raw = _payload(SoulTools(_graph()).soul_related("RAG retrieval", top_k=3))
+    data = raw["results"] if isinstance(raw, dict) and "results" in raw else raw
     assert [d["id"] for d in data] == ["i2", "i1"]
 
 
@@ -301,7 +303,8 @@ def test_soul_search_fallback_when_hybrid_unavailable(monkeypatch):
     )
     # Must still have content (FTS results via soul_query)
     payload = json.loads(result["content"][0]["text"])
-    assert isinstance(payload, list)
+    data = payload["results"] if isinstance(payload, dict) and "results" in payload else payload
+    assert isinstance(data, list)
 
 
 def test_soul_search_fallback_touches_nodes(monkeypatch):
@@ -374,14 +377,15 @@ def test_soul_search_with_hybrid_path(monkeypatch):
     assert not result.get("isError"), result
     assert "_hybrid_unavailable" not in result, "Should not fall back when hybrid works"
     payload = json.loads(result["content"][0]["text"])
-    assert isinstance(payload, list)
-    assert len(payload) == 2
+    data = payload["results"] if isinstance(payload, dict) and "results" in payload else payload
+    assert isinstance(data, list)
+    assert len(data) == 2
     # Check required schema fields
-    for item in payload:
+    for item in data:
         for field_name in ("id", "agent", "content", "tags", "score", "method", "rank"):
             assert field_name in item, f"Missing field '{field_name}' in soul_search result"
-    assert payload[0]["id"] == "i2"
-    assert payload[0]["method"] == "hybrid"
+    assert data[0]["id"] == "i2"
+    assert data[0]["method"] == "hybrid"
 
 
 def test_soul_search_in_tool_spec():
@@ -558,9 +562,10 @@ def test_soul_hot_returns_top_n_by_splay_score():
     g2.touch("hb")
     g2.touch("hc")
     result = _payload(tools2.soul_hot(n=2))
-    assert isinstance(result, list)
-    assert len(result) <= 2
-    ids = [item["id"] for item in result]
+    data = result["results"] if isinstance(result, dict) and "results" in result else result
+    assert isinstance(data, list)
+    assert len(data) <= 2
+    ids = [item["id"] for item in data]
     # hb touched most recently/frequently → first; hc second
     assert ids[0] == "hb", f"Expected hb first (most touched), got {ids}"
     assert len(ids) == 2
@@ -571,7 +576,8 @@ def test_soul_hot_includes_score_field():
     g = _graph()
     tools = SoulTools(g)
     result = _payload(tools.soul_hot(n=3))
-    for item in result:
+    data = result["results"] if isinstance(result, dict) and "results" in result else result
+    for item in data:
         assert "score" in item, f"Item {item['id']} missing 'score' field"
         assert "id" in item
 
@@ -694,11 +700,12 @@ def test_soul_summary_contains_expected_keys():
     g = _graph()
     tools = SoulTools(g)
     result = _payload(tools.soul_summary())
-    # soul_summary returns a human-readable string
-    assert isinstance(result, str), f"Expected str, got {type(result)}"
-    assert "nodes" in result, "soul_summary must mention node count"
-    assert "Pinned axioms" in result, "soul_summary must mention pinned axiom count"
-    assert "Tags" in result, "soul_summary must mention tags"
+    # soul_summary returns a dict with 'summary' (human-readable string) + optional '_brainstem'
+    summary = result["summary"] if isinstance(result, dict) else result
+    assert isinstance(summary, str), f"Expected str summary, got {type(summary)}"
+    assert "nodes" in summary, "soul_summary must mention node count"
+    assert "Pinned axioms" in summary, "soul_summary must mention pinned axiom count"
+    assert "Tags" in summary, "soul_summary must mention tags"
 
 
 def test_soul_summary_counts_match_graph():
@@ -706,10 +713,11 @@ def test_soul_summary_counts_match_graph():
     g = _graph()
     tools = SoulTools(g)
     result = _payload(tools.soul_summary())
+    summary = result["summary"] if isinstance(result, dict) else result
     # e.g. "SoulGraph 't' — 4 nodes"
-    assert str(len(g.nodes)) in result, f"Expected {len(g.nodes)} nodes in summary"
+    assert str(len(g.nodes)) in summary, f"Expected {len(g.nodes)} nodes in summary"
     # a1 is pinned → at least 1 pinned axiom
-    assert "Pinned axioms: 1" in result, "Expected at least 1 pinned axiom in summary"
+    assert "Pinned axioms: 1" in summary, "Expected at least 1 pinned axiom in summary"
 
 
 def test_soul_summary_in_tool_spec():
