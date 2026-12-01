@@ -88,15 +88,19 @@ def server_block(
             "      - --agent",
             "      - %s" % json.dumps(agent),
         ]
-    return [
-        "  %s:" % SERVER_NAME,
-        "    command: %s" % json.dumps(python),
-        "    args:",
-    ] + args + [
-        "    timeout: 60",
-        "    connect_timeout: 30",
-        "    enabled: true",
-    ]
+    return (
+        [
+            "  %s:" % SERVER_NAME,
+            "    command: %s" % json.dumps(python),
+            "    args:",
+        ]
+        + args
+        + [
+            "    timeout: 60",
+            "    connect_timeout: 30",
+            "    enabled: true",
+        ]
+    )
 
 
 def ensure_mcp_server(
@@ -267,7 +271,9 @@ def ensure_skill(home: Path) -> str:
 # --- entry point ------------------------------------------------------------
 
 
-def install(home: Path, python: str, pg_url: Optional[str] = None, agent: Optional[str] = None) -> Dict[str, str]:
+def install(
+    home: Path, python: str, pg_url: Optional[str] = None, agent: Optional[str] = None
+) -> Dict[str, str]:
     config = home / "config.yaml"
     if not config.is_file():
         return {"status": "skipped", "reason": "no Hermes config at %s" % config}
@@ -299,12 +305,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument(
         "--agent",
         default=None,
-        help="Agent name for PG backend (required with --pg-url; "
-        "defaults to the hostname).",
+        help="Agent name for PG backend (required with --pg-url; defaults to the hostname).",
     )
     args = parser.parse_args(argv)
     try:
-        result = install(hermes_home(args.hermes_home), args.python, pg_url=args.pg_url, agent=args.agent)
+        result = install(
+            hermes_home(args.hermes_home), args.python, pg_url=args.pg_url, agent=args.agent
+        )
     except Exception as exc:  # noqa: BLE001 - reported, never half-silent
         print(json.dumps({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}))
         return 1
