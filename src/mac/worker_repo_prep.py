@@ -780,7 +780,43 @@ class RepoPrepMixin:
 
         candidate = _published_head_directive(task)
         if candidate is None:
-            return None
+            task_id = str(task.get("id") or "").strip()
+            if not task_id:
+                return None
+            try:
+                existing = gitops.task_pull_request_state(repo_url, task_id)
+            except Exception as exc:  # noqa: BLE001 - recorded as an unsafe lookup
+                existing = {"known": False, "error": str(exc)[:300]}
+            if not isinstance(existing, dict) or not existing.get("known"):
+                return {
+                    "schema": CONTINUATION_SCHEMA,
+                    "source": "task_pull_request",
+                    "status": "fallback_canonical",
+                    "reason": "task pull request state unknown: %s"
+                    % (existing.get("error") or "no answer"),
+                }
+            if not existing.get("number") or existing.get("state") != "open":
+                return None
+            if str(existing.get("task_id") or "") != task_id:
+                return None
+            head_branch = str(existing.get("head_ref") or "").strip()
+            if not head_branch:
+                return None
+            try:
+                from mac.worker import _validate_git_ref  # noqa: PLC0415
+
+                _validate_git_ref(head_branch)
+            except ValueError:
+                return None
+            candidate = {
+                "schema": CONTINUATION_SCHEMA,
+                "source": "task_pull_request",
+                "pull_request_number": int(existing["number"]),
+                "pull_request_url": "",
+                "head_branch": head_branch,
+                "reviewed_head_sha": str(existing.get("head_sha") or ""),
+                "round": 0,
+            }
         try:
             observed = gitops.pull_request_state(repo_url, candidate["pull_request_number"])
         except Exception as exc:  # noqa: BLE001 - unknown state falls back to canonical
