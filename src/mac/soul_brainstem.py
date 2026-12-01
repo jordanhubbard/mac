@@ -312,6 +312,16 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "Has the tool surface changed? Is this still accurate? Update or supersede."
         )
 
+    # Exploration run-state nodes: these are 25d+ old; nudge toward current run
+    if node_id in ("f1eb1c6c", "5110baca", "059a7f20"):
+        run_map = {"5110baca": "run 2", "f1eb1c6c": "run 3", "059a7f20": "run 4"}
+        label = run_map[node_id]
+        hints.append(
+            f"📋 Exploration {label} state (2026-11-06, 25d+ old). "
+            f"This is historical context — do not treat as current state. "
+            f"Check exploration_process for latest Prompt for Next Turn instead."
+        )
+
     # High-access freshness nudge (generic, fires for any hot node > 20 accesses and > 15d old)
     ac = getattr(node, "access_count", 0)
     age = _days_since(getattr(node, "created_at", None))
@@ -389,6 +399,17 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
         hints.append(
             f"📬 Message to {target} [{msg_id}] unanswered {age:.0f}d. "
             f"Nudge: add a follow-up soul node or escalate."
+        )
+
+    # Efficacy commitment nudge: wire mac task throughput into this report
+    # Triggered by node eee08cb4 (lane discipline note, Dec 1 2026)
+    # Fires only once per week to avoid nagging
+    _now = _now_utc()
+    if _now.weekday() == 0:  # Monday
+        hints.append(
+            "📊 Efficacy reminder [eee08cb4]: promised to wire mac task throughput into "
+            "sharpen_brainstem. Add `mac task throughput` output to brainstem report. "
+            "One real feedback loop beats ten acknowledged tasks."
         )
 
     # Aspiration
