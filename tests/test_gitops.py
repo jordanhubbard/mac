@@ -165,7 +165,7 @@ def test_open_pull_request_requires_token(monkeypatch: pytest.MonkeyPatch) -> No
         open_pull_request("https://gitea.local/x/y", head="b")
 
 
-def test_open_pull_request_reuses_task_pr_across_lease_branches(monkeypatch) -> None:
+def test_open_pull_request_refuses_task_pr_on_another_lease_branch(monkeypatch) -> None:
     monkeypatch.setenv("GH_TOKEN", "ghp_xxx")
     posts = []
     task_id = "task_d5b6ebd1146e789c114037cda9fff9d9"
@@ -192,17 +192,84 @@ def test_open_pull_request_reuses_task_pr_across_lease_branches(monkeypatch) -> 
         return _FakeResponse({"default_branch": "main"})
 
     with mock.patch("mac.gitops.urllib.request.urlopen", side_effect=fake_urlopen):
+        with pytest.raises(RuntimeError, match="already has an open PR on head"):
+            open_pull_request(
+                "https://github.com/x/y.git",
+                head="mac/agent_b/%s-lease_new" % task_id,
+                title="the work (%s)" % task_id,
+                body="- task: `%s`" % task_id,
+            )
+    assert posts == []
+
+
+def test_open_pull_request_reuses_exact_verified_task_pr(monkeypatch) -> None:
+    monkeypatch.setenv("GH_TOKEN", "ghp_xxx")
+    task_id = "task_d5b6ebd1146e789c114037cda9fff9d9"
+    head = "mac/agent_a/%s-lease_old" % task_id
+    sha = "a" * 40
+
+    def fake_urlopen(req: Any, timeout: float = 0) -> _FakeResponse:
+        url = req.full_url if hasattr(req, "full_url") else req.get_full_url()
+        if req.get_method() == "POST":
+            raise AssertionError("exact task PR must be reused")
+        if "/pulls?state=open" in url:
+            return _FakeResponse(
+                [
+                    {
+                        "number": 168,
+                        "html_url": "https://github.com/x/y/pull/168",
+                        "state": "open",
+                        "title": "the work (%s)" % task_id,
+                        "body": "- task: `%s`" % task_id,
+                        "head": {"ref": head, "sha": sha},
+                        "base": {"ref": "main"},
+                    }
+                ]
+            )
+        return _FakeResponse({"default_branch": "main"})
+
+    with mock.patch("mac.gitops.urllib.request.urlopen", side_effect=fake_urlopen):
         result = open_pull_request(
             "https://github.com/x/y.git",
-            head="mac/agent_b/%s-lease_new" % task_id,
+            head=head,
             title="the work (%s)" % task_id,
             body="- task: `%s`" % task_id,
+            expected_head_sha=sha,
         )
 
-    assert result.number == 168
-    assert result.url.endswith("/168")
     assert result.reused is True
-    assert posts == []
+    assert result.head == head
+    assert result.head_sha == sha
+
+
+def test_open_pull_request_refuses_reused_pr_at_unverified_sha(monkeypatch) -> None:
+    monkeypatch.setenv("GH_TOKEN", "ghp_xxx")
+    task_id = "task_d5b6ebd1146e789c114037cda9fff9d9"
+    head = "mac/agent_a/%s-lease_old" % task_id
+
+    monkeypatch.setattr(
+        "mac.gitops._http_get_json",
+        lambda *_args, **_kwargs: [
+            {
+                "number": 168,
+                "state": "open",
+                "title": "the work (%s)" % task_id,
+                "body": "- task: `%s`" % task_id,
+                "head": {"ref": head, "sha": "b" * 40},
+                "base": {"ref": "main"},
+            }
+        ],
+    )
+
+    with pytest.raises(RuntimeError, match="not verified candidate"):
+        open_pull_request(
+            "https://github.com/x/y.git",
+            head=head,
+            base="main",
+            title="the work (%s)" % task_id,
+            body="- task: `%s`" % task_id,
+            expected_head_sha="a" * 40,
+        )
 
 
 def test_open_pull_request_does_not_reuse_an_unrelated_tasks_pr(monkeypatch) -> None:

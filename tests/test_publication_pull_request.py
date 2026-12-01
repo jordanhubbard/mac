@@ -1096,7 +1096,7 @@ def test_agent_opens_the_pull_request_onto_the_contract_canonical_branch(tmp_pat
     """canonical_branch comes from the contract; it is never assumed to be main."""
     calls: list[dict] = []
 
-    def fake_open(repo_url, head, *, base=None, title=None, body=None):
+    def fake_open(repo_url, head, *, base=None, title=None, body=None, **kwargs):
         calls.append({"repo_url": repo_url, "head": head, "base": base, "title": title})
         return gitops.PullRequestResult(
             host="github", number=5, url="https://github.invalid/pull/5", state="open"
@@ -1104,6 +1104,16 @@ def test_agent_opens_the_pull_request_onto_the_contract_canonical_branch(tmp_pat
 
     monkeypatch.setattr(gitops, "resolve_forge", lambda url: "github")
     monkeypatch.setattr(gitops, "open_pull_request", fake_open)
+    monkeypatch.setattr(
+        gitops,
+        "pull_request_state",
+        lambda *_args, **_kwargs: {
+            "known": True,
+            "state": "open",
+            "head_ref": "task/feature",
+            "head_sha": "a" * 40,
+        },
+    )
     target = gitops.CanonicalPublicationTarget(
         worktree=tmp_path,
         canonical_remote_url="https://github.com/acme/widgets.git",
@@ -1243,13 +1253,23 @@ def test_agent_asks_the_hub_for_the_forge_credential_when_its_env_has_none(tmp_p
         )
 
     monkeypatch.setattr(gitops, "open_pull_request", fake_open)
+    monkeypatch.setattr(
+        gitops,
+        "pull_request_state",
+        lambda *_args, **_kwargs: {
+            "known": True,
+            "state": "open",
+            "head_ref": "task/feature",
+            "head_sha": "a" * 40,
+        },
+    )
 
     outcome = gitops.agent_pull_request(_pr_target(tmp_path), task_id="task_1")
 
     assert outcome["opened"] is True
     # Resolved BY NAME at the moment of use, not by id and not cached.
     assert ("POST", "/secrets/github.token/resolve") in client.calls
-    assert seen == [{"github_token": hub_token}]
+    assert seen == [{"expected_head_sha": "a" * 40, "github_token": hub_token}]
 
 
 def test_hub_resolved_credential_never_reaches_the_evidence(tmp_path, monkeypatch):
