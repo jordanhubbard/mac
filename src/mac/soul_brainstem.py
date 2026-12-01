@@ -30,10 +30,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from mac.mac_paths import hermes_home
+
 IDENTITY_PRIME_ID = "0d72687d"
-ASPIRATION_FILE = Path.home() / ".hermes" / "state" / "daily_aspiration.txt"
+ASPIRATION_FILE = hermes_home() / "state" / "daily_aspiration.txt"
 META_ISSUE_TAG = "brainstem-issue"
-BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
+BECOMING_LOG = hermes_home() / "becoming_log.md"
 
 # Thresholds — tune here
 IDENTITY_PRIME_MIN_LINKS = 10
