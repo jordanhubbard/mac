@@ -1864,6 +1864,23 @@ def _normalize_repository_contract(raw: Any, contract_path: str) -> JsonDict:
             ),
         },
     }
+    runtime_profile = data.get("runtime_profile")
+    if runtime_profile is not None:
+        if not isinstance(runtime_profile, dict):
+            raise ValidationError("repository runtime contract.runtime_profile must be a mapping")
+        normalized["runtime_profile"] = {
+            "name": _contract_string(
+                runtime_profile.get("name"), "repository runtime contract.runtime_profile.name"
+            ),
+            "image_ref": _contract_string(
+                runtime_profile.get("image_ref"),
+                "repository runtime contract.runtime_profile.image_ref",
+            ),
+            "provenance": _contract_string(
+                runtime_profile.get("provenance"),
+                "repository runtime contract.runtime_profile.provenance",
+            ),
+        }
     normalized["default_branch"] = default_branch
     return normalized
 
@@ -1975,6 +1992,7 @@ def run_repository_contract_test_in_openshell(
     local_repository: Optional[Path] = None,
     expected_tree_sha: str = "",
     timeout_seconds: Optional[float] = None,
+    runtime_image: str = "",
 ) -> Tuple[int, str]:
     """Stage a commit and run the contract test in an isolated verifier.
 
@@ -2023,6 +2041,9 @@ def run_repository_contract_test_in_openshell(
         image, image_source = verifier_runtime_image()
     except RuntimeError as exc:
         return 1, "hub verification is unavailable: %s" % exc
+    if runtime_image:
+        image = runtime_image
+        image_source = "source-owned admitted runtime profile"
     if vm_config is None and not image:
         return 1, (
             "hub verification is unavailable: no OpenShell runtime image is pinned "
@@ -2458,6 +2479,32 @@ def verify_unpublished_repository(
         budget = 7200.0
     deadline = time.monotonic() + budget
 
+    runtime_image = ""
+    contract_path = worktree / ".mac" / "project.yaml"
+    if contract_path.is_file():
+        try:
+            raw_contract = yaml.safe_load(contract_path.read_text(encoding="utf-8"))
+            normalized_contract = _normalize_repository_contract(raw_contract, ".mac/project.yaml")
+            profile = normalized_contract.get("runtime_profile")
+            if isinstance(profile, dict):
+                from .executor_sandbox import _task_runtime_profile_image_ref
+
+                runtime_image = _task_runtime_profile_image_ref(
+                    {
+                        "metadata": {
+                            "execution_contract": {"repository_contract": normalized_contract}
+                        }
+                    }
+                )
+        except (OSError, ValueError, RuntimeError, ValidationError, yaml.YAMLError) as exc:
+            return {
+                "name": "repository test gate",
+                "command": command,
+                "returncode": 1,
+                "stdout": "repository runtime profile admission failed: %s" % exc,
+                "stderr": "",
+            }
+
     def remaining() -> float:
         value = deadline - time.monotonic()
         if value <= 0:
@@ -2536,6 +2583,7 @@ def verify_unpublished_repository(
             expected_tree_sha=tree,
             timeout_seconds=remaining(),
             verifier_identity=identity,
+            runtime_image=runtime_image,
         )
         result.update(returncode=rc, stdout=output)
         result.update(_verifier_output_record(output))

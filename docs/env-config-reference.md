@@ -289,6 +289,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_OPENSHELL_POLICY_SYNC` | str | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell policy sync. |
 | `MAC_OPENSHELL_POLICY_WAIT_SECONDS` | int | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell policy wait seconds. |
 | `MAC_OPENSHELL_PROGRESS_INTERVAL` | int | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell progress interval. |
+| `MAC_OPENSHELL_PROJECT_RUNTIME_PROFILES` | str | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell project runtime profiles. |
 | `MAC_OPENSHELL_REAP_ORPHANS` | str | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell reap orphans. |
 | `MAC_OPENSHELL_RECONCILE_LEASES` | bool | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell reconcile leases. |
 | `MAC_OPENSHELL_REPO_REQUIRES_CODING_AGENT` | str | consumer-defined | openshell-sandbox | Openshell Sandbox setting: openshell repo requires coding agent. |

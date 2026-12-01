@@ -2651,6 +2651,91 @@ def _managed_openshell_runtime_image_ref() -> str:
     return image_ref
 
 
+def _task_runtime_profile_image_ref(task: Any) -> str:
+    """Resolve a source request against a deployment-owned profile identity."""
+    metadata = task.get("metadata") if isinstance(task, dict) else None
+    execution = metadata.get("execution_contract") if isinstance(metadata, dict) else None
+    contract = execution.get("repository_contract") if isinstance(execution, dict) else None
+    profile = contract.get("runtime_profile") if isinstance(contract, dict) else None
+    if profile in (None, {}):
+        return ""
+    if not isinstance(profile, dict):
+        raise RuntimeError("repository runtime_profile must be a mapping")
+    profile_name = str(profile.get("name") or "").strip()
+    image_ref = str(profile.get("image_ref") or "").strip()
+    provenance = str(profile.get("provenance") or "").strip()
+    project = str(contract.get("project") or "").strip()
+    repository = str(contract.get("canonical_remote_url") or "").strip()
+    if not profile_name or not provenance or not project or not repository:
+        raise RuntimeError(
+            "repository runtime_profile requires name, provenance, project, and canonical_remote_url"
+        )
+    if not _MANAGED_OPENSHELL_RUNTIME_REF_RE.fullmatch(image_ref):
+        raise RuntimeError(
+            "repository runtime_profile.image_ref must select an immutable "
+            "mac-openshell-runtime@sha256 image"
+        )
+    registry_path = Path(
+        env_str("MAC_OPENSHELL_PROJECT_RUNTIME_PROFILES")
+        or mac_paths.mac_home() / "openshell" / "project-runtime-profiles.json"
+    ).expanduser()
+    try:
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RuntimeError(
+            "repository runtime_profile is not admitted: approved profile registry "
+            "is unavailable at %s" % registry_path
+        ) from exc
+    profiles = registry.get("profiles") if isinstance(registry, dict) else None
+    approved = profiles.get(profile_name) if isinstance(profiles, dict) else None
+    requested_identity = {
+        "image_ref": image_ref,
+        "provenance": provenance,
+        "project": project,
+        "repository": repository,
+    }
+    approved_identity = {
+        key: str(approved.get(key) or "").strip() if isinstance(approved, dict) else ""
+        for key in requested_identity
+    }
+    if requested_identity != approved_identity:
+        raise RuntimeError(
+            "repository runtime_profile %s does not match its deployment-approved identity"
+            % profile_name
+        )
+    return image_ref
+
+
+def _task_runtime_profile_create_argv(task: Any, source: List[str]) -> List[str]:
+    image_ref = _task_runtime_profile_image_ref(task)
+    if not image_ref:
+        return source
+    result: List[str] = []
+    saw_from = False
+    index = 0
+    while index < len(source):
+        token = source[index]
+        if token == "--from":
+            if saw_from or index + 1 >= len(source):
+                raise RuntimeError("managed OpenShell create args contain invalid --from")
+            result.extend(("--from", image_ref))
+            saw_from = True
+            index += 2
+            continue
+        if token.startswith("--from="):
+            if saw_from:
+                raise RuntimeError("managed OpenShell create args contain duplicate --from")
+            result.extend(("--from", image_ref))
+            saw_from = True
+            index += 1
+            continue
+        result.append(token)
+        index += 1
+    if not saw_from:
+        result.extend(("--from", image_ref))
+    return result
+
+
 def _assert_approved_read_only_report_runtime(*, runtime_image_ref: str) -> None:
     """Revalidate the hub-approved tuple immediately before sandbox create."""
 
@@ -4975,7 +5060,9 @@ def _run_sandboxed(
     read_only_report = metadata_declares_read_only_report_repository(task_metadata)
     require_gpu = _task_requires_gpu(task)
     expected_git_control_digest = ""
-    task_extra_create_argv = _openshell_extra_create_argv(require_gpu=require_gpu)
+    task_extra_create_argv = _task_runtime_profile_create_argv(
+        task, _openshell_extra_create_argv(require_gpu=require_gpu)
+    )
     report_extra_create_argv: Optional[List[str]] = None
     if read_only_report:
         if env_bool("MAC_OPENSHELL_KEEP"):

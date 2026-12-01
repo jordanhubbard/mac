@@ -3410,6 +3410,17 @@
   },
   {
     "default": null,
+    "description": "Openshell Sandbox setting: openshell project runtime profiles.",
+    "family": "openshell-sandbox",
+    "name": "MAC_OPENSHELL_PROJECT_RUNTIME_PROFILES",
+    "retired": false,
+    "sources": [
+      "src/mac/executor_sandbox.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
     "description": "Openshell Sandbox setting: openshell reap orphans.",
     "family": "openshell-sandbox",
     "name": "MAC_OPENSHELL_REAP_ORPHANS",

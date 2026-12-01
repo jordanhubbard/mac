@@ -66,6 +66,7 @@ Usage example::
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 from pathlib import Path
@@ -118,6 +119,9 @@ _KNOWN_NATIVE_NPM_PACKAGES = frozenset(
 # Well-known registry hostname patterns
 # ---------------------------------------------------------------------------
 _REGISTRY_RE = re.compile(r"https?://([a-zA-Z0-9][a-zA-Z0-9._-]*\.[a-zA-Z]{2,})")
+_IGNORED_MANIFEST_DIRS = frozenset(
+    {".cache", ".git", ".hg", ".svn", ".venv", "dist", "node_modules", "vendor"}
+)
 
 
 # ===========================================================================
@@ -149,6 +153,7 @@ def derive_environment_contract(
     root = Path(repo_path)
 
     node_min, pnpm_min = _derive_node_version(root)
+    go_min = _derive_go_version(root)
     python_min = _derive_python_version(root)
     native_required, native_signals = _derive_native_build(root)
     egress_hosts = _derive_egress_hosts(root, native_build=native_required)
@@ -158,6 +163,7 @@ def derive_environment_contract(
         "repository_path": str(root),
         "runtime_versions": {
             "node_min": node_min,
+            "go_min": go_min,
             "python_min": python_min,
             "pnpm_min": pnpm_min,
         },
@@ -181,6 +187,7 @@ def validate_environment_contract(
     node_version: Optional[str] = None,
     python_version: Optional[str] = None,
     pnpm_version: Optional[str] = None,
+    go_version: Optional[str] = None,
     has_c_compiler: Optional[bool] = None,
 ) -> JsonDict:
     """Run preflight checks against the current sandbox environment.
@@ -236,6 +243,12 @@ def validate_environment_contract(
         if pnpm_version is None:
             pnpm_version = _detect_command_version("pnpm", "--version")
         checks.append(_check_version_floor("pnpm", required=pnpm_min, detected=pnpm_version))
+
+    go_min = rv.get("go_min")
+    if go_min:
+        if go_version is None:
+            go_version = _detect_command_version("go", "version")
+        checks.append(_check_version_floor("go", required=go_min, detected=go_version))
 
     # --- Native build toolchain ---
     nb = contract.get("native_build", {})
@@ -295,6 +308,8 @@ def environment_contract_summary(contract: JsonDict) -> str:
         version_parts.append("Node>=%s" % rv["node_min"])
     if rv.get("pnpm_min"):
         version_parts.append("pnpm>=%s" % rv["pnpm_min"])
+    if rv.get("go_min"):
+        version_parts.append("Go>=%s" % rv["go_min"])
     if rv.get("python_min"):
         version_parts.append("Python>=%s" % rv["python_min"])
     if version_parts:
@@ -354,18 +369,20 @@ def _derive_node_version(root: Path) -> Tuple[Optional[str], Optional[str]]:
             node_min = _coerce_version(raw)
 
     # 3. package.json — engines.node + packageManager
-    pkg = _read_json(root / "package.json")
-    if pkg:
+    for package_path in _source_manifests(root, "package.json"):
+        pkg = _read_json(package_path)
+        if not pkg:
+            continue
         engines = pkg.get("engines") or {}
         if isinstance(engines, dict):
             node_eng = engines.get("node") or ""
             extracted = _extract_semver_floor(str(node_eng))
             if extracted:
-                node_min = _coerce_version(extracted)
+                node_min = _max_version(node_min, _coerce_version(extracted))
 
         pm = str(pkg.get("packageManager") or "")
         if pm.startswith("pnpm@"):
-            pnpm_min = _coerce_version(pm.split("@", 1)[1].split("+")[0])
+            pnpm_min = _max_version(pnpm_min, _coerce_version(pm.split("@", 1)[1].split("+")[0]))
         elif pm.startswith("npm@"):
             pass  # npm version — not pnpm
 
@@ -386,6 +403,19 @@ def _derive_node_version(root: Path) -> Tuple[Optional[str], Optional[str]]:
                     pnpm_min = inferred
 
     return node_min, pnpm_min
+
+
+def _derive_go_version(root: Path) -> Optional[str]:
+    floor: Optional[str] = None
+    for path in _source_manifests(root, "go.mod"):
+        try:
+            text = path.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        match = re.search(r"(?m)^go\s+(\d+(?:\.\d+){1,2})\s*$", text)
+        if match:
+            floor = _max_version(floor, match.group(1))
+    return floor
 
 
 def _derive_python_version(root: Path) -> Optional[str]:
@@ -436,8 +466,8 @@ def _derive_native_build(root: Path) -> Tuple[bool, List[str]]:
         signals.append("Cargo.toml found (Rust/native build required)")
 
     # go.mod
-    if (root / "go.mod").exists():
-        signals.append("go.mod found (Go build required)")
+    for go_mod in _source_manifests(root, "go.mod"):
+        signals.append(f"{go_mod.relative_to(root)} found (Go build required)")
 
     # CMakeLists.txt
     if (root / "CMakeLists.txt").exists():
@@ -546,6 +576,42 @@ def _extract_semver_floor(spec: str) -> Optional[str]:
 def _coerce_version(v: str) -> str:
     """Strip leading 'v', trailing metadata, whitespace."""
     return v.strip().lstrip("v").split("+")[0].strip()
+
+
+def _max_version(current: Optional[str], candidate: str) -> str:
+    if current is None or _version_tuple(candidate) > _version_tuple(current):
+        return candidate
+    return current
+
+
+def _source_manifests(root: Path, name: str) -> List[Path]:
+    """Return source manifests without entering dependencies, caches, or symlinks."""
+    matches: List[Path] = []
+    try:
+        boundary = root.resolve(strict=True)
+    except OSError:
+        return matches
+    try:
+        for directory, dirnames, filenames in os.walk(boundary, followlinks=False):
+            current = Path(directory)
+            dirnames[:] = sorted(
+                entry
+                for entry in dirnames
+                if entry not in _IGNORED_MANIFEST_DIRS and not (current / entry).is_symlink()
+            )
+            if name not in filenames:
+                continue
+            path = current / name
+            if path.is_symlink() or not path.is_file():
+                continue
+            try:
+                path.resolve(strict=True).relative_to(boundary)
+            except (OSError, ValueError):
+                continue
+            matches.append(path)
+    except OSError:
+        pass
+    return sorted(matches, key=lambda path: path.relative_to(boundary).as_posix())
 
 
 def _detect_command_version(command: str, flag: str = "--version") -> Optional[str]:
