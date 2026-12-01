@@ -1223,6 +1223,54 @@ def test_remote_dispatch_task_stop_uses_admin_stop_route(monkeypatch):
     assert payload == {"actor": "operator", "reason": "integration recovery"}
 
 
+def test_remote_dispatch_task_start_without_agent_uses_stopped_route(monkeypatch):
+    import json as _json
+
+    from mac.cli import main
+    from mac.http_client import HubClient
+
+    monkeypatch.delenv("MAC_DB", raising=False)
+    monkeypatch.setenv("MAC_DEPLOY_ENV_FILE", "/dev/null")
+    fake = _FakeTransport(
+        response_for={
+            ("POST", "/tasks/task_xyz/start-stopped"): {"id": "task_xyz", "state": "open"}
+        }
+    )
+    orig_init = HubClient.__init__
+    monkeypatch.setattr(
+        HubClient,
+        "__init__",
+        lambda self, base_url, *, token=None, transport=None: orig_init(
+            self, base_url, token=token, transport=fake
+        ),
+    )
+
+    out = io.StringIO()
+    old = sys.stdout
+    sys.stdout = out
+    try:
+        rc = main(
+            [
+                "--hub-url",
+                "http://hub.example:8789",
+                "task",
+                "start",
+                "task_xyz",
+                "--actor",
+                "operator",
+            ]
+        )
+    finally:
+        sys.stdout = old
+
+    assert rc == 0
+    assert _json.loads(out.getvalue()) == {"id": "task_xyz", "state": "open"}
+    method, url, payload, _token = fake.calls[0]
+    assert method == "POST"
+    assert url == "http://hub.example:8789/tasks/task_xyz/start-stopped"
+    assert payload == {"actor": "operator"}
+
+
 def test_dictish_supports_attribute_access():
     d = _Dictish({"id": "lease_42", "agent_id": "agent_x"})
     assert d.id == "lease_42"  # noqa: E501 — matches typed-object access pattern
