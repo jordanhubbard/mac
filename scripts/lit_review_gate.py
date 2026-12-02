@@ -224,6 +224,10 @@ KNOWN_GOOD = {
         "https://arxiv.org/abs/2309.14316",
     ),
     "qwen2024report": ("Qwen2.5 Technical Report", "https://arxiv.org/abs/2412.15115"),
+    "mccloskey1989catastrophic": (
+        "Catastrophic Interference in Connectionist Networks: The Sequential Learning Problem",
+        "https://doi.org/10.1016/S0079-7421(08)60536-8"
+    ),
 }
 
 
