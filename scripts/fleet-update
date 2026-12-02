@@ -232,9 +232,9 @@ soul_install() {
   local agent_name
   agent_name=$(sed -n 's/^MAC_WORKER_AGENT_NAME=//p' "$HOME/.mac/mac.env" 2>/dev/null | tail -1 | tr -d "\"'") || true
   agent_name=${agent_name:-$(hostname -s)}
-  log "hub: soul graph: $(\"$VENV/bin/python\" -m mac.soul_install --hermes-home \"${hh:-$HOME/.hermes}\" --pg-url \"postgresql://fleet_agent@100.72.16.110:5432/agent_brain\" --agent \"$agent_name\" 2>&1 | tail -1)" || true
-  log "hub: question gate: $(\"$VENV/bin/python\" -m mac.hermes_question_gate --hermes-home \"${hh:-$HOME/.hermes}\" 2>&1 | tail -1)" || true
-  log "hub: fleet context: $(\"$VENV/bin/python\" -m mac.fleet_context_service --source \"$SRC\" 2>&1 | tail -1)" || true
+  log "hub: soul graph: $("$VENV/bin/python" -m mac.soul_install --hermes-home "${hh:-$HOME/.hermes}" --pg-url "postgresql://fleet_agent@100.72.16.110:5432/agent_brain" --agent "$agent_name" 2>&1 | tail -1)" || true
+  log "hub: question gate: $("$VENV/bin/python" -m mac.hermes_question_gate --hermes-home "${hh:-$HOME/.hermes}" 2>&1 | tail -1)" || true
+  log "hub: fleet context: $("$VENV/bin/python" -m mac.fleet_context_service --source "$SRC" 2>&1 | tail -1)" || true
   # The hub runs no task agent, so its Slack relay for agent reports and
   # questions is its own LaunchAgent (mac.slack_relay); restarted on new code.
   log "hub: slack relay: $("$VENV/bin/python" -m mac.slack_relay install 2>&1 | tail -1)" || true
@@ -426,7 +426,7 @@ echo "remote: managed files: $files"
 # a failure is reported but never fails the update. Hermes loads it on restart.
 hh=$(sed -n 's/^HERMES_HOME=//p' "$HOME/.mac/mac.env" 2> /dev/null | tail -1 | tr -d "\"'") || true; hh=${hh:-$HOME/.hermes}
 remote_agent=$(sed -n 's/^MAC_WORKER_AGENT_NAME=//p' "$HOME/.mac/mac.env" 2>/dev/null | tail -1 | tr -d "\"'") || true; remote_agent=${remote_agent:-$(hostname -s)}
-echo "remote: soul graph: $(\"$venv/bin/python\" -m mac.soul_install --hermes-home \"$hh\" --pg-url \"postgresql://fleet_agent@100.72.16.110:5432/agent_brain\" --agent \"$remote_agent\" 2>&1 | tail -1)" || true
+echo "remote: soul graph: $("$venv/bin/python" -m mac.soul_install --hermes-home "$hh" --pg-url "postgresql://fleet_agent@100.72.16.110:5432/agent_brain" --agent "$remote_agent" 2>&1 | tail -1)" || true
 # Question gate plugin + runtime-context refresh (see mac.hermes_question_gate); same rules.
 echo "remote: question gate: $("$venv/bin/python" -m mac.hermes_question_gate --hermes-home "$hh" 2>&1 | tail -1)" || true
 # Periodic fleet-context refresh (see mac.fleet_context_service); same rules.
