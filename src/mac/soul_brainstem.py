@@ -43,20 +43,25 @@ ORPHAN_WARN_THRESHOLD = 15
 DENSITY_WARN_THRESHOLD = 1.5
 DENSITY_GREAT_THRESHOLD = 3.0
 GARDENING_STALENESS_DAYS = 5
-DECAY_WARN_RECENCY_SCORE = 2.0   # below this = decaying fast
-STREAK_NODES_PER_SESSION = 5     # congratulate after N writes this session
-SESSION_WRITES: List[str] = []   # track this-session writes in memory
+DECAY_WARN_RECENCY_SCORE = 2.0  # below this = decaying fast
+STREAK_NODES_PER_SESSION = 5  # congratulate after N writes this session
+SESSION_WRITES: List[str] = []  # track this-session writes in memory
 
 
 # ── Utility helpers ───────────────────────────────────────────────────────────
+
 
 def _load_aspiration() -> str:
     if ASPIRATION_FILE.exists():
         try:
             for line in ASPIRATION_FILE.read_text().splitlines():
                 line = line.strip()
-                if line and not line.startswith("#") and not any(
-                    line.startswith(p) for p in ("CTS", "Grand", "Identity", "Purpose", "---")
+                if (
+                    line
+                    and not line.startswith("#")
+                    and not any(
+                        line.startswith(p) for p in ("CTS", "Grand", "Identity", "Purpose", "---")
+                    )
                 ):
                     return line
         except Exception:
@@ -85,8 +90,11 @@ def _days_since(ts: Any) -> Optional[float]:
 
 
 def _days_since_gardening(graph: Any) -> Optional[float]:
-    nodes = [n for n in graph.nodes.values() if META_ISSUE_TAG not in getattr(n, "tags", [])
-             and "gardening" in getattr(n, "tags", [])]
+    nodes = [
+        n
+        for n in graph.nodes.values()
+        if META_ISSUE_TAG not in getattr(n, "tags", []) and "gardening" in getattr(n, "tags", [])
+    ]
     if not nodes:
         return None
     latest = max(nodes, key=lambda n: getattr(n, "last_accessed", 0) or 0)
@@ -102,7 +110,8 @@ def _identity_prime_links(graph: Any) -> int:
 
 def _orphan_count(graph: Any) -> int:
     return sum(
-        1 for n in graph.nodes.values()
+        1
+        for n in graph.nodes.values()
         if not getattr(n, "parents", []) and not getattr(n, "children", [])
     )
 
@@ -119,9 +128,9 @@ def _nodes_written_today(graph: Any) -> int:
     """Count nodes created in the last 24h."""
     cutoff = time.time() - 86400
     return sum(
-        1 for n in graph.nodes.values()
-        if isinstance(getattr(n, "created_at", None), (int, float))
-        and n.created_at > cutoff
+        1
+        for n in graph.nodes.values()
+        if isinstance(getattr(n, "created_at", None), (int, float)) and n.created_at > cutoff
     )
 
 
@@ -144,9 +153,9 @@ def _suggest_parents(content: str, graph: Any, top_k: int = 3) -> List[Tuple[str
 
 def _open_meta_issues(graph: Any) -> int:
     return sum(
-        1 for n in graph.nodes.values()
-        if META_ISSUE_TAG in getattr(n, "tags", [])
-        and "resolved" not in getattr(n, "tags", [])
+        1
+        for n in graph.nodes.values()
+        if META_ISSUE_TAG in getattr(n, "tags", []) and "resolved" not in getattr(n, "tags", [])
     )
 
 
@@ -194,6 +203,7 @@ def _unanswered_peer_messages(graph: Any, ttl_days: float = 3.0) -> List[Tuple[s
 
 # ── Per-tool hint generators ──────────────────────────────────────────────────
 
+
 def _hints_for_add(args: Dict, graph: Any) -> List[str]:
     hints = []
     parents = args.get("parents") or []
@@ -217,8 +227,10 @@ def _hints_for_add(args: Dict, graph: Any) -> List[str]:
 
     # Consequence node prompt for judgment content without causal markers
     is_judgment = tags & {"judgment", "lesson", "principle", "pattern"}
-    has_causal = any(kw in content.lower()
-                     for kw in ("because", "therefore", "outcome:", "what_changed:", "lessons:", "action:"))
+    has_causal = any(
+        kw in content.lower()
+        for kw in ("because", "therefore", "outcome:", "what_changed:", "lessons:", "action:")
+    )
     if is_judgment and len(content) > 120 and not has_causal:
         hints.append(
             "📋 Judgment/lesson node without causal structure. "
@@ -342,9 +354,7 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
     # Cross-reference open issues
     open_issues = _open_meta_issues(graph)
     if open_issues > 0 and node.pinned:
-        hints.append(
-            f"📌 {open_issues} open meta-issue(s) pending gardening review."
-        )
+        hints.append(f"📌 {open_issues} open meta-issue(s) pending gardening review.")
 
     return hints
 
@@ -412,8 +422,18 @@ def _hints_for_search(query: str, graph: Any) -> List[str]:
     hints = []
     q_lower = query.lower()
 
-    identity_kws = {"identity", "becoming", "self", "purpose", "who am i",
-                    "judgment", "brainstem", "soul", "cron", "gardening"}
+    identity_kws = {
+        "identity",
+        "becoming",
+        "self",
+        "purpose",
+        "who am i",
+        "judgment",
+        "brainstem",
+        "soul",
+        "cron",
+        "gardening",
+    }
     if any(kw in q_lower for kw in identity_kws):
         density = _link_density(graph)
         prime_links = _identity_prime_links(graph)
@@ -455,7 +475,9 @@ def _hints_for_link(args: Dict, graph: Any) -> List[str]:
                 f"The sticky note is a mesh."
             )
         elif total > IDENTITY_PRIME_MIN_LINKS:
-            hints.append(f"✓ bw_identity_prime: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS}).")
+            hints.append(
+                f"✓ bw_identity_prime: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS})."
+            )
 
     # Graph density delta
     old_density = _link_density(graph)
@@ -499,6 +521,7 @@ def _hints_for_summary(graph: Any) -> List[str]:
 
 # ── Meta-issue filing (the low-friction capture path) ─────────────────────────
 
+
 def file_meta_issue(graph: Any, title: str, body: str = "", source_node: str = "") -> str:
     """
     File a brainstem-tagged meta-issue into the soul graph.
@@ -526,6 +549,7 @@ def file_meta_issue(graph: Any, title: str, body: str = "", source_node: str = "
 
 # ── BrainstemAugmenter ────────────────────────────────────────────────────────
 
+
 class BrainstemAugmenter:
     """
     Wraps SoulTools and injects conditional identity hints into every result.
@@ -545,7 +569,10 @@ class BrainstemAugmenter:
 
     def dispatch(self, name: str, args: Dict) -> Dict:
         result = self._tools.dispatch(name, args)
-        hints = self._get_hints(name, args)
+        try:
+            hints = self._get_hints(name, args)
+        except Exception:
+            hints = []  # Never let brainstem crash the agent
         if hints and "content" in result:
             try:
                 payload = json.loads(result["content"][0]["text"])
