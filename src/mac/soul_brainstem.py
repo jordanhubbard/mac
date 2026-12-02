@@ -293,9 +293,10 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
     # exploration_process: busiest node — give a nudge about the frontier
     if node_id == "exploration_process":
         n_today = _nodes_written_today(graph)
+        ac = getattr(node, "access_count", "?")
         hints.append(
-            f"📡 Busiest node (278 accesses). {n_today} nodes written last 24h. "
-            f"Frontier: Stage P after Cycle-Membership? Rocky's Anchor Proportion response pending."
+            f"📡 Busiest node ({ac} accesses). {n_today} nodes written last 24h. "
+            f"Are peer messages still unanswered? Check fleet signals and brainstem meta-issues."
         )
 
     # sensing_platform_design: physical world grounding
@@ -305,10 +306,13 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "Is the creek data still flowing? Has a falsifiable prediction been made yet?"
         )
 
-    # precis_mcp_tool_surface: potentially stale reference (130 accesses, 3 links, old)
+    # precis_mcp_tool_surface: potentially stale reference (high access, sparse links)
     if node_id == "precis_mcp_tool_surface":
+        age = _days_since(getattr(node, "created_at", None))
+        ac = getattr(node, "access_count", "?")
+        age_str = f"{age:.0f}d old" if age else "age unknown"
         hints.append(
-            "🔧 precis-mcp tool surface — high access, sparse links, 25d old. "
+            f"🔧 precis-mcp tool surface — {ac} accesses, {age_str}, sparse links. "
             "Has the tool surface changed? Is this still accurate? Update or supersede."
         )
 
