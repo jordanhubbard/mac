@@ -542,12 +542,30 @@ class TestBrainstemAugmenter:
     def test_no_hints_for_unknown_tool(self):
         g = _graph()
         aug = BrainstemAugmenter(_StubTools(), g)
-        result = aug.dispatch("soul_path", {"from": "a", "to": "b"})
+        # Use a genuinely unknown tool name — brainstem should produce no hints
+        result = aug.dispatch("soul_xyzzy_notreal", {"foo": "bar"})
         payload = json.loads(result["content"][0]["text"])
-        # soul_path has no hint generator — __brainstem__ absent or empty
         brainstem = payload.get("__brainstem__", [])
         assert isinstance(brainstem, list)
         assert brainstem == []
+
+    def test_soul_path_hints_missing_nodes(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        # from_id/to_id that don't exist in graph — should warn
+        result = aug.dispatch("soul_path", {"from_id": "nosuchnode1", "to_id": "nosuchnode2"})
+        payload = json.loads(result["content"][0]["text"])
+        brainstem = payload.get("__brainstem__", [])
+        assert any("not in local graph" in h for h in brainstem)
+
+    def test_soul_path_hints_self_loop(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        node_id = next(iter(g.nodes))
+        result = aug.dispatch("soul_path", {"from_id": node_id, "to_id": node_id})
+        payload = json.loads(result["content"][0]["text"])
+        brainstem = payload.get("__brainstem__", [])
+        assert any("trivially empty" in h for h in brainstem)
 
     def test_dispatch_error_swallowed(self):
         """An exception from the wrapped tools must not propagate."""
@@ -590,3 +608,95 @@ class TestBrainstemAugmenter:
         payload = json.loads(result["content"][0]["text"])
         hints = payload.get("__brainstem__", [])
         assert any("density" in h.lower() or "nodes" in h.lower() for h in hints)
+
+
+class TestNewHintFunctions:
+    """Tests for the 8 new hint functions covering previously-uncovered tools."""
+
+    def test_discover_leaf_node_hint(self):
+        g = _graph()
+        # i2 is a known leaf in _graph() (child of i1, no children of its own)
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_discover", {"node_id": "i2", "depth": 2})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        # Leaf node should trigger a hint
+        assert any("leaf" in h.lower() or "no children" in h.lower() for h in hints)
+
+    def test_discover_unknown_node_no_crash(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_discover", {"node_id": "doesnotexist", "depth": 2})
+        payload = json.loads(result["content"][0]["text"])
+        # Should not crash — hints may be empty
+        assert isinstance(payload.get("__brainstem__", []), list)
+
+    def test_ancestors_root_node_hint(self):
+        g = _graph()
+        # Find a node with no parents (root)
+        root_id = next((nid for nid, n in g.nodes.items() if not getattr(n, "parents", [])), None)
+        if root_id is None:
+            pytest.skip("No root node in fixture")
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_ancestors", {"node_id": root_id})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        assert any(
+            "root" in h.lower() or "orphan" in h.lower() or "no parents" in h.lower() for h in hints
+        )
+
+    def test_by_tag_noisy_tag_hint(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_by_tag", {"tag": "fleet"})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        assert any("high-cardinality" in h.lower() or "fleet" in h.lower() for h in hints)
+
+    def test_by_tag_unknown_tag_hint(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_by_tag", {"tag": "fleeet"})  # intentional typo
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        assert any("not in standard taxonomy" in h or "did you mean" in h.lower() for h in hints)
+
+    def test_pin_hint_includes_axiom_count(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_pin", {"node_id": "somenode"})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        assert any("axiom" in h.lower() or "pinning" in h.lower() for h in hints)
+
+    def test_unpin_low_links_warns(self):
+        g = _graph()
+        # Pick a node that exists and has few links
+        node_id = next(iter(g.nodes))
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_unpin", {"node_id": node_id})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        # Should mention decay or links
+        assert any("decay" in h.lower() or "link" in h.lower() for h in hints)
+
+    def test_explore_lifecycle_hint(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_explore", {"content": "hypothesis: agents dream"})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        assert any("soul_promote" in h or "exploration" in h.lower() for h in hints)
+
+    def test_promote_low_links_warns(self):
+        g = _graph()
+        # Use a node that exists but has few links
+        node_id = next(iter(g.nodes))
+        aug = BrainstemAugmenter(_StubTools(), g)
+        result = aug.dispatch("soul_promote", {"node_id": node_id})
+        payload = json.loads(result["content"][0]["text"])
+        hints = payload.get("__brainstem__", [])
+        assert any(
+            "evidence" in h.lower() or "link" in h.lower() or "promoting" in h.lower()
+            for h in hints
+        )
