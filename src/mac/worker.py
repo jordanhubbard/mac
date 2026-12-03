@@ -4982,9 +4982,10 @@ class MacWorker(
             )
         return WorkerRunResult(status="held", evidence=dict(pending), error=reason)
 
-    # --- autonomous self-install (pip/npm into the agent's OWN environment) ----
-    # Fully unrestricted by decision: install only into the agent venv / local
-    # npm prefix (never the system), every install is audited via command_audit,
+    # --- autonomous self-install (pip into the agent's OWN venv) ---------------
+    # mac does not install or own third-party tools (claude, codex, opencode);
+    # those are managed by their own channels. Install only into the agent venv
+    # (never the system), every install is audited via command_audit,
     # and the resulting footprint is reported to the hub so redeploys re-hydrate
     # it. This is what lets an agent provision its own tools for autonomous work.
 
@@ -8113,13 +8114,6 @@ def build_parser() -> argparse.ArgumentParser:
         "reported to the hub footprint, then exits.",
     )
     parser.add_argument(
-        "--install-npm",
-        action="append",
-        default=[],
-        metavar="PKG",
-        help="npm package to self-install under the agent's local prefix (repeatable).",
-    )
-    parser.add_argument(
         "--install-index-url",
         default=None,
         help="optional pip --index-url for --install-pip (e.g. a CUDA wheel index).",
@@ -8127,7 +8121,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--install-reason",
         default="agent self-install",
-        help="reason recorded in the command audit for --install-pip/--install-npm.",
+        help="reason recorded in the command audit for --install-pip.",
     )
     parser.add_argument("--workspace", default=".mac-agent-workspaces")
     parser.add_argument("--lease-seconds", type=int, default=900)
@@ -8324,7 +8318,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             startup_info["import_self_check"] = None
         if not agent_id:
             raise MacApiError("--agent-id or --register is required")
-        if args.install_pip or args.install_npm:
+        if args.install_pip:
             # Autonomous self-install: provision tools into the agent's own
             # environment, audit + report the footprint, then exit.
             installer = MacWorker(
@@ -8337,8 +8331,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                     reason=args.install_reason,
                     index_url=args.install_index_url,
                 )
-            if args.install_npm:
-                results["npm"] = installer.ensure_npm(args.install_npm, reason=args.install_reason)
             print(
                 json.dumps({"status": "self-install", "results": results}, indent=2, sort_keys=True)
             )

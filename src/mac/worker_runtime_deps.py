@@ -2,7 +2,7 @@
 
 Contains:
   - REQUIRED_RUNTIME_PIP: list of required pip packages
-  - RuntimeDepsMixin: mixin that provides footprint management, pip/npm install
+  - RuntimeDepsMixin: mixin that provides footprint management, pip install
     helpers, and reconcile_runtime_deps to MacWorker
 
 These are imported back into worker.py; callers that import from mac.worker
@@ -88,14 +88,6 @@ class RuntimeDepsMixin:
             re.split(r"[\[<>=!~;\s]", spec.strip(), maxsplit=1)[0].strip().lower().replace("_", "-")
         )
 
-    @staticmethod
-    def _npm_base_name(spec: str) -> str:
-        spec = spec.strip()
-        if spec.startswith("@"):
-            parts = spec.split("@")  # ['', 'scope/name', 'ver'?]
-            return ("@" + parts[1]).lower() if len(parts) >= 2 else spec.lower()
-        return spec.split("@", 1)[0].lower()
-
     def _pip_installed(self, py: str) -> Dict[str, str]:
         """Map of installed pip package name -> version (normalized names).
 
@@ -147,20 +139,6 @@ class RuntimeDepsMixin:
                 want = spec.split(marker, 1)[1].strip().split(",")[0].strip()
                 return have == want
             return True
-
-    def _npm_installed(self, prefix: str) -> set:
-        try:
-            out = subprocess.run(
-                ["npm", "ls", "--prefix", prefix, "--depth", "0", "--json"],
-                capture_output=True,
-                text=True,
-                timeout=120,
-                check=False,
-            ).stdout
-            deps = json.loads(out or "{}").get("dependencies") or {}
-            return {str(k).lower() for k in deps}
-        except Exception:
-            return set()
 
     def _run_install(
         self, argv: List[str], *, manager: str, reason: str, specs: List[str]
@@ -240,7 +218,11 @@ class RuntimeDepsMixin:
         entries = fp.get(manager) if isinstance(fp.get(manager), list) else []
         by_name = {e.get("name"): dict(e) for e in entries if isinstance(e, dict) and e.get("name")}
         now = datetime.now(timezone.utc).isoformat()
-        base = self._pip_base_name if manager == "pip" else self._npm_base_name
+        if manager != "pip":
+            # mac does not install or own third-party tools (claude, codex,
+            # opencode, ...); only its own Python environment is tracked.
+            raise ValueError("unsupported footprint manager: %r" % (manager,))
+        base = self._pip_base_name
         for spec in specs:
             entry = {"name": base(spec), "spec": spec, "installed_at": now}
             if index_url:
@@ -337,29 +319,6 @@ class RuntimeDepsMixin:
                 result = {"ok": True, "skipped": "already satisfied", "specs": specs}
             if result.get("ok"):
                 footprint = self._update_footprint("pip", specs, index_url=index_url)
-        finally:
-            lock.close()
-        if isinstance(footprint, dict):
-            self._report_footprint(footprint)
-        return result
-
-    def ensure_npm(self, packages: List[str], *, reason: str = "agent self-install") -> JsonDict:
-        packages = [p.strip() for p in (packages or []) if p and not p.strip().startswith("-")]
-        if not packages:
-            return {"ok": True, "skipped": "no packages"}
-        prefix = str(self._mac_home())
-        installed = self._npm_installed(prefix)
-        pending = [p for p in packages if self._npm_base_name(p) not in installed]
-        if not pending:
-            self._update_footprint_serialized("npm", packages)
-            return {"ok": True, "skipped": "already satisfied", "packages": packages}
-        argv = ["npm", "install", "--prefix", prefix, *pending]
-        lock = self._install_lock()
-        footprint: Optional[JsonDict] = None
-        try:
-            result = self._run_install(argv, manager="npm", reason=reason, specs=pending)
-            if result.get("ok"):
-                footprint = self._update_footprint("npm", pending)
         finally:
             lock.close()
         if isinstance(footprint, dict):
