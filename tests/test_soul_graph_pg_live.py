@@ -75,14 +75,27 @@ def test_loaded_graph_releases_snapshot_and_remains_writable(soul_database, cros
         assert graph.nodes["child"].metadata["parent_rels"]["root"] == "supports"
         client_status = graph._pg_conn.info.transaction_status
         assert client_status == TransactionStatus.IDLE
-        observed_at = datetime.now(timezone.utc)
-        state, xmin, started, backend_start, state_change = observer.execute(
-            """SELECT state, backend_xmin, xact_start, backend_start, state_change
-               FROM pg_stat_activity WHERE pid=%s""",
-            (graph._pg_conn.info.backend_pid,),
-        ).fetchone()
-        observation = (state, xmin, started)
         expected = ("idle", None, None)
+        # pg_stat_activity is reported asynchronously from the backend, so the
+        # observer can briefly see a stale xact_start after the client already
+        # sees IDLE (#1225). Poll briefly; keep the first observation so a real
+        # failure still reports exactly what was seen first.
+        deadline = time.monotonic() + 5
+        first = None
+        while True:
+            observed_at = datetime.now(timezone.utc)
+            row = observer.execute(
+                """SELECT state, backend_xmin, xact_start, backend_start, state_change
+                   FROM pg_stat_activity WHERE pid=%s""",
+                (graph._pg_conn.info.backend_pid,),
+            ).fetchone()
+            first = first or (observed_at, row)
+            if tuple(row[:3]) == expected or time.monotonic() >= deadline:
+                break
+            time.sleep(0.01)
+        state, xmin, started, backend_start, state_change = row
+        observation = (state, xmin, started)
+        first_observed_at, first_row = first
         if observation != expected:
             settings = dict(
                 observer.execute(
@@ -99,7 +112,9 @@ def test_loaded_graph_releases_snapshot_and_remains_writable(soul_database, cros
                     "parameter": {"cross_agent": cross_agent},
                 },
                 "first_observation": {
-                    "observed_at": observed_at.isoformat(),
+                    "observed_at": first_observed_at.isoformat(),
+                    "first_row": [first_row[0], first_row[1], first_row[2]],
+                    "final_observed_at": observed_at.isoformat(),
                     "backend_pid": graph._pg_conn.info.backend_pid,
                     "backend_start": backend_start,
                     "state_change": state_change,
