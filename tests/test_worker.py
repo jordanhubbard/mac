@@ -3120,8 +3120,8 @@ def test_self_install_name_parsers():
     assert MacWorker._pip_base_name("diffusers==0.31") == "diffusers"
     assert MacWorker._pip_base_name("torch>=2 ; python_version>'3'") == "torch"
     assert MacWorker._pip_base_name("Pillow_SIMD") == "pillow-simd"
-    assert MacWorker._npm_base_name("@scope/pkg@1.2.3") == "@scope/pkg"
-    assert MacWorker._npm_base_name("left-pad@1.0") == "left-pad"
+    assert not hasattr(MacWorker, "_npm_base_name")
+    assert not hasattr(MacWorker, "ensure_npm")
 
 
 def test_mac_worker_self_install_pip_audits_and_reports_footprint(tmp_path: Path, monkeypatch):
