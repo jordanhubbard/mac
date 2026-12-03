@@ -519,6 +519,176 @@ def _hints_for_summary(graph: Any) -> List[str]:
     return hints
 
 
+def _hints_for_discover(args: Dict, graph: Any) -> List[str]:
+    """soul_discover: walk DAG children — hint if node is a leaf or depth is very shallow."""
+    hints = []
+    node_id = args.get("node_id", "")
+    depth = int(args.get("depth", 2))
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        child_count = len(getattr(node, "children", []))
+        if child_count == 0:
+            hints.append(
+                f"🍃 Node [{node_id}] is a leaf — no children to discover. "
+                "Consider soul_ancestors() to walk upward, or soul_related() for lateral search."
+            )
+        elif depth < 2:
+            hints.append(
+                f"💡 Depth={depth} may miss grandchildren of [{node_id}] "
+                f"({child_count} direct children visible). Try depth=3 for richer traversal."
+            )
+    return hints
+
+
+def _hints_for_ancestors(args: Dict, graph: Any) -> List[str]:
+    """soul_ancestors: walk upward — hint if node is already a root."""
+    hints = []
+    node_id = args.get("node_id", "")
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        parent_count = len(getattr(node, "parents", []))
+        if parent_count == 0:
+            hints.append(
+                f"📍 Node [{node_id}] has no parents — it is a root/orphan. "
+                "If unintentional, link it: soul_link(parent_id=<hub>, child_id='{nid}').".format(
+                    nid=node_id
+                )
+            )
+    return hints
+
+
+def _hints_for_path(args: Dict, graph: Any) -> List[str]:
+    """soul_path: shortest path between nodes — sanity check both ends exist."""
+    hints = []
+    from_id = args.get("from_id", "")
+    to_id = args.get("to_id", "")
+    missing = [nid for nid in (from_id, to_id) if nid and nid not in graph.nodes]
+    if missing:
+        hints.append(
+            f"⚠ Node(s) {missing} not in local graph. Path search may return empty. "
+            "Verify IDs with soul_splay() first."
+        )
+    elif from_id and from_id == to_id:
+        hints.append("💡 from_id == to_id — path to self is trivially empty.")
+    return hints
+
+
+def _hints_for_by_tag(args: Dict, graph: Any) -> List[str]:
+    """soul_by_tag: nodes with a tag — hint if tag looks misspelled or is very broad."""
+    hints = []
+    tag = args.get("tag", "").lower()
+    # Broad tags that return hundreds of nodes
+    noisy_tags = {"fleet", "identity", "pattern", "task", "lesson"}
+    if tag in noisy_tags:
+        hints.append(
+            f"📋 Tag '{tag}' is high-cardinality. Consider adding a second filter "
+            "or slicing results (the tool returns most-recent-first)."
+        )
+    # Detect probable misspellings of common tags
+    known_tags = {
+        "fleet",
+        "identity",
+        "person",
+        "task",
+        "pattern",
+        "lesson",
+        "tool",
+        "environment",
+        "failure",
+        "decision",
+        "principle",
+        "judgment",
+        "todo",
+        "inbox",
+        "contradiction",
+        "exploration",
+        "consequence",
+    }
+    if tag and tag not in known_tags:
+        candidates = [t for t in known_tags if t.startswith(tag[:3])]
+        if candidates:
+            hints.append(
+                f"💡 Tag '{tag}' not in standard taxonomy. Did you mean: {candidates}? "
+                "New tags are fine — just making sure."
+            )
+    return hints
+
+
+def _hints_for_pin(args: Dict, graph: Any) -> List[str]:
+    """soul_pin: pinning an axiom — remind about linking and axiom count."""
+    hints = []
+    node_id = args.get("node_id", "")
+    # Count current axioms (pinned nodes)
+    pinned_count = sum(1 for n in graph.nodes.values() if getattr(n, "pinned", False))
+    hints.append(
+        f"📌 Pinning [{node_id}]. Axiom count will be ~{pinned_count + 1}. "
+        "Pinned nodes never decay — pin sparingly. "
+        "Make sure it has at least one typed edge (soul_link) so it's reachable."
+    )
+    return hints
+
+
+def _hints_for_unpin(args: Dict, graph: Any) -> List[str]:
+    """soul_unpin: removing axiom status — warn about decay."""
+    hints = []
+    node_id = args.get("node_id", "")
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        link_count = len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
+        if link_count < 2:
+            hints.append(
+                f"⚠ Node [{node_id}] has only {link_count} link(s). "
+                "After unpinning it will decay rapidly if not accessed. "
+                "Add cross-links before unpinning if the content matters."
+            )
+        else:
+            hints.append(
+                f"✓ Node [{node_id}] has {link_count} links — decay will be slow. "
+                "Unpin proceeds safely."
+            )
+    return hints
+
+
+def _hints_for_explore(args: Dict, graph: Any) -> List[str]:
+    """soul_explore: hypothesis in exploration branch — lifecycle reminder."""
+    hints = []
+    hints.append(
+        "🔬 Exploration node created. Lifecycle: validate empirically, then soul_promote() "
+        "to graduate into core graph. If disproven, let it decay — do not promote."
+    )
+    # Count how many exploration nodes exist
+    explore_count = sum(
+        1 for n in graph.nodes.values() if "exploration" in getattr(n, "tags", set())
+    )
+    if explore_count > 10:
+        hints.append(
+            f"📊 {explore_count} exploration nodes in graph. "
+            "Review and promote or prune: stale hypotheses that never graduated are noise."
+        )
+    return hints
+
+
+def _hints_for_promote(args: Dict, graph: Any) -> List[str]:
+    """soul_promote: graduating hypothesis to core — check it has evidence links."""
+    hints = []
+    node_id = args.get("node_id", "")
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        link_count = len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
+        if link_count < 2:
+            hints.append(
+                f"⚠ Promoting [{node_id}] with only {link_count} link(s). "
+                "A promoted node with no evidence links is an assertion, not a finding. "
+                "Add at least one 'corroborates' or 'instance_of' edge before promoting."
+            )
+        else:
+            hints.append(
+                f"🎓 Promoting [{node_id}] ({link_count} links). "
+                "Remember to tag it with the domain it refines (e.g. 'principle', 'lesson')."
+            )
+    return hints
+
+
 # ── Meta-issue filing (the low-friction capture path) ─────────────────────────
 
 
@@ -601,6 +771,22 @@ class BrainstemAugmenter:
                 return _hints_for_hot(args, self._graph)
             elif name == "soul_summary":
                 return _hints_for_summary(self._graph)
+            elif name == "soul_discover":
+                return _hints_for_discover(args, self._graph)
+            elif name == "soul_ancestors":
+                return _hints_for_ancestors(args, self._graph)
+            elif name == "soul_path":
+                return _hints_for_path(args, self._graph)
+            elif name == "soul_by_tag":
+                return _hints_for_by_tag(args, self._graph)
+            elif name == "soul_pin":
+                return _hints_for_pin(args, self._graph)
+            elif name == "soul_unpin":
+                return _hints_for_unpin(args, self._graph)
+            elif name == "soul_explore":
+                return _hints_for_explore(args, self._graph)
+            elif name == "soul_promote":
+                return _hints_for_promote(args, self._graph)
         except Exception:
             pass  # Brainstem never crashes the agent
         return []
