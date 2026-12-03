@@ -148,6 +148,23 @@ network_policies:
       - { path: /usr/local/bin/claude }
       - { path: /usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe }
 
+  # Codex (when `codex` is on the hub's MAC_CODING_AGENTS list) speaks the OpenAI Responses API;
+  # the hub relays it to its OpenAI provider (mac.responses_passthrough).
+  # The image copies Codex's native distribution to a fixed path (the npm layout
+  # differs by CPU architecture), so the resolved target is the same everywhere.
+  codex_router:
+    name: codex-router
+    endpoints:
+      - host: __MAC_HUB_HOST__
+        port: __MAC_HUB_PORT__
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow: { method: POST, path: "/v1/responses" }
+    binaries:
+      - { path: /usr/local/bin/codex }
+      - { path: /usr/local/lib/mac-codex/bin/codex }
+
   # --- Git over HTTPS for task results (push branches / read repos). ---
   # If you push over SSH instead, model that as a raw TCP endpoint on port 22
   # to your git host rather than this REST block.

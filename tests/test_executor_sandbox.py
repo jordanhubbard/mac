@@ -277,11 +277,11 @@ def test_lease_reconcile_best_effort_swallows_errors(monkeypatch) -> None:
     sandbox._reconcile_task_sandboxes_from_lease_authority_best_effort()
 
 
-def test_coding_agent_sandbox_which_declares_the_two_coding_clis() -> None:
+def test_coding_agent_sandbox_which_declares_the_three_coding_clis() -> None:
     """coding_agent_sandbox_which is a DECLARED inventory of the task image.
 
-    It must name the coding CLIs the router can select (opencode, and Claude
-    Code with MAC_CODING_AGENT=claude), or routing rejects them as "not on
+    It must name the coding CLIs the router can select (opencode, Claude Code
+    and Codex, per MAC_CODING_AGENTS), or routing rejects them as "not on
     PATH" before any real in-sandbox preflight runs, and nothing else,
     because the image installs nothing else.
     """
@@ -290,5 +290,6 @@ def test_coding_agent_sandbox_which_declares_the_two_coding_clis() -> None:
 
     assert sandbox.coding_agent_sandbox_which(coding_agent.CODING_AGENT) == "opencode"
     assert sandbox.coding_agent_sandbox_which(coding_agent.CLAUDE_AGENT) == "claude"
-    for name in ("codex", "cursor-agent", "pi", "not-a-real-cli"):
+    assert sandbox.coding_agent_sandbox_which(coding_agent.CODEX_AGENT) == "codex"
+    for name in ("cursor-agent", "pi", "not-a-real-cli"):
         assert sandbox.coding_agent_sandbox_which(name) is None

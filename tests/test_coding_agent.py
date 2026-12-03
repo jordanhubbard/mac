@@ -141,7 +141,7 @@ def test_force_opencode_is_the_default(tmp_path):
     assert choice.agent == "opencode"
 
 
-@pytest.mark.parametrize("value", ["codex", "auto"])
+@pytest.mark.parametrize("value", ["cursor-agent", "auto"])
 def test_any_other_pin_is_ignored_and_said_so(tmp_path, value):
     env = {**_HUB, "MAC_CODING_AGENT": value}
     choice = resolve_coding_agent(env=env, home=tmp_path, which=_which("opencode", value))
@@ -342,3 +342,109 @@ def test_service_path_finds_the_official_install_location(tmp_path):
     choice = resolve_coding_agent(env=env, home=home)
     assert choice.available is True
     assert choice.binary == str(binary)
+
+
+# --- Codex: routed through the hub's /v1/responses ------------------------------
+
+
+def test_codex_is_a_known_cli_routed_through_the_responses_front_door(tmp_path):
+    env = {**_HUB, "MAC_CODING_AGENTS": "codex"}
+    choice = resolve_coding_agent(env=env, home=tmp_path, which=_which("codex"))
+    assert choice.agent == "codex" and choice.available
+    assert choice.provider == "mac-router"
+    assert choice.protocol == "openai-responses"
+    assert choice.endpoint.endswith("/v1/responses")
+    assert choice.auth_source == "MAC_INFERENCE_TOKEN"
+
+
+def test_codex_without_a_binary_or_hub_is_unavailable(tmp_path):
+    env = {"MAC_CODING_AGENTS": "codex"}
+    choice = resolve_coding_agent(env=env, home=tmp_path, which=_which())
+    assert choice.available is False
+    env = {**_HUB, "MAC_CODING_AGENTS": "codex"}
+    assert resolve_coding_agent(env=env, home=tmp_path, which=_which()).available is False
+
+
+def test_codex_argv_is_non_interactive_with_no_approvals_and_the_router_model():
+    env = {**_HUB, "MAC_TASK_MODEL": "machub/gpt-5.6-sol"}
+    choice = ca.CodingAgentChoice(
+        agent="codex", available=True, binary="/usr/local/bin/codex", provider="mac-router"
+    )
+    argv = coding_agent_argv(choice, "fix it", env=env)
+    assert argv[:2] == ["/usr/local/bin/codex", "exec"]
+    assert "--dangerously-bypass-approvals-and-sandbox" in argv
+    assert argv[argv.index("--model") + 1] == "gpt-5.6-sol"
+    assert argv[-1] == "fix it"
+
+
+def test_codex_config_routes_only_through_the_hub_and_holds_no_secret():
+    import tomllib
+
+    env = {
+        **_HUB,
+        "MAC_INFERENCE_TOKEN": "inference-secret-token",
+        "MAC_TASK_ID": "task_1",
+        "MAC_LEASE_ID": "lease_1",
+    }
+    text = ca.codex_config_toml(env)
+    assert "inference-secret-token" not in text
+    config = tomllib.loads(text)
+    assert config["model_provider"] == "machub"
+    provider = config["model_providers"]["machub"]
+    assert provider["base_url"] == "http://hub.example:8789/v1"
+    assert provider["wire_api"] == "responses"
+    assert provider["env_key"] == "MAC_INFERENCE_TOKEN"
+    assert provider["http_headers"] == {"X-MAC-Task-ID": "task_1", "X-MAC-Lease-ID": "lease_1"}
+    assert set(config["model_providers"]) == {"machub"}
+    assert config["approval_policy"] == "never"
+
+
+def test_codex_config_needs_a_hub_url():
+    with pytest.raises(ValueError):
+        ca.codex_config_toml({})
+
+
+def test_executor_writes_codex_home_and_points_the_cli_at_it(tmp_path):
+    from mac import executor_sandbox as ex
+
+    env = {**_HUB, "MAC_INFERENCE_TOKEN": "tok", "MAC_TASK_ID": "task_1"}
+    overlay = ex._write_coding_agent_config(
+        tmp_path, "/sandbox/work", env, python="/opt/mac-venv/bin/python", agent="codex"
+    )
+    assert overlay == {"CODEX_HOME": "/sandbox/work/.mac-agent/codex"}
+    assert (tmp_path / ".mac-agent" / "codex" / "config.toml").is_file()
+    # No token, no config: the executor never writes a route it cannot authenticate.
+    assert (
+        ex._write_coding_agent_config(
+            tmp_path / "x", "/s", {"MAC_HUB_URL": "http://h"}, python="p", agent="codex"
+        )
+        == {}
+    )
+    assert ex._route_paths("codex") == ("/v1/responses",)
+    assert "codex" in ex._SANDBOX_CODING_AGENT_BINARIES
+
+
+def test_codex_reaches_only_the_hubs_responses_route():
+    from pathlib import Path
+
+    import yaml
+
+    from mac import openshell_policy as op
+
+    template = (
+        Path(__file__).resolve().parents[1] / "deploy" / "openshell" / "mac-hermes-policy.yaml"
+    ).read_text()
+    doc = yaml.safe_load(
+        op.render_policy(template, agent_user="jkh", hub_host="10.0.0.1", hub_port=8789)
+    )
+    block = doc["network_policies"]["codex_router"]
+    assert [(e["host"], e["port"]) for e in block["endpoints"]] == [("10.0.0.1", 8789)]
+    assert [(r["allow"]["method"], r["allow"]["path"]) for r in block["endpoints"][0]["rules"]] == [
+        ("POST", "/v1/responses")
+    ]
+    assert {b["path"] for b in block["binaries"]} == {
+        "/usr/local/bin/codex",
+        "/usr/local/lib/mac-codex/bin/codex",
+    }
+    # Nothing in the policy lets codex (or anything else) reach OpenAI directly.
+    assert "api.openai.com" not in template

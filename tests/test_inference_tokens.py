@@ -88,11 +88,12 @@ def _chat(client: TestClient, token: str):
     )
 
 
-def test_inference_scope_opens_exactly_two_post_routes() -> None:
+def test_inference_scope_opens_exactly_the_model_post_routes() -> None:
     assert _required_scope("POST", "/v1/chat/completions") == "inference"
     assert _required_scope("POST", "/v1/embeddings") == "inference"
     assert _required_scope("GET", "/v1/chat/completions") == "agent"
-    assert _required_scope("POST", "/v1/responses") == "agent"
+    assert _required_scope("POST", "/v1/responses") == "inference"
+    assert _required_scope("POST", "/v1/completions") == "agent"
     assert _required_scope("POST", "/agents/agent_alpha/inference-tokens") == "agent"
     assert _required_scope("DELETE", "/agents/agent_alpha/inference-tokens/x") == "agent"
 
@@ -150,7 +151,7 @@ def test_inference_token_reaches_the_router_and_nothing_else() -> None:
                 "/agents/agent_alpha/heartbeat", headers=_bearer(token), json={"status": "idle"}
             ),
             client.post(
-                "/v1/responses", headers=_bearer(token), json={"model": "m", "input": "hi"}
+                "/v1/completions", headers=_bearer(token), json={"model": "m", "prompt": "hi"}
             ),
             client.post("/agents/agent_alpha/inference-tokens", headers=_bearer(token), json={}),
         ]

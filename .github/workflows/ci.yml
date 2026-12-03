@@ -549,6 +549,7 @@ jobs:
             PNPM_VERSION=11.13.1
             OPENCODE_VERSION=1.18.18
             CLAUDE_CODE_VERSION=2.1.292
+            CODEX_VERSION=0.172.0
             MAKE_VERSION=4.4.1
           cache-from: type=gha,scope=mac-openshell-runtime-image
           cache-to: type=gha,mode=max,scope=mac-openshell-runtime-image
@@ -914,6 +915,7 @@ jobs:
             --build-arg PNPM_VERSION=11.13.1 \
             --build-arg OPENCODE_VERSION=1.18.18 \
             --build-arg CLAUDE_CODE_VERSION=2.1.292 \
+            --build-arg CODEX_VERSION=0.172.0 \
             --build-arg MAKE_VERSION=4.4.1 \
             --output openshell-runtime-publication/plan.json \
             --github-output "$GITHUB_OUTPUT"
@@ -989,6 +991,7 @@ jobs:
             PNPM_VERSION=11.13.1
             OPENCODE_VERSION=1.18.18
             CLAUDE_CODE_VERSION=2.1.292
+            CODEX_VERSION=0.172.0
             MAKE_VERSION=4.4.1
           labels: |
             org.opencontainers.image.source=https://github.com/jordanhubbard/mac

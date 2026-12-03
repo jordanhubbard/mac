@@ -37,9 +37,9 @@ def _which(*names: str):
 
 
 def test_the_list_parses_in_order_drops_duplicates_and_reports_unknowns():
-    assert ca.parse_agent_list(" Claude, opencode,claude ,codex,") == (
-        ("claude", "opencode"),
-        ("codex",),
+    assert ca.parse_agent_list(" Claude, opencode,claude ,Codex, cursor-agent,") == (
+        ("claude", "opencode", "codex"),
+        ("cursor-agent",),
     )
     assert ca.parse_agent_list(["opencode"]) == (("opencode",), ())
 
@@ -73,9 +73,9 @@ def test_the_old_switch_is_a_reported_deprecated_alias_and_still_disables():
 
 def test_nothing_configured_means_opencode():
     assert ca.coding_agent_order({}) == ca.AgentOrder(("opencode",), "default")
-    order = ca.coding_agent_order({ca.TASK_AGENTS_ENV: "codex"})
+    order = ca.coding_agent_order({ca.TASK_AGENTS_ENV: "cursor-agent"})
     assert order.agents == ("opencode",) and order.source == "default"
-    assert any("unknown coding CLIs codex" in note for note in order.notes)
+    assert any("unknown coding CLIs cursor-agent" in note for note in order.notes)
 
 
 def test_the_hub_policy_carries_the_list_and_only_the_models_it_sets():
@@ -91,7 +91,7 @@ def test_the_hub_policy_carries_the_list_and_only_the_models_it_sets():
         "MAC_CLAUDE_MODEL": "anthropic/claude-opus-5.5",
     }
     # A malformed document never empties the list.
-    assert ca.coding_policy_env({"agents": ["codex"]}) == {}
+    assert ca.coding_policy_env({"agents": ["cursor-agent"]}) == {}
     assert ca.coding_policy_env("opencode") == {}
 
 

@@ -126,9 +126,19 @@ CONSUMER_DEFAULTS = {
 # sentence is fine for a setting whose name says what it does; an escape hatch
 # needs its default, its blast radius, and the one case for turning it on.
 CURATED_DESCRIPTIONS = {
+    "MAC_ROUTER_RESPONSES_PROVIDER": (
+        "Router setting: comma-separated, ordered names of the `MAC_ROUTER_PROVIDERS` entries "
+        "that serve `POST /v1/responses` (Codex's OpenAI Responses API). Default: every enabled "
+        "provider whose base URL is on `api.openai.com`, by priority. With none, the route is "
+        "not mounted (404) and the executor's preflight moves on to the next coding CLI."
+    ),
+    "MAC_CODEX_MODEL": (
+        "Core setting: the router model Codex runs on when a task does not pin one with "
+        "`MAC_TASK_MODEL`. Defaults to the fleet's coding model."
+    ),
     "MAC_CODING_AGENTS": (
         "Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: "
-        "`opencode`, `claude`; default `opencode`). The hub projects it into every assignment "
+        "`opencode`, `claude`, `codex`; default `opencode`). The hub projects it into every assignment "
         "and returns it on every heartbeat, so workers inherit it. The executor runs the first "
         "CLI that works on that host and moves to the next only on a structured route failure "
         "(binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or "

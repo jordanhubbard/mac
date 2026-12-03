@@ -635,9 +635,17 @@ def test_runtime_image_proves_the_coding_cli_resolves_on_path() -> None:
     assert 'opencode --version | grep -F "${OPENCODE_VERSION}"' in containerfile
     assert "command -v claude" in containerfile
     assert 'claude --version | grep -F "${CLAUDE_CODE_VERSION}"' in containerfile
-    for retired in ("codex", "cursor-agent", "pi"):
+    # Codex: pinned npm install, its native distribution copied to a fixed real
+    # path (the npm layout differs by CPU architecture) that the policy names.
+    assert 'ARG CODEX_VERSION="0.172.0"' in containerfile
+    assert '"@openai/codex@${CODEX_VERSION}"' in containerfile
+    assert "command -v codex" in containerfile
+    assert 'codex --version | grep -F "${CODEX_VERSION}"' in containerfile
+    assert 'cp -a "${CODEX_VENDOR}" /usr/local/lib/mac-codex' in containerfile
+    assert "ln -sfn /usr/local/lib/mac-codex/bin/codex /usr/local/bin/codex" in containerfile
+    for retired in ("cursor-agent", "pi"):
         assert f"command -v {retired} " not in containerfile + " ", retired
-    for package in ("@openai/codex", "pi-coding-agent", "claude-${asset_arch}", "cursor-"):
+    for package in ("pi-coding-agent", "claude-${asset_arch}", "cursor-"):
         assert package not in containerfile, package
 
 

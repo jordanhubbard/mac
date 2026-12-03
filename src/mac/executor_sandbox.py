@@ -665,10 +665,11 @@ _TASK_INFERENCE_TOKEN: Dict[str, str] = {}
 def _uses_router_opencode(choice: Any) -> bool:
     """Whether the route authenticates to the hub router with a task token.
 
-    Both coding CLIs do: opencode through /v1/chat/completions and Claude
-    Code through /v1/messages. (The name predates Claude Code.)
+    Every coding CLI does: opencode through /v1/chat/completions, Claude Code
+    through /v1/messages and Codex through /v1/responses. (The name predates
+    the others.)
     """
-    return getattr(choice, "agent", "") in ("opencode", "claude") and (
+    return getattr(choice, "agent", "") in ("opencode", "claude", "codex") and (
         getattr(choice, "provider", "") == "mac-router"
     )
 
@@ -751,6 +752,28 @@ def _write_claude_agent_files(
     return overlay
 
 
+def _write_codex_agent_files(
+    directory: Path, config_directory: str, env_values: Mapping[str, str]
+) -> Dict[str, str]:
+    """Write Codex's ``config.toml`` and return the env overlay that finds it.
+
+    ``directory`` is where the home is written; ``config_directory`` is the same
+    directory as the CLI will see it (the sandbox path when uploaded). Nothing
+    is written without an inference token and a hub URL. The file holds no
+    secret: the key is read from ``MAC_INFERENCE_TOKEN`` by name.
+    """
+    from . import coding_agent as _ca
+
+    if not env_values.get(_INFERENCE_TOKEN_ENV) or not _ca.router_hub_url(env_values):
+        return {}
+    home = directory / _ca.CODEX_HOME_DIR
+    home.mkdir(parents=True, exist_ok=True)
+    config = home / "config.toml"
+    config.write_text(_ca.codex_config_toml(env_values), encoding="utf-8")
+    config.chmod(0o600)
+    return {"CODEX_HOME": "%s/%s" % (config_directory.rstrip("/"), _ca.CODEX_HOME_DIR)}
+
+
 def _write_coding_agent_config(
     directory: Path,
     config_directory: str,
@@ -765,7 +788,10 @@ def _write_coding_agent_config(
     """
     from . import coding_agent as _ca
 
-    if (agent or _ca.selected_agent()) == _ca.CLAUDE_AGENT:
+    chosen = agent or _ca.selected_agent()
+    if chosen == _ca.CODEX_AGENT:
+        return _write_codex_agent_files(directory, config_directory, env_values)
+    if chosen == _ca.CLAUDE_AGENT:
         return _write_claude_agent_files(directory, config_directory, env_values, python=python)
     return _write_opencode_router_config(directory, config_directory, env_values)
 
@@ -5600,7 +5626,7 @@ def _coding_agent_binary_status(verified: bool, failure_class: str) -> str:
     return "unverified"
 
 
-_SANDBOX_CODING_AGENT_BINARIES = frozenset({"opencode", "claude"})
+_SANDBOX_CODING_AGENT_BINARIES = frozenset({"opencode", "claude", "codex"})
 
 
 def coding_agent_sandbox_which(name: str) -> Optional[str]:
@@ -6482,6 +6508,8 @@ _ROUTE_FAILURE_STATUSES = {
 def _route_paths(agent: str) -> Tuple[str, ...]:
     from . import coding_agent as _ca
 
+    if agent == _ca.CODEX_AGENT:
+        return ("/v1/responses",)
     if agent == _ca.CLAUDE_AGENT:
         return ("/v1/messages",)
     return ("/chat/completions",)
