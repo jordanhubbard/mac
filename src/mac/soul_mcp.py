@@ -892,6 +892,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
     base_tools = SoulTools(graph)
     try:
         from mac.soul_brainstem import BrainstemAugmenter  # type: ignore[import]
+
         tools: Any = BrainstemAugmenter(base_tools, graph)
     except Exception:
         tools = base_tools  # brainstem unavailable — degrade silently
@@ -1013,8 +1014,15 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     import os
 
-    # Env vars take precedence for cron/sidecar launches where no CLI flags are passed
-    pg_url = args.pg_url or os.environ.get("SOUL_PG_URL")
+    # Env vars take precedence for cron/sidecar launches where no CLI flags are passed.
+    # File-based fallback: ~/.hermes/soul_pg.url — survives gateway cached-config respawns
+    # where the env block from config.yaml may not be injected by the launcher.
+    _pg_file = Path.home() / ".hermes" / "soul_pg.url"
+    pg_url = (
+        args.pg_url
+        or os.environ.get("SOUL_PG_URL")
+        or (_pg_file.read_text().strip() if _pg_file.exists() else None)
+    )
     if pg_url:
         agent_raw = (
             args.agent
@@ -1024,6 +1032,12 @@ def main(argv: Optional[List[str]] = None) -> None:
         )
         # Strip agent_ prefix for the graph's agent column if present
         agent_name = agent_raw.removeprefix("agent_")
+        # Write pg url to fallback file so future cached-config respawns pick it up
+        try:
+            _pg_file.parent.mkdir(parents=True, exist_ok=True)
+            _pg_file.write_text(pg_url)
+        except OSError:
+            pass  # non-fatal; env var or CLI arg will still work
         serve_pg(pg_url, agent_name)
     else:
         serve(args.soul_file or default_soul_path())
