@@ -2467,6 +2467,13 @@ Defaults shown as <code>consumer-defined</code> are intentionally owned by the c
 <td>Core setting: client profiles dir.</td>
 </tr>
 <tr>
+<td><code>MAC_CODEX_MODEL</code></td>
+<td>str</td>
+<td>consumer-defined</td>
+<td>core</td>
+<td>Core setting: the router model Codex runs on when a task does not pin one with <code>MAC_TASK_MODEL</code>. Defaults to the fleet's coding model.</td>
+</tr>
+<tr>
 <td><code>MAC_CODING_AGENT</code></td>
 <td>str</td>
 <td>consumer-defined</td>
@@ -2478,7 +2485,7 @@ Defaults shown as <code>consumer-defined</code> are intentionally owned by the c
 <td>str</td>
 <td>opencode</td>
 <td>core</td>
-<td>Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: <code>opencode</code>, <code>claude</code>; default <code>opencode</code>). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override.</td>
+<td>Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: <code>opencode</code>, <code>claude</code>, <code>codex</code>; default <code>opencode</code>). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override.</td>
 </tr>
 <tr>
 <td><code>MAC_CODING_AGENT_PREFLIGHT_FAILURE_TTL_SECONDS</code></td>
@@ -4922,6 +4929,20 @@ Defaults shown as <code>consumer-defined</code> are intentionally owned by the c
 <td>consumer-defined</td>
 <td>router</td>
 <td>Router setting: router reject mismatched principal.</td>
+</tr>
+<tr>
+<td><code>MAC_ROUTER_RESPONSES_PROVIDER</code></td>
+<td>str</td>
+<td>consumer-defined</td>
+<td>router</td>
+<td>Router setting: comma-separated, ordered names of the <code>MAC_ROUTER_PROVIDERS</code> entries that serve <code>POST /v1/responses</code> (Codex's OpenAI Responses API). Default: every enabled provider whose base URL is on <code>api.openai.com</code>, by priority. With none, the route is not mounted (404) and the executor's preflight moves on to the next coding CLI.</td>
+</tr>
+<tr>
+<td><code>MAC_ROUTER_RESPONSES_TIMEOUT_SECONDS</code></td>
+<td>int</td>
+<td>consumer-defined</td>
+<td>router</td>
+<td>Router setting: router responses timeout seconds.</td>
 </tr>
 <tr>
 <td><code>MAC_ROUTER_STREAM_TIMEOUT</code></td>
