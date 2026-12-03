@@ -1,7 +1,7 @@
 """MAC's coding CLIs: an ordered list the hub owns, driven through its router.
 
 The fleet's coding CLIs are an ordered list, ``MAC_CODING_AGENTS`` (default
-``opencode``; known CLIs: opencode, claude), configured on the hub. Workers do
+``opencode``; known CLIs: opencode, claude, codex), configured on the hub. Workers do
 not choose: the hub projects its list into every assignment
 (``metadata.runtime.coding_agents``, exported to the executor as
 ``MAC_TASK_CODING_AGENTS``) and returns it on every heartbeat
@@ -16,12 +16,14 @@ when the hub router recorded an auth, rate-limit or upstream failure for that
 CLI's route (see :mod:`mac.executor_sandbox`). A failing test, a judge's
 ``not_met`` or a bad diff is a task outcome and never moves the list.
 
-Both CLIs reach models through the hub with the task's inference-only token
+Every CLI reaches models through the hub with the task's inference-only token
 (:mod:`mac.inference_tokens`): opencode through ``/v1/chat/completions`` via a
 generated config whose only provider is ``machub``
-(:func:`opencode_router_config`), and Claude Code through ``/v1/messages``
+(:func:`opencode_router_config`), Claude Code through ``/v1/messages``
 (:mod:`mac.anthropic_passthrough`) with MAC's board hooks
-(:mod:`mac.claude_hooks`). Provider failover inside one route is the hub
+(:mod:`mac.claude_hooks`), and Codex through ``/v1/responses``
+(:mod:`mac.responses_passthrough`) via a generated ``config.toml`` whose only
+provider is ``machub`` (:func:`codex_config_toml`). Provider failover inside one route is the hub
 router's job.
 
 The decision is *legible*: every resolution yields a secret-free
@@ -58,7 +60,9 @@ __all__ = [
 CODING_AGENT = "opencode"
 #: Claude Code.
 CLAUDE_AGENT = "claude"
-SUPPORTED_AGENTS = (CODING_AGENT, CLAUDE_AGENT)
+#: Codex, through the router's OpenAI Responses front door (/v1/responses).
+CODEX_AGENT = "codex"
+SUPPORTED_AGENTS = (CODING_AGENT, CLAUDE_AGENT, CODEX_AGENT)
 
 #: The fleet's ordered coding-CLI list. Configured on the hub; a worker reads
 #: its own value only when the hub has issued none (and says so).
@@ -74,6 +78,9 @@ DEFAULT_AGENTS: Tuple[str, ...] = (CODING_AGENT,)
 #: The Anthropic model Claude Code runs on unless a task pins a Claude model.
 CLAUDE_MODEL_ENV = "MAC_CLAUDE_MODEL"
 DEFAULT_CLAUDE_MODEL = "claude-opus-4-8"
+#: The model Codex runs on; a task pin (``MAC_TASK_MODEL``) wins, then this,
+#: then the fleet's default coding model.
+CODEX_MODEL_ENV = "MAC_CODEX_MODEL"
 #: Upper bound on Claude Code's agentic turns in one run.
 CLAUDE_MAX_TURNS_ENV = "MAC_CLAUDE_MAX_TURNS"
 DEFAULT_CLAUDE_MAX_TURNS = 400
@@ -378,6 +385,15 @@ def claude_max_turns(env: Mapping[str, str]) -> int:
         return DEFAULT_CLAUDE_MAX_TURNS
 
 
+def codex_model(env: Mapping[str, str]) -> str:
+    """The router model Codex runs on (a ``machub/`` pin prefix is dropped)."""
+    pinned = _env_text(env, "MAC_TASK_MODEL")
+    prefix = ROUTER_PROVIDER_ID + "/"
+    if pinned.startswith(prefix):
+        pinned = pinned[len(prefix) :]
+    return pinned or _env_text(env, CODEX_MODEL_ENV) or coding_model(env)
+
+
 def router_hub_url(env: Mapping[str, str]) -> str:
     """The hub base URL the router route talks to, or ``""``."""
     return _env_text(env, *_HUB_URL_ENVS).rstrip("/")
@@ -454,6 +470,14 @@ def opencode_router_config(env: Mapping[str, str]) -> Dict[str, object]:
 
 def _route_fields(env: Mapping[str, str], agent: str = CODING_AGENT) -> Dict[str, str]:
     """The router route's identity: provider, protocol, auth and endpoint."""
+    if agent == CODEX_AGENT:
+        return {
+            "provider": "mac-router",
+            "protocol": "openai-responses",
+            "auth_kind": "bearer_env",
+            "endpoint": _safe_endpoint(router_hub_url(env) + "/v1/responses", ""),
+            "model": codex_model(env),
+        }
     if agent == CLAUDE_AGENT:
         return {
             "provider": "mac-router",
@@ -543,9 +567,36 @@ def _detect_claude(
     return True, binary, ROUTER_AUTH_ENV, "claude: routed through the hub's /v1/messages"
 
 
+def _detect_codex(
+    env: Mapping[str, str], which: Callable[[str], Optional[str]]
+) -> Tuple[bool, str, str, str]:
+    """Return (available, binary, auth_source, reason) for Codex.
+
+    Same requirements as the other CLIs: the binary, the hub URL, and a token
+    to reach the hub's /v1/responses with. Whether the hub actually serves that
+    route (it needs an OpenAI provider) is proven by the in-sandbox preflight,
+    which makes the executor move on to the next CLI when it does not.
+    """
+    binary = _which(CODEX_AGENT, which)
+    if not binary:
+        return False, "", "", "codex: not on PATH"
+    if not router_hub_url(env):
+        return False, binary, "", "codex: no hub URL (MAC_HUB_URL) to route through"
+    if not _env_text(env, ROUTER_AUTH_ENV, *_WORKER_TOKEN_ENVS):
+        return (
+            False,
+            binary,
+            "",
+            "codex: no inference token or worker token to authenticate to the hub router",
+        )
+    return True, binary, ROUTER_AUTH_ENV, "codex: routed through the hub's /v1/responses"
+
+
 def _detect(
     agent: str, env: Mapping[str, str], which: Callable[[str], Optional[str]]
 ) -> Tuple[bool, str, str, str]:
+    if agent == CODEX_AGENT:
+        return _detect_codex(env, which)
     return (_detect_claude if agent == CLAUDE_AGENT else _detect_opencode)(env, which)
 
 
@@ -857,6 +908,75 @@ def claude_argv(
     return [*argv, prompt]
 
 
+#: Where the executor writes Codex's home (config.toml, sessions), relative to
+#: the task workspace.
+CODEX_HOME_DIR = CLAUDE_AGENT_DIR + "/codex"
+
+
+def codex_config_toml(env: Mapping[str, str]) -> str:
+    """Codex's ``config.toml``: one provider, the hub router, over Responses.
+
+    Codex no longer speaks chat completions (``wire_api = "chat"`` is rejected),
+    so it reaches the hub's ``/v1/responses``. Nothing here is a secret: the key
+    is read from ``MAC_INFERENCE_TOKEN`` by name (``env_key``). Approvals and
+    Codex's own sandbox are off because nobody can answer a prompt in a task
+    run and confinement is the executor's OpenShell gate.
+    """
+    hub = router_hub_url(env)
+    if not hub:
+        raise ValueError("codex router config needs MAC_HUB_URL")
+    task_id = _env_text(env, "MAC_TASK_ID")
+    lease_id = _env_text(env, "MAC_LEASE_ID")
+    lines = [
+        "# Generated by mac. Holds no secret.",
+        "model = %s" % json.dumps(codex_model(env)),
+        'model_provider = "%s"' % ROUTER_PROVIDER_ID,
+        'approval_policy = "never"',
+        'sandbox_mode = "danger-full-access"',
+        "check_for_update_on_startup = false",
+        "",
+        "[analytics]",
+        "enabled = false",
+        "",
+        "[model_providers.%s]" % ROUTER_PROVIDER_ID,
+        'name = "MAC hub model router"',
+        "base_url = %s" % json.dumps(hub + "/v1"),
+        "env_key = %s" % json.dumps(ROUTER_AUTH_ENV),
+        'wire_api = "responses"',
+    ]
+    headers = {
+        header: value
+        for header, value in (("X-MAC-Task-ID", task_id), ("X-MAC-Lease-ID", lease_id))
+        if value
+    }
+    if headers:
+        lines.append(
+            "http_headers = { %s }"
+            % ", ".join("%s = %s" % (json.dumps(k), json.dumps(v)) for k, v in headers.items())
+        )
+    return "\n".join(lines) + "\n"
+
+
+def codex_argv(binary: str, prompt: str, *, model: str = "") -> List[str]:
+    """Non-interactive, approvals- and sandbox-bypassed Codex invocation.
+
+    ``exec`` is the non-interactive entry point. The repository is untrusted
+    input but is the task's working tree, so the git-repo check is skipped, and
+    the session is ephemeral (nothing persists outside the workspace).
+    Confinement is the executor's OpenShell gate, as with opencode's ``--auto``.
+    """
+    argv = [
+        binary,
+        "exec",
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--skip-git-repo-check",
+        "--ephemeral",
+    ]
+    if model:
+        argv += ["--model", model]
+    return [*argv, prompt]
+
+
 def coding_agent_argv(
     choice: CodingAgentChoice,
     prompt: str,
@@ -869,6 +989,8 @@ def coding_agent_argv(
     if not choice.available or choice.agent not in SUPPORTED_AGENTS:
         raise ValueError("coding_agent_argv called without an available coding route")
     env = os.environ if env is None else env
+    if choice.agent == CODEX_AGENT:
+        return codex_argv(choice.binary, prompt, model=codex_model(env))
     if choice.agent == CLAUDE_AGENT:
         return claude_argv(
             choice.binary,

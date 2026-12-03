@@ -1888,9 +1888,16 @@ def _load_auth_tokens_from_env() -> Dict[str, TokenPrincipal]:
 
 
 #: The only model-router routes the ``inference`` scope opens, and only for
-#: POST. ``/v1/messages`` is the Anthropic-shaped front door Claude Code uses.
+#: POST. ``/v1/messages`` is the Anthropic-shaped front door Claude Code uses;
+#: ``/v1/responses`` is the OpenAI Responses front door Codex uses.
 _INFERENCE_ROUTES = frozenset(
-    {"/v1/chat/completions", "/v1/embeddings", "/v1/messages", "/v1/messages/count_tokens"}
+    {
+        "/v1/chat/completions",
+        "/v1/embeddings",
+        "/v1/messages",
+        "/v1/messages/count_tokens",
+        "/v1/responses",
+    }
 )
 _TASK_BOARD_ROUTE = re.compile(r"^/tasks/[^/]+/messages$")
 

@@ -74,6 +74,7 @@ IMAGE_SPECS = {
             "BUILDX_VERSION": "0.30.1",
             "OPENCODE_VERSION": "1.18.18",
             "CLAUDE_CODE_VERSION": "2.1.292",
+            "CODEX_VERSION": "0.172.0",
             "GH_VERSION": "2.95.0",
             "MAKE_VERSION": "4.4.1",
             "NODE_VERSION": "22.23.1",

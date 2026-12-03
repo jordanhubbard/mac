@@ -62,8 +62,9 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_CLIENT_PRINCIPALS_AUDIT_FILE` | str | consumer-defined | client-auth | Client Auth setting: client principals audit file. |
 | `MAC_CLIENT_PRINCIPALS_FILE` | str | consumer-defined | client-auth | Client Auth setting: client principals file. |
 | `MAC_CLIENT_PROFILES_DIR` | str | consumer-defined | core | Core setting: client profiles dir. |
+| `MAC_CODEX_MODEL` | str | consumer-defined | core | Core setting: the router model Codex runs on when a task does not pin one with `MAC_TASK_MODEL`. Defaults to the fleet's coding model. |
 | `MAC_CODING_AGENT` | str | consumer-defined | core | Deprecated. `off` (or `none`, `0`) still disables the coding route so the executor fails closed. A CLI name is honoured only when no `MAC_CODING_AGENTS` list exists anywhere, and is reported as deprecated: set the ordered list on the hub instead. |
-| `MAC_CODING_AGENTS` | str | opencode | core | Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override. |
+| `MAC_CODING_AGENTS` | str | opencode | core | Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`, `codex`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override. |
 | `MAC_CODING_AGENT_PREFLIGHT_FAILURE_TTL_SECONDS` | int | consumer-defined | coding-agent-auth | Coding Agent Auth setting: coding agent preflight failure ttl seconds. |
 | `MAC_CODING_AGENT_PREFLIGHT_TIMEOUT` | int | consumer-defined | coding-agent-auth | Coding Agent Auth setting: coding agent preflight timeout. |
 | `MAC_CODING_AGENT_PREFLIGHT_TTL_SECONDS` | int | consumer-defined | coding-agent-auth | Coding Agent Auth setting: coding agent preflight ttl seconds. |
@@ -413,6 +414,8 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_ROUTER_PORT` | int | consumer-defined | router | Router setting: router port. |
 | `MAC_ROUTER_PROVIDERS` | str | consumer-defined | router | Router setting: router providers. |
 | `MAC_ROUTER_REJECT_MISMATCHED_PRINCIPAL` | bool | consumer-defined | router | Router setting: router reject mismatched principal. |
+| `MAC_ROUTER_RESPONSES_PROVIDER` | str | consumer-defined | router | Router setting: comma-separated, ordered names of the `MAC_ROUTER_PROVIDERS` entries that serve `POST /v1/responses` (Codex's OpenAI Responses API). Default: every enabled provider whose base URL is on `api.openai.com`, by priority. With none, the route is not mounted (404) and the executor's preflight moves on to the next coding CLI. |
+| `MAC_ROUTER_RESPONSES_TIMEOUT_SECONDS` | int | consumer-defined | router | Router setting: router responses timeout seconds. |
 | `MAC_ROUTER_STREAM_TIMEOUT` | int | consumer-defined | router | Router setting: router stream timeout. |
 | `MAC_ROUTER_TIMEOUT` | int | consumer-defined | router | Router setting: router timeout. |
 | `MAC_ROUTER_TOKENS` | str | consumer-defined | router | Router setting: router tokens. |
