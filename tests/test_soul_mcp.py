@@ -1136,7 +1136,7 @@ def test_main_reads_pg_url_from_fallback_file(tmp_path, monkeypatch):
         captured_url.append(url)
         captured_agent.append(agent)
 
-    with patch("pathlib.Path.home", return_value=tmp_path):
+    with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
         with patch("mac.soul_mcp.serve_pg", side_effect=fake_serve_pg):
             from mac.soul_mcp import main
 
@@ -1148,7 +1148,6 @@ def test_main_reads_pg_url_from_fallback_file(tmp_path, monkeypatch):
 
 def test_main_writes_pg_url_to_fallback_file(tmp_path, monkeypatch):
     """When --pg-url is supplied, main() should write it to the fallback file."""
-    import pathlib
     from unittest.mock import patch
 
     hermes_dir = tmp_path / ".hermes"
@@ -1163,7 +1162,7 @@ def test_main_writes_pg_url_to_fallback_file(tmp_path, monkeypatch):
     def fake_serve_pg(url: str, agent: str) -> None:
         captured_url.append(url)
 
-    with patch("pathlib.Path.home", return_value=tmp_path):
+    with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
         with patch("mac.soul_mcp.serve_pg", side_effect=fake_serve_pg):
             from mac.soul_mcp import main
 

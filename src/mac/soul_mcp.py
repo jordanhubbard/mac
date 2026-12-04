@@ -42,6 +42,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from mac.mac_paths import hermes_home
 from mac.soul_graph import SoulGraph, SoulNode, default_soul_path
 
 JsonDict = Dict[str, Any]
@@ -1014,14 +1015,17 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     import os
 
-    # Env vars take precedence for cron/sidecar launches where no CLI flags are passed.
-    # File-based fallback: ~/.hermes/soul_pg.url — survives gateway cached-config respawns
-    # where the env block from config.yaml may not be injected by the launcher.
-    _pg_file = Path.home() / ".hermes" / "soul_pg.url"
+    # Explicit JSON routing must remain authoritative. Otherwise a persisted PG URL
+    # survives cached gateway respawns where neither argv nor env is refreshed.
+    pg_file = hermes_home() / "soul_pg.url"
     pg_url = (
-        args.pg_url
-        or os.environ.get("SOUL_PG_URL")
-        or (_pg_file.read_text().strip() if _pg_file.exists() else None)
+        None
+        if args.soul_file and not args.pg_url
+        else (
+            args.pg_url
+            or os.environ.get("SOUL_PG_URL")
+            or (pg_file.read_text().strip() if pg_file.exists() else None)
+        )
     )
     if pg_url:
         agent_raw = (
@@ -1034,8 +1038,9 @@ def main(argv: Optional[List[str]] = None) -> None:
         agent_name = agent_raw.removeprefix("agent_")
         # Write pg url to fallback file so future cached-config respawns pick it up
         try:
-            _pg_file.parent.mkdir(parents=True, exist_ok=True)
-            _pg_file.write_text(pg_url)
+            pg_file.parent.mkdir(parents=True, exist_ok=True)
+            pg_file.write_text(pg_url)
+            pg_file.chmod(0o600)
         except OSError:
             pass  # non-fatal; env var or CLI arg will still work
         serve_pg(pg_url, agent_name)
