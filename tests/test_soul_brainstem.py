@@ -336,6 +336,29 @@ class TestHintsForSplay:
         hints = _hints_for_splay("cts_synthesis", g)
         assert any("⚡" in h or "CTS" in h for h in hints)
 
+    def test_exploration_process_uses_dynamic_access_count_and_live_checks(self):
+        g = _graph()
+        g.add("Current exploration process", tags={"identity"}, node_id="exploration_process")
+        g.nodes["exploration_process"].access_count = 321
+        hints = _hints_for_splay("exploration_process", g)
+        assert any("321 accesses" in h for h in hints)
+        assert any("task ledger" in h and "external outcome" in h for h in hints)
+
+    @pytest.mark.parametrize("node_id", ["5110baca", "f1eb1c6c", "059a7f20"])
+    def test_old_exploration_run_state_is_marked_historical(self, node_id):
+        g = _graph()
+        g.add("Old exploration state", tags={"identity"}, node_id=node_id)
+        hints = _hints_for_splay(node_id, g)
+        assert any("historical evidence" in h and "live fleet state" in h for h in hints)
+
+    def test_precis_hint_uses_dynamic_age_and_access_count(self):
+        g = _graph()
+        g.add("precis MCP tools", tags={"tool"}, node_id="precis_mcp_tool_surface")
+        g.nodes["precis_mcp_tool_surface"].access_count = 77
+        g.nodes["precis_mcp_tool_surface"].created_at = time.time() - 9 * 86400
+        hints = _hints_for_splay("precis_mcp_tool_surface", g)
+        assert any("77 accesses" in h and "9d old" in h for h in hints)
+
 
 class TestHintsForPrime:
     def test_identity_prime_link_warning_when_absent(self):
@@ -367,6 +390,7 @@ class TestHintsForPrime:
         g.nodes["pm99"].created_at = time.time() - 5 * 86400
         hints = _hints_for_prime({}, g)
         assert any("Natasha" in h or "unanswered" in h.lower() for h in hints)
+        assert any("Do not nudge" in h and "address the hub" in h for h in hints)
 
 
 class TestHintsForSearch:
