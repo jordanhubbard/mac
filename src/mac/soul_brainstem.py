@@ -304,12 +304,23 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "External grounding required [36cac418 §3]."
         )
 
-    # exploration_process: busiest node — give a nudge about the frontier
+    # exploration_process: busiest node — orient from live evidence, not a dated frontier
     if node_id == "exploration_process":
         n_today = _nodes_written_today(graph)
+        ac = getattr(node, "access_count", "?")
         hints.append(
-            f"📡 Busiest node (278 accesses). {n_today} nodes written last 24h. "
-            f"Frontier: Stage P after Cycle-Membership? Rocky's Anchor Proportion response pending."
+            f"📡 Busiest node ({ac} accesses). {n_today} nodes written last 24h. "
+            "Before following its Prompt for Next Turn, verify the claimed frontier against "
+            "the task ledger, recent peer nodes, and external outcome evidence."
+        )
+
+    # Old exploration run-state nodes are evidence, not current instructions.
+    if node_id in ("5110baca", "f1eb1c6c", "059a7f20"):
+        run_map = {"5110baca": "run 2", "f1eb1c6c": "run 3", "059a7f20": "run 4"}
+        hints.append(
+            f"📋 Exploration {run_map[node_id]} state is historical evidence. "
+            "Do not execute its next-turn prompt as current; compare it with exploration_process "
+            "and live fleet state first."
         )
 
     # sensing_platform_design: physical world grounding
@@ -319,10 +330,13 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "Is the creek data still flowing? Has a falsifiable prediction been made yet?"
         )
 
-    # precis_mcp_tool_surface: potentially stale reference (130 accesses, 3 links, old)
+    # precis_mcp_tool_surface: potentially stale reference (high access, sparse links)
     if node_id == "precis_mcp_tool_surface":
+        age = _days_since(getattr(node, "created_at", None))
+        ac = getattr(node, "access_count", "?")
+        age_str = f"{age:.0f}d old" if age is not None else "age unknown"
         hints.append(
-            "🔧 precis-mcp tool surface — high access, sparse links, 25d old. "
+            f"🔧 precis-mcp tool surface — {ac} accesses, {age_str}, sparse links. "
             "Has the tool surface changed? Is this still accurate? Update or supersede."
         )
 
@@ -400,7 +414,8 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
     for msg_id, target, age in pending[:2]:  # cap at 2 so it doesn't flood
         hints.append(
             f"📬 Message to {target} [{msg_id}] unanswered {age:.0f}d. "
-            f"Nudge: add a follow-up soul node or escalate."
+            "Do not nudge the silent peer directly; verify whether the request is still live, "
+            "then address the hub so its stall policy can coordinate follow-up."
         )
 
     # Aspiration
