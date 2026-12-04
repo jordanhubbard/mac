@@ -846,6 +846,8 @@ class AgentRegister(BaseModel):
     #: the safe one for new registrations.
     owner_human_id: Optional[str] = None
     visibility: Optional[str] = None
+    dispatch_hold: bool = False
+    dispatch_hold_reason: Optional[str] = None
 
 
 class TaskMessageCreate(BaseModel):
@@ -1886,9 +1888,16 @@ def _load_auth_tokens_from_env() -> Dict[str, TokenPrincipal]:
 
 
 #: The only model-router routes the ``inference`` scope opens, and only for
-#: POST. ``/v1/messages`` is the Anthropic-shaped front door Claude Code uses.
+#: POST. ``/v1/messages`` is the Anthropic-shaped front door Claude Code uses;
+#: ``/v1/responses`` is the OpenAI Responses front door Codex uses.
 _INFERENCE_ROUTES = frozenset(
-    {"/v1/chat/completions", "/v1/embeddings", "/v1/messages", "/v1/messages/count_tokens"}
+    {
+        "/v1/chat/completions",
+        "/v1/embeddings",
+        "/v1/messages",
+        "/v1/messages/count_tokens",
+        "/v1/responses",
+    }
 )
 _TASK_BOARD_ROUTE = re.compile(r"^/tasks/[^/]+/messages$")
 
@@ -2103,7 +2112,7 @@ def _required_scope(method: str, path: str) -> Optional[str]:
         # by a plain `write` token (TokenPrincipal.has_scope), so a
         # non-fleet write-scoped caller still cannot flush the queue.
         return "review:advance"
-    if re.match(r"^/tasks/[^/]+/(force-complete|reopen|release|ask|answer)$", path):
+    if re.match(r"^/tasks/[^/]+/(force-complete|reopen|release|ask|answer|start-stopped)$", path):
         # These recovery/control-plane endpoints bypass normal worker flow or
         # make held work dispatchable. They must never be available to an
         # ordinary task writer.
@@ -5233,7 +5242,7 @@ def create_app(
         return result
 
     @app.get("/tasks/{task_id}/break-glass-authorizations")
-    def list_break_glass_authorizations(
+    def list_legacy_break_glass_authorizations(
         task_id: str,
         principal: TokenPrincipal = Depends(_get_principal),
     ) -> List[Dict[str, Any]]:
@@ -5241,7 +5250,7 @@ def create_app(
         return [item.to_dict() for item in cp.list_task_break_glass_authorizations(task_id=task_id)]
 
     @app.post("/tasks/{task_id}/break-glass-authorizations")
-    def authorize_break_glass(
+    def refuse_retired_host_break_glass(
         task_id: str,
         body: BreakGlassAuthorizeRequest,
         principal: TokenPrincipal = Depends(_get_principal),
@@ -5257,7 +5266,7 @@ def create_app(
         ).to_dict()
 
     @app.post("/break-glass-authorizations/{authorization_id}/revoke")
-    def revoke_break_glass(
+    def revoke_legacy_break_glass(
         authorization_id: str,
         body: BreakGlassRevokeRequest,
         principal: TokenPrincipal = Depends(_get_principal),
@@ -5543,6 +5552,22 @@ def create_app(
     ) -> Dict[str, Any]:
         principal.require_admin()
         return cp.stop_task(task_id, actor=body.actor, reason=body.reason).to_dict()
+
+    @app.post("/tasks/{task_id}/start-stopped")
+    def start_stopped_task(
+        task_id: str,
+        body: TaskRecoveryRequest,
+        background_tasks: BackgroundTasks,
+        principal: TokenPrincipal = Depends(_get_principal),
+    ) -> Dict[str, Any]:
+        principal.require_admin()
+        task = cp.start_stopped_task(task_id, actor=body.actor, drain_outbox=False)
+        background_tasks.add_task(
+            cp.drain_task_transition_outbox_best_effort,
+            task_id=task_id,
+            limit=20,
+        )
+        return task.to_dict()
 
     def _authorize_task_board(
         principal: TokenPrincipal,

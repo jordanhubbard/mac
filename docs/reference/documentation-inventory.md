@@ -135,7 +135,7 @@ marked `historical archive` and must not be read as current behaviour.
 | book | [`book/16-apis-and-integrations.md`](../book/16-apis-and-integrations.md) | APIs, AgentBus, and Integrations |
 | book | [`book/17-learning-evals-scaling.md`](../book/17-learning-evals-scaling.md) | Learning, Evals, and Scaling |
 | book | [`book/18-capstone.md`](../book/18-capstone.md) | From Request to Production |
-| runbook | [`break-glass-host-recovery.md`](../break-glass-host-recovery.md) | Break-glass host recovery |
+| runbook | [`break-glass-host-recovery.md`](../break-glass-host-recovery.md) | Sandbox-only host recovery |
 | supplemental reference | [`c26-certifier-phase-profile-example.md`](../c26-certifier-phase-profile-example.md) | c26 certifier phase-profile example |
 | supplemental reference | [`client-bootstrap-contract.md`](../client-bootstrap-contract.md) | Client Bootstrap Contracts |
 | supplemental reference | [`crash-diagnosis-and-repair.md`](../crash-diagnosis-and-repair.md) | Crash diagnosis |
@@ -189,6 +189,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/read-only-verifier-process-ownership.md`](../investigations/read-only-verifier-process-ownership.md) | Read-only verifier process ownership |
 | supplemental reference | [`investigations/reasoning-atoms-schema-v2.md`](../investigations/reasoning-atoms-schema-v2.md) | reasoning\_atoms schema v2 |
 | supplemental reference | [`investigations/related-work-memory-bibliography.md`](../investigations/related-work-memory-bibliography.md) | Annotated bibliography: memory and knowledge flow in multi-agent AI |
+| supplemental reference | [`investigations/stageP-mode11-antipair-contamination-taxonomy.md`](../investigations/stageP-mode11-antipair-contamination-taxonomy.md) | Stage P: Mode 11 (Anti-Pair Contamination) — Cross-Agent Avoidance Training Failure Taxonomy |
 | supplemental reference | [`investigations/stageP-mode9-lsi-failure-taxonomy.md`](../investigations/stageP-mode9-lsi-failure-taxonomy.md) | Stage P: Mode 9 (LSI) — Landmark Salience Interference Failure Taxonomy |
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |

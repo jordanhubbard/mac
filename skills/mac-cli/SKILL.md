@@ -278,22 +278,22 @@ and merged two tasks (PR #478, PR #465), and hours later both still read
 So:
 
     mac admin machine register <host> --machine-id machine_<host>
-    mac agent register machine_<host> <session-name> --agent-id agent_<name>
-    mac agent hold <agent_id> --reason "Interactive session; do not auto-dispatch"
+    mac agent register machine_<host> <session-name> --agent-id agent_<name> \
+      --dispatch-hold-reason "Interactive session; do not auto-dispatch"
 
-An ordinary claim respects agent and task holds. For an explicitly authorized
-local host implementation, record the single-task execution-boundary exception
-with `mac task break-glass <task_id> <agent_id> --reason "..."`, then claim and
-start that exact task. The authorization expires and is consumed once; it does
-not release other work. Inspect `mac task break-glass-list <task_id>` to confirm
-it. Normal fleet execution uses the ordinary allocator, without this exception.
+An ordinary claim respects agent and task holds. Task execution is sandbox-only;
+the retired task break-glass command refuses new host authorizations. If local
+maintenance is necessary, perform it through an approved operator path and
+record the work and evidence in a no-dispatch task. Legacy authorizations remain
+listable and revocable for audit and cleanup.
 
     mac task claim <task_id> <agent_id>
     mac task start <task_id> <agent_id>
 
-**Register held, and understand what the hold does.** An interactive session
+**Register held atomically, and understand what the hold does.** An interactive session
 must never be a dispatch target — it cannot answer an assignment. `mac agent
-hold <id>` prevents that. `agent_operator` is already held for precisely the
+register --dispatch-hold-reason` prevents any allocator window before the hold.
+`mac agent hold <id>` remains appropriate for existing agents. `agent_operator` is already held for precisely the
 failure to avoid: *"claimed task_1b76d5ed and held it 6h silently without
 executing."* A claim you are not actively executing is worse than no claim,
 because it stops an agent that would have done the work.

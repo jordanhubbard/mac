@@ -207,7 +207,7 @@ graph LR
 
 Task execution is confined by OpenShell, and the gate fails closed: if no
 verified sandbox is available, the task fails rather than running unconfined.
-Running unsandboxed requires explicit break-glass.
+The retired task break-glass route cannot authorize unsandboxed execution.
 
 ## AgentBus
 

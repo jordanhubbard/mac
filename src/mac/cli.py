@@ -3521,19 +3521,24 @@ def cmd_machine_show(args: argparse.Namespace) -> None:
 
 def cmd_agent_register(args: argparse.Namespace) -> None:
     """Register an agent on a machine."""
-    _print(
-        _plane(args).register_agent(
-            machine_id=args.machine_id,
-            name=args.name,
-            capabilities=_csv(args.capabilities),
-            resources=_json_arg(args.resources, {}),
-            agent_id=args.agent_id,
-            persona_instance_id=args.persona_instance_id,
-            instance_kind=getattr(args, "instance_kind", None),
-            owner_human_id=getattr(args, "owner", None),
-            visibility=getattr(args, "visibility", None),
+    values = {
+        "machine_id": args.machine_id,
+        "name": args.name,
+        "capabilities": _csv(args.capabilities),
+        "resources": _json_arg(args.resources, {}),
+        "agent_id": args.agent_id,
+        "persona_instance_id": args.persona_instance_id,
+        "instance_kind": getattr(args, "instance_kind", None),
+        "owner_human_id": getattr(args, "owner", None),
+        "visibility": getattr(args, "visibility", None),
+    }
+    dispatch_hold_reason = getattr(args, "dispatch_hold_reason", None)
+    if dispatch_hold_reason is not None:
+        values.update(
+            dispatch_hold=True,
+            dispatch_hold_reason=dispatch_hold_reason,
         )
-    )
+    _print(_plane(args).register_agent(**values))
 
 
 def cmd_human_register(args: argparse.Namespace) -> None:
@@ -6946,7 +6951,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     break_glass = task.add_parser(
         "break-glass",
-        help="admin-only: authorize an exact task/agent pair for single-use direct host execution",
+        help="retired: new host execution authorizations are refused (sandbox-only)",
     )
     break_glass.add_argument("task_id")
     break_glass.add_argument("agent_id")
@@ -8232,6 +8237,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="Persona instance id to link this agent to.",
     )
     agent_register.add_argument("--instance-kind", choices=("static", "fungible"), default=None)
+    agent_register.add_argument(
+        "--dispatch-hold-reason",
+        help="register atomically under a dispatch hold with this reason",
+    )
     agent_register.add_argument(
         "--owner",
         help=(

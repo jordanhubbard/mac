@@ -358,7 +358,7 @@ class RepoPrepMixin:
         continuation = (
             None
             if metadata_declares_read_only_report_repository(task.get("metadata"))
-            else self._resolve_published_head(task, canonical_remote)
+            else self._resolve_published_head(task, canonical_remote, canonical_branch)
         )
 
         # Determine the per-lease fetch ref name before acquiring the lock so the
@@ -765,7 +765,9 @@ class RepoPrepMixin:
                     payload=pending_bus_event["payload"],
                 )
 
-    def _resolve_published_head(self, task: JsonDict, repo_url: str) -> Optional[JsonDict]:
+    def _resolve_published_head(
+        self, task: JsonDict, repo_url: str, canonical_branch: str
+    ) -> Optional[JsonDict]:
         """Decide whether this attempt continues from the task's open pull request.
 
         Returns ``None`` when the task has no published head to continue, and
@@ -780,7 +782,43 @@ class RepoPrepMixin:
 
         candidate = _published_head_directive(task)
         if candidate is None:
-            return None
+            task_id = str(task.get("id") or "").strip()
+            if not task_id:
+                return None
+            try:
+                existing = gitops.task_pull_request_state(repo_url, task_id)
+            except Exception as exc:  # noqa: BLE001 - recorded as an unsafe lookup
+                existing = {"known": False, "error": str(exc)[:300]}
+            if not isinstance(existing, dict) or not existing.get("known"):
+                return {
+                    "schema": CONTINUATION_SCHEMA,
+                    "source": "task_pull_request",
+                    "status": "fallback_canonical",
+                    "reason": "task pull request state unknown: %s"
+                    % (existing.get("error") or "no answer"),
+                }
+            if not existing.get("number") or existing.get("state") != "open":
+                return None
+            if str(existing.get("task_id") or "") != task_id:
+                return None
+            head_branch = str(existing.get("head_ref") or "").strip()
+            if not head_branch:
+                return None
+            try:
+                from mac.worker import _validate_git_ref  # noqa: PLC0415
+
+                _validate_git_ref(head_branch)
+            except ValueError:
+                return None
+            candidate = {
+                "schema": CONTINUATION_SCHEMA,
+                "source": "task_pull_request",
+                "pull_request_number": int(existing["number"]),
+                "pull_request_url": "",
+                "head_branch": head_branch,
+                "reviewed_head_sha": str(existing.get("head_sha") or ""),
+                "round": 0,
+            }
         try:
             observed = gitops.pull_request_state(repo_url, candidate["pull_request_number"])
         except Exception as exc:  # noqa: BLE001 - unknown state falls back to canonical
@@ -788,6 +826,10 @@ class RepoPrepMixin:
         observed = observed if isinstance(observed, dict) else {"known": False}
         state = str(observed.get("state") or "")
         head_ref = str(observed.get("head_ref") or "")
+        base_ref = str(observed.get("base_ref") or "")
+        owner_task_id = str(observed.get("task_id") or "")
+        observed_head_sha = str(observed.get("head_sha") or "")
+        reviewed_head_sha = str(candidate.get("reviewed_head_sha") or "")
         reason = ""
         if not observed.get("known"):
             reason = "pull request state unknown: %s" % (observed.get("error") or "no answer")
@@ -795,10 +837,21 @@ class RepoPrepMixin:
             reason = "pull request merged"
         elif state != "open":
             reason = "pull request %s" % (state or "not open")
+        elif owner_task_id != str(task.get("id") or ""):
+            reason = "pull request belongs to task %s" % (owner_task_id or "<unknown>")
+        elif base_ref != canonical_branch:
+            reason = "pull request base is %s, not %s" % (base_ref or "<unknown>", canonical_branch)
         elif head_ref and head_ref != candidate["head_branch"]:
             reason = "pull request head is %s, not %s" % (head_ref, candidate["head_branch"])
+        elif reviewed_head_sha and observed_head_sha != reviewed_head_sha:
+            reason = "pull request head SHA is %s, not reviewed head %s" % (
+                (observed_head_sha or "<unknown>")[:12],
+                reviewed_head_sha[:12],
+            )
         candidate["pull_request_state"] = state
-        candidate["pull_request_head_sha"] = str(observed.get("head_sha") or "")
+        candidate["pull_request_head_sha"] = observed_head_sha
+        candidate["pull_request_base"] = base_ref
+        candidate["owner_task_id"] = owner_task_id
         if reason:
             candidate.update({"status": "fallback_canonical", "reason": reason})
         else:
@@ -1161,7 +1214,7 @@ class RepoPrepMixin:
                 "could not create task branch in cloned repository: %s"
                 % ((checkout.stderr or checkout.stdout or "").strip() or branch)
             )
-        continuation = self._resolve_published_head(task, remote_url)
+        continuation = self._resolve_published_head(task, remote_url, default_branch)
         if continuation is not None:
             continuation = self._start_from_published_head(
                 task,

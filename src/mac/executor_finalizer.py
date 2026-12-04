@@ -1627,6 +1627,20 @@ def run_deterministic_git_finalizer(task_workspace: Path, task: Dict[str, Any]) 
     prepared_base_sha = _repository_prepared_base(task)
     lease_id = _repository_lease_id(task)
     destination_branch = branch if branch != "HEAD" else ""
+    runtime = (
+        task.get("metadata", {}).get("runtime", {})
+        if isinstance(task.get("metadata"), dict)
+        else {}
+    )
+    continuation = runtime.get("repository_continuation", {}) if isinstance(runtime, dict) else {}
+    if isinstance(continuation, dict) and continuation.get("status") in {
+        "continued",
+        "rebased",
+        "conflict",
+    }:
+        owning_head = str(continuation.get("head_branch") or "").strip()
+        if owning_head:
+            destination_branch = owning_head
     isolation_key = "%s-%s" % (str(task.get("id") or "task"), lease_id)
     publication_target = None
     with _FinalizerPhaseContext(
@@ -1845,7 +1859,11 @@ def run_deterministic_git_finalizer(task_workspace: Path, task: Dict[str, Any]) 
             "head_sha": head_sha,
             "base_sha": base_sha,
             "pushed": pushed,
-            "remote_ref": "refs/heads/" + branch if branch != "HEAD" else "",
+            "remote_ref": (
+                "refs/heads/" + integration_target.destination_branch
+                if integration_target is not None
+                else ""
+            ),
             "push_remote": push_remote_display,
             "dirty": bool(final_status),
             "files_changed": files_changed,

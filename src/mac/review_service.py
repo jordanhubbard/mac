@@ -1190,6 +1190,9 @@ class ReviewService:
         return self.latest_executor_evidence_author(task_id) == agent_id
 
     def latest_executor_evidence_author(self, task_id: str) -> Optional[str]:
+        bound_author = self._bound_executor_evidence_author(task_id)
+        if bound_author:
+            return bound_author
         rows = self.store.query_all(
             """
             SELECT created_by, metadata FROM evidence
@@ -1210,6 +1213,38 @@ class ReviewService:
                     continue
             return str(row["created_by"])
         return None
+
+    def _bound_executor_evidence_author(self, task_id: str) -> Optional[str]:
+        """Resolve the controller-selected receipt without trusting later notes."""
+        evidence_id = self.current_review_target_evidence_id(task_id)
+        if not evidence_id:
+            return None
+        try:
+            evidence = self._get_evidence(evidence_id)
+        except Exception:  # noqa: BLE001 - stale or malformed bindings fall back conservatively.
+            return None
+        if evidence.task_id != task_id:
+            return None
+        manifest = (
+            evidence.metadata.get("verification") if isinstance(evidence.metadata, dict) else None
+        )
+        if not isinstance(manifest, dict):
+            return None
+        evidence_type = str(manifest.get("evidence_type") or "").strip().lower()
+        if evidence_type not in {"repo_change", "deployment", "documentation", "artifact"}:
+            return None
+        author = str(evidence.created_by or "").strip()
+        if not author or str(manifest.get("signed_by") or "").strip() != author:
+            return None
+        provenance = self.store.query_one(
+            """
+            SELECT 1 FROM leases
+            WHERE task_id = ? AND (agent_id = ? OR delegated_agent_id = ?)
+            LIMIT 1
+            """,
+            (task_id, author, author),
+        )
+        return author if provenance is not None else None
 
     def task_requires_publication_evidence(self, task: Task) -> bool:
         policy = task.metadata.get("policy") or {}

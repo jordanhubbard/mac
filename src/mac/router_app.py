@@ -1461,6 +1461,14 @@ def mount_router(
         app, env=env, secret_resolver=secret_resolver, route_observer=route_observer
     ):
         mounted = True
+    # Codex's OpenAI Responses front door, served by the configured OpenAI
+    # provider (mac.responses_passthrough).
+    from mac.responses_passthrough import mount_openai_responses
+
+    if mount_openai_responses(
+        app, env=env, secret_resolver=secret_resolver, route_observer=route_observer
+    ):
+        mounted = True
     proxy = proxy or build_proxy_from_env(
         env, secret_resolver=secret_resolver, route_observer=route_observer
     )

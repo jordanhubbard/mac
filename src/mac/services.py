@@ -7040,7 +7040,7 @@ class ControlPlane:
 
         This is the single hub-native entry point for ``mac admin diagnostics``.  It
         executes every registered check (or just ``names``) against this
-        ControlPlane's authoritative store — SQLite or PostgreSQL — and returns
+        ControlPlane's authoritative PostgreSQL store and returns
         the JSON-able report from :func:`mac.diagnostics.summarize`.  Serving
         the report here (and over the matching hub API route) means a remote
         client never falls back to direct SQL or an accidental local database:
@@ -14912,6 +14912,8 @@ class ControlPlane:
         allow_resurrection: bool = False,
         owner_human_id: Optional[str] = None,
         visibility: Optional[str] = None,
+        dispatch_hold: bool = False,
+        dispatch_hold_reason: Optional[str] = None,
     ) -> Agent:
         self.get_machine(machine_id)
         resolved_owner = self._resolve_agent_owner(owner_human_id)
@@ -14936,6 +14938,11 @@ class ControlPlane:
             )
         if not name:
             raise ValidationError("agent name is required")
+        hold_reason = str(dispatch_hold_reason or "").strip()
+        if dispatch_hold and not hold_reason:
+            raise ValidationError("held agent registration requires a dispatch hold reason")
+        if hold_reason and not dispatch_hold:
+            raise ValidationError("dispatch hold reason requires dispatch_hold=true")
         # ``persona_instance_id`` is the runtime-neutral linkage name; accept
         # the deprecated ``hermes_instance_id`` keyword for one release. The
         # persisted ``agents`` column remains ``hermes_instance_id`` during the
@@ -15088,8 +15095,9 @@ class ControlPlane:
                     status, health_status,
                     current_task_id, created_at, updated_at, last_seen_at,
                     hermes_instance_id, attestation_key_ciphertext,
-                    owner_human_id, visibility
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+                    owner_human_id, visibility, dispatch_hold,
+                    dispatch_hold_reason, dispatch_hold_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     machine_id = excluded.machine_id,
                     name = excluded.name,
@@ -15118,9 +15126,21 @@ class ControlPlane:
                     -- `agents.*` is the pre-update row, so non-deleted agents keep
                     -- any operator-set hold; only a decommissioned one is cleared.
                     deleted_at = NULL,
-                    dispatch_hold = CASE WHEN agents.deleted_at IS NOT NULL THEN 0 ELSE agents.dispatch_hold END,
-                    dispatch_hold_reason = CASE WHEN agents.deleted_at IS NOT NULL THEN NULL ELSE agents.dispatch_hold_reason END,
-                    dispatch_hold_at = CASE WHEN agents.deleted_at IS NOT NULL THEN NULL ELSE agents.dispatch_hold_at END
+                    dispatch_hold = CASE
+                        WHEN excluded.dispatch_hold = 1 THEN 1
+                        WHEN agents.deleted_at IS NOT NULL THEN 0
+                        ELSE agents.dispatch_hold
+                    END,
+                    dispatch_hold_reason = CASE
+                        WHEN excluded.dispatch_hold = 1 THEN excluded.dispatch_hold_reason
+                        WHEN agents.deleted_at IS NOT NULL THEN NULL
+                        ELSE agents.dispatch_hold_reason
+                    END,
+                    dispatch_hold_at = CASE
+                        WHEN excluded.dispatch_hold = 1 THEN excluded.dispatch_hold_at
+                        WHEN agents.deleted_at IS NOT NULL THEN NULL
+                        ELSE agents.dispatch_hold_at
+                    END
                 WHERE agents.deleted_at IS NULL OR ? = 1
                 """,
                 (
@@ -15139,6 +15159,9 @@ class ControlPlane:
                     attestation_ciphertext,
                     resolved_owner,
                     resolved_visibility,
+                    int(dispatch_hold),
+                    hold_reason or None,
+                    now if dispatch_hold else None,
                     int(bool(allow_resurrection)),
                 ),
             )
@@ -15160,6 +15183,8 @@ class ControlPlane:
                     ),
                     "status": registration_status,
                     "health_status": health_value,
+                    "dispatch_hold": dispatch_hold,
+                    "dispatch_hold_reason": hold_reason or None,
                     "hermes_instance_id": hermes_instance_id,
                 },
                 now,
@@ -18934,16 +18959,20 @@ class ControlPlane:
                 "canonical_ref": "refs/heads/%s" % canonical_branch,
                 "canonical_tip_sha": final_sha,
                 "reviewed_head_sha": reviewed_sha,
-                # A squash merge lands the reviewed *content* under a new SHA,
-                # so the reviewed commit is intentionally not an ancestor of
-                # the canonical tip. Report what the publication observed
-                # rather than asserting an ancestry squashing destroys.
+                # Report the ancestry actually observed. Retrospective forge
+                # reconciliation can cover merge, squash, or rebase, so it has
+                # its own exact-PR marker rather than inventing a strategy.
                 "contains_reviewed_head": bool(publication.get("contains_reviewed_head", True)),
                 "remote_verified": True,
                 "publication_mode": str(publication.get("publication_mode") or ""),
                 **(
                     {
-                        "squash_merged": True,
+                        **(
+                            {"squash_merged": True}
+                            if str(publication.get("publication_mode") or "")
+                            == "pull_request_squash"
+                            else {"forge_merged": True}
+                        ),
                         "merge_serialization": str(publication.get("merge_serialization") or ""),
                         "pull_request_opened_by": str(
                             publication.get("pull_request_opened_by") or ""
@@ -18951,7 +18980,8 @@ class ControlPlane:
                         "pull_request_url": str(publication.get("pull_request_url") or ""),
                         "pull_request_number": int(publication.get("pull_request_number") or 0),
                     }
-                    if str(publication.get("publication_mode") or "") == "pull_request_squash"
+                    if str(publication.get("publication_mode") or "")
+                    in {"pull_request_squash", "already_merged_pull_request"}
                     else {}
                 ),
             },
@@ -20172,33 +20202,6 @@ class ControlPlane:
                 "configure_author_email",
                 ["config", "user.email", "publisher@mac.invalid"],
             )
-            git_step(
-                "fetch_source",
-                [
-                    "fetch",
-                    "origin",
-                    "+refs/heads/%s:refs/remotes/origin/%s" % (source_branch, source_branch),
-                ],
-            )
-            # Typed, because a missing object is PERMANENT: retrying cannot
-            # make the SHA appear, and the sweep must stop re-picking this task.
-            verify = git_step(
-                "verify_commit",
-                ["cat-file", "-e", "%s^{commit}" % head_sha],
-                check=False,
-            )
-            if _git_step_returncode(verify) != 0:
-                raise _PublicationAnchorMissingError(
-                    "git publication verify_commit failed: the reviewed commit "
-                    "%s does not exist in %s. It cannot be published: retrying "
-                    "will not make it appear. Re-review against a commit that "
-                    "is present. (%s)"
-                    % (
-                        head_sha,
-                        clone_url,
-                        str(verify.get("stderr") or "").strip()[:200],
-                    )
-                )
             base_result = git_step("exact_canonical_base", ["rev-parse", "HEAD"])
             base_sha = str(base_result.get("stdout") or "").strip()
 
@@ -20231,6 +20234,139 @@ class ControlPlane:
             superseded_pr_number = (
                 _nonnegative_int(agent_pr.get("number")) if agent_pr.get("opened") else 0
             )
+
+            # A previous attempt may have merged successfully and died before
+            # recording completion. GitHub can then auto-delete its source
+            # branch, so prove that exact merge before requiring the ref. This
+            # deliberately does not depend on reviewed-head ancestry: squash
+            # and rebase publication rewrite it.
+            if strategy["strategy"] == "pull_request":
+                observed_pr: JsonDict = {}
+                if superseded_pr_number:
+                    observed_pr = ensure_json_object(
+                        _gitops.pull_request_state(forge_api_url, superseded_pr_number)
+                    )
+                    observed_pr["number"] = superseded_pr_number
+                if not (
+                    observed_pr.get("known")
+                    and observed_pr.get("merged")
+                    and str(observed_pr.get("head_sha") or "") == head_sha
+                ):
+                    observed_pr = ensure_json_object(
+                        _gitops.task_pull_request_state(forge_api_url, task.id)
+                    )
+                merged_sha = str(observed_pr.get("sha") or "").strip()
+                observed_pr_number = _nonnegative_int(observed_pr.get("number"))
+                exact_merged_pr = bool(
+                    observed_pr.get("known")
+                    and observed_pr.get("merged")
+                    and observed_pr_number > 0
+                    and str(observed_pr.get("head_sha") or "").strip() == head_sha
+                    and _GIT_SHA_RE.match(merged_sha)
+                )
+                result_on_canonical = False
+                if exact_merged_pr:
+                    result_on_canonical = (
+                        _git_step_returncode(
+                            git_step(
+                                "merged_result_on_canonical",
+                                ["merge-base", "--is-ancestor", merged_sha, base_sha],
+                                check=False,
+                            )
+                        )
+                        == 0
+                    )
+                observed_remote = git_step(
+                    "revalidate_reconciled_canonical_tip",
+                    ["ls-remote", "origin", "refs/heads/%s" % canonical_branch],
+                )
+                remote_tip = str(observed_remote.get("stdout") or "").split(None, 1)
+                remote_tip = remote_tip[0] if remote_tip else ""
+                commands.append(
+                    {
+                        "name": "reconcile_merged_pull_request",
+                        "attempt": attempt,
+                        "number": observed_pr_number,
+                        "known": bool(observed_pr.get("known")),
+                        "merged": bool(observed_pr.get("merged")),
+                        "reviewed_head_matches": str(observed_pr.get("head_sha") or "").strip()
+                        == head_sha,
+                        "merged_sha": merged_sha,
+                        "merged_result_on_canonical": result_on_canonical,
+                        "canonical_tip": base_sha,
+                    }
+                )
+                if exact_merged_pr and result_on_canonical:
+                    if remote_tip != base_sha:
+                        raise _PublicationBaseMovedError(base_sha, remote_tip)
+                    contains_reviewed_head = (
+                        _git_step_returncode(
+                            git_step(
+                                "reconciled_source_ancestor",
+                                ["merge-base", "--is-ancestor", head_sha, base_sha],
+                                check=False,
+                            )
+                        )
+                        == 0
+                    )
+                    merged_tree = str(
+                        git_step(
+                            "reconciled_canonical_tree", ["rev-parse", "%s^{tree}" % base_sha]
+                        ).get("stdout")
+                        or ""
+                    ).strip()
+                    return {
+                        "status": "published",
+                        "target": target,
+                        "repository_path": str(root),
+                        "canonical_branch": canonical_branch,
+                        "source_branch": source_branch,
+                        "remote_ref": remote_ref,
+                        "head_sha": head_sha,
+                        "base_sha": base_sha,
+                        "final_sha": base_sha,
+                        "publication_mode": "already_merged_pull_request",
+                        "merge_serialization": "observed",
+                        "test_gate": "required_checks" if required_checks else "worker_verifier",
+                        "pull_request_opened_by": "agent",
+                        "pull_request_number": observed_pr_number,
+                        "pull_request_url": str(
+                            observed_pr.get("url") or agent_pr.get("url") or ""
+                        ),
+                        "pull_request_head_sha": head_sha,
+                        "contains_reviewed_head": contains_reviewed_head,
+                        "canonical_tree_sha": merged_tree,
+                        "attempt": attempt,
+                        "commands": commands,
+                    }
+
+            git_step(
+                "fetch_source",
+                [
+                    "fetch",
+                    "origin",
+                    "+refs/heads/%s:refs/remotes/origin/%s" % (source_branch, source_branch),
+                ],
+            )
+            # Typed, because a missing object is PERMANENT: retrying cannot
+            # make the SHA appear, and the sweep must stop re-picking this task.
+            verify = git_step(
+                "verify_commit",
+                ["cat-file", "-e", "%s^{commit}" % head_sha],
+                check=False,
+            )
+            if _git_step_returncode(verify) != 0:
+                raise _PublicationAnchorMissingError(
+                    "git publication verify_commit failed: the reviewed commit "
+                    "%s does not exist in %s. It cannot be published: retrying "
+                    "will not make it appear. Re-review against a commit that "
+                    "is present. (%s)"
+                    % (
+                        head_sha,
+                        clone_url,
+                        str(verify.get("stderr") or "").strip()[:200],
+                    )
+                )
 
             already_integrated = (
                 _git_step_returncode(

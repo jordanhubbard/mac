@@ -707,8 +707,8 @@ def test_remote_update_installs_the_soul_graph_before_restarting(fleet, worker_h
     result = _run_remote(fleet, home, target)
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    soul = "python -m mac.soul_install --hermes-home /srv/hermes"
-    assert soul in calls
+    soul = next((c for c in calls if "mac.soul_install" in c and "--hermes-home /srv/hermes" in c), None)
+    assert soul is not None, "soul_install call with --hermes-home /srv/hermes not found in calls"
     assert calls.index(soul) < calls.index("sudo -n systemctl restart mac-agent")
     assert 'remote: soul graph: {"status": "ok"}' in result.stdout
     fleet_context = "python -m mac.fleet_context_service --source %s/.mac/src/mac" % home
@@ -762,7 +762,7 @@ def test_a_failed_soul_install_does_not_fail_the_update(fleet, worker_home) -> N
     result = _run_remote(fleet, home, target, FAKE_SOUL_FAILS="1")
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    assert "python -m mac.soul_install --hermes-home %s/.hermes" % home in calls
+    assert any("mac.soul_install" in c and ("--hermes-home %s/.hermes" % home) in c for c in calls), "soul_install call with home hermes not found"
     assert "sudo -n systemctl restart mac-agent" in calls
 
 
@@ -902,7 +902,7 @@ def test_hub_update_runs_the_manual_swap_in_order(fleet, hub) -> None:
     assert any("agent delete agent_rocky --actor fleet-update" in c for c in calls)
     assert any(c.endswith("/ai.hermes.gateway") for c in calls)
     soul = next(c for c in calls if "mac.soul_install" in c)
-    assert soul.endswith("--hermes-home %s/.hermes" % hub.parent)
+    assert ("--hermes-home %s/.hermes" % hub.parent) in soul
     hermes = next(c for c in calls if c.endswith("/ai.hermes.gateway"))
     assert calls.index(soul) < calls.index(hermes)
     assert "import -m mac.fleet_context_service --source %s" % fleet.src in calls

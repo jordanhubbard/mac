@@ -702,6 +702,17 @@
   },
   {
     "default": null,
+    "description": "Core setting: the router model Codex runs on when a task does not pin one with `MAC_TASK_MODEL`. Defaults to the fleet's coding model.",
+    "family": "core",
+    "name": "MAC_CODEX_MODEL",
+    "retired": false,
+    "sources": [
+      "src/mac/coding_agent.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
     "description": "Deprecated. `off` (or `none`, `0`) still disables the coding route so the executor fails closed. A CLI name is honoured only when no `MAC_CODING_AGENTS` list exists anywhere, and is reported as deprecated: set the ordered list on the hub instead.",
     "family": "core",
     "name": "MAC_CODING_AGENT",
@@ -713,7 +724,7 @@
   },
   {
     "default": "opencode",
-    "description": "Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override.",
+    "description": "Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`, `codex`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override.",
     "family": "core",
     "name": "MAC_CODING_AGENTS",
     "retired": false,
@@ -4851,6 +4862,28 @@
       "src/mac/router_app.py"
     ],
     "type": "bool"
+  },
+  {
+    "default": null,
+    "description": "Router setting: comma-separated, ordered names of the `MAC_ROUTER_PROVIDERS` entries that serve `POST /v1/responses` (Codex's OpenAI Responses API). Default: every enabled provider whose base URL is on `api.openai.com`, by priority. With none, the route is not mounted (404) and the executor's preflight moves on to the next coding CLI.",
+    "family": "router",
+    "name": "MAC_ROUTER_RESPONSES_PROVIDER",
+    "retired": false,
+    "sources": [
+      "src/mac/responses_passthrough.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
+    "description": "Router setting: router responses timeout seconds.",
+    "family": "router",
+    "name": "MAC_ROUTER_RESPONSES_TIMEOUT_SECONDS",
+    "retired": false,
+    "sources": [
+      "src/mac/responses_passthrough.py"
+    ],
+    "type": "int"
   },
   {
     "default": null,

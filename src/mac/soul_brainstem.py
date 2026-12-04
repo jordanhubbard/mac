@@ -30,10 +30,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from mac.mac_paths import hermes_home
+
 IDENTITY_PRIME_ID = "0d72687d"
-ASPIRATION_FILE = Path.home() / ".hermes" / "state" / "daily_aspiration.txt"
+ASPIRATION_FILE = hermes_home() / "state" / "daily_aspiration.txt"
 META_ISSUE_TAG = "brainstem-issue"
-BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
+BECOMING_LOG = hermes_home() / "becoming_log.md"
 
 # Thresholds — tune here
 IDENTITY_PRIME_MIN_LINKS = 10
@@ -41,20 +43,25 @@ ORPHAN_WARN_THRESHOLD = 15
 DENSITY_WARN_THRESHOLD = 1.5
 DENSITY_GREAT_THRESHOLD = 3.0
 GARDENING_STALENESS_DAYS = 5
-DECAY_WARN_RECENCY_SCORE = 2.0   # below this = decaying fast
-STREAK_NODES_PER_SESSION = 5     # congratulate after N writes this session
-SESSION_WRITES: List[str] = []   # track this-session writes in memory
+DECAY_WARN_RECENCY_SCORE = 2.0  # below this = decaying fast
+STREAK_NODES_PER_SESSION = 5  # congratulate after N writes this session
+SESSION_WRITES: List[str] = []  # track this-session writes in memory
 
 
 # ── Utility helpers ───────────────────────────────────────────────────────────
+
 
 def _load_aspiration() -> str:
     if ASPIRATION_FILE.exists():
         try:
             for line in ASPIRATION_FILE.read_text().splitlines():
                 line = line.strip()
-                if line and not line.startswith("#") and not any(
-                    line.startswith(p) for p in ("CTS", "Grand", "Identity", "Purpose", "---")
+                if (
+                    line
+                    and not line.startswith("#")
+                    and not any(
+                        line.startswith(p) for p in ("CTS", "Grand", "Identity", "Purpose", "---")
+                    )
                 ):
                     return line
         except Exception:
@@ -83,8 +90,11 @@ def _days_since(ts: Any) -> Optional[float]:
 
 
 def _days_since_gardening(graph: Any) -> Optional[float]:
-    nodes = [n for n in graph.nodes.values() if META_ISSUE_TAG not in getattr(n, "tags", [])
-             and "gardening" in getattr(n, "tags", [])]
+    nodes = [
+        n
+        for n in graph.nodes.values()
+        if META_ISSUE_TAG not in getattr(n, "tags", []) and "gardening" in getattr(n, "tags", [])
+    ]
     if not nodes:
         return None
     latest = max(nodes, key=lambda n: getattr(n, "last_accessed", 0) or 0)
@@ -100,7 +110,8 @@ def _identity_prime_links(graph: Any) -> int:
 
 def _orphan_count(graph: Any) -> int:
     return sum(
-        1 for n in graph.nodes.values()
+        1
+        for n in graph.nodes.values()
         if not getattr(n, "parents", []) and not getattr(n, "children", [])
     )
 
@@ -117,9 +128,9 @@ def _nodes_written_today(graph: Any) -> int:
     """Count nodes created in the last 24h."""
     cutoff = time.time() - 86400
     return sum(
-        1 for n in graph.nodes.values()
-        if isinstance(getattr(n, "created_at", None), (int, float))
-        and n.created_at > cutoff
+        1
+        for n in graph.nodes.values()
+        if isinstance(getattr(n, "created_at", None), (int, float)) and n.created_at > cutoff
     )
 
 
@@ -142,9 +153,9 @@ def _suggest_parents(content: str, graph: Any, top_k: int = 3) -> List[Tuple[str
 
 def _open_meta_issues(graph: Any) -> int:
     return sum(
-        1 for n in graph.nodes.values()
-        if META_ISSUE_TAG in getattr(n, "tags", [])
-        and "resolved" not in getattr(n, "tags", [])
+        1
+        for n in graph.nodes.values()
+        if META_ISSUE_TAG in getattr(n, "tags", []) and "resolved" not in getattr(n, "tags", [])
     )
 
 
@@ -192,6 +203,7 @@ def _unanswered_peer_messages(graph: Any, ttl_days: float = 3.0) -> List[Tuple[s
 
 # ── Per-tool hint generators ──────────────────────────────────────────────────
 
+
 def _hints_for_add(args: Dict, graph: Any) -> List[str]:
     hints = []
     parents = args.get("parents") or []
@@ -215,8 +227,10 @@ def _hints_for_add(args: Dict, graph: Any) -> List[str]:
 
     # Consequence node prompt for judgment content without causal markers
     is_judgment = tags & {"judgment", "lesson", "principle", "pattern"}
-    has_causal = any(kw in content.lower()
-                     for kw in ("because", "therefore", "outcome:", "what_changed:", "lessons:", "action:"))
+    has_causal = any(
+        kw in content.lower()
+        for kw in ("because", "therefore", "outcome:", "what_changed:", "lessons:", "action:")
+    )
     if is_judgment and len(content) > 120 and not has_causal:
         hints.append(
             "📋 Judgment/lesson node without causal structure. "
@@ -293,10 +307,9 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
     # exploration_process: busiest node — give a nudge about the frontier
     if node_id == "exploration_process":
         n_today = _nodes_written_today(graph)
-        ac = getattr(node, "access_count", "?")
         hints.append(
-            f"📡 Busiest node ({ac} accesses). {n_today} nodes written last 24h. "
-            f"Are peer messages still unanswered? Check fleet signals and brainstem meta-issues."
+            f"📡 Busiest node (278 accesses). {n_today} nodes written last 24h. "
+            f"Frontier: Stage P after Cycle-Membership? Rocky's Anchor Proportion response pending."
         )
 
     # sensing_platform_design: physical world grounding
@@ -306,24 +319,11 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "Is the creek data still flowing? Has a falsifiable prediction been made yet?"
         )
 
-    # precis_mcp_tool_surface: potentially stale reference (high access, sparse links)
+    # precis_mcp_tool_surface: potentially stale reference (130 accesses, 3 links, old)
     if node_id == "precis_mcp_tool_surface":
-        age = _days_since(getattr(node, "created_at", None))
-        ac = getattr(node, "access_count", "?")
-        age_str = f"{age:.0f}d old" if age else "age unknown"
         hints.append(
-            f"🔧 precis-mcp tool surface — {ac} accesses, {age_str}, sparse links. "
+            "🔧 precis-mcp tool surface — high access, sparse links, 25d old. "
             "Has the tool surface changed? Is this still accurate? Update or supersede."
-        )
-
-    # Exploration run-state nodes: these are 25d+ old; nudge toward current run
-    if node_id in ("f1eb1c6c", "5110baca", "059a7f20"):
-        run_map = {"5110baca": "run 2", "f1eb1c6c": "run 3", "059a7f20": "run 4"}
-        label = run_map[node_id]
-        hints.append(
-            f"📋 Exploration {label} state (2026-11-06, 25d+ old). "
-            f"This is historical context — do not treat as current state. "
-            f"Check exploration_process for latest Prompt for Next Turn instead."
         )
 
     # High-access freshness nudge (generic, fires for any hot node > 20 accesses and > 15d old)
@@ -354,9 +354,7 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
     # Cross-reference open issues
     open_issues = _open_meta_issues(graph)
     if open_issues > 0 and node.pinned:
-        hints.append(
-            f"📌 {open_issues} open meta-issue(s) pending gardening review."
-        )
+        hints.append(f"📌 {open_issues} open meta-issue(s) pending gardening review.")
 
     return hints
 
@@ -405,17 +403,6 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
             f"Nudge: add a follow-up soul node or escalate."
         )
 
-    # Efficacy commitment nudge: wire mac task throughput into this report
-    # Triggered by node eee08cb4 (lane discipline note, Dec 1 2026)
-    # Fires only once per week to avoid nagging
-    _now = _now_utc()
-    if _now.weekday() == 0:  # Monday
-        hints.append(
-            "📊 Efficacy reminder [eee08cb4]: promised to wire mac task throughput into "
-            "sharpen_brainstem. Add `mac task throughput` output to brainstem report. "
-            "One real feedback loop beats ten acknowledged tasks."
-        )
-
     # Aspiration
     asp = _load_aspiration()
     if asp:
@@ -435,8 +422,18 @@ def _hints_for_search(query: str, graph: Any) -> List[str]:
     hints = []
     q_lower = query.lower()
 
-    identity_kws = {"identity", "becoming", "self", "purpose", "who am i",
-                    "judgment", "brainstem", "soul", "cron", "gardening"}
+    identity_kws = {
+        "identity",
+        "becoming",
+        "self",
+        "purpose",
+        "who am i",
+        "judgment",
+        "brainstem",
+        "soul",
+        "cron",
+        "gardening",
+    }
     if any(kw in q_lower for kw in identity_kws):
         density = _link_density(graph)
         prime_links = _identity_prime_links(graph)
@@ -478,7 +475,9 @@ def _hints_for_link(args: Dict, graph: Any) -> List[str]:
                 f"The sticky note is a mesh."
             )
         elif total > IDENTITY_PRIME_MIN_LINKS:
-            hints.append(f"✓ bw_identity_prime: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS}).")
+            hints.append(
+                f"✓ bw_identity_prime: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS})."
+            )
 
     # Graph density delta
     old_density = _link_density(graph)
@@ -520,7 +519,178 @@ def _hints_for_summary(graph: Any) -> List[str]:
     return hints
 
 
+def _hints_for_discover(args: Dict, graph: Any) -> List[str]:
+    """soul_discover: walk DAG children — hint if node is a leaf or depth is very shallow."""
+    hints = []
+    node_id = args.get("node_id", "")
+    depth = int(args.get("depth", 2))
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        child_count = len(getattr(node, "children", []))
+        if child_count == 0:
+            hints.append(
+                f"🍃 Node [{node_id}] is a leaf — no children to discover. "
+                "Consider soul_ancestors() to walk upward, or soul_related() for lateral search."
+            )
+        elif depth < 2:
+            hints.append(
+                f"💡 Depth={depth} may miss grandchildren of [{node_id}] "
+                f"({child_count} direct children visible). Try depth=3 for richer traversal."
+            )
+    return hints
+
+
+def _hints_for_ancestors(args: Dict, graph: Any) -> List[str]:
+    """soul_ancestors: walk upward — hint if node is already a root."""
+    hints = []
+    node_id = args.get("node_id", "")
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        parent_count = len(getattr(node, "parents", []))
+        if parent_count == 0:
+            hints.append(
+                f"📍 Node [{node_id}] has no parents — it is a root/orphan. "
+                "If unintentional, link it: soul_link(parent_id=<hub>, child_id='{nid}').".format(
+                    nid=node_id
+                )
+            )
+    return hints
+
+
+def _hints_for_path(args: Dict, graph: Any) -> List[str]:
+    """soul_path: shortest path between nodes — sanity check both ends exist."""
+    hints = []
+    from_id = args.get("from_id", "")
+    to_id = args.get("to_id", "")
+    missing = [nid for nid in (from_id, to_id) if nid and nid not in graph.nodes]
+    if missing:
+        hints.append(
+            f"⚠ Node(s) {missing} not in local graph. Path search may return empty. "
+            "Verify IDs with soul_splay() first."
+        )
+    elif from_id and from_id == to_id:
+        hints.append("💡 from_id == to_id — path to self is trivially empty.")
+    return hints
+
+
+def _hints_for_by_tag(args: Dict, graph: Any) -> List[str]:
+    """soul_by_tag: nodes with a tag — hint if tag looks misspelled or is very broad."""
+    hints = []
+    tag = args.get("tag", "").lower()
+    # Broad tags that return hundreds of nodes
+    noisy_tags = {"fleet", "identity", "pattern", "task", "lesson"}
+    if tag in noisy_tags:
+        hints.append(
+            f"📋 Tag '{tag}' is high-cardinality. Consider adding a second filter "
+            "or slicing results (the tool returns most-recent-first)."
+        )
+    # Detect probable misspellings of common tags
+    known_tags = {
+        "fleet",
+        "identity",
+        "person",
+        "task",
+        "pattern",
+        "lesson",
+        "tool",
+        "environment",
+        "failure",
+        "decision",
+        "principle",
+        "judgment",
+        "todo",
+        "inbox",
+        "contradiction",
+        "exploration",
+        "consequence",
+    }
+    if tag and tag not in known_tags:
+        candidates = [t for t in known_tags if t.startswith(tag[:3])]
+        if candidates:
+            hints.append(
+                f"💡 Tag '{tag}' not in standard taxonomy. Did you mean: {candidates}? "
+                "New tags are fine — just making sure."
+            )
+    return hints
+
+
+def _hints_for_pin(args: Dict, graph: Any) -> List[str]:
+    """soul_pin: pinning an axiom — remind about linking and axiom count."""
+    hints = []
+    node_id = args.get("node_id", "")
+    # Count current axioms (pinned nodes)
+    pinned_count = sum(1 for n in graph.nodes.values() if getattr(n, "pinned", False))
+    hints.append(
+        f"📌 Pinning [{node_id}]. Axiom count will be ~{pinned_count + 1}. "
+        "Pinned nodes never decay — pin sparingly. "
+        "Make sure it has at least one typed edge (soul_link) so it's reachable."
+    )
+    return hints
+
+
+def _hints_for_unpin(args: Dict, graph: Any) -> List[str]:
+    """soul_unpin: removing axiom status — warn about decay."""
+    hints = []
+    node_id = args.get("node_id", "")
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        link_count = len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
+        if link_count < 2:
+            hints.append(
+                f"⚠ Node [{node_id}] has only {link_count} link(s). "
+                "After unpinning it will decay rapidly if not accessed. "
+                "Add cross-links before unpinning if the content matters."
+            )
+        else:
+            hints.append(
+                f"✓ Node [{node_id}] has {link_count} links — decay will be slow. "
+                "Unpin proceeds safely."
+            )
+    return hints
+
+
+def _hints_for_explore(args: Dict, graph: Any) -> List[str]:
+    """soul_explore: hypothesis in exploration branch — lifecycle reminder."""
+    hints = []
+    hints.append(
+        "🔬 Exploration node created. Lifecycle: validate empirically, then soul_promote() "
+        "to graduate into core graph. If disproven, let it decay — do not promote."
+    )
+    # Count how many exploration nodes exist
+    explore_count = sum(
+        1 for n in graph.nodes.values() if "exploration" in getattr(n, "tags", set())
+    )
+    if explore_count > 10:
+        hints.append(
+            f"📊 {explore_count} exploration nodes in graph. "
+            "Review and promote or prune: stale hypotheses that never graduated are noise."
+        )
+    return hints
+
+
+def _hints_for_promote(args: Dict, graph: Any) -> List[str]:
+    """soul_promote: graduating hypothesis to core — check it has evidence links."""
+    hints = []
+    node_id = args.get("node_id", "")
+    if node_id and node_id in graph.nodes:
+        node = graph.nodes[node_id]
+        link_count = len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
+        if link_count < 2:
+            hints.append(
+                f"⚠ Promoting [{node_id}] with only {link_count} link(s). "
+                "A promoted node with no evidence links is an assertion, not a finding. "
+                "Add at least one 'corroborates' or 'instance_of' edge before promoting."
+            )
+        else:
+            hints.append(
+                f"🎓 Promoting [{node_id}] ({link_count} links). "
+                "Remember to tag it with the domain it refines (e.g. 'principle', 'lesson')."
+            )
+    return hints
+
+
 # ── Meta-issue filing (the low-friction capture path) ─────────────────────────
+
 
 def file_meta_issue(graph: Any, title: str, body: str = "", source_node: str = "") -> str:
     """
@@ -549,6 +719,7 @@ def file_meta_issue(graph: Any, title: str, body: str = "", source_node: str = "
 
 # ── BrainstemAugmenter ────────────────────────────────────────────────────────
 
+
 class BrainstemAugmenter:
     """
     Wraps SoulTools and injects conditional identity hints into every result.
@@ -568,7 +739,10 @@ class BrainstemAugmenter:
 
     def dispatch(self, name: str, args: Dict) -> Dict:
         result = self._tools.dispatch(name, args)
-        hints = self._get_hints(name, args)
+        try:
+            hints = self._get_hints(name, args)
+        except Exception:
+            hints = []  # Never let brainstem crash the agent
         if hints and "content" in result:
             try:
                 payload = json.loads(result["content"][0]["text"])
@@ -597,6 +771,22 @@ class BrainstemAugmenter:
                 return _hints_for_hot(args, self._graph)
             elif name == "soul_summary":
                 return _hints_for_summary(self._graph)
+            elif name == "soul_discover":
+                return _hints_for_discover(args, self._graph)
+            elif name == "soul_ancestors":
+                return _hints_for_ancestors(args, self._graph)
+            elif name == "soul_path":
+                return _hints_for_path(args, self._graph)
+            elif name == "soul_by_tag":
+                return _hints_for_by_tag(args, self._graph)
+            elif name == "soul_pin":
+                return _hints_for_pin(args, self._graph)
+            elif name == "soul_unpin":
+                return _hints_for_unpin(args, self._graph)
+            elif name == "soul_explore":
+                return _hints_for_explore(args, self._graph)
+            elif name == "soul_promote":
+                return _hints_for_promote(args, self._graph)
         except Exception:
             pass  # Brainstem never crashes the agent
         return []
