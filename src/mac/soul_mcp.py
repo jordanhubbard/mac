@@ -42,6 +42,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from mac.mac_paths import hermes_home
 from mac.soul_graph import SoulGraph, SoulNode, default_soul_path
 
 JsonDict = Dict[str, Any]
@@ -892,6 +893,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
     base_tools = SoulTools(graph)
     try:
         from mac.soul_brainstem import BrainstemAugmenter  # type: ignore[import]
+
         tools: Any = BrainstemAugmenter(base_tools, graph)
     except Exception:
         tools = base_tools  # brainstem unavailable — degrade silently
@@ -1013,8 +1015,18 @@ def main(argv: Optional[List[str]] = None) -> None:
 
     import os
 
-    # Env vars take precedence for cron/sidecar launches where no CLI flags are passed
-    pg_url = args.pg_url or os.environ.get("SOUL_PG_URL")
+    # Explicit JSON routing must remain authoritative. Otherwise a persisted PG URL
+    # survives cached gateway respawns where neither argv nor env is refreshed.
+    pg_file = hermes_home() / "soul_pg.url"
+    pg_url = (
+        None
+        if args.soul_file and not args.pg_url
+        else (
+            args.pg_url
+            or os.environ.get("SOUL_PG_URL")
+            or (pg_file.read_text().strip() if pg_file.exists() else None)
+        )
+    )
     if pg_url:
         agent_raw = (
             args.agent
@@ -1024,6 +1036,13 @@ def main(argv: Optional[List[str]] = None) -> None:
         )
         # Strip agent_ prefix for the graph's agent column if present
         agent_name = agent_raw.removeprefix("agent_")
+        # Write pg url to fallback file so future cached-config respawns pick it up
+        try:
+            pg_file.parent.mkdir(parents=True, exist_ok=True)
+            pg_file.write_text(pg_url)
+            pg_file.chmod(0o600)
+        except OSError:
+            pass  # non-fatal; env var or CLI arg will still work
         serve_pg(pg_url, agent_name)
     else:
         serve(args.soul_file or default_soul_path())

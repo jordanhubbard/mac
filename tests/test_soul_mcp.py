@@ -1113,3 +1113,63 @@ def test_extract_title_in_tool_spec():
     assert spec is not None, "soul_add missing from TOOL_SPECS"
     props = spec["inputSchema"]["properties"]
     assert "title" in props, "soul_add inputSchema must include title property"
+
+
+def test_main_reads_pg_url_from_fallback_file(tmp_path, monkeypatch):
+    """main() should use ~/.hermes/soul_pg.url as a fallback when no CLI arg or env var."""
+    import pathlib
+    from unittest.mock import patch, MagicMock
+
+    hermes_dir = tmp_path / ".hermes"
+    hermes_dir.mkdir()
+    pg_file = hermes_dir / "soul_pg.url"
+    pg_file.write_text("postgresql://fleet_agent@testhost:5432/agent_brain")
+
+    monkeypatch.delenv("SOUL_PG_URL", raising=False)
+    monkeypatch.delenv("SOUL_PG_AGENT", raising=False)
+    monkeypatch.delenv("MAC_AGENT_ID", raising=False)
+
+    captured_url = []
+    captured_agent = []
+
+    def fake_serve_pg(url: str, agent: str) -> None:
+        captured_url.append(url)
+        captured_agent.append(agent)
+
+    with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
+        with patch("mac.soul_mcp.serve_pg", side_effect=fake_serve_pg):
+            from mac.soul_mcp import main
+
+            main(["--agent", "testnat"])
+
+    assert captured_url == ["postgresql://fleet_agent@testhost:5432/agent_brain"]
+    assert captured_agent == ["testnat"]
+
+
+def test_main_writes_pg_url_to_fallback_file(tmp_path, monkeypatch):
+    """When --pg-url is supplied, main() should write it to the fallback file."""
+    from unittest.mock import patch
+
+    hermes_dir = tmp_path / ".hermes"
+    hermes_dir.mkdir()
+
+    monkeypatch.delenv("SOUL_PG_URL", raising=False)
+    monkeypatch.delenv("SOUL_PG_AGENT", raising=False)
+    monkeypatch.delenv("MAC_AGENT_ID", raising=False)
+
+    captured_url = []
+
+    def fake_serve_pg(url: str, agent: str) -> None:
+        captured_url.append(url)
+
+    with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
+        with patch("mac.soul_mcp.serve_pg", side_effect=fake_serve_pg):
+            from mac.soul_mcp import main
+
+            main(
+                ["--pg-url", "postgresql://fleet_agent@hub:5432/agent_brain", "--agent", "natasha"]
+            )
+
+    pg_file = hermes_dir / "soul_pg.url"
+    assert pg_file.exists(), "fallback file must be written when --pg-url is supplied"
+    assert pg_file.read_text().strip() == "postgresql://fleet_agent@hub:5432/agent_brain"
