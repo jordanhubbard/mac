@@ -1,7 +1,7 @@
 # Shared toolchain and component configuration. See make help-dev.
 
 PYTHON_VERSION := $(shell cat .python-version)
-PYTHON ?= $(shell for candidate in "$(VENV)/bin/python" python3.14 python3 python; do if "$$candidate" -c 'import platform,sys; raise SystemExit(platform.python_version() != sys.argv[1])' "$(PYTHON_VERSION)" >/dev/null 2>&1; then command -v "$$candidate" || printf '%s\n' "$$candidate"; break; fi; done)
+PYTHON ?= $(shell for candidate in "$(VENV)/bin/python" python3.14 python3 python "$$($(UV) python find --no-project $(PYTHON_VERSION) 2>/dev/null)"; do if "$$candidate" -c 'import platform,sys; raise SystemExit(platform.python_version() != sys.argv[1])' "$(PYTHON_VERSION)" >/dev/null 2>&1; then command -v "$$candidate" || printf '%s\n' "$$candidate"; break; fi; done)
 ARGS ?=
 HUB ?=
 VENV ?= .venv
