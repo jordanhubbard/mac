@@ -57,11 +57,11 @@ import urllib.request
 from pathlib import Path
 
 from mac import mac_paths
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Union
+from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Union
 from urllib.parse import quote, urlencode
 
 from mac.fleet_env import resolve as resolve_env_var
-from mac.http_client import HubClient
+from mac.http_client import HubClient, HubClientError
 from mac.models import MACError
 
 
@@ -2473,6 +2473,53 @@ def _resolve_hub_token(args: Any, env: Dict[str, str]) -> Optional[str]:
     return env.get("MAC_WORKER_TOKEN") or None
 
 
+def _profile_token_provider(profile: Mapping[str, Any]) -> Callable[[], Optional[str]]:
+    from mac.client_profiles import ClientProfileError, _profiles_lock, load_profile
+
+    name = str(profile["profile"])
+
+    def binding(value: Mapping[str, Any]) -> tuple:
+        return (
+            value.get("client_id"),
+            value.get("fleet"),
+            json.dumps(value.get("connection"), sort_keys=True),
+            json.dumps(value.get("ssh"), sort_keys=True),
+            frozenset(value.get("capabilities") or []),
+            frozenset((value.get("credential") or {}).get("scopes") or []),
+        )
+
+    expected = binding(profile)
+
+    def current_token() -> Optional[str]:
+        try:
+            # Match the publisher's transaction: an old credential file can
+            # disappear immediately after the profile points to its replacement.
+            with _profiles_lock():
+                current = load_profile(name, include_token=True)
+                if binding(current) != expected:
+                    raise HubClientError("client profile identity or authority changed; reconnect")
+                token = str((current.get("credential") or {}).get("token") or "")
+                if not token:
+                    raise HubClientError("client profile credential is empty")
+                return token
+        except (ClientProfileError, OSError, TypeError, ValueError) as exc:
+            raise HubClientError("client profile credential is unavailable") from exc
+
+    return current_token
+
+
+def _hub_client(url: str, args: Any, env: Dict[str, str]) -> HubClient:
+    token = _resolve_hub_token(args, env)
+    provider = None
+    if not getattr(args, "token", None):
+        profile = _resolve_client_profile(args, env)
+        if profile:
+            provider = _profile_token_provider(profile)
+    if provider is None:
+        return HubClient(url, token=token)
+    return HubClient(url, token=token, token_provider=provider)
+
+
 def _resolve_client_profile(args: Any, env: Dict[str, str]) -> Optional[Dict[str, Any]]:
     """Load the selected secure client profile once per parsed argument set."""
 
@@ -2634,8 +2681,7 @@ def resolve_dispatch(args: Any) -> Union[LocalDispatch, RemoteDispatch]:
     if not explicit_db and not local_authority:
         url = _resolve_hub_url(args, env)
         if url:
-            token = _resolve_hub_token(args, env)
-            return RemoteDispatch(HubClient(url, token=token))
+            return RemoteDispatch(_hub_client(url, args, env))
         if env_db:
             raise DispatchError(
                 "MAC_DB is control-plane server configuration, not implicit CLI "
@@ -2684,8 +2730,7 @@ def resolve_dispatch(args: Any) -> Union[LocalDispatch, RemoteDispatch]:
     # Explicit selectors and environments without MAC_DB still resolve here.
     url = _resolve_hub_url(args, env)
     if url:
-        token = _resolve_hub_token(args, env)
-        client = HubClient(url, token=token)
+        client = _hub_client(url, args, env)
         return RemoteDispatch(client)
 
     # Nothing configured.
