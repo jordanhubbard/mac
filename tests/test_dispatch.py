@@ -24,9 +24,12 @@ from mac.dispatch import (
 
 
 @pytest.fixture(autouse=True)
-def _mac_secret_key(monkeypatch):
+def _mac_secret_key(monkeypatch, tmp_path):
     """LocalDispatch instantiates ControlPlane which requires MAC_SECRET_KEY."""
     monkeypatch.setenv("MAC_SECRET_KEY", "dispatch-test-key-with-at-least-32-characters")
+    # Fleet-only transport tests must not open the developer's active profile
+    # or reconnect a real SSH tunnel merely because that profile now wins.
+    monkeypatch.setenv("MAC_CLIENT_PROFILES_DIR", str(tmp_path / "client-profiles"))
 
 
 # ---------------------------------------------------------------------------
