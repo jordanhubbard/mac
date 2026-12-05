@@ -3,6 +3,8 @@ import argparse, json, os, subprocess, tempfile
 from pathlib import Path
 from typing import Any, Callable
 
+from mac.mac_paths import mac_home
+
 NOISE = (
     "application/vnd.mac.telemetry",
     "application/vnd.mac.repo-update",
@@ -96,7 +98,7 @@ def main() -> int:
     parser.add_argument(
         "--cursor-file",
         type=Path,
-        default=Path.home() / ".mac" / "data" / "natasha-coding" / "agentbus.cursor",
+        default=mac_home() / "data" / "natasha-coding" / "agentbus.cursor",
     )
     args = parser.parse_args()
     messages = check_inbox(args.agent, args.cursor_file)
