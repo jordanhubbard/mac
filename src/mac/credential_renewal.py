@@ -35,6 +35,7 @@ echoed, or logged.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import logging
 import os
@@ -42,7 +43,7 @@ import shlex
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional
+from typing import Any, Callable, Dict, Iterable, Iterator, List, Mapping, Optional
 
 _LOG = logging.getLogger("mac.credential_renewal")
 
@@ -157,37 +158,57 @@ def renewal_status(
 
 
 @contextlib.contextmanager
-def _profile_lock(profile_name: str) -> Iterator[None]:
-    """Serialize renewals of one profile on this host.
+def _principal_lock(
+    *, fleet: str, client_id: str, scopes: Optional[Iterable[str]] = None
+) -> Iterator[None]:
+    from mac.client_profiles import ClientProfileError, _ensure_dir, _read_yaml, clients_root
 
-    Each hub-local renew rotates the token, so two concurrent renewals would
-    leave the local profile holding the older of two credentials while the hub
-    registry recorded the newer -- locking the client out exactly as if it had
-    expired. One lock per profile makes a timer and a hand-run renewal
-    converge instead of racing.
-    """
-    from mac.client_profiles import clients_root
-
+    identity = (fleet, client_id)
+    key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()
     root = clients_root()
-    root.mkdir(parents=True, exist_ok=True)
-    lock_path = root / (".%s.renew.lock" % profile_name)
-    descriptor = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+    _ensure_dir(root)
+    descriptor = os.open(root / (".principal-%s.renew.lock" % key), os.O_CREAT | os.O_RDWR, 0o600)
     try:
+        if os.name != "nt":
+            os.fchmod(descriptor, 0o600)
         try:
             import fcntl
-
-            fcntl.flock(descriptor, fcntl.LOCK_EX)
-        except ImportError:  # pragma: no cover - supported targets are POSIX
+        except ImportError:  # pragma: no cover - fleet runtime hosts are POSIX
             pass
+        else:
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+        if scopes is not None:
+            for path in root.glob("*.yaml"):
+                try:
+                    alias = _read_yaml(path)
+                except ClientProfileError:
+                    continue
+                if (alias.get("fleet"), alias.get("client_id")) == identity and set(
+                    (alias.get("credential") or {}).get("scopes") or []
+                ) != set(scopes):
+                    raise CredentialRenewalError(
+                        "client aliases have inconsistent scopes; use a distinct client ID for different scopes"
+                    )
         yield
     finally:
-        try:
-            import fcntl
-
-            fcntl.flock(descriptor, fcntl.LOCK_UN)
-        except ImportError:  # pragma: no cover
-            pass
         os.close(descriptor)
+
+
+@contextlib.contextmanager
+def _profile_lock(profile_name: str) -> Iterator[None]:
+    from mac.client_profiles import load_profile
+
+    current = load_profile(profile_name)
+    identity = (current.get("fleet"), current.get("client_id"))
+    with _principal_lock(
+        fleet=identity[0],
+        client_id=identity[1],
+        scopes=(current.get("credential") or {}).get("scopes") or [],
+    ):
+        latest = load_profile(profile_name)
+        if (latest.get("fleet"), latest.get("client_id")) != identity:
+            raise CredentialRenewalError("profile identity changed while waiting; retry renewal")
+        yield
 
 
 def _default_runner(argv: List[str]) -> "subprocess.CompletedProcess[str]":
@@ -304,12 +325,12 @@ def renew_profile(
                 **base,
                 "status": "not_due",
                 "reason": "renewed concurrently; profile is current",
-                "expires_at": recheck["expires_at"],
+                **{key: recheck[key] for key in ("expires_at", "renew_at", "expired", "due")},
             }
         if (current.get("connection") or {}).get("mode") == "ssh-tunnel":
             from mac.client_login import renew_login
 
-            result = renew_login(name)
+            result = renew_login(name, _credential_locked=True)
             return {**base, **result, "previous_expires_at": status["expires_at"]}
         manifest = _renew_over_ssh(
             fleet=fleet,
@@ -317,6 +338,8 @@ def renew_profile(
             fleets_config=fleets_config,
             runner=runner or _default_runner,
         )
+        if manifest.get("fleet") != fleet:
+            raise CredentialRenewalError("renewal changed fleet identity")
         if manifest.get("client_id") != client_id or set(
             (manifest.get("credential") or {}).get("scopes") or []
         ) != set((current.get("credential") or {}).get("scopes") or []):
@@ -334,7 +357,13 @@ def renew_profile(
         )
         if not valid:
             raise CredentialRenewalError("renewed credential failed validation (%s)" % reason)
-        installed = install_enrollment_manifest(manifest, profile_override=name, activate=False)
+        installed = install_enrollment_manifest(
+            manifest,
+            profile_override=name,
+            activate=False,
+            synchronize_aliases=True,
+            _expected_profile=current,
+        )
     new_expiry = str((manifest.get("credential") or {}).get("expires_at") or "")
     return {
         **base,

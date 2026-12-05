@@ -540,9 +540,14 @@ def test_invalid_new_credential_does_not_replace_direct_profile(isolated_mac_hom
 
 
 @pytest.mark.parametrize(
-    "field,value", [("client_id", "different-client"), ("scopes", ["admin", "read", "write"])]
+    "field,value",
+    [
+        ("client_id", "different-client"),
+        ("scopes", ["admin", "read", "write"]),
+        ("fleet", "other-fleet"),
+    ],
 )
-def test_timer_rejects_identity_and_scope_drift(isolated_mac_home, field, value):
+def test_timer_rejects_identity_and_scope_drift(isolated_mac_home, monkeypatch, field, value):
     from mac.client_profiles import load_profile
     from mac.credential_renewal import CredentialRenewalError
 
@@ -559,7 +564,14 @@ def test_timer_rejects_identity_and_scope_drift(isolated_mac_home, field, value)
         stdout = json.dumps(renewed)
         stderr = ""
 
-    with pytest.raises(CredentialRenewalError, match="identity or scopes"):
+    def forbidden(*_a, **_kw):
+        raise AssertionError("untrusted renewal response reached token validation")
+
+    from mac import client_login
+
+    monkeypatch.setattr(client_login, "_validate_token", forbidden)
+    problem = "fleet identity" if field == "fleet" else "identity or scopes"
+    with pytest.raises(CredentialRenewalError, match=problem):
         renew_profile(
             "rocky",
             force=True,
@@ -572,12 +584,22 @@ def test_timer_rejects_identity_and_scope_drift(isolated_mac_home, field, value)
     )
 
 
-def test_timer_does_not_overwrite_a_profile_replaced_while_waiting(isolated_mac_home, monkeypatch):
+@pytest.mark.parametrize("tunnel", [False, True])
+def test_timer_does_not_overwrite_a_profile_replaced_while_waiting(
+    isolated_mac_home, monkeypatch, tunnel
+):
     import contextlib
     import mac.credential_renewal as renewal
     from mac.client_profiles import load_profile
 
     first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    if tunnel:
+        first["connection"] = {
+            "mode": "ssh-tunnel",
+            "api_url": "http://127.0.0.1:48789",
+            "local_port": 48789,
+        }
+        first["ssh"] = {"target": "operator@hub.example.test", "host_key_policy": "accept-new"}
     _install(first)
 
     @contextlib.contextmanager
@@ -590,6 +612,118 @@ def test_timer_does_not_overwrite_a_profile_replaced_while_waiting(isolated_mac_
     def forbidden(_):
         raise AssertionError("rotated the old remote client after profile replacement")
 
+    from mac import client_login
+
+    monkeypatch.setattr(client_login, "renew_login", lambda *_a, **_k: forbidden(None))
     with pytest.raises(renewal.CredentialRenewalError, match="identity changed"):
         renew_profile("rocky", force=True, runner=forbidden)
     assert load_profile("rocky")["client_id"] == "replacement-client"
+
+
+def test_scheduled_renewal_keeps_all_aliases_authenticated(isolated_mac_home, monkeypatch):
+    from types import SimpleNamespace
+    from mac import client_login
+    from mac.client_principals import ClientPrincipalStore, enrollment_manifest
+    from mac.client_profiles import install_enrollment_manifest, load_profile
+
+    store = ClientPrincipalStore(isolated_mac_home / "test-hub-principals.json")
+    issued = store.enroll("laptop", fleet="rocky", scopes=["read", "write"], expires_in=60)
+    manifest = enrollment_manifest(issued)
+    for name in ("first", "alias"):
+        install_enrollment_manifest(manifest, profile_override=name, activate=False)
+    provider = ClientPrincipalProvider(store.path)
+    monkeypatch.setattr(
+        client_login,
+        "_validate_token",
+        lambda _url, token, **_kwargs: (_token_hash(token) in provider.tokens(), "registry"),
+    )
+    rotations = []
+
+    def runner(_argv):
+        renewed = store.renew("laptop")
+        rotations.append(renewed.record["credential_version"])
+        return SimpleNamespace(
+            returncode=0, stdout=json.dumps(enrollment_manifest(renewed)), stderr=""
+        )
+
+    report = renew_due_profiles(
+        now=datetime.now(timezone.utc) + timedelta(seconds=40),
+        runner=runner,
+        fleets_config=str(_fleets_config(isolated_mac_home)),
+    )
+    assert not report["counts"].get("error"), report["counts"]
+    for name in ("first", "alias"):
+        token = load_profile(name, include_token=True)["credential"]["token"]
+        assert _token_hash(token) in provider.tokens(), "renewal invalidated a sibling alias"
+    assert len(rotations) == 1, "one principal was rotated separately for each alias"
+
+
+def test_parallel_alias_renewals_serialize_the_same_principal(isolated_mac_home, monkeypatch):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from types import SimpleNamespace
+    from mac import client_login
+    from mac.client_principals import ClientPrincipalStore, enrollment_manifest
+    from mac.client_profiles import install_enrollment_manifest, load_profile
+
+    store = ClientPrincipalStore(isolated_mac_home / "test-hub-principals.json")
+    manifest = enrollment_manifest(store.enroll("laptop", fleet="rocky", scopes=["read", "write"]))
+    for name in ("first", "alias"):
+        install_enrollment_manifest(manifest, profile_override=name, activate=False)
+    provider = ClientPrincipalProvider(store.path)
+    monkeypatch.setattr(
+        client_login,
+        "_validate_token",
+        lambda _url, token, **_kw: (_token_hash(token) in provider.tokens(), "registry"),
+    )
+    active = 0
+    peak = 0
+    state_lock = threading.Lock()
+
+    def runner(_argv):
+        nonlocal active, peak
+        with state_lock:
+            active += 1
+            peak = max(peak, active)
+        try:
+            renewed = store.renew("laptop")
+            time.sleep(0.05)
+            return SimpleNamespace(
+                returncode=0, stdout=json.dumps(enrollment_manifest(renewed)), stderr=""
+            )
+        finally:
+            with state_lock:
+                active -= 1
+
+    fleets = str(_fleets_config(isolated_mac_home))
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(
+            pool.map(
+                lambda name: renew_profile(name, force=True, runner=runner, fleets_config=fleets),
+                ["first", "alias"],
+            )
+        )
+    assert all(r["status"] == "renewed" for r in results)
+    assert peak == 1, "aliases minted credentials concurrently"
+    for name in ("first", "alias"):
+        assert (
+            _token_hash(load_profile(name, include_token=True)["credential"]["token"])
+            in provider.tokens()
+        )
+
+
+def test_inconsistent_alias_scopes_stop_rotation_before_mint(isolated_mac_home):
+    from mac.client_profiles import install_enrollment_manifest
+    from mac.credential_renewal import CredentialRenewalError
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    install_enrollment_manifest(first)
+    alias = dict(first, profile="alias", credential=dict(first["credential"], scopes=["read"]))
+    install_enrollment_manifest(alias)
+
+    def forbidden(_argv):
+        raise AssertionError("inconsistent aliases reached the issuer")
+
+    with pytest.raises(CredentialRenewalError, match="inconsistent scopes"):
+        renew_profile("rocky", force=True, runner=forbidden)

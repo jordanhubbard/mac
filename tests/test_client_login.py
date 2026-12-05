@@ -478,6 +478,8 @@ def test_rotating_login_stops_previous_managed_tunnel(login_files, monkeypatch):
         profile="production",
         client_id="laptop",
         rotate=True,
+        scopes=_manifest()["credential"]["scopes"],
+        allow_elevated=True,
         local_port=48790,
     )
     assert result["status"] == "logged_in"
@@ -974,6 +976,7 @@ def test_login_option_flags_and_validation_rollback(login_files, monkeypatch):
             profile="production",
             client_id="laptop",
             capabilities=("tasks",),
+            scopes=_manifest()["credential"]["scopes"],
             allow_elevated=True,
             rotate=True,
             local_port=48789,
@@ -1120,6 +1123,7 @@ def test_failed_renewal_validation_leaves_identity_retryable(login_files, monkey
     "field,value",
     [
         ("client_id", "different-client"),
+        ("fleet", "other-fleet"),
         ("scopes", ["read", "write", "admin", "dispatch", "agent"]),
     ],
 )
@@ -1141,7 +1145,10 @@ def test_renew_rejects_changed_identity_before_transport_or_revocation(
 
     monkeypatch.setattr(client_login, "_ensure_session_unlocked", forbidden)
     monkeypatch.setattr(client_login, "_run_remote_action", forbidden)
-    with pytest.raises(client_login.ClientLoginError, match="identity or scopes"):
+    with pytest.raises(
+        client_login.ClientLoginError,
+        match="fleet identity" if field == "fleet" else "identity or scopes",
+    ):
         client_login.renew_login("production")
     assert (
         load_profile("production", include_token=True)["credential"]["token"]
