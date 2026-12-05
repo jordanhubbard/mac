@@ -1928,6 +1928,15 @@ security contracts:</p>
   path through the running API service without exposing the shared admin token.</li>
 </ul>
 <h2 id="managed-login">Managed Login<a class="headerlink" href="#managed-login" title="Permanent link">&para;</a></h2>
+<p>Ordinary commands and login status/renewal honor an explicit <code>--profile</code>, then
+<code>MAC_PROFILE</code> (including the private deployment env file), then the activated
+profile. An explicitly requested fleet can select its unique matching profile;
+a configured default fleet cannot override an activated profile. New enrollment
+keeps its default profile name unless a profile or fleet is supplied.</p>
+<p>Authentication alone does not prove AgentBus access. The self-only AgentBus
+routes require an agent-scoped credential bound to the session identity, or an
+already-authorized administrator profile. A <code>read,write</code> profile can list agents
+while its inbox and broadcast requests are denied.</p>
 <p>From a shell on the hub, use the kernel-authenticated local console instead of
 SSH:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="go">mac admin login --local-console --profile local --client-id hub-console</span>
