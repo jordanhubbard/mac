@@ -31,9 +31,11 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-sys.path.insert(0, str(Path.home() / ".mac" / "src" / "mac" / "src"))
+MAC_REPO_SRC = Path.home() / ".mac" / "src" / "mac" / "src"
+sys.path.insert(0, str(MAC_REPO_SRC))
 
 SOUL_JSON = Path.home() / ".hermes" / "soul.json"
+SOUL_PG_URL_FILE = Path.home() / ".hermes" / "soul_pg.url"
 BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_brainstem.py"
 BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
 NOW = time.time()
@@ -96,12 +98,57 @@ def days_ago(ts):
         return None
 
 
-def load_soul():
+def _node_dict(node):
+    return {
+        "id": node.id,
+        "content": node.content,
+        "tags": sorted(node.tags),
+        "parents": list(node.parents),
+        "children": list(node.children),
+        "pinned": node.pinned,
+        "created_at": node.created_at,
+        "last_accessed": node.last_accessed,
+        "access_count": node.access_count,
+        "metadata": dict(node.metadata),
+    }
+
+
+def _soul_graph_pg_class():
+    try:
+        from mac.soul_graph_pg import SoulGraphPG
+    except ImportError as exc:
+        raise RuntimeError(
+            "Postgres soul is configured, but the MAC Python environment lacks psycopg. "
+            "Run this script with the MAC postgres-enabled venv."
+        ) from exc
+    if getattr(sys.modules.get("mac.soul_graph_pg"), "psycopg", None) is None:
+        raise RuntimeError(
+            "Postgres soul is configured, but the MAC Python environment lacks psycopg. "
+            "Run this script with the MAC postgres-enabled venv."
+        )
+    return SoulGraphPG
+
+
+def load_soul(env=None):
+    env = os.environ if env is None else env
+    pg_url = env.get("SOUL_PG_URL") or (
+        SOUL_PG_URL_FILE.read_text().strip() if SOUL_PG_URL_FILE.exists() else None
+    )
+    if pg_url:
+        agent = env.get("SOUL_PG_AGENT") or env.get("MAC_AGENT_ID") or "bullwinkle"
+        agent = agent.removeprefix("agent_")
+        graph = _soul_graph_pg_class().from_pg(pg_url, agent)
+        try:
+            return {node_id: _node_dict(node) for node_id, node in graph.nodes.items()}, "postgres"
+        finally:
+            if graph._pg_conn is not None:
+                graph._pg_conn.close()
+
     if not SOUL_JSON.exists():
-        return {}
+        return {}, "missing"
     with open(SOUL_JSON) as f:
         data = json.load(f)
-    return data.get("nodes", {})
+    return data.get("nodes", {}), "json"
 
 
 def section(title):
@@ -113,10 +160,11 @@ def main():
     print(f"# Brainstem Sharpening Report — {NOW_DT.strftime('%Y-%m-%d %H:%M UTC')}")
     print("This is context for the LLM improvement cron. Act on what matters.")
 
-    nodes = load_soul()
+    nodes, soul_source = load_soul()
     if not nodes:
-        print("⚠ soul.json not found or empty. Cannot proceed.")
+        print("⚠ Soul graph not found or empty. Cannot proceed.")
         return
+    print(f"Soul source: {soul_source}")
 
     total = len(nodes)
     all_tags = {}

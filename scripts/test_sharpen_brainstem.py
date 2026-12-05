@@ -74,3 +74,88 @@ def test_covered_hot_nodes_match_current_per_node_hints():
         "sensing_platform_design",
         "precis_mcp_tool_surface",
     } <= module.BRAINSTEM_COVERED_NODE_IDS
+
+
+def test_load_soul_uses_postgres_when_configured(monkeypatch, tmp_path):
+    node = SimpleNamespace(
+        id="live-node",
+        content="live Postgres truth",
+        tags={"identity"},
+        parents=[],
+        children=["child"],
+        pinned=True,
+        created_at=10.0,
+        last_accessed=20.0,
+        access_count=3,
+        metadata={"source": "pg"},
+    )
+    graph = SimpleNamespace(nodes={node.id: node}, _pg_conn=SimpleNamespace(close=lambda: None))
+    calls = []
+
+    class FakeSoulGraphPG:
+        @classmethod
+        def from_pg(cls, pg_url, agent):
+            calls.append((pg_url, agent))
+            return graph
+
+    monkeypatch.setattr(module, "SOUL_JSON", tmp_path / "stale.json")
+    module.SOUL_JSON.write_text(json.dumps({"nodes": {"stale": {"id": "stale"}}}))
+    monkeypatch.setattr(module, "_soul_graph_pg_class", lambda: FakeSoulGraphPG)
+
+    nodes, source = module.load_soul(
+        {"SOUL_PG_URL": "postgresql://example/agent_brain", "SOUL_PG_AGENT": "agent_bullwinkle"}
+    )
+
+    assert calls == [("postgresql://example/agent_brain", "bullwinkle")]
+    assert source == "postgres"
+    assert nodes == {
+        "live-node": {
+            "id": "live-node",
+            "content": "live Postgres truth",
+            "tags": ["identity"],
+            "parents": [],
+            "children": ["child"],
+            "pinned": True,
+            "created_at": 10.0,
+            "last_accessed": 20.0,
+            "access_count": 3,
+            "metadata": {"source": "pg"},
+        }
+    }
+
+
+def test_load_soul_does_not_fall_back_to_stale_json_on_pg_failure(monkeypatch, tmp_path):
+    class BrokenSoulGraphPG:
+        @classmethod
+        def from_pg(cls, pg_url, agent):
+            raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(module, "SOUL_JSON", tmp_path / "stale.json")
+    module.SOUL_JSON.write_text(json.dumps({"nodes": {"stale": {"id": "stale"}}}))
+    monkeypatch.setattr(module, "_soul_graph_pg_class", lambda: BrokenSoulGraphPG)
+
+    try:
+        module.load_soul({"SOUL_PG_URL": "postgresql://example/agent_brain"})
+    except RuntimeError as exc:
+        assert "database unavailable" in str(exc)
+    else:
+        raise AssertionError("configured Postgres failure must not silently use stale JSON")
+
+
+def test_load_soul_reads_pg_url_file(monkeypatch, tmp_path):
+    class FakeSoulGraphPG:
+        @classmethod
+        def from_pg(cls, pg_url, agent):
+            assert pg_url == "postgresql://example/agent_brain"
+            assert agent == "bullwinkle"
+            return SimpleNamespace(nodes={}, _pg_conn=SimpleNamespace(close=lambda: None))
+
+    pg_file = tmp_path / "soul_pg.url"
+    pg_file.write_text("postgresql://example/agent_brain\n")
+    monkeypatch.setattr(module, "SOUL_PG_URL_FILE", pg_file)
+    monkeypatch.setattr(module, "_soul_graph_pg_class", lambda: FakeSoulGraphPG)
+    monkeypatch.delenv("SOUL_PG_URL", raising=False)
+
+    nodes, source = module.load_soul({})
+    assert nodes == {}
+    assert source == "postgres"
