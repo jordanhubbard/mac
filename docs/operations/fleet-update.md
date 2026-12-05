@@ -159,22 +159,6 @@ never grants additional scopes or revives a revoked identity.
     runs no task agent, so this is what posts agent reports (`mac agent report`)
     and questions to the Slack home channels and relays thread replies back as
     answers. Its log is `~/.mac/logs/slack-relay.log`.
-11. Run `launchctl bootout gui/<uid>/com.mac.agent`; an already absent service
-    is a successful no-op. Rename `~/Library/LaunchAgents/com.mac.agent.plist`
-    to `.plist.disabled` so login does not start it again, and remove
-    `MAC_WORKER_TOKEN` from `~/.mac/mac.env` (backup `mac.env.bak-hub-agent-<ts>`):
-    it belongs to the deleted agent, and `mac admin fleet refresh-context`
-    prefers it over `MAC_API_TOKEN`. Decommission the inventory's hub agent record with
-    `mac agent delete <hub-agent-id> --actor fleet-update`, which is idempotent
-    and prevents dispatch even without a hold. With `--hermes`, kickstart
-    `gui/<uid>/ai.hermes.gateway`.
-
-Hermes, the fleet-context LaunchAgent, heartbeat capability reporting, and the
-hub review verifier are control-plane or dedicated LaunchAgent services; none
-uses `com.mac.agent`. The historical hub agent row is not needed by those
-services and should be decommissioned with `mac agent delete <hub-agent-id>`;
-operational docs must not use `mac agent show <hub-agent-id>` as a health check.
-
 `~/.mac/bin/mac-service` is a managed file of the hub role, installed from
 `deploy/bin/mac-service`: it runs `~/.mac/venv/bin/python -m mac.hub_serve`
 from `~/.mac/src/mac` and nothing else. The script no longer writes the legacy
