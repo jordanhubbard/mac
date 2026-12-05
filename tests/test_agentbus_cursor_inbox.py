@@ -1,0 +1,69 @@
+from __future__ import annotations
+import json
+from pathlib import Path
+from subprocess import CompletedProcess
+from mac.agentbus_cursor_inbox import atomic_write, check_inbox
+
+
+class Runner:
+    def __init__(self, responses):
+        self.responses = iter(responses)
+        self.commands = []
+
+    def __call__(self, command, **kwargs):
+        self.commands.append(command)
+        return CompletedProcess(command, 0, json.dumps(next(self.responses)), "")
+
+
+def message(cursor, payload=None, content_type="text/plain"):
+    return {
+        "status": "message",
+        "next_cursor": cursor,
+        "messages": [
+            {
+                "sender_agent_id": "agent_peer",
+                "content_type": content_type,
+                "payload": payload or {"question": "please review"},
+            }
+        ],
+    }
+
+
+def timeout(cursor=""):
+    return {"status": "timeout", "next_cursor": cursor, "messages": []}
+
+
+def test_first_run_drains_backlog_and_persists_cursor(tmp_path):
+    runner = Runner(
+        [
+            message("c1", content_type="application/vnd.mac.telemetry+json"),
+            message("c2"),
+            timeout("c2"),
+        ]
+    )
+    cursor = tmp_path / "state" / "cursor"
+    assert check_inbox("agent_natasha", cursor, run=runner) == ["agent_peer: please review"]
+    assert cursor.read_text().strip() == "c2"
+    assert "--after-cursor" not in runner.commands[0]
+    assert runner.commands[1][-2:] == ["--after-cursor", "c1"]
+
+
+def test_second_run_resumes_without_replaying_backlog(tmp_path):
+    cursor = tmp_path / "cursor"
+    cursor.write_text("c2\n")
+    runner = Runner([timeout("c2")])
+    assert check_inbox("agent_natasha", cursor, run=runner) == []
+    assert runner.commands[0][-2:] == ["--after-cursor", "c2"]
+
+
+def test_timeout_without_cursor_is_quiet(tmp_path):
+    runner = Runner([timeout()])
+    assert check_inbox("agent_natasha", tmp_path / "cursor", run=runner) == []
+
+
+def test_atomic_write_replaces_cursor_and_leaves_no_temporary_file(tmp_path):
+    cursor = tmp_path / "state" / "cursor"
+    atomic_write(cursor, "old")
+    atomic_write(cursor, "new")
+    assert cursor.read_text() == "new\n"
+    assert list(cursor.parent.iterdir()) == [cursor]

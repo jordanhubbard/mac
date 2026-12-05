@@ -124,10 +124,19 @@ def test_unauthorized_peer_is_rejected_even_for_loopback_api_url(
     )
     service.start()
     try:
-        with pytest.raises(LocalConsoleError, match="access denied"):
-            request_local_console(_request(), socket_path=str(service.path))
+        client, server = local_console.socket.socketpair()
+        try:
+            service._handle_connection(server)
+            response = json.loads(client.recv(local_console.MAX_RESPONSE_BYTES))
+        finally:
+            client.close()
+            server.close()
     finally:
         service.stop()
+    assert response == {
+        "ok": False,
+        "error": "access denied by local-console policy",
+    }
     assert not registry.exists()
 
 
