@@ -1132,7 +1132,7 @@ def test_main_reads_pg_url_from_fallback_file(tmp_path, monkeypatch):
     captured_url = []
     captured_agent = []
 
-    def fake_serve_pg(url: str, agent: str) -> None:
+    def fake_serve_pg(url: str, agent: str, **_kwargs) -> None:
         captured_url.append(url)
         captured_agent.append(agent)
 
@@ -1159,7 +1159,7 @@ def test_main_writes_pg_url_to_fallback_file(tmp_path, monkeypatch):
 
     captured_url = []
 
-    def fake_serve_pg(url: str, agent: str) -> None:
+    def fake_serve_pg(url: str, agent: str, **_kwargs) -> None:
         captured_url.append(url)
 
     with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
@@ -1189,3 +1189,31 @@ def test_repeated_local_memory_is_deduplicated_without_prompted_search():
     # Distinct attributes and claims remain distinct, rather than being lost.
     tools.soul_add("Keep credentials out of logs.", tags=["audit"])
     assert len(graph.nodes) == 2
+
+
+def test_main_preserves_pg_backup_and_cross_agent_flags(monkeypatch, tmp_path):
+    """PG startup must not discard CLI backup or cross-agent settings."""
+    from mac import soul_mcp
+
+    calls = []
+    monkeypatch.setattr(soul_mcp, "serve_pg", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    backup = tmp_path / "soul.json"
+    soul_mcp.main(
+        [
+            "--pg-url",
+            "postgresql://fleet_agent@hub/agent_brain",
+            "--agent",
+            "agent_natasha",
+            "--soul-file",
+            str(backup),
+            "--cross-agent",
+        ]
+    )
+
+    assert calls == [
+        (
+            ("postgresql://fleet_agent@hub/agent_brain", "natasha"),
+            {"soul_path": backup, "cross_agent": True},
+        )
+    ]
