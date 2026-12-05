@@ -49,7 +49,7 @@ def install(
         units = {
             UNIT + ".service": (
                 "[Unit]\nDescription=Renew MAC client credentials\nWants=network-online.target\nAfter=network-online.target\n"
-                "[Service]\nType=oneshot\nUser=%s\nEnvironment=HOME=%s\nExecStart=%s\nTimeoutStartSec=300\nUMask=0077\n"
+                "[Service]\nType=oneshot\nUser=%s\nEnvironment=HOME=%s\nExecStart=%s\nTimeoutStartSec=300\nKillMode=process\nUMask=0077\n"
                 % (getpass.getuser(), str(home.parent), shlex.quote(str(launcher)))
             ),
             UNIT + ".timer": (

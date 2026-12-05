@@ -102,3 +102,80 @@ def test_required_systemd_setup_and_execution_failures_remain_fatal(tmp_path, fa
             unit_dir=tmp_path,
             runner=runner,
         )
+
+
+@pytest.mark.process_e2e
+@pytest.mark.skipif(__import__("sys").platform != "linux", reason="native systemd is Linux-only")
+def test_real_systemd_first_install_preserves_managed_transport_children(tmp_path, monkeypatch):
+    import os
+    import shutil
+    import signal
+    import subprocess
+    import uuid
+
+    if not shutil.which("systemctl") or not shutil.which("sudo"):
+        pytest.skip("native systemd and noninteractive sudo are required")
+    if subprocess.run(["systemctl", "show", "--property=Version"], capture_output=True).returncode:
+        pytest.skip("no native systemd manager")
+    if subprocess.run(["sudo", "-n", "true"], capture_output=True).returncode:
+        pytest.skip("native installer acceptance requires noninteractive sudo")
+    unit = "mac-renewal-contract-" + uuid.uuid4().hex
+    marker = "transport-" + uuid.uuid4().hex
+    monkeypatch.setattr(svc, "UNIT", unit)
+    home = tmp_path / "home/.mac"
+    fake_python = home / "venv/bin/python"
+    fake_python.parent.mkdir(parents=True)
+    pids_file = tmp_path / "transport-pids"
+    fake_python.write_text(
+        "#!/usr/bin/python3\n"
+        "import os, subprocess, sys\n"
+        "assert sys.argv[1:] == ['-m','mac.cli','admin','client','renew-if-due']\n"
+        f'assert os.environ["MAC_HOME"] == {str(home)!r}\n'
+        "p = subprocess.Popen(['/usr/bin/python3', '-c', 'import time; time.sleep(120)', "
+        f"{marker!r}], start_new_session=True, stdin=subprocess.DEVNULL, "
+        "stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)\n"
+        f'with open({str(pids_file)!r}, "a") as out: out.write(str(p.pid) + "\\n")\n'
+    )
+    fake_python.chmod(0o700)
+
+    def owned_pids():
+        return [int(v) for v in pids_file.read_text().split()] if pids_file.exists() else []
+
+    try:
+        result = svc.install(
+            source=tmp_path / "source",
+            mac_home=home,
+            system="Linux",
+            unit_dir=Path("/run/systemd/system"),
+        )
+        assert result["first_run"] == "ok"
+        assert (
+            subprocess.run(["systemctl", "is-active", "--quiet", unit + ".timer"]).returncode == 0
+        )
+        assert owned_pids(), "actual oneshot payload did not execute"
+        for pid in owned_pids():
+            proc = Path("/proc") / str(pid)
+            assert proc.exists(), "systemd killed the managed transport when the job exited"
+            assert proc.joinpath("stat").read_text().split()[2] != "Z"
+            assert marker.encode() in proc.joinpath("cmdline").read_bytes()
+    finally:
+        subprocess.run(
+            ["sudo", "-n", "systemctl", "disable", "--now", unit + ".timer"], capture_output=True
+        )
+        subprocess.run(["sudo", "-n", "systemctl", "stop", unit + ".service"], capture_output=True)
+        subprocess.run(
+            ["sudo", "-n", "systemctl", "kill", "--signal=TERM", unit + ".service"],
+            capture_output=True,
+        )
+        for pid in owned_pids():
+            try:
+                if marker.encode() in (Path("/proc") / str(pid) / "cmdline").read_bytes():
+                    os.kill(pid, signal.SIGTERM)
+            except (FileNotFoundError, ProcessLookupError):
+                pass
+        for suffix in (".service", ".timer"):
+            subprocess.run(
+                ["sudo", "-n", "unlink", "/run/systemd/system/" + unit + suffix],
+                capture_output=True,
+            )
+        subprocess.run(["sudo", "-n", "systemctl", "daemon-reload"], capture_output=True)
