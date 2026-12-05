@@ -104,6 +104,16 @@
       "statement_percent": 87.23,
       "branch_percent": 77.79,
       "output_sha256": "514feff0bc529687a9f2173c636c984d8b487e316c087872dc87db3adb20c63f"
+    },
+    {
+      "scope": "strict HTML: repository-relative evidence links outside docs_dir",
+      "passed": false,
+      "output_sha256": "aec78e97c2ed50d2db07268b1815b501d8aea606057bbffd98b281593853d087"
+    },
+    {
+      "scope": "strict HTML: immutable published evidence URLs",
+      "passed": true,
+      "output_sha256": "e897e7c7f04834d9d365a82a14b26febd0d34d8c45d5e1a974a2872234f0fca3"
     }
   ],
   "semantic_inventory_review": "all 46111 baseline units have a primary role/disposition across three immutable review editions; proposition-level verification is incomplete; see final summary limitations"
