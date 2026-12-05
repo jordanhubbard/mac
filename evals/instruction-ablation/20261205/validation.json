@@ -46,6 +46,18 @@
       "passed": true,
       "test_count": 65,
       "output_sha256": "8ba7f9185980059075a5de74b285121ea92d40b49137357e209dcbe7cfb13741"
+    },
+    {
+      "scope": "integrated full gate before root-link fix",
+      "passed": false,
+      "failure": "README linked nonexistent book index; corrected to first chapter and docs-graph contract added to fail-fast preflight",
+      "output_sha256": "44423aa8cce3b326bb8a7ce40f480f7b8392ef0d291c003a53640b038ae537bf"
+    },
+    {
+      "scope": "source-alias refusal, root documentation graph, contract runner",
+      "passed": true,
+      "test_count": 44,
+      "output_sha256": "fd661b51b485f034fe16659b0b10ccfb1d63539b05ea9a0a19447321fccc60f6"
     }
   ],
   "semantic_inventory_review": "partial independent review; 27791 of 46111 units provisional; see semantic-review-summary.json"

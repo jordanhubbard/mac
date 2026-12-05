@@ -680,7 +680,7 @@ authoring UI for humans to edit plans and answer all agent questions up front.
 
 ## CLI reference
 
-Use the [tested book](docs/book/index.md) and [generated CLI reference](docs/reference/cli.md).
+Use the [tested book](docs/book/01-system.md) and [generated CLI reference](docs/reference/cli.md).
 `scripts/agent-api.py` emits the parser's machine-readable argument contract.
 
 ## Design Docs
