@@ -294,9 +294,7 @@ def test_changed_test_file_is_selected_directly(repo, policy, impact_map):
     assert "tests/test_changed.py" in result["tests"]
 
 
-def test_changed_test_file_supersedes_mapped_nodes_and_runs_every_test(
-    tmp_path, policy
-):
+def test_changed_test_file_supersedes_mapped_nodes_and_runs_every_test(tmp_path, policy):
     """Exercise the resolver output at its real pytest argument boundary."""
     test_file = tmp_path / "tests/test_target.py"
     test_file.parent.mkdir(parents=True)
