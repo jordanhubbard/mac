@@ -270,3 +270,66 @@ def test_legacy_migration_requires_explicit_admin_acknowledgement(isolated_mac_h
     )
     assert again["changed"] is False
     assert "legacy_backup" not in again
+
+
+def test_independent_fleets_cannot_overwrite_equal_credential_ids(isolated_mac_home):
+    first = _manifest()
+    second = _manifest(fleet="other-fleet", profile="other-fleet")
+    second["credential"] = dict(first["credential"], token="mac_client_other_hub_token_1234567890")
+    install_enrollment_manifest(first)
+    install_enrollment_manifest(second)
+    for value in (first, second):
+        loaded = load_profile(value["profile"], include_token=True)
+        assert loaded["credential"]["token"] == value["credential"]["token"]
+    assert (
+        load_profile("rocky")["credential"]["path"]
+        != load_profile("other-fleet")["credential"]["path"]
+    )
+
+
+@pytest.mark.parametrize("operation", ["remove", "replace"])
+def test_alias_mutation_keeps_other_profiles_secret_record(isolated_mac_home, operation):
+    from mac.client_profiles import remove_profile
+
+    old = _manifest()
+    install_enrollment_manifest(old)
+    install_enrollment_manifest(old, profile_override="alias")
+    if operation == "remove":
+        remove_profile("rocky")
+    else:
+        new = _manifest(
+            credential=dict(
+                old["credential"], id="laptop.v2", token="mac_client_updated_fixture_token_123456"
+            )
+        )
+        install_enrollment_manifest(new)
+    assert (
+        load_profile("alias", include_token=True)["credential"]["token"]
+        == old["credential"]["token"]
+    )
+
+
+def test_alias_sync_preserves_each_route_and_repairs_an_interrupted_sync(isolated_mac_home):
+    old = _manifest()
+    alias = _manifest(
+        profile="alias", connection={"api_url": "https://alias.example.test", "mode": "direct"}
+    )
+    install_enrollment_manifest(old)
+    install_enrollment_manifest(alias)
+    new = _manifest(
+        credential=dict(
+            old["credential"], id="laptop.v2", token="mac_client_updated_fixture_token_123456"
+        )
+    )
+    install_enrollment_manifest(
+        new, activate=False
+    )  # selected commit, interrupted before alias update
+    result = install_enrollment_manifest(new, activate=False, synchronize_aliases=True)
+    assert result["aliases_updated"] == ["alias"]
+    assert active_profile_name() == "alias"
+    assert load_profile("alias")["connection"] == alias["connection"]
+    for name in ("rocky", "alias"):
+        assert (
+            load_profile(name, include_token=True)["credential"]["token"]
+            == new["credential"]["token"]
+        )

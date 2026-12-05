@@ -650,7 +650,7 @@ def worker_home(fleet):
     (venv_bin / "python").write_text(
         '#!/bin/sh\necho "python $*" >> "$FAKE_CALLS"\n'
         'case "$*" in *mac.node_files*|*mac.credential_aliases*) PYTHONPATH="$REAL_SRC" exec "$REAL_PY" "$@" ;;\n'
-        '  *soul_install*) [ -z "$FAKE_SOUL_FAILS" ] && echo \'{"status": "ok"}\' ;;\n'
+        '  *"-m mac.soul_install "*) [ -z "$FAKE_SOUL_FAILS" ] && echo \'{"status": "ok"}\' ;;\n'
         '  *"openshell_image_pin --image"*) [ -z "$FAKE_PIN_FAILS" ] ;;\n'
         '  *"native_runtime --check"*) [ -z "$FAKE_UNLOCKED" ] ;;\n'
         '  *native_runtime*) [ -z "$FAKE_LOCK_FAILS" ] ;;\n'
@@ -707,7 +707,9 @@ def test_remote_update_installs_the_soul_graph_before_restarting(fleet, worker_h
     result = _run_remote(fleet, home, target)
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    soul = next((c for c in calls if "mac.soul_install" in c and "--hermes-home /srv/hermes" in c), None)
+    soul = next(
+        (c for c in calls if "mac.soul_install" in c and "--hermes-home /srv/hermes" in c), None
+    )
     assert soul is not None, "soul_install call with --hermes-home /srv/hermes not found in calls"
     assert calls.index(soul) < calls.index("sudo -n systemctl restart mac-agent")
     assert 'remote: soul graph: {"status": "ok"}' in result.stdout
@@ -762,7 +764,9 @@ def test_a_failed_soul_install_does_not_fail_the_update(fleet, worker_home) -> N
     result = _run_remote(fleet, home, target, FAKE_SOUL_FAILS="1")
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    assert any("mac.soul_install" in c and ("--hermes-home %s/.hermes" % home) in c for c in calls), "soul_install call with home hermes not found"
+    assert any(
+        "mac.soul_install" in c and ("--hermes-home %s/.hermes" % home) in c for c in calls
+    ), "soul_install call with home hermes not found"
     assert "sudo -n systemctl restart mac-agent" in calls
 
 
@@ -899,7 +903,7 @@ def test_hub_update_runs_the_manual_swap_in_order(fleet, hub) -> None:
         c.startswith("launchctl bootout gui/") and c.endswith("/com.mac.agent") for c in calls
     )
     assert not any("kickstart" in c and c.endswith("/com.mac.agent") for c in calls)
-    assert any("agent delete agent_rocky --actor fleet-update" in c for c in calls)
+    assert not any("agent delete" in c for c in calls)
     assert any(c.endswith("/ai.hermes.gateway") for c in calls)
     soul = next(c for c in calls if "mac.soul_install" in c)
     assert ("--hermes-home %s/.hermes" % hub.parent) in soul
@@ -909,8 +913,8 @@ def test_hub_update_runs_the_manual_swap_in_order(fleet, hub) -> None:
     assert not any(c.startswith("uv ") for c in calls)  # dependency files unchanged a..b
 
 
-def test_hub_retires_its_agent_for_good(fleet, hub) -> None:
-    """The plist would restart the agent at login; the token would break refreshes."""
+def test_hub_retires_executor_but_preserves_fleet_presence(fleet, hub) -> None:
+    """Disable the old executor while retaining the live presence identity and token."""
     agents = fleet.tmp / "home" / "Library" / "LaunchAgents"
     agents.mkdir(parents=True)
     (agents / "com.mac.agent.plist").write_text("<plist/>\n")
@@ -922,19 +926,21 @@ def test_hub_retires_its_agent_for_good(fleet, hub) -> None:
         "MAC_API_TOKEN=admin-token\n"
     )
     env.chmod(0o600)
+    original_env = env.read_bytes()
     result = fleet.run("--yes", "hub", fleet.shas["b"])
     assert result.returncode == 0, result.stdout + result.stderr
     assert not (agents / "com.mac.agent.plist").exists()
     assert (agents / "com.mac.agent.plist.disabled").read_text() == "<plist/>\n"
-    assert env.read_text() == "MAC_DATABASE_URL=postgresql://stub/mac\nMAC_API_TOKEN=admin-token\n"
+    assert env.read_bytes() == original_env
+    assert not any("agent delete" in c for c in _calls(fleet))
     assert stat.S_IMODE(env.stat().st_mode) == 0o600
-    (backup,) = hub.glob("mac.env.bak-hub-agent-*")
-    assert "MAC_WORKER_TOKEN=retired-agent-token" in backup.read_text()
+    assert not list(hub.glob("mac.env.bak-hub-agent-*"))
     assert "retired-agent-token" not in result.stdout
 
     again = fleet.run("--yes", "hub", fleet.shas["b"])
     assert again.returncode == 0, again.stdout + again.stderr
-    assert len(list(hub.glob("mac.env.bak-hub-agent-*"))) == 1
+    assert env.read_bytes() == original_env
+    assert not list(hub.glob("mac.env.bak-hub-agent-*"))
 
 
 def test_hub_installs_its_managed_files_including_mac_service(fleet, hub) -> None:

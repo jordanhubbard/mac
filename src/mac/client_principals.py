@@ -530,6 +530,7 @@ class ClientPrincipalStore:
                 ssh_host_ca=str(existing.get("ssh_host_ca") or ""),
                 capabilities=list(existing.get("capabilities") or []),
                 agent_id=str(existing.get("agent_id") or ""),
+                human_id=str(existing.get("human_id") or ""),
                 principal_kind=str(existing.get("principal_kind") or "client"),
                 credential_metadata=(
                     existing.get("credential_metadata")

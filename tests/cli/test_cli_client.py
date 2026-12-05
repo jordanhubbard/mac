@@ -133,3 +133,21 @@ def test_client_renew_if_due_cli_reports_profiles(tmp_path, monkeypatch):
     # The renewal point is a configured fraction of the credential lifetime,
     # not a fixed lead time.
     assert 0 < report["renew_at_fraction"] < 1
+
+
+def test_renewal_failure_returns_nonzero_without_claiming_authentication(tmp_path, monkeypatch):
+    import mac.credential_renewal as renewal
+
+    monkeypatch.setattr(
+        renewal,
+        "renew_due_profiles",
+        lambda **_: {
+            "counts": {"error": 1},
+            "profiles": [{"profile": "expired", "status": "error"}],
+        },
+    )
+    rc, report, err = _run(tmp_path, "admin", "client", "renew-if-due")
+    assert rc == 1
+    assert report["counts"]["error"] == 1
+    assert "still authenticates" not in err
+    assert "may be expired" in err

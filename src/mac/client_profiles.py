@@ -10,6 +10,7 @@ missing secret.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -18,7 +19,7 @@ import shutil
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Mapping, Optional
+from typing import Any, Dict, Iterable, Iterator, List, Mapping, Optional
 from urllib.parse import urlsplit
 
 import yaml
@@ -177,9 +178,11 @@ def _optional_port(value: Any, *, field: str) -> Optional[int]:
     return port
 
 
-def _credential_filename(credential_id: str) -> str:
+def _credential_filename(credential_id: str, *, fleet: str, client_id: str) -> str:
     safe = re.sub(r"[^A-Za-z0-9._-]+", "_", credential_id).strip("._-") or "credential"
-    digest = hashlib.sha256(credential_id.encode("utf-8")).hexdigest()[:12]
+    digest = hashlib.sha256(
+        json.dumps([fleet, client_id, credential_id]).encode("utf-8")
+    ).hexdigest()[:12]
     return "%s-%s.token" % (safe[:48], digest)
 
 
@@ -328,11 +331,90 @@ def _credential_path_from_profile(profile: Mapping[str, Any]) -> Path:
     return path
 
 
+@contextlib.contextmanager
+def _profiles_lock() -> Iterator[None]:
+    _ensure_dir(clients_root())
+    descriptor = os.open(clients_root() / ".profiles.lock", os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        if os.name != "nt":
+            os.fchmod(descriptor, 0o600)
+        try:
+            import fcntl
+        except ImportError:  # pragma: no cover - fleet runtime hosts are POSIX
+            pass
+        else:
+            fcntl.flock(descriptor, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(descriptor)
+
+
 def install_enrollment_manifest(
     raw: Mapping[str, Any],
     *,
     profile_override: Optional[str] = None,
     activate: bool = True,
+    synchronize_aliases: bool = False,
+    _expected_profile: Optional[Mapping[str, Any]] = None,
+    _expected_absent: bool = False,
+) -> Dict[str, Any]:
+    with _profiles_lock():
+        return _install_enrollment_manifest(
+            raw,
+            profile_override=profile_override,
+            activate=activate,
+            synchronize_aliases=synchronize_aliases,
+            _expected_profile=_expected_profile,
+            _expected_absent=_expected_absent,
+        )
+
+
+def _discard_unreferenced_credential(path: Path) -> None:
+    for profile_path in clients_root().glob("*.yaml"):
+        try:
+            if _credential_path_from_profile(_read_yaml(profile_path)) == path.resolve():
+                return
+        except ClientProfileError:
+            return  # A malformed record cannot establish that deletion is safe.
+    path.unlink(missing_ok=True)
+
+
+def _synchronize_profile_aliases(
+    profile: Mapping[str, Any], token: str, excluded_path: Path
+) -> List[str]:
+    aliases_updated = []
+    identity = (profile.get("fleet"), profile.get("client_id"))
+    scopes = set(profile["credential"]["scopes"])
+    for alias_path in sorted(clients_root().glob("*.yaml")):
+        if alias_path == excluded_path:
+            continue
+        try:
+            alias = _read_yaml(alias_path)
+        except ClientProfileError:
+            continue
+        if (alias.get("fleet"), alias.get("client_id")) != identity or set(
+            (alias.get("credential") or {}).get("scopes") or []
+        ) != scopes:
+            continue
+        alias.pop("installed_at", None)
+        alias["schema"] = MANIFEST_SCHEMA
+        alias["credential"] = dict(profile["credential"])
+        alias["credential"].pop("path", None)
+        alias["credential"]["token"] = token
+        _install_enrollment_manifest(alias, activate=False)
+        aliases_updated.append(alias["profile"])
+
+    return aliases_updated
+
+
+def _install_enrollment_manifest(
+    raw: Mapping[str, Any],
+    *,
+    profile_override: Optional[str] = None,
+    activate: bool = True,
+    synchronize_aliases: bool = False,
+    _expected_profile: Optional[Mapping[str, Any]] = None,
+    _expected_absent: bool = False,
 ) -> Dict[str, Any]:
     """Install a validated enrollment manifest as a local client profile."""
     validated = validate_enrollment_manifest(raw, profile_override=profile_override)
@@ -340,7 +422,9 @@ def install_enrollment_manifest(
     name = validated["profile_name"]
     token = validated["token"]
     profile_path = _profile_path(name)
-    credential_path = credentials_root() / _credential_filename(profile["credential"]["id"])
+    credential_path = credentials_root() / _credential_filename(
+        profile["credential"]["id"], fleet=profile["fleet"], client_id=profile["client_id"]
+    )
     relative_credential = os.path.relpath(credential_path, clients_root())
     profile["credential"]["path"] = relative_credential
 
@@ -348,6 +432,19 @@ def install_enrollment_manifest(
     old_token = ""
     if profile_path.exists():
         existing = _read_yaml(profile_path)
+        if _expected_absent or (_expected_profile is not None and existing != _expected_profile):
+            same_principal = (existing.get("fleet"), existing.get("client_id")) == (
+                profile.get("fleet"),
+                profile.get("client_id"),
+            )
+            unchanged_credential = _expected_profile is not None and existing.get(
+                "credential"
+            ) == _expected_profile.get("credential")
+            if synchronize_aliases and (not same_principal or unchanged_credential):
+                _synchronize_profile_aliases(profile, token, profile_path)
+            raise ClientProfileError(
+                "profile changed while credential replacement was pending; retry"
+            )
         old_path = _credential_path_from_profile(existing)
         try:
             if old_path.is_file():
@@ -357,15 +454,20 @@ def install_enrollment_manifest(
             old_token = ""
         comparable = dict(existing)
         comparable.pop("installed_at", None)
-        if comparable == profile and old_token == token:
+        if comparable == profile and old_token == token and not synchronize_aliases:
             if activate:
-                activate_profile(name)
+                _activate_profile(name)
             return {
                 "profile": name,
                 "changed": False,
                 "active": active_profile_name() == name,
                 "profile_path": str(profile_path),
             }
+
+    if _expected_profile is not None and existing is None:
+        if synchronize_aliases:
+            _synchronize_profile_aliases(profile, token, profile_path)
+        raise ClientProfileError("profile removed while credential replacement was pending; retry")
 
     _ensure_dir(mac_home())
     _ensure_dir(clients_root())
@@ -386,18 +488,22 @@ def install_enrollment_manifest(
     profile["installed_at"] = _timestamp()
     _atomic_text(profile_path, yaml.safe_dump(profile, sort_keys=False))
     if activate:
-        activate_profile(name)
+        _activate_profile(name)
 
-    # The old credential is no longer referenced.  A secure backup exists when
-    # this was an update; otherwise remove it after the profile commit.
+    aliases_updated = (
+        _synchronize_profile_aliases(profile, token, profile_path) if synchronize_aliases else []
+    )
+
+    # Other aliases may still reference the old record, including after a crash.
     if existing is not None:
         old_credential = _credential_path_from_profile(existing)
         if old_credential != credential_path.resolve() and old_credential.is_file():
-            old_credential.unlink()
+            _discard_unreferenced_credential(old_credential)
 
     return {
         "profile": name,
         "changed": True,
+        "aliases_updated": aliases_updated,
         "active": active_profile_name() == name,
         "profile_path": str(profile_path),
         "backup": str(backup_dir) if backup_dir else None,
@@ -415,6 +521,11 @@ def active_profile_name() -> Optional[str]:
 
 
 def activate_profile(name: str) -> Dict[str, Any]:
+    with _profiles_lock():
+        return _activate_profile(name)
+
+
+def _activate_profile(name: str) -> Dict[str, Any]:
     """Mark the named client profile as the active one."""
     name = _name(name)
     if not _profile_path(name).is_file():
@@ -505,6 +616,11 @@ def show_profile(name: Optional[str] = None) -> Dict[str, Any]:
 
 
 def remove_profile(name: str) -> Dict[str, Any]:
+    with _profiles_lock():
+        return _remove_profile(name)
+
+
+def _remove_profile(name: str) -> Dict[str, Any]:
     """Delete the named client profile and its credential record."""
     name = _name(name)
     profile = load_profile(name)
@@ -513,7 +629,7 @@ def remove_profile(name: str) -> Dict[str, Any]:
     if path.exists():
         path.unlink()
     if credential_path.is_file():
-        credential_path.unlink()
+        _discard_unreferenced_credential(credential_path)
     if active_profile_name() == name:
         current = clients_root() / "current"
         if current.exists():

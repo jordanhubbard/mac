@@ -1306,12 +1306,9 @@ def cmd_client_renew_if_due(args: argparse.Namespace) -> None:
     _print(report)
     failed = int(report["counts"].get("error", 0))
     if failed:
-        # Loud while the current credential still works: that is the whole
-        # reason renewal starts at half-life instead of at expiry.
-        print(
-            "mac: %d credential renewal(s) failed; the current credential still "
-            "authenticates but will lapse at its expiry" % failed,
-            file=sys.stderr,
+        raise MACError(
+            "mac: %d credential renewal(s) failed; credentials may be expired; "
+            "restore SSH access or local enrollment authority and retry" % failed
         )
 
 
