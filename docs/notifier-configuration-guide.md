@@ -295,9 +295,9 @@ notifier channel matches it, the service falls back to auto-discovery:
 2. Otherwise, it fans out to **all** Slack and Telegram platform bindings
    registered on the fleet.
 
-The fallback is intentionally broad so no notification is silently dropped when
-channels have not been configured yet. Suppress it by disabling the `hermes`
-channel in the notification or by registering an explicit notifier channel.
+Fallback can fan out broadly when configured targets resolve to an empty set.
+Registering an explicit channel alone does not suppress it. Check resolved
+platform bindings before enabling delivery.
 
 ---
 
@@ -387,10 +387,9 @@ Common errors:
 
 ### 7.4 Rate Limits
 
-**Slack**: Tier-3 endpoints allow ~50 requests/minute per workspace. If the
-fleet fires many notifications in a burst, some deliveries will receive `429
-Too Many Requests`. The notifier marks these `failed`; the stale-claim retry
-(default 600 s) will re-attempt them automatically.
+**Slack**: Rate-limited deliveries can return `429 Too Many Requests` and become
+`failed`. Failed records are not eligible for stale-claim recovery; that recovery
+only reclaims records still marked `delivering`.
 
 **Telegram**: Global limit of 30 messages/second; per-group limit of 20
 messages/minute. For high-volume fleets consider routing to a single hub agent
