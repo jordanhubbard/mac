@@ -432,10 +432,9 @@ def _write_agent_command_bundle(
     )
     prompt_file.chmod(0o600)
     command_file.chmod(0o600)
-    policy_file.write_text(
-        (Path(__file__).resolve().parent / "executor-policy.txt").read_text(encoding="utf-8"),
-        encoding="utf-8",
-    )
+    from mac.executor_contract import policy_text
+
+    policy_file.write_text(policy_text(), encoding="utf-8")
     policy_file.chmod(0o600)
     return _AgentCommandBundle(
         workspace=workspace,

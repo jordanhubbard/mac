@@ -1,0 +1,11 @@
+{
+  "reason": "All nine bwrap invocations failed before exec of codex: cannot create /work under read-only root. No model task ran and no scores exist. Correct mount target to /tmp/work under the private writable tmpfs; preserve original launch traces separately. Experimental conditions, prompt, rubric, timeout and prune rule unchanged.",
+  "phase": "before_first_model_task",
+  "pre_grading_probe_clarification": "The fixture executable accepts additional legitimate renew flags. This prevents an argv-shape assertion from rejecting correct executable discovery. No candidate diffs, probe results, condition identities or judge outcomes were inspected.",
+  "post_scoring_instrumentation_correction": {
+    "defect": "Probe 01 called a private helper using its historical keyword signature. Refactored signatures could receive TypeError before behavior was exercised; this was not an objective public-API failure.",
+    "correction": "Exercise unchanged public renew_profile API through a local fake SSH executable and real managed-venv executable, with valid local trust fixtures. Same frozen artifacts; no candidate reruns.",
+    "retained_evidence": "Initial scorecard, automated results, grading logs and judge results preserved. Objective rubric and two-point median prune rule unchanged.",
+    "original_scores_are_provisional": true
+  }
+}

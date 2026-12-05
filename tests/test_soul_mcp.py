@@ -1173,3 +1173,19 @@ def test_main_writes_pg_url_to_fallback_file(tmp_path, monkeypatch):
     pg_file = hermes_dir / "soul_pg.url"
     assert pg_file.exists(), "fallback file must be written when --pg-url is supplied"
     assert pg_file.read_text().strip() == "postgresql://fleet_agent@hub:5432/agent_brain"
+
+
+def test_repeated_local_memory_is_deduplicated_without_prompted_search():
+    from mac.soul_graph import SoulGraph
+    from mac.soul_mcp import SoulTools
+
+    graph = SoulGraph()
+    tools = SoulTools(graph)
+    first = _payload(tools.soul_add("Keep credentials out of logs.", tags=["security"]))
+    duplicate = _payload(tools.soul_add("  KEEP   credentials out of logs. ", tags=["security"]))
+    assert duplicate["deduped"] is True
+    assert duplicate["existing_node"] == first["id"]
+    assert len(graph.nodes) == 1
+    # Distinct attributes and claims remain distinct, rather than being lost.
+    tools.soul_add("Keep credentials out of logs.", tags=["audit"])
+    assert len(graph.nodes) == 2

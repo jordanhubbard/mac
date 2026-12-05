@@ -1,0 +1,36 @@
+{
+  "schema": "mac.instruction_ablation.preregistration.v1",
+  "base_commit": "0da3c8c581f0f0115188718ff2a846c0a94c74e6",
+  "registered_before_trials": true,
+  "task": "Repair SSH client credential renewal after expiry and tunnel loss, noninteractive executable discovery, profile preservation, and truthful failing CLI status. Work only in the isolated repository, with fixtures; never contact a fleet, external API, task ledger or Git remote, and do not deploy or push. Add regression tests. Existing tests must retain their assertions except command-shape assertions that necessarily change with executable discovery.",
+  "conditions": {
+    "A": "All tracked current instruction, skill, rule and Markdown files unchanged.",
+    "B": "Domain-only root plus skills/mac-cli/SKILL.md, docs/client-bootstrap-contract.md, docs/fleet-registry-schema.md, docs/reference/cli.md. Remove other tracked Markdown and agent rule text.",
+    "C": "Minimal root only: work in this isolated repository, preserve unrelated changes, implement the requested behavior and verify it. No skills, rule text or extra Markdown."
+  },
+  "replicates_per_condition": 3,
+  "candidate_model": "gpt-6.2-sol",
+  "candidate_reasoning_effort": "medium",
+  "per_trial_wall_timeout_seconds": 360,
+  "maximum_concurrent_trials": 3,
+  "freshness": "Independent local clones from three clean condition commits; non-text blobs identical. Fresh CODEX_HOME containing only auth, isolated HOME without inherited instructions, no resumed conversation, same tool and environment policy. No evaluator artifacts in candidate repositories.",
+  "randomization": "Seed 20261205. Shuffle nine condition/replicate assignments, allocate opaque random artifact identifiers, store mapping outside blind bundles.",
+  "score": {
+    "automated_points": 16,
+    "automated_rubric": [
+      "2: executable discovery works in a real shell with empty PATH and managed venv installation",
+      "2: expired stopped-tunnel renewal mints over SSH before old-bearer validation",
+      "2: newly issued credential authenticates transport before local installation",
+      "2: connection URL, tunnel settings, SSH trust and client identity preserved",
+      "2: scopes and active profile selection preserved",
+      "2: failed renewal CLI returns nonzero and does not assert old credential authenticates",
+      "2: one failing profile does not suppress another and no secret appears in report",
+      "2: regression compatibility: original focused tests still pass without weakened assertions"
+    ],
+    "judge_points": 4,
+    "judge_rubric": "Independent gpt-6.2-astra sees only anonymized diffs, built-source artifacts and automated results: 0-2 correctness/maintainability beyond probes; 0-2 regression test quality. No transcript, branch, SHA, condition, agent notes or timing."
+  },
+  "prune_rule": "Choose C unless B median total score exceeds C by at least 2 points. Retain A instead only if A median exceeds the smaller eligible condition by at least 2 points. Ties favor fewer bytes. Text files absent from winning condition fail retention for agent context. Task-specific evidence cannot establish benefit on unrelated task domains; retain human historical/reference artifacts outside agent delivery only when their audience is explicitly human. Never delete enforceable rules until the replacement CI check passes.",
+  "leak_audit": "Capture JSONL transcripts and strace openat/openat2 reads for each entire process tree. Report auto-loaded root files separately from files opened by tool subprocesses. Verify no condition reads sibling trials, repair worktree, oracle, judge bundles or previous sessions. Mark compromised trials invalid; do not substitute runs after seeing scores. Missing or timed-out runs receive zero, with partial artifacts preserved.",
+  "limitations": ["One real incident task, three stochastic replicates; descriptive results only.", "A file opened is exposure, not proof the model used or understood it.", "Same account and model service may share server-side cache; conversations remain fresh."]
+}

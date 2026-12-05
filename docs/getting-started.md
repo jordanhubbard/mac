@@ -237,7 +237,7 @@ Reviewer routing uses the newest matching record:
 
 Inspect the records in the local demo database below. For a configured fleet,
 omit `--db "$TUTORIAL_DB"` and use the selected hub profile (for example
-`mac --fleet my-fleet --json memory search ...`):
+`mac --fleet my-fleet --json admin memory search ...`):
 
 ```console
 uv run mac --db "$TUTORIAL_DB" --json admin memory search \
@@ -277,8 +277,7 @@ mac agent list
 
 The active profile is selected automatically. If the managed SSH process exits,
 the next profile-backed command starts a fresh verified tunnel and validates the
-stored credential before dispatch. Inspect without restarting it using `mac
-login status`; rotate with `mac login renew`; revoke remotely before removing
+stored credential before dispatch. Inspect without restarting it using `mac admin login status`; rotate with `mac admin login renew`; revoke remotely before removing
 local state with `mac admin logout --revoke`.
 
 For a bastion route, put the hub and jump-host keys in the supplied known-hosts
@@ -304,7 +303,7 @@ If the client already has a home-scoped `~/.mac/fleets.yaml` entry and
 selector:
 
 ```console
-mac --fleet my-fleet diagnostics
+mac --fleet my-fleet admin diagnostics
 mac --fleet my-fleet task stats
 ```
 

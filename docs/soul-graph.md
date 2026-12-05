@@ -74,9 +74,7 @@ that loads MCP servers from a per-host config. `python -m mac.soul_install
    `USER.md`, `MEMORY.md` and Hermes' `memories/` copies: one node per entry,
    each section heading the parent of the entries under it, SOUL.md entries
    pinned as axioms. An existing `soul.json` is never touched.
-3. **Skill.** `skills/soul-graph/SKILL.md`, which tells the agent the tools
-   exist and how to use them. It is installed only next to the MCP entry, and
-   a hand-written skill of the same name is left alone.
+
 
 A host without a Hermes `config.yaml` is skipped. `scripts/fleet-update` runs
 it on every host it updates, after the import check and before services
@@ -107,7 +105,7 @@ HPY=$(systemctl --user cat hermes-gateway | sed -n 's/^ExecStart=\([^ ]*python\)
 HERMES_HOME=~/.hermes "$HPY" -m hermes_cli.main mcp test soul
 #   ✓ Connected   ✓ Tools discovered: 13
 HERMES_HOME=~/.hermes "$HPY" -m hermes_cli.main mcp list    # soul ... ✓ enabled
-ls -l ~/.hermes/soul.json ~/.hermes/skills/soul-graph/SKILL.md
+ls -l ~/.hermes/soul.json
 ```
 
 On the macOS hub the interpreter is

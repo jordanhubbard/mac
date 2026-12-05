@@ -484,6 +484,25 @@ class SoulTools:
         if missing:
             return _error("Unknown parent node(s): %s" % ", ".join(missing))
 
+        # Enforce exact local dedup here instead of asking every caller to search.
+        normalized = " ".join(content.split()).casefold()
+        for existing in self._g.nodes.values():
+            if (
+                " ".join(existing.content.split()).casefold() == normalized
+                and existing.tags == set(tags or [])
+                and set(existing.parents) == set(parents or [])
+                and existing.pinned == pinned
+                and (title is None or existing.title == title[:80].strip())
+            ):
+                self._g.touch(existing.id)
+                return _text(
+                    {
+                        "deduped": True,
+                        "existing_node": existing.id,
+                        "match": "normalized_content_and_attributes",
+                    }
+                )
+
         # --- cross-agent dedup -------------------------------------------
         # Only meaningful when the graph was loaded with cross_agent=True
         # (i.e. peer nodes are present). When running JSON-only (no peers),

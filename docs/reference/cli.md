@@ -56,8 +56,8 @@ Everything else:
   admin  fleet, runtime and control-plane administration
 
 48 administrative commands live under `mac admin` (`mac admin help` lists them).
-They moved: `mac fleet ...` is now `mac admin fleet ...`, and the old spelling says so.
 
+An old spelling reports its replacement under `mac admin`.
 Run `mac help --all` to see every command in one list.
 ```
 

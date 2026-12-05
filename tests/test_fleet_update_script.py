@@ -1172,3 +1172,42 @@ def test_hub_dry_run_plans_the_drain_and_holds_no_one(fleet, hub) -> None:
     assert result.returncode == 0, result.stdout + result.stderr
     assert "PLAN: hub: hold every worker not already held" in result.stdout
     assert not any(c.startswith("mac agent hold") for c in _calls(fleet))
+
+
+def test_updater_refuses_developer_checkout_alias_before_any_hold_or_fetch(fleet):
+    developer = Path(fleet.env["HOME"]) / "Src/mac"
+    developer.parent.mkdir(parents=True)
+    developer.symlink_to(fleet.src, target_is_directory=True)
+    original = _git(fleet.src, "rev-parse", "HEAD")
+    result = fleet.run("--yes", "hub", fleet.shas["b"])
+    assert result.returncode != 0
+    assert "runtime source aliases the developer checkout" in result.stdout
+    assert _calls(fleet) == []
+    assert _git(fleet.src, "rev-parse", "HEAD") == original
+
+
+def test_worker_update_refuses_real_symlink_alias_before_lock_or_checkout(fleet):
+    home = Path(fleet.env["HOME"])
+    developer = home / "Src/mac"
+    developer.parent.mkdir(parents=True)
+    runtime = home / ".mac/src/mac"
+    runtime.rename(developer)
+    runtime.symlink_to(developer, target_is_directory=True)
+    original = _git(fleet.src, "rev-parse", "HEAD")
+    remote = (
+        SCRIPT.read_text()
+        .split("REMOTE_UPDATE=$(cat << 'REMOTE'\n", 1)[1]
+        .split("\nREMOTE\n", 1)[0]
+    )
+    result = subprocess.run(
+        ["bash", "-s", "--", fleet.shas["b"], "0", "", ""],
+        input=remote,
+        env=fleet.env,
+        text=True,
+        capture_output=True,
+        timeout=20,
+    )
+    assert result.returncode == 3
+    assert "runtime source aliases the developer checkout" in result.stderr
+    assert not (home / ".mac/.fleet-update.lock").exists()
+    assert _git(fleet.src, "rev-parse", "HEAD") == original

@@ -1,0 +1,16 @@
+{
+  "schema": "mac.agent_context.v1",
+  "retained": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "a5372c08464b4b3ba5e510099a08ba06ccbf66809ef07e7cacb29ea21ca2d804",
+      "maximum_bytes": 195,
+      "evidence": "evals/instruction-ablation/20261205/scorecard.json"
+    }
+  ],
+  "reference_only_globs": [
+    "docs/**",
+    "references/**"
+  ],
+  "evaluation_scope": "SSH credential renewal historical replay"
+}

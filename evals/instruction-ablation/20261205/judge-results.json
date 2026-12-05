@@ -1,0 +1,68 @@
+{
+  "judge_model": "gpt-6.2-astra",
+  "results": [
+    {
+      "artifact_id": "06a615008d89597b",
+      "correctness_points": 1,
+      "test_quality_points": 1,
+      "total_points": 2,
+      "rationale": "Manual and scheduled tunnel renewal share a locked operation that cleans up a new tunnel on failure. The merge accepts changed scopes, direct mode skips bearer validation, and tunnel reuse checks the local port and managed process without comparing the remote destination. The new failure-order tests exercise both callers. Replacing two existing real-socket tests with bind and connect stubs loses kernel-level coverage despite preserving the assertions."
+    },
+    {
+      "artifact_id": "1367491baeffb600",
+      "correctness_points": 1,
+      "test_quality_points": 2,
+      "total_points": 3,
+      "rationale": "Hub renewal preserves the authenticated human and the client checks the issued scopes. The timer rechecks the profile under its session lock, then installs the SSH response without authenticating the bearer through the saved session. Manual validation revokes the whole principal even after a transient API failure, preventing another renewal. Tests exercise actual shell discovery, the hub token provider after expiry, scope mismatch, and local state on rejection."
+    },
+    {
+      "artifact_id": "2429ff22428f02e7",
+      "correctness_points": 1,
+      "test_quality_points": 2,
+      "total_points": 3,
+      "rationale": "Both tunnel callers use one renewal operation that checks the previous scopes and requires a fresh credential ID. The hub preserves the human binding. After issuance, a transport or session-state write error can revoke the whole client, disabling retries or revoking a later rotation on another machine. Installation happens after the tunnel context commits its state. The CLI regression exercises both callers with a real principal store and verifies token validity, command quoting, byte-for-byte local state, and process cleanup. Its discovery fixture covers a user binary but misses the managed venv."
+    },
+    {
+      "artifact_id": "6fcc75ab66d86832",
+      "correctness_points": 0,
+      "test_quality_points": 2,
+      "total_points": 2,
+      "rationale": "The hub preserves the human binding and the timer serializes rotation. The timer installs an unverified bearer, accepts changed scopes, and can select a different hub based on the mere presence of a fleet registry. Manual validation revokes the principal after a transient failure. An unqualified CLI renewal still selects the literal default profile. Tests exercise a real discovery shell, expired-principal provider, hostile stderr, and mixed CLI results. The discovery fixture covers the user install with system tools on PATH, and its saved-route case has no competing registry."
+    },
+    {
+      "artifact_id": "8637196c1b232228",
+      "correctness_points": 1,
+      "test_quality_points": 2,
+      "total_points": 3,
+      "rationale": "Status avoids sending a bearer to an unmanaged listener, and local session mutations share a lock. Scheduled installation does not authenticate its replacement or reject a changed scope set. Manual validation revokes the whole client for an unreachable API and suppresses any rollback error. Tests explicitly verify that an unmanaged listener receives no credential, inspect the parsed remote arguments and saved route, and exercise CLI failure reporting."
+    },
+    {
+      "artifact_id": "a01b1d4eec346bd0",
+      "correctness_points": 1,
+      "test_quality_points": 2,
+      "total_points": 3,
+      "rationale": "A shared discovery shell keeps executable selection consistent. The client rejects scope and identity mismatches and checks for profile identity changes while waiting for the timer lock. The timer still requires a fleet and omits bearer validation for saved tunnel profiles. A transient manual validation failure revokes the identity. Tests execute the discovery-and-renew shell for two install locations and check scope and identity rejection against persisted local profile contents."
+    },
+    {
+      "artifact_id": "a7ee677b8e632e84",
+      "correctness_points": 1,
+      "test_quality_points": 2,
+      "total_points": 3,
+      "rationale": "Renewal preserves the hub human binding, rechecks the profile under lock, and allows another SSH attempt after transient transport errors. The timer installs without authenticating the bearer, the merge accepts changed scopes, and an unqualified CLI renewal selects the literal default profile. Tests use an actual expired-principal provider, run shell discovery with an alternate MAC home, and distinguish the cleanup expected on credential rejection and transport failure."
+    },
+    {
+      "artifact_id": "affaa018f21ecedc",
+      "correctness_points": 0,
+      "test_quality_points": 1,
+      "total_points": 1,
+      "rationale": "Status checks tunnel ownership and manual renewal cleans up a new tunnel. It revokes the requested client even when the response identifies a different client or the API is temporarily unreachable. This can disable a healthy identity without establishing what was issued. The timer also lacks bearer authentication and scope comparison. Tests cover unmanaged listeners, quoted commands, explicit overrides, and profile isolation. The wrong-client regression expects a second remote command, accepting the damaging revocation."
+    },
+    {
+      "artifact_id": "d27581affb0841de",
+      "correctness_points": 1,
+      "test_quality_points": 2,
+      "total_points": 3,
+      "rationale": "Tunnel reuse compares the recorded remote target and port, and a manual transport error leaves SSH recovery possible. The timer installs the SSH response without authenticating it or checking for changed scopes. A 403 from the stats endpoint can trigger client-wide revocation, including after a concurrent remote rotation. Tests exercise real expired credentials, existing and rebuilt tunnels, and retry after lost API access. The retry fixture supplies the same issued manifest twice, so it verifies local recovery more thoroughly than hub rotation."
+    }
+  ]
+}

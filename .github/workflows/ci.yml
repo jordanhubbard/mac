@@ -14,6 +14,15 @@ on:
         default: false
 
 jobs:
+  agent-context:
+    name: Agent context retention contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Verify measured instruction delivery and prune rule
+        run: python3 scripts/check-agent-context.py
+
   dead-code:
     name: Dead-code contract
     runs-on: ubuntu-latest

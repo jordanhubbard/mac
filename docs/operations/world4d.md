@@ -200,10 +200,9 @@ Remote agents can use their existing authenticated SSH transport as the command:
 
 Resolve the current target from the fleet registry and verify that each client
 already authenticates before changing its config. Back up existing entries,
-preserve unrelated settings, and install `skills/world4d-coordination/SKILL.md`
-into that agent's skill directory. Restart or reload the gateway through its
+preserve unrelated settings, and restart or reload the gateway through its
 supported lifecycle, preserving running work. Rollback restores the saved MCP
-entry and skill; it never restores or clears world data.
+entry; it never restores or clears world data.
 
 For interactive sessions, deployment-owned runtime context can point agents at
 the installed skill without editing their persona. Keep this guidance in its

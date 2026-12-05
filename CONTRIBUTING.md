@@ -122,8 +122,7 @@ has silently swept unrelated half-finished work into commits. Never `git add
 gh pr list --search "<task_id>" --state all
 ```
 
-A retried task currently opens a NEW pull request instead of updating the
-existing one. On 2026-08-19 the open queue held 23 PRs covering 12 distinct
+The historical retry path opened duplicate pull requests. On 2026-08-19 the open queue held 23 PRs covering 12 distinct
 pieces of work — 11 were duplicates, one task having produced five of them from
 two different agents, with five genuinely divergent implementations.
 

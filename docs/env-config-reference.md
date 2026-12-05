@@ -591,7 +591,7 @@ Each fleet-scoped variable has the form `BASE_NAME__<FLEET>`, where `<FLEET>` is
 
 For a fleet-scoped base variable, `resolve` looks up values in this order and returns the first that is set:
 
-1. **Scoped form wins.** `BASE_NAME__<FLEET>`, where the fleet comes from the explicit `fleet` argument (e.g. CLI `--fleet`) or, when that is absent, the `MAC_FLEET` environment variable.
+1. **Scoped form wins.** `BASE_NAME__<FLEET>`. Fleet selection is implemented by `resolve` in `src/mac/fleet_env.py` and verified by `tests/test_fleet_env.py`.
 2. **Legacy flat form.** `BASE_NAME`, used only when no scoped value is present (or no active fleet is known).
 
 When a fleet-scoped variable is read via its legacy flat name, `resolve` emits a one-time deprecation warning per `(variable, fleet)` and points operators at the scoped form. Run `mac admin config migrate-env-namespace` to append scoped variants of the flat credentials in your env file and retire the collision.

@@ -121,7 +121,7 @@ one already contains tasks, task-producing commands refuse to add more unless
 standalone API, dispatcher, and worker set.
 
 There is no transfer path from such a database into a hub. Work the fleet must
-run is created against the hub. The former `mac admin migrate local-ledger` command
+run is created against the hub. The former client-side database migration command
 and its login-time `local_ledger` notice were retired with the SQLite backend.
 
 The same rule applies to deployed fleet spokes. They do not run a local
@@ -244,7 +244,7 @@ ssh -T mac@hub.internal \
     --scopes read,write,dispatch' \
   | mac admin client profile install -
 
-mac --profile production diagnostics
+mac --profile production admin diagnostics
 mac --profile production task stats
 mac --profile production agent list
 ```
