@@ -58,7 +58,42 @@
       "passed": true,
       "test_count": 44,
       "output_sha256": "fd661b51b485f034fe16659b0b10ccfb1d63539b05ea9a0a19447321fccc60f6"
+    },
+    {
+      "scope": "audit full gate before alias repair",
+      "passed": true,
+      "output_sha256": "86bb60c608e91ce24dbc9137e5acf21d7a1e2a924f4a2ab3a751c25cdf7a3d6b"
+    },
+    {
+      "scope": "isolated audit database capacity failure",
+      "passed": false,
+      "output_sha256": "22e90f09c13c9411b73e4989f23a7b2876479588e7ec723eda9e14b18b0049fc"
+    },
+    {
+      "scope": "isolated audit database stock lock-budget failure",
+      "passed": false,
+      "output_sha256": "34579ceb0657cce1f3fbbb03f31577c4acb686ffdda5ae7d28b9fec23cbbbda2"
+    },
+    {
+      "scope": "alias and console focused regressions",
+      "passed": true,
+      "output_sha256": "8370970e933cfc466175dd3de1e366b9c22c813a35ecc7fd1103a1e3625fb215"
+    },
+    {
+      "scope": "audit integrated alias gate before process classification fix",
+      "passed": false,
+      "output_sha256": "ae5906932725ea5aa1b321e0eeadf440d9c3eb93516cfd06ae052f047566357d"
+    },
+    {
+      "scope": "World4D real-process module in its protected serial classification",
+      "passed": true,
+      "output_sha256": "42fa74587d72022266bb0dc6f99c449b928a840a4d09d7cd8e10bbe54104d50e"
+    },
+    {
+      "scope": "complete semantic review lineage and accounting",
+      "passed": true,
+      "output_sha256": "7d6f9c35bc9580c23f6bde7d3a255d16967a5f0075a6dae30f75b1e42f188c49"
     }
   ],
-  "semantic_inventory_review": "partial independent review plus frozen extension: 28261 of 46111 units classified; 17850 unresolved; 38 original enforcement units verified, zero added by extension"
+  "semantic_inventory_review": "all 46111 baseline units have a primary role/disposition across three immutable review editions; proposition-level verification is incomplete; see final summary limitations"
 }

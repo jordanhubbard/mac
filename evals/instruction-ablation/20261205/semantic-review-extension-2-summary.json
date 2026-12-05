@@ -1,0 +1,310 @@
+{
+  "schema": "mac.semantic_review_extension2_summary.v1",
+  "baseline_revision": "ddb9b443e6225476ad54dfe8225ba808a00bdac8",
+  "prior_extension_sha256": "d94824c5fb2b24c030a36944d05e72f03c12a19f4174ba78ab46c8ce920a1298",
+  "extension_sha256": "9560bd6080d182bad024be698ab656e5b1ba8efdcc0e42efe6d951d4fec059aa",
+  "classified": 17850,
+  "residual_input": 17850,
+  "remaining": 0,
+  "cumulative_classified": 46111,
+  "production_guards_verified": 0,
+  "remaining_by_audience": {},
+  "remaining_by_file": {},
+  "methods": [
+    "For repository-authored groups, read the original source units with file context. Recurring dated investigations and deck rows were grouped by document and primary role with ordinal-level exceptions. Historical reports are preserved as attributed reports, without repeating the experiment.",
+    "For bundled material, reviewed document-specific passages and recurring templates. Some passages were inspected in an ordinal outline that abbreviates long units. The final 3,144 residual IDs were assigned explicit primary roles by ordinal in a fixed input order. Their original full text is addressable by baseline ID and text hash. Clause fragments, diagrams and fenced examples can embed additional claims.",
+    "Named table/checklist templates and list-introduction rules were compared to section and row structure. Clause-form groupings identify the stated speech act using explicit imperative, conditional, modal or declarative syntax and grounded literals where applicable. These are textual classifications, not independently verified semantics. The grouped code samples are examples, without executing the embedded commands.",
+    "Direct comparisons only cover the fields or code paths specifically named in the per-unit rationale. Distinct negative fixtures executed a preserved CLI or request builder against injected local inputs. No archived tool, provider, deployed service or external product was certified. No trial scores changed."
+  ],
+  "findings": [
+    "Baseline scanner explicitly ignores /_hermes/ importers, contradicting the stated scope. The surviving-modules sentence conflicts with the dated removal entry. Integrator reports scanner replaced by executable gate and survivor prose corrected. No new enforcement inferred.",
+    "Baseline demo selects display names absent from its provision commands and directs printing all matching local bearer credentials during a live demo. Integrator reports correcting both. No credentials read or commands executed.",
+    "Production\u2019s unsandboxed-argv helper raises. The cited optional container tests inspect the auth flag and constructed policy argv. Reading an argv or flag is insufficient evidence about live confinement, direct host launch or a missing-binary recovery path."
+  ],
+  "local_guard_receipts": {
+    "verified_unchanged_from": "da48ccbb5c476dd07115b3bb7e02c4fe35c1d160",
+    "checks": {
+      "artifact_gitignore": {
+        "tests": "tests/test_per_run_artifact_gitignore.py",
+        "cases": [
+          "test_canonical_set_is_non_empty_and_unique",
+          "test_every_canonical_artifact_is_ignored_at_repo_root",
+          "test_root_anchored_patterns_do_not_mask_nested_product_files",
+          "test_no_canonical_artifact_is_tracked",
+          "test_canonical_set_and_gitignore_block_stay_in_sync",
+          "test_generated_gitignore_patterns_match_canonical_set"
+        ],
+        "sha256": {
+          "tests/test_per_run_artifact_gitignore.py": "afb87f5bae3837b2fcc37fc30c48cf0beb063b79b83b1f014f4e518f793debd3",
+          "src/mac/investigation_artifacts.py": "8b9e279d7b8bd926ab5039f381b3b5048af851656fd5c4eef8258c5665fdfd11",
+          ".gitignore": "62e1d43753ca8cc527a537dbd28799a444b770bf2d6d88bf62a347a84830e217"
+        },
+        "evidence": "guard-check.log",
+        "result": "passed local targeted regression"
+      },
+      "refuse_unconfined": {
+        "tests": "tests/test_openshell_sandbox.py",
+        "cases": [
+          "test_unsandboxed_refused_by_default",
+          "test_removed_unsandboxed_env_cannot_enable_host_execution",
+          "test_unsandboxed_fail_closed_raises",
+          "test_invoke_unsandboxed_fail_closed_raises"
+        ],
+        "sha256": {
+          "tests/test_openshell_sandbox.py": "f79c969bf1a97925a15a8fd3ae97a3a303ed8765d33388a2a57e410940137f0b",
+          "src/mac/executor_sandbox.py": "ef5c845b598530ea315ef5df2bb8c01362726fed18635720999c1888ec453db7"
+        },
+        "evidence": "guard-check.log",
+        "result": "passed local targeted regression"
+      }
+    }
+  },
+  "locally_confirmed_repo_guard_units": 2,
+  "guard_distinction": "Two original prose units restate one repository gitignore invariant, now exercised in six real Git/static checks. Four OpenShell tests demonstrate local refusal at the helper/invoke boundary and contradict the historical claimed fallback. Neither was a fleet deployment run. No production guards newly verified.",
+  "dispositions_by_unit": {
+    "retain_named_requirement_pending_direct_guard_evidence": 5130,
+    "retain_dated_provenance_outside_default_agent_instructions": 3754,
+    "retain_only_for_human_navigation_or_example_context": 3358,
+    "exclude_from_default_instructions_until_fact_checked": 2743,
+    "retain_concise_contextual_decision_in_named_reference": 2036,
+    "remove_secret_printing_or_mistargeted_transcript_link_scoped_bootstrap": 4,
+    "retain_as_dated_specification_or_example_outside_default_context": 616,
+    "keep_coverage_snapshot_only_with_dated_scope": 4,
+    "quarantine_storage_safety_conclusion_pending_actual_inventory": 32,
+    "retain_as_fixture_illustration_exclude_as_live_receipt": 21,
+    "replace_copied_assertion_with_referenced_source": 93,
+    "link_memory_record_and_service_for_present_state": 5,
+    "retain_as_unimplemented_access_control_design_outside_current_operator_guidance": 22,
+    "quarantine_conflicting_historical_measurement_until_original_result_known": 3,
+    "remove_false_fallback_or_confinement_claim_source_link_actual_boundary": 3,
+    "annotate_dated_count_with_pinned_type_link": 1,
+    "delete_absolute_uniqueness_claim_or_test_collision_handling": 1,
+    "retire_obsolete_inline_scanner_and_superseded_survivor_claims": 4,
+    "replace_copied_guard_description_with_source_and_regression_link": 2,
+    "exclude_credential_forwarding_recipe_pending_audience_binding_and_negative_tests": 9,
+    "quarantine_contradicted_automatic_sizing_claim_link_workflow_defaults": 1,
+    "replace_stale_unqualified_path_with_workflow_source_locator": 1,
+    "remove_permission_inference_check_required_operation_separately": 1,
+    "retire_uniqueness_guarantee_or_use_verified_collision_handling": 1,
+    "clarify_application_configuration_vs_client_configuration_before_reuse": 1,
+    "restrict_termination_to_verified_owned_process_if_retaining_recipe": 1,
+    "record_omitted_gpu_test_as_unqualified_until_exercised": 1,
+    "require_data_plane_observation_before_inference_endpoint_acceptance": 1,
+    "correct_unenforced_equality_claim_or_add_status_prefix_cross_check": 1
+  },
+  "specific_pruning_decisions": [
+    {
+      "source": "docs/reference/staged-module-integration-audit.md \u00a71 scanner",
+      "action": "Retire the inline scanner and keep a link to the maintained dead-code detector and its scope limitations. Keep per-module dated decisions as history. Replace the gitignore derivation paragraph with the artifact constant and direct git check-ignore test.",
+      "evidence": "Original scanner excludes _hermes importers while prose includes them. Real Git root/nested assertions passed; no claim that a dead-code detector can prove integrated or safe-to-delete."
+    },
+    {
+      "source": "docs/openshell-nemo-relay-e2e.md \u00a71 and environment table",
+      "action": "Retire the obsolete argv and safe-unconfined fallback claims. Keep the container prerequisites and the exact tests to run, with a source link for supervisor/per-task routing.",
+      "evidence": "Four targeted helper/invocation refusal tests passed. Container harness examines constructed flags and policy paths. No Docker or supervised launch tested here."
+    },
+    {
+      "source": "QUICKDEMO.md \u00a73",
+      "action": "Remove credential-print examples and use verified scoped bootstrap; keep demo-specific operator judgment about node capacity and destruction ownership.",
+      "evidence": "Unrestricted grep would print all matching local entries. Integrator reports correction. No credentials accessed and no demo resources created."
+    },
+    {
+      "source": "docs/investigations/2026-11-03-hierarchical-memory-access-tiers.md",
+      "action": "Preserve as a proposal. Link the current model and service in place of restating their fields; keep the narrow owner/group/fleet decision and quarantine policy for ambiguous old records.",
+      "evidence": "Inspected methods have optional selectors and no principal. The data model lacks tier or ownership fields. The proposed server-side permission matrix is not an existing guard."
+    },
+    {
+      "source": "ide/AGENT_MESH_FINDINGS.md and docs/review-tick-stall-diagnosis.md",
+      "action": "Retire both whole files from default agent delivery. Keep the dated records discoverable as investigations. Do not use them as browser acceptance or as a description of the removed hub verifier.",
+      "evidence": "IDE report records blocked Playwright installation; review investigation explicitly identifies removal of hub-verify. Neither report justifies runtime qualification."
+    },
+    {
+      "source": "docs/audit.md and docs/hub-host-saturation-remediation.md",
+      "action": "Exclude the complete dated audit/incident body from default agent instructions. Preserve the measurement and incident records. Keep the decision to remeasure, verify current capacity, and distinguish safe drain from immediate termination in the owner runbook.",
+      "evidence": "Original dates and explicit incident scope. Their source line offsets, load census, backlog, and process caps are historical. No current fleet inspected."
+    },
+    {
+      "source": "docs/presentation/* and docs/presentations/agentfabric-overview",
+      "action": "Keep pinned release decks and creative audience decisions in their presentation packages. Link type/route-count sources or repeat the documented census for a new deck; do not feed old deck numbers as current behavior.",
+      "evidence": "bac50778 TaskState has twelve assigned members including STOPPED although its audit says eleven. No need to recreate old live measurements."
+    },
+    {
+      "source": "docs/reference/cli.md and docs/reference/openapi.md",
+      "action": "Retain generated human lookup. Omit copies of command and endpoint listings from default agent context; link parser and schema generator.",
+      "evidence": "Read generation paths in scripts/generate-docs-reference.py. No live hub checked."
+    }
+  ],
+  "by_review_method": {
+    "document and ordinal primary-role reading": 8440,
+    "document and ordinal primary-role reading + direct source comparison": 44,
+    "clause-form or explicit list-introduction grouping": 1708,
+    "ordinal review of residual archive excerpts": 3135,
+    "named document/section template": 590,
+    "named table, command, code or imperative template": 2308,
+    "clause-form and named subject/predicate grouping": 1569,
+    "named table, command, code or imperative template + direct source comparison": 47,
+    "ordinal review of residual archive excerpts + direct source comparison": 9
+  },
+  "by_status": {
+    "reviewed_by_document_and_unit": 8440,
+    "source_checked_facet": 100,
+    "textual_role_by_explicit_clause": 3277,
+    "reviewed_primary_role_by_ordinal": 3135,
+    "reviewed_semantic_template": 2898
+  },
+  "by_claim_kind": {
+    "specified_procedure_or_acceptance_criterion": 5775,
+    "historical_report": 3350,
+    "reference_or_definition": 1599,
+    "implementation_or_external_claim_unverified": 2754,
+    "structural_or_metadata": 757,
+    "example": 1018,
+    "contextual_choice": 2067,
+    "interpretation_or_hypothesis": 430,
+    "source_checked_facet": 100
+  },
+  "by_qualification": {
+    "qualification_limited_to_primary_text_role": 11646,
+    "historical_author_report_not_reproduced": 3350,
+    "technical_truth_open": 2754,
+    "stated_facet_compared_to_source": 98,
+    "local_regression_verified_scoped_invariant": 2
+  },
+  "by_category": {
+    "mechanically_enforceable": 5775,
+    "no_supported_three_way_category": 9908,
+    "irreducible_judgment": 2067,
+    "restates_code_or_types": 100
+  },
+  "primary_role_assignment_complete": true,
+  "exhaustive_semantic_completion": false,
+  "outstanding_substantive_evidence": {
+    "unassigned_primary_roles": 0,
+    "implementation_or_external_facts_without_full_verification": 2754,
+    "specified_procedures_without_verified_enforcement": 5775,
+    "historical_reports_without_new_reproduction": 3350,
+    "embedded_fenced_example_units_with_unqualified_internal_claims": 879,
+    "mixed_clause_caveat": "Counting sentence fragments or assigning a primary role does not independently adjudicate every secondary proposition or external fact. The inventory does not enumerate every embedded proposition. Its unresolved proposition total is unknown; zero applies only to the primary-role assignment queue."
+  },
+  "decision_boundary": "These are delivery and primary-role dispositions. The ablation comparison concerned the sampled instruction package and tasks. It cannot establish behaviorally equivalent replacement of every guideline or generalize to other domains. Exact memory deduplication and settings migration are distinct from semantic parent selection, contradictions, and relevance decisions. Historical and archived references can retain value. Unread status is not a deletion or quality criterion.",
+  "frozen_source_sha256": {
+    "inventory.json.gz": "952da5a8db47cdf7bdabc80e672f39ae4c5d23b498c2ed956c3151cc49269dab",
+    "semantic-review.json.gz": "8bf9ad805b077952a3d68cbea016d369d52f79c8be6c41b42410e73a23c98df9",
+    "semantic-review-summary.json": "cc023d11774531179df7eab8f712be44f7e3c613d7230bd2e07fe6ceff94a74a",
+    "semantic-review-extension.json.gz": "d94824c5fb2b24c030a36944d05e72f03c12a19f4174ba78ab46c8ce920a1298",
+    "semantic-review-extension-summary.json": "a85ef439b110c711aacd4a33b0580815bad3ca59aa562fd073987417bdfc7849"
+  },
+  "original_archive_sha256": "25756c1ca7bd39854d83fbda2b1182f5cfcf5d59e2beb0d49837439103e56a05",
+  "source_member_counts": {
+    "omniverse-cad-to-simready": {
+      ".md": 36,
+      ".py": 59,
+      ".json": 25,
+      ".yaml": 1,
+      ".ps1": 1,
+      ".sh": 1
+    },
+    "omniverse-kit-app": {
+      ".md": 1
+    },
+    "omniverse-realtime-viewer": {
+      ".md": 97,
+      ".yaml": 1
+    },
+    "omniverse-usd-performance-tuning": {
+      ".md": 115,
+      ".yaml": 1,
+      ".py": 3,
+      ".json": 20,
+      ".template": 2
+    },
+    "physical-ai-defect-image-generation": {
+      ".md": 21,
+      ".yaml": 26,
+      ".sh": 4,
+      ".py": 1
+    },
+    "physical-ai-infrastructure-setup-and-resilient-scaling": {
+      ".md": 22,
+      ".sh": 15,
+      "": 1,
+      ".tf": 8,
+      ".example": 2,
+      ".yaml": 17,
+      ".txt": 1
+    },
+    "physical-ai-neural-reconstruction": {
+      ".md": 9
+    },
+    "physical-ai-video-data-augmentation": {
+      ".md": 33,
+      ".yaml": 22,
+      ".json": 5,
+      ".sh": 10,
+      ".py": 3
+    }
+  },
+  "preserved_helper_fixtures": {
+    "report-score": {
+      "reproducer": "report-score-probe.py",
+      "results": "report-score-probe-results.json",
+      "result_sha256": "d603bbf41912040347870e8868c094cb6d49473c2b05e8d5cc518648a13000df",
+      "reproducer_sha256": "d75dd5e2c8eb8f0bb82e3c8596dd091c9ab1533b625da706c99640a6e1384a6e",
+      "original_source": "deploy/skills/omniverse-skills.tar.gz",
+      "original_member_hashes": {
+        "./omniverse-usd-performance-tuning/references/optimization-report/scripts/validate_report.py": "ec9d7eb0eb44f3173bef50aee7acb8a0625aaf17708e022fba9e20dee5169d1e",
+        "./omniverse-usd-performance-tuning/references/optimization-report/scripts/optimization-report.schema.json": "2bd9e443030230848640a3fb385c3c0da266fac3df1b06f794bbeb4e07124a90"
+      }
+    },
+    "renderer-audience": {
+      "reproducer": "renderer-audience-probe.py",
+      "results": "renderer-audience-probe-results.json",
+      "result_sha256": "b79fecfa773c640a775f5ebaf238044fab587b7870b4d848bb00b3651310f7b0",
+      "reproducer_sha256": "c737c96a65d0bb6f89297169b9fddbc53fd66e54bd3f0ae46e4a405630de70c2",
+      "original_source": "deploy/skills/omniverse-skills.tar.gz::./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/run.py",
+      "original_source_sha256": "dff4376336aa04caf448585a7f8f5ec401978aaa284966ea115bc633c14acc8b"
+    }
+  },
+  "archive_observations": [
+    {
+      "finding": "Renderer request builder forwards a dummy NGC token to arbitrary nonlocal HTTP and HTTPS endpoints even though it reports the token is not required. Loopback omitted the key. All requests intercepted without contacting an endpoint.",
+      "source": "deploy/skills/omniverse-skills.tar.gz::./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/run.py:163-191,273-289,489",
+      "sha256": "dff4376336aa04caf448585a7f8f5ec401978aaa284966ea115bc633c14acc8b",
+      "evidence": "renderer-audience-probe-results.json"
+    },
+    {
+      "finding": "Validator accepts score 10 labelled regressed and a duplicate Phase 4 target can conceal the zero-mesh skip mismatch. Numeric-range and single-target controls fail as expected.",
+      "evidence": "report-score-probe-results.json"
+    },
+    {
+      "finding": "Four archived workflow templates use independent static GPU, CPU and memory inputs. The troubleshooting note promises automatic scaling that the templates do not implement.",
+      "unit": "f5141c92fb351775c0b5"
+    },
+    {
+      "finding": "The operation curation schema checks the allowed status-prefix vocabulary but does not compare the prefix to the sibling status field.",
+      "source": "omniverse-usd-performance-tuning/references/operations/CLASSIFICATION.md:91"
+    },
+    {
+      "finding": "The viewer client-protocol guide prohibits configuring mediaServer and then configures and recommends it; application-level configuration and SDK DirectConfig need reconciliation before using the recipe.",
+      "unit": "3121f044e5647f9e3a63"
+    },
+    {
+      "finding": "The final optimization-report schema permits omission of runtime_context. Its preflight counterpart requires the outer field; both declare the matching nested fields.",
+      "source": "omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/runtime-context-header.md"
+    },
+    {
+      "finding": "Day 0 mounts board-specific cookbook files; the unqualified pcba_target.yaml path in the setup guide is absent from the archive.",
+      "source": "physical-ai-defect-image-generation/assets/configs/texture_defect_generation_day0.yaml:111-116"
+    },
+    {
+      "finding": "Management-plane access to account keys does not establish Foundry inference endpoint reachability. A pod-template read does not prove admin rights. Neither was tried against a service.",
+      "source": "physical-ai-infrastructure-setup-and-resilient-scaling/components/driver/reference.md:125"
+    },
+    {
+      "finding": "Archive advice to skip the failing byte_image_gpu_test by building selected targets cannot qualify the omitted behavior. The archived viewer has 97 Markdown files and one metadata YAML, without a shipped viewer implementation.",
+      "source": "omniverse-realtime-viewer/references/viewport-overlays/README.md"
+    }
+  ],
+  "archive_followup": "Integrator reported task_c512dc9da6dd4d578241c5687f1d483c tracks negative tests and fixes. Original archive was not edited. Syntax and digest checks are limited to syntax and preservation. No claim of functional qualification.",
+  "existing_finalizer_evidence": "The frozen baseline review records host finalization ownership and distinguishes fixture assertions, local behavior tests and deployed behavior. The later audit source attributes new-file commits to the host finalizer. This edition ran no new host-finalizer/deployed-path acceptance; it inherits only the scoped evidence in the immutable original edition."
+}
