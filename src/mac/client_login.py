@@ -514,7 +514,7 @@ def _validate_token(api_url: str, token: str, *, timeout: int) -> Tuple[bool, st
 # scripts actually land before falling back to the shell's own ``command -v``.
 # Output is sentinel-tagged so any profile banner noise is trivially ignored.
 _REMOTE_MAC_PROBE = (
-    'for c in "$HOME/.local/bin/mac" "$HOME/.venv/bin/mac" '
+    'for c in "$HOME/.mac/venv/bin/mac" "$HOME/.local/bin/mac" "$HOME/.venv/bin/mac" '
     '"/usr/local/bin/mac" "/opt/homebrew/bin/mac" "/usr/bin/mac"; do '
     'if [ -x "$c" ]; then printf "MAC_BIN=%s\\n" "$c"; exit 0; fi; done; '
     'p="$(command -v mac 2>/dev/null || true)"; '
@@ -1070,8 +1070,14 @@ def renew_local_console_login(
             ) from exc
 
 
-def _ensure_session_unlocked(profile_name: str) -> Dict[str, Any]:
-    profile = load_profile(profile_name, include_token=True)
+def _ensure_session_unlocked(
+    profile_name: str, *, profile_value: Optional[Mapping[str, Any]] = None
+) -> Dict[str, Any]:
+    profile = (
+        profile_value
+        if profile_value is not None
+        else load_profile(profile_name, include_token=True)
+    )
     connection = dict(profile.get("connection") or {})
     if connection.get("mode") != "ssh-tunnel":
         return {"status": "direct", "profile": profile_name}
@@ -1167,10 +1173,11 @@ def renew_login(
         raise ClientLoginError("no active login profile")
     with _session_lock(selected):
         current = load_profile(selected, include_token=True)
-        _ensure_session_unlocked(selected)
         spec, _created = prepare_login_spec(
             _spec_from_profile(current), selected, connect_timeout=connect_timeout
         )
+        if remote_mac == "mac":
+            remote_mac = _resolve_remote_mac(spec, timeout=connect_timeout) or remote_mac
         client_id = str(current.get("client_id") or "")
         manifest = _run_remote_json(
             spec,
@@ -1197,6 +1204,12 @@ def renew_login(
             remote_host=str(connection.get("remote_host") or "127.0.0.1"),
             remote_port=int(connection.get("remote_port") or 8789),
         )
+        if manifest.get("client_id") != client_id or set(
+            (manifest.get("credential") or {}).get("scopes") or []
+        ) != set((current.get("credential") or {}).get("scopes") or []):
+            raise ClientLoginError("renewal changed client identity or scopes")
+        # Bring up transport with the NEW credential: the old one may have expired.
+        _ensure_session_unlocked(selected, profile_value=updated)
         token = str((updated.get("credential") or {}).get("token") or "")
         valid, reason = _validate_token(
             str((updated.get("connection") or {}).get("api_url")),
@@ -1220,7 +1233,7 @@ def renew_login(
                 )
             finally:
                 raise ClientLoginError("renewed credential failed validation (%s)" % reason)
-        install_enrollment_manifest(updated, profile_override=selected, activate=True)
+        install_enrollment_manifest(updated, profile_override=selected, activate=False)
         return {
             "status": "renewed",
             "profile": selected,

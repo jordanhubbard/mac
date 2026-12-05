@@ -650,7 +650,7 @@ def worker_home(fleet):
     (venv_bin / "python").write_text(
         '#!/bin/sh\necho "python $*" >> "$FAKE_CALLS"\n'
         'case "$*" in *mac.node_files*|*mac.credential_aliases*) PYTHONPATH="$REAL_SRC" exec "$REAL_PY" "$@" ;;\n'
-        '  *soul_install*) [ -z "$FAKE_SOUL_FAILS" ] && echo \'{"status": "ok"}\' ;;\n'
+        '  *"-m mac.soul_install "*) [ -z "$FAKE_SOUL_FAILS" ] && echo \'{"status": "ok"}\' ;;\n'
         '  *"openshell_image_pin --image"*) [ -z "$FAKE_PIN_FAILS" ] ;;\n'
         '  *"native_runtime --check"*) [ -z "$FAKE_UNLOCKED" ] ;;\n'
         '  *native_runtime*) [ -z "$FAKE_LOCK_FAILS" ] ;;\n'
@@ -707,7 +707,9 @@ def test_remote_update_installs_the_soul_graph_before_restarting(fleet, worker_h
     result = _run_remote(fleet, home, target)
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    soul = next((c for c in calls if "mac.soul_install" in c and "--hermes-home /srv/hermes" in c), None)
+    soul = next(
+        (c for c in calls if "mac.soul_install" in c and "--hermes-home /srv/hermes" in c), None
+    )
     assert soul is not None, "soul_install call with --hermes-home /srv/hermes not found in calls"
     assert calls.index(soul) < calls.index("sudo -n systemctl restart mac-agent")
     assert 'remote: soul graph: {"status": "ok"}' in result.stdout
@@ -762,7 +764,9 @@ def test_a_failed_soul_install_does_not_fail_the_update(fleet, worker_home) -> N
     result = _run_remote(fleet, home, target, FAKE_SOUL_FAILS="1")
     assert result.returncode == 0, result.stdout + result.stderr
     calls = _calls(fleet)
-    assert any("mac.soul_install" in c and ("--hermes-home %s/.hermes" % home) in c for c in calls), "soul_install call with home hermes not found"
+    assert any(
+        "mac.soul_install" in c and ("--hermes-home %s/.hermes" % home) in c for c in calls
+    ), "soul_install call with home hermes not found"
     assert "sudo -n systemctl restart mac-agent" in calls
 
 

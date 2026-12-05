@@ -581,7 +581,9 @@ def test_renew_rotates_only_after_validation(login_files, monkeypatch):
     first = _install(login_files)
     second = _manifest("mac_client_rotated_fixture_token_987654321", version=2)
     actions = []
-    monkeypatch.setattr(client_login, "_ensure_session_unlocked", lambda *_a: {"status": "running"})
+    monkeypatch.setattr(
+        client_login, "_ensure_session_unlocked", lambda *_a, **_k: {"status": "running"}
+    )
     monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_k: (spec, None))
     monkeypatch.setattr(client_login, "_run_remote_json", lambda *_a, **_k: second)
     monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_k: (True, "authenticated"))
@@ -1039,3 +1041,34 @@ def test_no_active_profile_errors_and_direct_status(login_files, monkeypatch):
     result = client_login.login_status("direct")
     assert result["mode"] == "direct"
     assert result["local_port"] is None
+
+
+def test_renew_expired_stopped_tunnel_uses_new_credential(login_files, monkeypatch):
+    first = _install(login_files)
+    second = _manifest("mac_client_new_fixture_token_987654321", version=2)
+    events = []
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_k: (spec, None))
+    monkeypatch.setattr(client_login, "_resolve_remote_mac", lambda *_a, **_k: "/managed/bin/mac")
+
+    def remote(_spec, command, **_kwargs):
+        assert command[0] == "/managed/bin/mac"
+        events.append("renew")
+        return second
+
+    def transport(name, *, profile_value):
+        assert events == ["renew"]
+        assert profile_value["credential"]["token"] == second["credential"]["token"]
+        assert (
+            load_profile(name, include_token=True)["credential"]["token"]
+            == first["credential"]["token"]
+        )
+        events.append("transport")
+
+    monkeypatch.setattr(client_login, "_run_remote_json", remote)
+    monkeypatch.setattr(client_login, "_ensure_session_unlocked", transport)
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_k: (True, "authenticated"))
+    assert client_login.renew_login("production")["status"] == "renewed"
+    stored = load_profile("production", include_token=True)
+    assert stored["connection"] == first["connection"]
+    assert stored["ssh"] == first["ssh"]
+    assert events == ["renew", "transport"]

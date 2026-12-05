@@ -82,6 +82,17 @@ default `~/.mac/src/mac`), `FLEET_UPDATE_HUB_URL` (default
 `FLEET_UPDATE_POLL_SECONDS`, `FLEET_UPDATE_DRAIN_TIMEOUT` (default 600) and
 `FLEET_UPDATE_HEALTH_TIMEOUT` (default 180).
 
+## Credential renewal
+
+Fleet updates install `mac.credential_renewal_service` on the hub and workers.
+The hourly job renews due client profiles over their existing SSH authority;
+failures return nonzero. Check `mac-credential-renewal.timer` and its service
+journal on Linux, or `com.mac.credential-renewal` and
+`~/.mac/logs/credential-renewal.log` on macOS. Install explicitly with
+`~/.mac/venv/bin/python -m mac.credential_renewal_service --source ~/.mac/src/mac`.
+A missing fleet route or revoked principal requires operator repair; renewal
+never grants additional scopes or revives a revoked identity.
+
 ## Preflight (every target)
 
 1. `git fetch origin` in `~/.mac/src/mac` on the hub.

@@ -38,6 +38,7 @@ import contextlib
 import json
 import logging
 import os
+import shlex
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -190,7 +191,9 @@ def _profile_lock(profile_name: str) -> Iterator[None]:
 
 
 def _default_runner(argv: List[str]) -> "subprocess.CompletedProcess[str]":
-    return subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    return subprocess.run(
+        argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60
+    )
 
 
 def _renew_over_ssh(
@@ -208,15 +211,30 @@ def _renew_over_ssh(
     from mac.fleet_ssh import FleetSshError, load_fleet_config, resolve_fleet_ssh, ssh_argv
 
     try:
-        hub = resolve_fleet_ssh(load_fleet_config(fleets_config), fleet)
-        argv = ssh_argv(hub, "mac admin client renew %s" % client_id)
+        config = load_fleet_config(fleets_config)
+        # Older direct enrollments stored the default-profile label as fleet.
+        requested = None if fleet == "default" and fleet not in config.get("fleets", {}) else fleet
+        hub = resolve_fleet_ssh(config, requested)
+        # Share login's discovery contract, including managed venv installs.
+        from mac.client_login import _REMOTE_MAC_PROBE
+
+        command = (
+            'mac_bin="$(' + _REMOTE_MAC_PROBE + ')" || exit 127; '
+            'mac_bin=${mac_bin#MAC_BIN=}; exec "$mac_bin" '
+            + shlex.join(["--json", "admin", "client", "renew", client_id])
+        )
+        argv = ssh_argv(hub, command, connect_timeout=10)
     except FleetSshError as exc:
         raise CredentialRenewalError(str(exc)) from exc
     result = runner(argv)
     if getattr(result, "returncode", 1) != 0:
         raise CredentialRenewalError(
             "hub renew for %s failed: %s"
-            % (client_id, (getattr(result, "stderr", "") or "").strip()[-400:])
+            % (
+                client_id,
+                "SSH command exited %s; check hub executable and SSH access"
+                % getattr(result, "returncode", "unknown"),
+            )
         )
     stdout = getattr(result, "stdout", "") or ""
     for chunk in (stdout[stdout.find("{") :], stdout):
@@ -286,13 +304,35 @@ def renew_profile(
                 "reason": "renewed concurrently; profile is current",
                 "expires_at": recheck["expires_at"],
             }
+        if (current.get("connection") or {}).get("mode") == "ssh-tunnel":
+            from mac.client_login import renew_login
+
+            result = renew_login(name)
+            return {**base, **result, "previous_expires_at": status["expires_at"]}
         manifest = _renew_over_ssh(
             fleet=fleet,
             client_id=client_id,
             fleets_config=fleets_config,
             runner=runner or _default_runner,
         )
-        installed = install_enrollment_manifest(manifest, profile_override=name)
+        if manifest.get("client_id") != client_id or set(
+            (manifest.get("credential") or {}).get("scopes") or []
+        ) != set((current.get("credential") or {}).get("scopes") or []):
+            raise CredentialRenewalError("renewal changed client identity or scopes")
+        # Hub manifests describe hub-local transport. Retain this client's route.
+        manifest.update(
+            {key: current[key] for key in ("fleet", "connection", "ssh") if key in current}
+        )
+        from mac.client_login import _validate_token
+
+        valid, reason = _validate_token(
+            str((current.get("connection") or {}).get("api_url") or ""),
+            str((manifest.get("credential") or {}).get("token") or ""),
+            timeout=10,
+        )
+        if not valid:
+            raise CredentialRenewalError("renewed credential failed validation (%s)" % reason)
+        installed = install_enrollment_manifest(manifest, profile_override=name, activate=False)
     new_expiry = str((manifest.get("credential") or {}).get("expires_at") or "")
     return {
         **base,
