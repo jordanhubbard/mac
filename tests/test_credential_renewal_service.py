@@ -65,3 +65,40 @@ def test_fleet_update_installs_renewal_on_both_roles():
     script = (Path(__file__).resolve().parents[1] / "scripts/fleet-update").read_text()
     assert '"$VENV/bin/python" -m mac.credential_renewal_service' in script
     assert '"$venv/bin/python" -m mac.credential_renewal_service' in script
+
+
+def test_fresh_unloaded_systemd_units_do_not_prevent_first_install(tmp_path):
+    calls = []
+
+    def runner(argv):
+        calls.append(argv)
+        if argv[:4] == ["sudo", "-n", "systemctl", "reset-failed"]:
+            return 1, "Unit not loaded"
+        return 0, ""
+
+    result = svc.install(
+        source=tmp_path,
+        mac_home=tmp_path / ".mac",
+        system="Linux",
+        unit_dir=tmp_path,
+        runner=runner,
+    )
+    assert result["first_run"] == "ok"
+    assert ["sudo", "-n", "systemctl", "enable", "--now", svc.UNIT + ".timer"] in calls
+    assert calls[-1] == ["sudo", "-n", "systemctl", "start", svc.UNIT + ".service"]
+
+
+@pytest.mark.parametrize("failure", ["install", "daemon-reload", "enable", "start"])
+def test_required_systemd_setup_and_execution_failures_remain_fatal(tmp_path, failure):
+    def runner(argv):
+        operation = argv[2] if argv[2] == "install" else argv[3]
+        return (1, "failed") if operation in {failure, "reset-failed"} else (0, "")
+
+    with pytest.raises(RuntimeError):
+        svc.install(
+            source=tmp_path,
+            mac_home=tmp_path / ".mac",
+            system="Linux",
+            unit_dir=tmp_path,
+            runner=runner,
+        )
