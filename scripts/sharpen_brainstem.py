@@ -56,7 +56,15 @@ BRAINSTEM_COVERED_NODE_IDS = {
 def collect_recent_efficacy(env):
     """Return a small, actionable projection of MAC's 24h throughput report."""
     result = subprocess.run(
-        ["mac", "task", "throughput", "--project", "mac"],
+        [
+            "mac",
+            "task",
+            "throughput",
+            "--project",
+            "mac",
+            "--refresh-limit",
+            "0",
+        ],
         capture_output=True,
         text=True,
         timeout=10,

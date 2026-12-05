@@ -8,7 +8,9 @@ inspection reads the canonical Postgres graph when `SOUL_PG_URL` or
 local JSON if that configured backend fails. External efficacy comes from
 `mac task throughput --project mac`; the script projects only the
 decision-relevant 24-hour metrics instead of injecting the full,
-context-hostile throughput payload.
+context-hostile throughput payload. It passes `--refresh-limit 0`, so the
+inspection is strictly observational and does not materialize stale task
+histories as a side effect.
 
 Install:
 

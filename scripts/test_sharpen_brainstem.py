@@ -27,7 +27,15 @@ def test_collect_recent_efficacy_is_bounded_and_actionable(monkeypatch):
     }
 
     def fake_run(*args, **kwargs):
-        assert args[0] == ["mac", "task", "throughput", "--project", "mac"]
+        assert args[0] == [
+            "mac",
+            "task",
+            "throughput",
+            "--project",
+            "mac",
+            "--refresh-limit",
+            "0",
+        ]
         assert kwargs["timeout"] == 10
         return SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
 
@@ -64,6 +72,27 @@ def test_collect_recent_efficacy_reports_command_failure(monkeypatch):
         assert "credential rejected" in str(exc)
     else:
         raise AssertionError("expected a concrete collection failure")
+
+
+def test_collect_recent_efficacy_handles_empty_decisions_and_rounds(monkeypatch):
+    payload = {
+        "window": {"hours": 24.0},
+        "throughput": {},
+        "active": {},
+        "stranding": {},
+        "dispatch": {"recent_rounds": []},
+    }
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=json.dumps(payload), stderr=""
+        ),
+    )
+
+    metrics = module.collect_recent_efficacy({})
+    assert metrics["completion_rate"] is None
+    assert metrics["recent_claim_failures"] == 0
 
 
 def test_covered_hot_nodes_match_current_per_node_hints():
