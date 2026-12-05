@@ -58,7 +58,7 @@ def test_01_empty_path_remote_executable(setup, monkeypatch):
     binary = home / ".mac/venv/bin/mac"
     binary.parent.mkdir(parents=True)
     binary.write_text(
-        '#!/bin/sh\n[ "$*" = "--json admin client renew laptop" ] || [ "$*" = "admin client renew laptop" ] || exit 12\nprintf \'%s\' \''
+        '#!/bin/sh\ncase " $* " in *" admin client renew laptop "*) ;; *) exit 12 ;; esac\nprintf \'%s\' \''
         + json.dumps(manifest(2))
         + "'\n"
     )
