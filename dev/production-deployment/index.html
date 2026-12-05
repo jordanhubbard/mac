@@ -2946,7 +2946,7 @@ profile store:</p>
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="go">    --scopes read,write,dispatch&#39; \</span>
 <a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="go">  | mac admin client profile install -</span>
 <a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="go">mac --profile my-fleet diagnostics</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="go">mac --profile my-fleet admin diagnostics</span>
 <a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="go">mac --profile my-fleet task stats</span>
 </code></pre></div>
 <p>The API hot-reloads <code>$MAC_HOME/client-principals.json</code>, so the new credential
@@ -3123,11 +3123,9 @@ two are recorded separately in the publication evidence
 worker's own verifier run instead, and a repository whose checks simply have
 not started is not mistaken for one.</p>
 <h3 id="the-serial-land-loop">The serial land loop<a class="headerlink" href="#the-serial-land-loop" title="Permanent link">&para;</a></h3>
-<p><strong>One test gate per landing.</strong> A repository with required status checks is
-gated by those checks; a repository without them is gated by the worker's own
-verifier run, which ran the contract on a fresh clone of the reviewed head
-after the finalizer synced it onto the canonical tip
-(<code>repo.canonical_sync.canonical_tip</code> in the evidence). The hub runs no tests.</p>
+<p>Publication combines repository-required checks and per-task acceptance contexts
+for the reviewed SHA. Empty branch protection does not waive task acceptance
+checks. The worker verifier owns contract-test execution; the hub runs no tests.</p>
 <p><strong>One land step per publication attempt, serialized per repository.</strong> Each
 publication attempt takes a PostgreSQL advisory lock keyed on (repository,
 canonical branch) for the whole land step. A second land step for the same
@@ -3144,11 +3142,12 @@ backs off, and the next tick starts a fresh attempt. Inside the lock, <code>Cont
 <li>clones the current canonical tip and fetches the reviewed head;</li>
 <li>runs <code>git merge-tree</code> (<code>mac.merge_queue.validate_projected_merge</code>, no
    tests) — a conflict sends the task back to its worker to rebase;</li>
-<li><strong>with required checks</strong>: opens or reuses the pull request, reads
+<li><strong>with repository-required or task acceptance checks</strong>: opens or reuses the pull request, reads
    <code>required_check_verdicts</code> for the reviewed head, and requests the squash
    merge once they pass. Pending checks wait under the landing deadline;
    failed checks send the task back to its worker to fix them (below);</li>
-<li><strong>without required checks</strong>: lands only if the canonical tip is still the
+<li><strong>without branch-required checks</strong>: after any task acceptance checks pass,
+   lands only if the canonical tip is still the
    base the worker verified (it is an ancestor of the reviewed head) — through
    the pull request, or by a fast-forward <code>--force-with-lease</code> push on the
    direct-push path — re-validating the tip immediately before the merge. A

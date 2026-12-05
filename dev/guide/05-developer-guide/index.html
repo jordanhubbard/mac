@@ -2183,17 +2183,7 @@ nothing.</p>
 Coverage that shrinks quietly is the failure the equivalent Fleet IDE canary
 was rewritten to fix.</p>
 <h2 id="schema-changes">Schema changes<a class="headerlink" href="#schema-changes" title="Permanent link">&para;</a></h2>
-<p><code>src/mac/data/postgres/schema.sql</code> is applied at hub start and is
-<code>CREATE TABLE IF NOT EXISTS</code> throughout.</p>
-<ul>
-<li>A <strong>new table</strong> provisions itself on restart.</li>
-<li>A <strong>new column on an existing table does not.</strong> It works on a fresh database
-  and in CI (fresh schema per test) and silently does nothing on a long-lived
-  hub. Hand-apply the <code>ALTER</code>, and diff <code>schema.sql</code> across the deploy range
-  before deploying.</li>
-<li><code>migrations/</code> is <strong>manual only</strong>. Nothing in mac reads it, and it is not
-  shipped in the wheel.</li>
-</ul>
+<p>See the <a href="../../adr/0021-schema-changes-need-versioned-migrations/">versioned schema migration contract</a>.</p>
 <h2 id="deploying-the-hub">Deploying the hub<a class="headerlink" href="#deploying-the-hub" title="Permanent link">&para;</a></h2>
 <p>The hub serves from <code>~/.mac/src/mac</code> on the hub host — <strong>not</strong> a developer
 checkout. Move it (and the workers) to a new commit with <code>scripts/fleet-update</code>;

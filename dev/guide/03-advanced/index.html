@@ -2131,10 +2131,8 @@ different facts.</p>
   <code>report</code> deliverable is satisfied by an <code>operator_result</code> — a substantive
   summary with no diff. That distinction exists so a non-code task cannot be
   closed by a diff, and a code task cannot be closed by prose.</li>
-<li>The default review workflow runs on the hub's publication worker, clones the
-  repository, and runs a contract gate. That validates the recorded tests, not
-  every behavior in the request. Qualifying non-repository results can follow
-  a deterministic approval path; do not read that as independent user acceptance.</li>
+<li>Qualifying non-repository results can follow a deterministic approval path
+  without establishing independent user acceptance.</li>
 <li><code>mac task outcome &lt;id&gt;</code> separates these facts. <code>mac task accept</code> records an
   operator decision against the current executor evidence and attempt. It
   cannot bypass review, complete a task, or prove deployment.</li>
@@ -2151,9 +2149,9 @@ human opening and merging a PR — does not produce it, and such a task cannot b
 marked completed even with <code>force-complete</code>. This is deliberate: the gate
 refuses to believe a claim it cannot verify.</p>
 <h3 id="the-serial-land-loop">The serial land loop<a class="headerlink" href="#the-serial-land-loop" title="Permanent link">&para;</a></h3>
-<p>Approved work lands one change at a time per repository, and one test gate
-decides each landing: the repository's required status checks where it has
-them, otherwise the worker's own verifier run. Two properties worth knowing:</p>
+<p>Approved work lands one change at a time per repository. Publication combines
+branch-required checks and task acceptance contexts for the reviewed SHA.
+Two properties worth knowing:</p>
 <ul>
 <li><strong>The hub runs no tests.</strong> On a repository without required checks, a
   canonical tip that moved past the base the worker verified (or conflicts

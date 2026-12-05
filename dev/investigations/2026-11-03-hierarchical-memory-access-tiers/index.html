@@ -1932,13 +1932,9 @@
 <p>Status: design proposal; enforcement is not implemented. Task:
 <code>task_ce50ecda2f1140f6a5dde1f7e74af87f</code>.</p>
 <h2 id="finding">Finding<a class="headerlink" href="#finding" title="Permanent link">&para;</a></h2>
-<p>MAC memory is currently a shared, unfiltered collection. <code>memory_records</code> stores
-content and provenance but no visibility, owner, or group audience. The
-<code>MemoryService.get_memory()</code> and <code>search_memory()</code> read rows without a caller
-identity or mandatory authorization predicate. Their filters (<code>subject_*</code>,
-<code>record_type</code>, and <code>created_by</code>, among others) select content; they do not grant
-access. A caller can omit those filters, and <code>created_by</code> is provenance rather
-than an access-control owner.</p>
+<p>Current storage and read signatures live in <code>src/mac/models.py</code> (<code>MemoryRecord</code>)
+and <code>src/mac/memory_service.py</code> (<code>get_memory</code>, <code>search_memory</code>). These source
+contracts do not implement the audience enforcement proposed below.</p>
 <p>Consequently, a tagging convention alone cannot provide confidentiality. A tag
 such as <code>personal</code> is data controlled by the writer, while the current read path
 still returns matching and non-matching rows to any client with service or

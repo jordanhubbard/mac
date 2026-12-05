@@ -6,11 +6,11 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Regenerate or extend the AgentFabric overview document pair (20-slide deck plus prose narrative) from this authoring package. Read before editing any file in docs/presentations/agentfabric-overview/.">
+        <meta name="description" content="Production handbook for operating trustworthy fleets of AI agents.">
       
       
       
-        <link rel="canonical" href="https://jordanhubbard.github.io/mac/dev/presentations/agentfabric-overview/SKILL/">
+        <link rel="canonical" href="https://jordanhubbard.github.io/mac/dev/investigations/agent-instruction-ablation-20261205/">
       
       
       
@@ -18,19 +18,19 @@
         
       
       
-      <link rel="icon" href="../../../assets/images/favicon.png">
+      <link rel="icon" href="../../assets/images/favicon.png">
       <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
     
     
       
-        <title>AgentFabric overview presentation - MAC Documentation</title>
+        <title>Agent instruction audit and blinded ablation - MAC Documentation</title>
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
       
       
 
@@ -49,9 +49,9 @@
       
     
     
-      <link rel="stylesheet" href="../../../stylesheets/extra.css">
+      <link rel="stylesheet" href="../../stylesheets/extra.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#agentfabric-overview-presentation" class="md-skip">
+        <a href="#agent-instruction-audit-and-blinded-ablation" class="md-skip">
           Skip to content
         </a>
       
@@ -96,7 +96,7 @@
 
 <header class="md-header md-header--shadow" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="MAC Documentation" class="md-header__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
+    <a href="../.." title="MAC Documentation" class="md-header__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -116,7 +116,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              AgentFabric overview presentation
+              Agent instruction audit and blinded ablation
             
           </span>
         </div>
@@ -234,7 +234,7 @@
 
 <nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="MAC Documentation" class="md-nav__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
+    <a href="../.." title="MAC Documentation" class="md-nav__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
       
   
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
@@ -264,7 +264,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../.." class="md-nav__link">
+      <a href="../.." class="md-nav__link">
         
   
   
@@ -343,7 +343,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guide/" class="md-nav__link">
+      <a href="../../guide/" class="md-nav__link">
         
   
   
@@ -371,7 +371,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guide/01-architecture/" class="md-nav__link">
+      <a href="../../guide/01-architecture/" class="md-nav__link">
         
   
   
@@ -399,7 +399,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guide/02-getting-started/" class="md-nav__link">
+      <a href="../../guide/02-getting-started/" class="md-nav__link">
         
   
   
@@ -427,7 +427,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guide/03-advanced/" class="md-nav__link">
+      <a href="../../guide/03-advanced/" class="md-nav__link">
         
   
   
@@ -455,7 +455,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guide/04-ui/" class="md-nav__link">
+      <a href="../../guide/04-ui/" class="md-nav__link">
         
   
   
@@ -483,7 +483,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guide/05-developer-guide/" class="md-nav__link">
+      <a href="../../guide/05-developer-guide/" class="md-nav__link">
         
   
   
@@ -511,7 +511,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../python-baseline/" class="md-nav__link">
+      <a href="../../python-baseline/" class="md-nav__link">
         
   
   
@@ -598,7 +598,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/01-system/" class="md-nav__link">
+      <a href="../../book/01-system/" class="md-nav__link">
         
   
   
@@ -626,7 +626,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/02-local-start/" class="md-nav__link">
+      <a href="../../book/02-local-start/" class="md-nav__link">
         
   
   
@@ -654,7 +654,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/03-projects-and-tasks/" class="md-nav__link">
+      <a href="../../book/03-projects-and-tasks/" class="md-nav__link">
         
   
   
@@ -682,7 +682,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/04-machines-and-agents/" class="md-nav__link">
+      <a href="../../book/04-machines-and-agents/" class="md-nav__link">
         
   
   
@@ -710,7 +710,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/05-evidence-review-completion/" class="md-nav__link">
+      <a href="../../book/05-evidence-review-completion/" class="md-nav__link">
         
   
   
@@ -738,7 +738,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/06-hermes-and-ide/" class="md-nav__link">
+      <a href="../../book/06-hermes-and-ide/" class="md-nav__link">
         
   
   
@@ -766,7 +766,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/07-repository-contracts/" class="md-nav__link">
+      <a href="../../book/07-repository-contracts/" class="md-nav__link">
         
   
   
@@ -794,7 +794,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/08-plans-and-dags/" class="md-nav__link">
+      <a href="../../book/08-plans-and-dags/" class="md-nav__link">
         
   
   
@@ -822,7 +822,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/09-fleet-onboarding/" class="md-nav__link">
+      <a href="../../book/09-fleet-onboarding/" class="md-nav__link">
         
   
   
@@ -850,7 +850,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/10-identity-and-secrets/" class="md-nav__link">
+      <a href="../../book/10-identity-and-secrets/" class="md-nav__link">
         
   
   
@@ -878,7 +878,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/11-publication-and-refs/" class="md-nav__link">
+      <a href="../../book/11-publication-and-refs/" class="md-nav__link">
         
   
   
@@ -906,7 +906,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/12-operations/" class="md-nav__link">
+      <a href="../../book/12-operations/" class="md-nav__link">
         
   
   
@@ -934,7 +934,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/13-deployment-topologies/" class="md-nav__link">
+      <a href="../../book/13-deployment-topologies/" class="md-nav__link">
         
   
   
@@ -962,7 +962,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/14-images-and-cutover/" class="md-nav__link">
+      <a href="../../book/14-images-and-cutover/" class="md-nav__link">
         
   
   
@@ -990,7 +990,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/15-sandboxed-runtimes/" class="md-nav__link">
+      <a href="../../book/15-sandboxed-runtimes/" class="md-nav__link">
         
   
   
@@ -1018,7 +1018,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/16-apis-and-integrations/" class="md-nav__link">
+      <a href="../../book/16-apis-and-integrations/" class="md-nav__link">
         
   
   
@@ -1046,7 +1046,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/17-learning-evals-scaling/" class="md-nav__link">
+      <a href="../../book/17-learning-evals-scaling/" class="md-nav__link">
         
   
   
@@ -1074,7 +1074,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../book/18-capstone/" class="md-nav__link">
+      <a href="../../book/18-capstone/" class="md-nav__link">
         
   
   
@@ -1161,7 +1161,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../reference/cli/" class="md-nav__link">
+      <a href="../../reference/cli/" class="md-nav__link">
         
   
   
@@ -1189,7 +1189,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../reference/openapi/" class="md-nav__link">
+      <a href="../../reference/openapi/" class="md-nav__link">
         
   
   
@@ -1217,7 +1217,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../env-config-reference/" class="md-nav__link">
+      <a href="../../env-config-reference/" class="md-nav__link">
         
   
   
@@ -1245,7 +1245,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../fleet-directives/" class="md-nav__link">
+      <a href="../../fleet-directives/" class="md-nav__link">
         
   
   
@@ -1273,7 +1273,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../task-handoff-convention/" class="md-nav__link">
+      <a href="../../task-handoff-convention/" class="md-nav__link">
         
   
   
@@ -1301,7 +1301,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../repository-runtime-contract/" class="md-nav__link">
+      <a href="../../repository-runtime-contract/" class="md-nav__link">
         
   
   
@@ -1329,7 +1329,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../fleet-registry-schema/" class="md-nav__link">
+      <a href="../../fleet-registry-schema/" class="md-nav__link">
         
   
   
@@ -1357,7 +1357,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../reference/documentation-inventory/" class="md-nav__link">
+      <a href="../../reference/documentation-inventory/" class="md-nav__link">
         
   
   
@@ -1444,7 +1444,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../production-deployment/" class="md-nav__link">
+      <a href="../../production-deployment/" class="md-nav__link">
         
   
   
@@ -1472,7 +1472,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../operations/fleet-update/" class="md-nav__link">
+      <a href="../../operations/fleet-update/" class="md-nav__link">
         
   
   
@@ -1500,7 +1500,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../operations/precis-local-database/" class="md-nav__link">
+      <a href="../../operations/precis-local-database/" class="md-nav__link">
         
   
   
@@ -1528,7 +1528,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../hub-availability/" class="md-nav__link">
+      <a href="../../hub-availability/" class="md-nav__link">
         
   
   
@@ -1556,7 +1556,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../break-glass-host-recovery/" class="md-nav__link">
+      <a href="../../break-glass-host-recovery/" class="md-nav__link">
         
   
   
@@ -1643,7 +1643,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../hermes-boundary/" class="md-nav__link">
+      <a href="../../hermes-boundary/" class="md-nav__link">
         
   
   
@@ -1671,7 +1671,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../openshell-sandbox/" class="md-nav__link">
+      <a href="../../openshell-sandbox/" class="md-nav__link">
         
   
   
@@ -1699,7 +1699,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../soul-graph/" class="md-nav__link">
+      <a href="../../soul-graph/" class="md-nav__link">
         
   
   
@@ -1727,7 +1727,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../investigations/compounding-memory-bifurcation/" class="md-nav__link">
+      <a href="../compounding-memory-bifurcation/" class="md-nav__link">
         
   
   
@@ -1755,7 +1755,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../archive/" class="md-nav__link">
+      <a href="../../archive/" class="md-nav__link">
         
   
   
@@ -1810,10 +1810,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#sources-of-truth-in-precedence-order" class="md-nav__link">
+  <a href="#inventory-and-classification" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Sources of truth, in precedence order
+        Inventory and classification
       
     </span>
   </a>
@@ -1821,10 +1821,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#regenerating" class="md-nav__link">
+  <a href="#what-ran" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regenerating
+        What ran
       
     </span>
   </a>
@@ -1832,10 +1832,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#rules-that-are-not-negotiable" class="md-nav__link">
+  <a href="#measurement-corrections" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Rules that are not negotiable
+        Measurement corrections
       
     </span>
   </a>
@@ -1843,10 +1843,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#extending-the-deck" class="md-nav__link">
+  <a href="#actual-exposure-and-observed-effects" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Extending the deck
+        Actual exposure and observed effects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#executable-replacements-and-pruning" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Executable replacements and pruning
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#limits-and-evidence-boundaries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Limits and evidence boundaries
       
     </span>
   </a>
@@ -1870,7 +1892,7 @@
 
 
   
-    <a href="https://github.com/jordanhubbard/mac/edit/main/docs/presentations/agentfabric-overview/SKILL.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+    <a href="https://github.com/jordanhubbard/mac/edit/main/docs/investigations/agent-instruction-ablation-20261205.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
     </a>
@@ -1878,107 +1900,85 @@
   
 
 
-<h1 id="agentfabric-overview-presentation">AgentFabric overview presentation<a class="headerlink" href="#agentfabric-overview-presentation" title="Permanent link">&para;</a></h1>
-<p>This package produces two members of one document pair from source: a 20-slide
-presentation and a prose narrative. Both are generated; neither is hand-edited.
-If you find yourself editing the <code>.pptx</code> or the <code>.docx</code>, stop — edit the builder.</p>
-<h2 id="sources-of-truth-in-precedence-order">Sources of truth, in precedence order<a class="headerlink" href="#sources-of-truth-in-precedence-order" title="Permanent link">&para;</a></h2>
+<h1 id="agent-instruction-audit-and-blinded-ablation">Agent instruction audit and blinded ablation<a class="headerlink" href="#agent-instruction-audit-and-blinded-ablation" title="Permanent link">&para;</a></h1>
+<p>The preregistered rule selects <strong>C, the 195-byte minimal root</strong>. Full and domain-only instructions each improved the observed median by one point; the rule required at least two.</p>
 <table>
 <thead>
 <tr>
-<th>File</th>
-<th>Owns</th>
+<th>Condition</th>
+<th>Three scores / 20, by replicate</th>
+<th>Median</th>
+<th>Median seconds</th>
+<th>Median reported input tokens</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>source-notes.md</code></td>
-<td>every factual claim, its authority in the tree, and its implemented / decided / proposed status</td>
+<td>Full current text</td>
+<td>16, 19, 19</td>
+<td>19</td>
+<td>301.9</td>
+<td>3,497,681</td>
 </tr>
 <tr>
-<td><code>deck-specification.md</code></td>
-<td>slide order, per-slide visual form, required claims, prohibitions</td>
+<td>Domain only</td>
+<td>19, 17, 19</td>
+<td>19</td>
+<td>281.62</td>
+<td>2,756,167</td>
 </tr>
 <tr>
-<td><code>narrative-specification.md</code></td>
-<td>narrative section order and depth</td>
-</tr>
-<tr>
-<td><code>build_deck.py</code></td>
-<td>the deck; the only way slides are produced</td>
-</tr>
-<tr>
-<td><code>build_narrative.py</code></td>
-<td>the narrative; the only way the document is produced</td>
-</tr>
-<tr>
-<td><code>render_slides.py</code></td>
-<td>PNG rendering, geometry checks, text-frame overlap detection</td>
-</tr>
-<tr>
-<td><code>verify_pair.py</code></td>
-<td>pair invariants: slide count, notes coverage, heading spine, manifest honesty</td>
-</tr>
-<tr>
-<td><code>qa-ledger.md</code></td>
-<td>what was run, when, and what it said</td>
+<td>Minimal root</td>
+<td>18, 19, 17</td>
+<td>18</td>
+<td>296.51</td>
+<td>2,775,739</td>
 </tr>
 </tbody>
 </table>
-<p>A claim that is not in <code>source-notes.md</code> does not go on a slide. If you need a new
-claim, add it there <strong>with its authority first</strong>, then use it.</p>
-<h2 id="regenerating">Regenerating<a class="headerlink" href="#regenerating" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="go">docs/presentations/agentfabric-overview/regenerate.sh</span>
-</code></pre></div>
-<p>That runs, in order: <code>build_deck.py</code>, <code>build_narrative.py</code>, <code>render_slides.py</code>,
-<code>verify_pair.py</code>. It requires <code>python-pptx</code>, <code>python-docx</code>, <code>lxml</code>, and <code>Pillow</code>
-importable from <code>$OBJ_DIR/doc-toolchain</code>, <code>.venv</code>, or <code>python3</code>; it will not
-install them for you. Set <code>AGENTFABRIC_DECK_SKIP_RENDER=1</code> to skip rendering
-while iterating on prose.</p>
-<p>Generated artifacts (<code>agentfabric-overview.pptx</code>, <code>agentfabric-overview.docx</code>)
-live beside the builders. QA output — rendered PNGs, contact sheet, manifest,
-acceptance record — lands in the ignored <code>_build/agentfabric-overview/</code>.</p>
-<h2 id="rules-that-are-not-negotiable">Rules that are not negotiable<a class="headerlink" href="#rules-that-are-not-negotiable" title="Permanent link">&para;</a></h2>
-<ol>
-<li><strong>Diagrams are native shapes.</strong> Every diagram is built from PowerPoint
-   shapes, connectors, and text frames so the deck stays editable after a Google
-   Slides import. No raster diagrams, no decorative hero imagery, no image-only
-   slides.</li>
-<li><strong>Speaker notes on every slide.</strong> <code>verify_pair.py</code> fails the build otherwise.
-   Notes carry the mechanism and the qualifications that do not fit on the slide.</li>
-<li><strong>Bullets are for inventories only.</strong> Lists are allowed where the content
-   genuinely is a list of NVIDIA or OSS projects. Everywhere else, use a diagram
-   or a flow.</li>
-<li><strong>Status is never blurred.</strong> Implemented, decided-but-not-yet-runtime, and
-   proposed stay visibly distinct, and each item's placement traces to an ADR's
-   own status line.</li>
-<li><strong>No invented numbers.</strong> No ROI, productivity, throughput, or maturity
-   figures. Counted figures carry their command and their measurement date, and
-   are re-measured on every regeneration rather than carried forward.</li>
-<li><strong>Re-use is stated as re-use.</strong> A dependency is named as a dependency; a
-   design reference is named as a reference.</li>
-<li><strong>Publication requires explicit authorization.</strong> <code>publish_google_workspace.py</code>
-   has no default destination and requires <code>--slides-id</code> and <code>--authorized-by</code>.
-   Do not publish, and do not record a published location in the manifest,
-   without that authorization from the repository owner.</li>
-</ol>
-<h2 id="extending-the-deck">Extending the deck<a class="headerlink" href="#extending-the-deck" title="Permanent link">&para;</a></h2>
-<p>Adding or reordering slides means changing three files together:
-<code>deck-specification.md</code> (the contract), <code>build_deck.py</code> (the implementation), and
-<code>verify_pair.py</code>'s <code>EXPECTED_SLIDES</code> (the gate). Update <code>qa-ledger.md</code> with the
-run that proved it, and re-measure any count you touched.</p>
-<p>Keep the narrative in step: if a claim changes on a slide, the corresponding
-narrative section changes in the same commit. Divergence between the two members
-on a shared claim is a defect, not a stylistic difference.</p>
+<p>Reported input tokens are cumulative model usage, including repeated cached context, not unique prompt size or a dollar-cost estimate. Root instructions shrink from 13,233 to 195 bytes (98.5%).</p>
+<h2 id="inventory-and-classification">Inventory and classification<a class="headerlink" href="#inventory-and-classification" title="Permanent link">&para;</a></h2>
+<p>The baseline contains <strong>607 prose/rule files, 4,705,141 uncompressed bytes</strong>: 273 ordinary files and 334 Markdown members inside the tool bundle. There were no tracked Cursor rule files. All filenames, byte counts, source digests and archive member names are recorded in <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/baseline-inventory/files.csv">files.csv</a>. <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/file-exposure.csv">file-exposure.csv</a> adds observed reads.</p>
+<p>The <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/baseline-inventory/inventory.json.gz">compressed claim inventory</a> contains 46,111 sentence/list/example units with source spans and classifications: 2,510 code/type restatements, 5,861 mechanically enforceable candidates, and 37,740 residual judgment/reference candidates. These are conservative rule-based labels, <strong>not a completed semantic entailment review</strong>. Every unverified claim is marked <code>verified_enforcement=false</code>; a nearby passing test is not automatically proof of that claim. Headings, historical observations and reference material can appear among residual candidates. The labels did not determine which context package won. The pruned repository retains about 2.27 MB across 254 prose files, roughly 51.7% fewer bytes; the exact post-prune file sizes and digests are in <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/post-prune-files.csv">post-prune-files.csv</a>.</p>
+<p>Independent review now assigns a primary role and delivery disposition to <strong>all 46,111 baseline units</strong>. The immutable <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/semantic-review-summary.json">original review</a>, <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/semantic-review-extension-summary.json">first extension</a>, and <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/semantic-review-extension-2-summary.json">final extension</a> preserve the successive 27,791 → 17,850 → 0 unresolved-role queues. Compressed per-unit records are adjacent. The final verifier checked all 46,111 original IDs and both residual joins, plus all 17,850 final-edition source spans/text hashes and the parent-artifact digests. This closes classification, <strong>not proposition-level verification</strong>: within the final edition alone, 2,754 technical descriptions, 5,775 procedures, 3,350 historical reports and 879 fenced examples remain factually or behaviorally unqualified; mixed units can contain more claims.</p>
+<p>The original review records 38 source-and-test enforcement units. The final extension identifies two more rows that restate one gitignore invariant, exercised by six real Git/static tests; four local sandbox tests contradict an obsolete claimed unconfined fallback. This adds no verified production or fleet guard. Frozen evidence/probe archives accompany each extension; their original local helper paths and source hashes are preserved. The nine trial artifacts remain unchanged.</p>
+<p>Injected-outcome probes of preserved vendor helpers reproduced false PASS reports for timeout, blocked, empty-scope and provider-error cases. Intercepted request construction forwarded a dummy registry key to unrelated HTTP/HTTPS destinations; no endpoint received a request. Mocked process boundaries also reproduced local privileged repair attempts after a generic remote failure. These are bounded reproductions of archived code, not GPU or live-service qualification. Follow-up <code>task_c512dc9da6dd4d578241c5687f1d483c</code> tracks negative tests and repair before functional use. Synthetic notifier probes confirmed that failed rows are not retried by stale-claim recovery and unresolved explicit targets can fall back broadly; the guide is corrected and routing follow-up is <code>task_6a1c57d910df4f86a4a587495f000381</code>. The generated environment reference points to its tested selector instead of copying incomplete precedence.</p>
+<p>The root and normal repository-owned skill entrypoints were reviewed; this does not establish equivalent enforcement of every duty they described. Semantic memory relationships, relevance judgments and World4D observation/acknowledgment order remain gaps rather than claimed replacements.</p>
+<h2 id="what-ran">What ran<a class="headerlink" href="#what-ran" title="Permanent link">&para;</a></h2>
+<p>One real historical task was replayed: repair SSH credential renewal after expiry and tunnel loss, executable discovery without a login PATH, profile preservation, and truthful failing CLI status. The baseline was one fixed pre-repair commit. All three clean condition commits had identical non-text blobs. Candidate model: <code>gpt-6.2-sol</code>, medium reasoning; independent artifact judge: <code>gpt-6.2-astra</code>.</p>
+<p>Three fresh local clones per condition, nine distinct backend threads, fresh homes and authentication-only Codex state, six-minute limits, and the same tools/environment were used. The namespace hid sibling trials, repair worktrees, the evaluator and previous sessions. Each process tree has JSONL transcripts and successful-open traces. Fleet credentials/configuration were not copied into the isolated candidate homes; this replay does not qualify live AgentBus or deployment workflows. No candidate timed out. There were zero successful opens of the named forbidden evaluator/sibling paths.</p>
+<p>The rubric awarded 16 automated points across eight behavior groups and four independent judge points for maintainability/correctness beyond the probes and regression-test quality. The judge received only opaque-ID diffs, compiled/source artifacts and automated probe results; branch names, revision identifiers, candidate notes, transcripts and condition mappings were withheld.</p>
+<p>The <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/preregistration.json">preregistration</a>, <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/scorecard.json">scorecard</a>, <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/judge-results.json">judge results</a> and <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/read-audit.json">read audit</a> are retained. Reproduction scripts are adjacent to those files. Private raw transcripts, successful-open traces, both grading passes and blinded artifacts are preserved in the archive identified by <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/raw-evidence-receipt.json">raw-evidence-receipt.json</a>; trial homes, credentials and repository copies are excluded.</p>
+<h2 id="measurement-corrections">Measurement corrections<a class="headerlink" href="#measurement-corrections" title="Permanent link">&para;</a></h2>
+<p>Initial namespace launches failed before any model task began; the mount target was corrected and the failed launch traces retained. Later, probe 01 was found to assume a private helper signature. It was corrected to exercise the unchanged public renewal API through a real local SSH/executable fixture. The <strong>same frozen artifacts</strong> were rescored, with no candidate reruns or prune-rule changes, and the still-blinded judge reviewed the new automated outcomes. Its four-point judgments were unchanged.</p>
+<p>The original 17/17/16 median scorecard remains in <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/scorecard-initial-private-probe.json">scorecard-initial-private-probe.json</a>. Corrected medians are <strong>19/19/18</strong>. Both select C. These post-scoring instrumentation corrections are explicit in <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/harness-amendment.json">harness-amendment.json</a>; the corrected result should not be described as an untouched preregistered measurement implementation.</p>
+<h2 id="actual-exposure-and-observed-effects">Actual exposure and observed effects<a class="headerlink" href="#actual-exposure-and-observed-effects" title="Permanent link">&para;</a></h2>
+<p>All nine CLI loaders opened <code>AGENTS.md</code>; it was supplied automatically, even when a candidate later read it explicitly. Search scans in the full-text condition opened all 273 ordinary prose files. Only seven distinct files had explicit <code>cat</code>/<code>sed</code>/<code>head</code>/<code>tail</code> read commands: the root, the client bootstrap contract, the peer-repair design, and four project skills. File-open counts include search scans and are not evidence that every byte entered the model context or influenced a decision.</p>
+<p>The 334 archived Markdown members were not extracted/read. Among project skills, release cutting, terminal timeouts, fleet setup, soul-graph and World4D coordination were never explicitly read. The complete per-file and per-trial lists are in the exposure artifacts.</p>
+<p>Domain-only text had a one-point observed median advantage and the shortest median run. Full text offered no median advantage over domain-only and incurred more reported input usage and broad search exposure. These small samples do not establish that extra text caused any individual failure. Two artifacts still failed the corrected managed-venv discovery probe, one in A and one in B; all three C artifacts passed it. The independent judge repeatedly identified unvalidated scheduled replacement credentials, scope drift, and revocation that destroys the SSH retry path. One artifact weakened kernel socket coverage by replacing real socket behavior with stubs; its test-quality score was reduced.</p>
+<h2 id="executable-replacements-and-pruning">Executable replacements and pruning<a class="headerlink" href="#executable-replacements-and-pruning" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The measured minimal root replaces the old root; duplicate Claude instructions and all 21 unpacked/bundled skill entrypoints are retired. The repository plugin exports zero default skills. Upgrade cleanup removes only plugin-owned links or marked managed skill copies, preserving user-owned content.</li>
+<li>The former tool bundle loses 334 prose files while retaining all 229 tool/configuration files byte-for-byte. A digest manifest checks every file; all 66 Python helpers compile and all 30 shell helpers pass syntax checks.</li>
+<li>Parser-derived <code>scripts/agent-api.py</code> replaces copied CLI tables. <code>scripts/check-documented-cli.py</code> and its fail-fast contract test validate command paths and option names in active documentation against the real parser, including global flags, shell wrappers and quoted binary paths. They exclude historical/design material and generated references and do not validate argument values or every shell construct. The existing parser behavior contracts remain executable.</li>
+<li>Exact local memory deduplication executes inside the MCP API; callers no longer need a reminder before repeating an identical memory. This does not enforce semantic search, relationship choice or contradiction handling.</li>
+<li>The worker's standalone prose policy becomes typed ownership/evidence data generated by <code>mac.executor_contract</code>, preserving the deployed bundle marker and owner-only file mode. Host finalizer and sandbox enforcement remain covered by their existing execution tests.</li>
+<li>Qualification reproduced a separate worker-registration overflow: command inventory alone serialized to 68,331 bytes against a 65,536-byte resource limit. A byte-bound encoder reduces the same native inventory to 32,768 bytes (34,319 total resource bytes), retains explicit tool probes preferentially and reports truncation. Long/Unicode-name stress tests and the worker registration suite cover it.</li>
+<li>The fleet updater preserves the inventory hub identity and its credentials while disabling the obsolete task executor; a repeated-update regression guards the light-duty presence policy. Physical source-alias checks on hub and worker update paths reject a runtime checkout that resolves to developer <code>main</code> before changing it; real-symlink tests cover both paths.</li>
+<li><code>scripts/check-agent-context.py</code>, its CI job and adversarial tests reject unmeasured root/skill surfaces, archived skill payloads, byte/digest drift, incomplete replicate sets and retention choices that fail the two-point rule.</li>
+<li>Credential renewal regressions now cover replacement validation, client/scope drift, human binding, retry after lost API access, profile replacement while waiting, and stale/unowned tunnel routes. Later deployment preflight exposed shared profile aliases: independent rotations could invalidate a sibling, shared-file deletion could remove its token, and equal credential version labels from different fleets could collide. Principal locks, alias publication, scoped filenames and serialized profile writes with snapshot checks now cover those cases across SSH and local-console paths. Thirteen independent isolated-registry cases failed before and passed after the repair; <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/credential-renewal/20261205/acceptance.json">supplemental receipts</a> also cover the real Linux/macOS expired-tunnel jobs with two aliases. This later qualification did not change the nine trial grades. These fixes are tracked with the credential repair, rather than adding more prose instructions.</li>
+</ul>
+<p>The review also removed or corrected stale active instructions about startup DDL, host break-glass, synchronized cutovers, reviewer selection, acceptance checks, retry PRs and secret-audit interpretation. A duplicated root CLI example block is replaced by generated references. Five obsolete diagnostic/audit files are deleted; historical release-audit links point to their preserved Git revision. A real-process World4D test exposed incorrect bulk classification under load; the whole process-fixture module now carries the existing protected serial marker, with assertions and deadlines unchanged. Demo credential-printing commands are removed and a shell-example linter rejects direct credential-file/variable output patterns. This is a bounded pattern check, not general shell information-flow analysis.</p>
+<p>Human architecture, historical decisions and reference documents remain available as reference material; they are not exported as default instruction packages. Their availability in the final repository is broader than the physically stripped C replay checkout. This experiment therefore supports the instruction-delivery decision, <strong>not an empirical claim that every remaining reference document is necessary or harmless</strong>. The new typed worker contract and bundled GPU reference text were not independently ablated in a second task.</p>
+<p>The final local implementation gate passed 575 preflight checks, 9,965 bulk tests and 160 protected tests, with 87.23% statement and 77.79% branch coverage. <a href="https://github.com/jordanhubbard/mac/blob/32f906b1549d040a3e47a8a49c8f6c79d6ce34f3/evals/instruction-ablation/20261205/validation.json">Validation history</a> retains failed runs and their corrections.</p>
+<h2 id="limits-and-evidence-boundaries">Limits and evidence boundaries<a class="headerlink" href="#limits-and-evidence-boundaries" title="Permanent link">&para;</a></h2>
+<p>This is one historical coding incident with three stochastic replicates per condition. It does not qualify instructions for releases, fleet migration, GPU operations or other task domains. API descriptions, user task payloads and fixed system instructions were not individually ablated. The shared runtime policy and opaque skill archive remained identical product assets during the replay; the ordinary Markdown/rule treatment varied. All inventory units have a primary-role disposition; exhaustive verification of every underlying proposition remains open, with the evidence and limitations recorded per unit. No simulated score is presented as a live model run, and no file's mere presence is presented as model exposure.</p>
 
 
 
 
 
 
-
-  
-  
 
 
 
@@ -2029,10 +2029,10 @@ on a shared claim is a defect, not a stylistic difference.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.instant", "navigation.sections", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.action.edit"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.instant", "navigation.sections", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.action.edit"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
       
     
   </body>

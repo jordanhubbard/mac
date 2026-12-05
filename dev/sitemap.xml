@@ -9,10 +9,6 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
-         <loc>https://jordanhubbard.github.io/mac/dev/audit/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
          <loc>https://jordanhubbard.github.io/mac/dev/authority-boundary/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -97,10 +93,6 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
-         <loc>https://jordanhubbard.github.io/mac/dev/hub-host-saturation-remediation/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
          <loc>https://jordanhubbard.github.io/mac/dev/image-publication-and-qualification/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -162,10 +154,6 @@
     </url>
     <url>
          <loc>https://jordanhubbard.github.io/mac/dev/repository-runtime-contract/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://jordanhubbard.github.io/mac/dev/review-tick-stall-diagnosis/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
@@ -749,6 +737,10 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
+         <loc>https://jordanhubbard.github.io/mac/dev/investigations/agent-instruction-ablation-20261205/</loc>
+         <lastmod>2026-12-05</lastmod>
+    </url>
+    <url>
          <loc>https://jordanhubbard.github.io/mac/dev/investigations/arxiv-paper-v0/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -853,10 +845,6 @@
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>
-         <loc>https://jordanhubbard.github.io/mac/dev/presentations/agentfabric-overview/SKILL/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
          <loc>https://jordanhubbard.github.io/mac/dev/presentations/agentfabric-overview/current-deliverables/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
@@ -894,10 +882,6 @@
     </url>
     <url>
          <loc>https://jordanhubbard.github.io/mac/dev/reference/openapi/</loc>
-         <lastmod>2026-12-05</lastmod>
-    </url>
-    <url>
-         <loc>https://jordanhubbard.github.io/mac/dev/reference/staged-module-integration-audit/</loc>
          <lastmod>2026-12-05</lastmod>
     </url>
     <url>

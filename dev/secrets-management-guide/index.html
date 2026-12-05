@@ -2288,8 +2288,8 @@ tenant so no agent from a different tenant can ever request it:</p>
 receive <code>AuthorizationError</code>.</p>
 <hr />
 <h2 id="audit-trail-interpretation">Audit-Trail Interpretation<a class="headerlink" href="#audit-trail-interpretation" title="Permanent link">&para;</a></h2>
-<p>Every <code>request_secret</code>, <code>reveal_secret</code>, <code>rotate_secret</code>, and
-<code>resolve_secret_value</code> call writes a row to <code>secret_access_audit</code>.</p>
+<p>Audit behavior is implemented in <code>src/mac/secrets_service.py</code>; reveal updates
+the handle's existing audit row, and some internal-resolution failures create no row.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">audits</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">list_audits</span><span class="p">(</span><span class="n">secret_id</span><span class="o">=</span><span class="s2">&quot;secret_&lt;id&gt;&quot;</span><span class="p">)</span>
 <a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">audits</span><span class="p">:</span>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">a</span><span class="o">.</span><span class="n">result</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">accessor_agent_id</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">purpose</span><span class="p">,</span> <span class="n">a</span><span class="o">.</span><span class="n">revealed_at</span><span class="p">)</span>
@@ -2304,7 +2304,7 @@ receive <code>AuthorizationError</code>.</p>
 <tbody>
 <tr>
 <td><code>granted</code></td>
-<td>Scope check passed; handle was issued</td>
+<td>Authorized handle request or internal resolution</td>
 </tr>
 <tr>
 <td><code>denied</code></td>
@@ -2319,12 +2319,11 @@ receive <code>AuthorizationError</code>.</p>
 <p>Key fields:</p>
 <ul>
 <li><code>created_at</code> — when the request was processed</li>
-<li><code>expires_at</code> — when the handle expires (only set for <code>granted</code> rows)</li>
-<li><code>revealed_at</code> — when the plaintext was revealed (non-null = the handle was redeemed)</li>
+<li><code>expires_at</code> — when a temporary handle expires; internal resolutions have none</li>
+<li><code>revealed_at</code> — handle redemption time; internal resolutions leave this null</li>
 <li><code>purpose</code> — free-text description provided by the caller (e.g. <code>"ci-deploy"</code>)</li>
 </ul>
-<p>A <code>granted</code> row with <code>revealed_at IS NULL</code> means a handle was issued but never
-redeemed — either the TTL expired or the agent didn't follow through.</p>
+<p>A null <code>revealed_at</code> does not establish that the secret was never read.</p>
 <hr />
 <h2 id="worked-examples">Worked Examples<a class="headerlink" href="#worked-examples" title="Permanent link">&para;</a></h2>
 <h3 id="example-a-slack-bot-token">Example A: Slack Bot Token<a class="headerlink" href="#example-a-slack-bot-token" title="Permanent link">&para;</a></h3>
@@ -2396,8 +2395,7 @@ still emits an audit record but skips the request/reveal two-step.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">result</span> <span class="o">=</span> <span class="n">cp</span><span class="o">.</span><span class="n">secrets</span><span class="o">.</span><span class="n">delete_secret</span><span class="p">(</span><span class="s2">&quot;deploy-credential&quot;</span><span class="p">,</span> <span class="n">actor</span><span class="o">=</span><span class="s2">&quot;hub&quot;</span><span class="p">)</span>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="c1"># result[&quot;deleted&quot;] == True</span>
 </code></pre></div>
-<p>Prefer disabling over deleting when you want to keep the audit history and
-allow the name to be reclaimed later.</p>
+<p>Disabling retains the name and audit history.</p>
 <hr />
 <h2 id="security-notes">Security Notes<a class="headerlink" href="#security-notes" title="Permanent link">&para;</a></h2>
 <ul>

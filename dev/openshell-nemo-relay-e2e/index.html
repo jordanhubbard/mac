@@ -1833,10 +1833,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#1-openshell-sandbox-wrap" class="md-nav__link">
+  <a href="#1-openshell-wrapper-construction" class="md-nav__link">
     <span class="md-ellipsis">
       
-        1. OpenShell sandbox wrap
+        1. OpenShell wrapper construction
       
     </span>
   </a>
@@ -1844,10 +1844,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#2-ocsf-event-mac-observation" class="md-nav__link">
+  <a href="#2-ocsf-translation" class="md-nav__link">
     <span class="md-ellipsis">
       
-        2. OCSF event → mac observation
+        2. OCSF translation
       
     </span>
   </a>
@@ -1893,10 +1893,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#environment-variable-reference" class="md-nav__link">
+  <a href="#configuration" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Environment Variable Reference
+        Configuration
       
     </span>
   </a>
@@ -1985,23 +1985,15 @@ boundary. The mandatory black-box process seam is
 </table>
 <hr />
 <h2 id="what-is-verified-in-container">What is Verified (in-container)<a class="headerlink" href="#what-is-verified-in-container" title="Permanent link">&para;</a></h2>
-<h3 id="1-openshell-sandbox-wrap">1. OpenShell sandbox wrap<a class="headerlink" href="#1-openshell-sandbox-wrap" title="Permanent link">&para;</a></h3>
-<p><code>task_executor._maybe_wrap_openshell()</code>:
-- <code>MAC_OPENSHELL_SANDBOX=1</code> → the openshell binary is prepended to the agent argv (confined execution).
-- <code>MAC_OPENSHELL_SANDBOX=0</code> / unset → argv unchanged (unconfined fallback).
-- Binary not in PATH → warning, argv unchanged (safe fallback).
-- Policy resolved via <code>MAC_OPENSHELL_POLICY</code> or the bundled canonical policy.</p>
-<h3 id="2-ocsf-event-mac-observation">2. OCSF event → mac observation<a class="headerlink" href="#2-ocsf-event-mac-observation" title="Permanent link">&para;</a></h3>
-<p><code>relay_observability.ocsf_to_observation(record)</code> returns a dict shaped for
-<code>ObservabilityService.record_log</code> (<code>kind</code>, <code>layer</code>, <code>level</code>, <code>name</code>, <code>source</code>, <code>detail</code>):
-- <code>severity_id</code> → <code>level</code>: <code>0-2</code>=info, <code>3</code>=warning, <code>4</code>=error, <code>5-6</code>=critical.
-- A denied/blocked enforcement decision (<code>action</code>/<code>disposition</code> in
-  <code>{denied, deny, blocked}</code>) is <strong>escalated to at least <code>warning</code></strong>, regardless of
-  the record's own severity.
-- <code>class_uid</code> → <code>name</code> (<code>sandbox.network</code>/<code>http</code>/<code>ssh</code>/<code>process</code>/<code>finding</code>/<code>config</code>/<code>lifecycle</code>).
-- <code>layer="sandbox"</code>, <code>source="openshell"</code>; the raw OCSF record is preserved in <code>detail</code>.</p>
-<p>So a denied-egress event (e.g. <code>severity_id=2, action="denied"</code>) yields
-<code>level="warning"</code>, <code>layer="sandbox"</code>, <code>name="sandbox.network"</code>.</p>
+<h3 id="1-openshell-wrapper-construction">1. OpenShell wrapper construction<a class="headerlink" href="#1-openshell-wrapper-construction" title="Permanent link">&para;</a></h3>
+<p>The container tests inspect wrapper argv construction and enabled/disabled flag
+state. They do not launch the agent to prove confinement or qualify missing-binary
+fallback. Current refusal and supervisor-confinement behavior lives in
+<code>src/mac/executor_sandbox.py</code>; executable contracts live in
+<code>tests/test_executor_sandbox.py</code>.</p>
+<h3 id="2-ocsf-translation">2. OCSF translation<a class="headerlink" href="#2-ocsf-translation" title="Permanent link">&para;</a></h3>
+<p><code>tests/test_relay_observability.py</code> checks the translator's event fields and
+severity handling against <code>src/mac/relay_observability.py</code>.</p>
 <h3 id="3-nemo-relay-scope-lifecycle">3. NeMo Relay scope lifecycle<a class="headerlink" href="#3-nemo-relay-scope-lifecycle" title="Permanent link">&para;</a></h3>
 <p><div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">with</span> <span class="n">relay_observability</span><span class="o">.</span><span class="n">create_agent_scope</span><span class="p">(</span><span class="n">session_id</span><span class="p">):</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="o">...</span>  <span class="c1"># executor runs the agent here</span>
@@ -2039,43 +2031,9 @@ suite: <code>pytest tests/test_openshell_sandbox.py tests/test_relay_observabili
 <p>When Docker is unavailable, the <code>container_contract</code> tests skip automatically; the
 behaviour they exercise is also covered (unit-level) by the main suite.</p>
 <hr />
-<h2 id="environment-variable-reference">Environment Variable Reference<a class="headerlink" href="#environment-variable-reference" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Variable</th>
-<th>Default</th>
-<th>Effect</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>MAC_OPENSHELL_SANDBOX</code></td>
-<td>unset/0</td>
-<td><code>1</code> = confined execution via the openshell binary</td>
-</tr>
-<tr>
-<td><code>MAC_OPENSHELL_POLICY</code></td>
-<td>auto-discover</td>
-<td>Path to the YAML policy file for openshell</td>
-</tr>
-<tr>
-<td><code>MAC_RELAY_OBSERVABILITY</code></td>
-<td>unset/0</td>
-<td><code>1</code> = NeMo Relay export active</td>
-</tr>
-<tr>
-<td><code>NEMO_RELAY_ENDPOINT</code></td>
-<td>(none)</td>
-<td>OTLP endpoint for the relay exporter</td>
-</tr>
-<tr>
-<td><code>TEST_CONTAINER_CONTRACT</code></td>
-<td>unset</td>
-<td><code>1</code> = run the in-container contract tests</td>
-</tr>
-</tbody>
-</table>
+<h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
+<p>Use the generated <a href="../env-config-reference/">environment registry</a> for variable
+lookup and the source/tests above for refusal and confinement behavior.</p>
 <hr />
 <h2 id="known-constraints">Known Constraints<a class="headerlink" href="#known-constraints" title="Permanent link">&para;</a></h2>
 <ol>

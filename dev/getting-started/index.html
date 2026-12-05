@@ -2186,7 +2186,7 @@ stored in memory or task evidence.</p>
 </ul>
 <p>Inspect the records in the local demo database below. For a configured fleet,
 omit <code>--db "$TUTORIAL_DB"</code> and use the selected hub profile (for example
-<code>mac --fleet my-fleet --json memory search ...</code>):</p>
+<code>mac --fleet my-fleet --json admin memory search ...</code>):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="go">uv run mac --db &quot;$TUTORIAL_DB&quot; --json admin memory search \</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="go">  --record-type fleet_learning:repository_access \</span>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="go">  --order desc --limit 50</span>
@@ -2218,8 +2218,7 @@ the hub. Supply a private identity and a verified known-hosts file (or a pinned
 </code></pre></div>
 <p>The active profile is selected automatically. If the managed SSH process exits,
 the next profile-backed command starts a fresh verified tunnel and validates the
-stored credential before dispatch. Inspect without restarting it using <code>mac
-login status</code>; rotate with <code>mac login renew</code>; revoke remotely before removing
+stored credential before dispatch. Inspect without restarting it using <code>mac admin login status</code>; rotate with <code>mac admin login renew</code>; revoke remotely before removing
 local state with <code>mac admin logout --revoke</code>.</p>
 <p>For a bastion route, put the hub and jump-host keys in the supplied known-hosts
 file and add <code>--proxy-jump user@bastion</code>. Fingerprint discovery deliberately
@@ -2238,7 +2237,7 @@ of band:</p>
 <p>If the client already has a home-scoped <code>~/.mac/fleets.yaml</code> entry and
 <code>MAC_API_TOKEN__&lt;FLEET&gt;</code> in <code>~/.mac/.env</code>, it can use the legacy fleet
 selector:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="go">mac --fleet my-fleet diagnostics</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="go">mac --fleet my-fleet admin diagnostics</span>
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="go">mac --fleet my-fleet task stats</span>
 </code></pre></div>
 <p>That token is the historical shared administrator token. Treat it as

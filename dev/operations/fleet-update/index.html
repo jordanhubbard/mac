@@ -2641,12 +2641,9 @@ the host's Hermes home (default <code>~/.hermes</code>).</p>
   `deploy/hermes/install-hermes-gateway.sh prepare`.
 </code></pre></div>
 <ol>
-<li>Copy each <code>deploy/skills/fleet/&lt;skill&gt;/</code> that has a <code>SKILL.md</code> into
-    <code>$HERMES_HOME/workspace/skills/</code>. On a GPU host (<code>nvidia-smi -L</code> works),
-    also <code>tar xzf deploy/skills/omniverse-skills.tar.gz -C $HERMES_HOME/workspace/skills</code>
-    and add the <code>local-gen</code> media units <code>&lt;fleet&gt;-gen-server</code> (port 8189),
-    <code>&lt;fleet&gt;-gen-audio-server</code> (8190) and <code>&lt;fleet&gt;-gen-video-server</code> (8191).
-    Each runs <code>deploy/local-gen/{openai_image_server,audio_server,video_server}.py</code>
+<li>On a GPU host, add the <code>local-gen</code> media units <code>&lt;fleet&gt;-gen-server</code>
+    (8189), <code>&lt;fleet&gt;-gen-audio-server</code> (8190), and <code>&lt;fleet&gt;-gen-video-server</code>
+    (8191). They run the corresponding servers under <code>deploy/local-gen/</code>
     with <code>~/.mac/mac.env</code> sourced.</li>
 <li>From the hub: <code>scripts/fleet-update &lt;host&gt; &lt;sha&gt;</code>. This installs
     <code>deploy/bin</code> into <code>~/.mac/bin</code> and starts the worker.</li>

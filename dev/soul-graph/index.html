@@ -2152,9 +2152,6 @@ that loads MCP servers from a per-host config. <code>python -m mac.soul_install
    <code>USER.md</code>, <code>MEMORY.md</code> and Hermes' <code>memories/</code> copies: one node per entry,
    each section heading the parent of the entries under it, SOUL.md entries
    pinned as axioms. An existing <code>soul.json</code> is never touched.</li>
-<li><strong>Skill.</strong> <code>skills/soul-graph/SKILL.md</code>, which tells the agent the tools
-   exist and how to use them. It is installed only next to the MCP entry, and
-   a hand-written skill of the same name is left alone.</li>
 </ol>
 <p>A host without a Hermes <code>config.yaml</code> is skipped. <code>scripts/fleet-update</code> runs
 it on every host it updates, after the import check and before services
@@ -2177,7 +2174,7 @@ lists its tools:</p>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="go">HERMES_HOME=~/.hermes &quot;$HPY&quot; -m hermes_cli.main mcp test soul</span>
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="gp">#   </span>✓<span class="w"> </span>Connected<span class="w">   </span>✓<span class="w"> </span>Tools<span class="w"> </span>discovered:<span class="w"> </span><span class="m">13</span>
 <a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="go">HERMES_HOME=~/.hermes &quot;$HPY&quot; -m hermes_cli.main mcp list    # soul ... ✓ enabled</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="go">ls -l ~/.hermes/soul.json ~/.hermes/skills/soul-graph/SKILL.md</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="go">ls -l ~/.hermes/soul.json</span>
 </code></pre></div>
 <p>On the macOS hub the interpreter is
 <code>~/.mac/hermes-runtimes/&lt;release&gt;/runtime/.venv/bin/python</code>. Re-running

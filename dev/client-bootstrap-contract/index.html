@@ -2015,7 +2015,7 @@ one already contains tasks, task-producing commands refuse to add more unless
 <code>--local-authority</code> explicitly declares that it is the database used by a
 standalone API, dispatcher, and worker set.</p>
 <p>There is no transfer path from such a database into a hub. Work the fleet must
-run is created against the hub. The former <code>mac admin migrate local-ledger</code> command
+run is created against the hub. The former client-side database migration command
 and its login-time <code>local_ledger</code> notice were retired with the SQLite backend.</p>
 <p>The same rule applies to deployed fleet spokes. They do not run a local
 control-plane service and their generated environment contains no database
@@ -2111,7 +2111,7 @@ profile installer so the token is not left in a temporary file:</p>
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a><span class="go">    --scopes read,write,dispatch&#39; \</span>
 <a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="go">  | mac admin client profile install -</span>
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>
-<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="go">mac --profile production diagnostics</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a><span class="go">mac --profile production admin diagnostics</span>
 <a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="go">mac --profile production task stats</span>
 <a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="go">mac --profile production agent list</span>
 </code></pre></div>
