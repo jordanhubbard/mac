@@ -131,7 +131,10 @@ def test_main_routes_to_serve_pg_via_env(monkeypatch):
     with patch.object(mcp, "serve_pg") as mock_serve_pg, patch.object(mcp, "serve") as mock_serve:
         mcp.main([])
         mock_serve_pg.assert_called_once_with(
-            "postgresql://fleet_agent:pw@host/agent_brain", "rocky"
+            "postgresql://fleet_agent:pw@host/agent_brain",
+            "rocky",
+            soul_path=None,
+            cross_agent=False,
         )
         mock_serve.assert_not_called()
 
