@@ -199,7 +199,8 @@ def _stale_agents(control_plane: Any, threshold_seconds: int = 3600) -> List[Fin
     )
     rows = control_plane.store.query_all(
         "SELECT id, name, last_seen_at FROM agents "
-        "WHERE last_seen_at IS NOT NULL AND last_seen_at < ?",
+        "WHERE status != 'offline' AND deleted_at IS NULL "
+        "AND last_seen_at IS NOT NULL AND last_seen_at < ?",
         (cutoff,),
     )
     if not rows:
