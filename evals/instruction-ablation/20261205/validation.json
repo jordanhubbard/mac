@@ -93,6 +93,17 @@
       "scope": "complete semantic review lineage and accounting",
       "passed": true,
       "output_sha256": "7d6f9c35bc9580c23f6bde7d3a255d16967a5f0075a6dae30f75b1e42f188c49"
+    },
+    {
+      "scope": "final integrated implementation with protected process classification",
+      "passed": true,
+      "qualified_code_commit": "e39a7164f9db7fb69ff454b12556bc35c6fc084f",
+      "preflight_passed": 575,
+      "bulk_passed": 9965,
+      "protected_passed": 160,
+      "statement_percent": 87.23,
+      "branch_percent": 77.79,
+      "output_sha256": "514feff0bc529687a9f2173c636c984d8b487e316c087872dc87db3adb20c63f"
     }
   ],
   "semantic_inventory_review": "all 46111 baseline units have a primary role/disposition across three immutable review editions; proposition-level verification is incomplete; see final summary limitations"
