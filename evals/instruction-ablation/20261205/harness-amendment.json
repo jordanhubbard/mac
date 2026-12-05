@@ -1,0 +1,1 @@
+{"reason":"All nine bwrap invocations failed before exec of codex: cannot create /work under read-only root. No model task ran and no scores exist. Correct mount target to /tmp/work under the private writable tmpfs; preserve original launch traces separately. Experimental conditions, prompt, rubric, timeout and prune rule unchanged.","phase":"before_first_model_task"}
