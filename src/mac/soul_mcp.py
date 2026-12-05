@@ -1043,7 +1043,12 @@ def main(argv: Optional[List[str]] = None) -> None:
             pg_file.chmod(0o600)
         except OSError:
             pass  # non-fatal; env var or CLI arg will still work
-        serve_pg(pg_url, agent_name)
+        serve_pg(
+            pg_url,
+            agent_name,
+            soul_path=args.soul_file,
+            cross_agent=args.cross_agent,
+        )
     else:
         serve(args.soul_file or default_soul_path())
 
