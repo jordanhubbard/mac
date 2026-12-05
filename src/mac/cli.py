@@ -918,6 +918,23 @@ def cmd_config_migrate_env_namespace(args: argparse.Namespace) -> None:
 
 
 def _login_profile(args: argparse.Namespace, *, fleet: Optional[str] = None) -> str:
+    if getattr(args, "login_action", None) in {"status", "renew"} or hasattr(
+        args, "logout_profile"
+    ):
+        from mac.client_profiles import select_profile_name
+        from mac.dispatch import _load_dotenv_into
+
+        env = dict(os.environ)
+        _load_dotenv_into(env)
+        selected = select_profile_name(
+            getattr(args, "login_profile", None)
+            or getattr(args, "logout_profile", None)
+            or getattr(args, "profile", None)
+            or env.get("MAC_PROFILE"),
+            fleet=fleet or env.get("MAC_FLEET"),
+        )
+        if selected:
+            return selected
     return str(
         getattr(args, "login_profile", None)
         or getattr(args, "logout_profile", None)
@@ -1289,12 +1306,9 @@ def cmd_client_renew_if_due(args: argparse.Namespace) -> None:
     _print(report)
     failed = int(report["counts"].get("error", 0))
     if failed:
-        # Loud while the current credential still works: that is the whole
-        # reason renewal starts at half-life instead of at expiry.
-        print(
-            "mac: %d credential renewal(s) failed; the current credential still "
-            "authenticates but will lapse at its expiry" % failed,
-            file=sys.stderr,
+        raise MACError(
+            "mac: %d credential renewal(s) failed; credentials may be expired; "
+            "restore SSH access or local enrollment authority and retry" % failed
         )
 
 

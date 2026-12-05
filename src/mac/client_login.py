@@ -514,7 +514,7 @@ def _validate_token(api_url: str, token: str, *, timeout: int) -> Tuple[bool, st
 # scripts actually land before falling back to the shell's own ``command -v``.
 # Output is sentinel-tagged so any profile banner noise is trivially ignored.
 _REMOTE_MAC_PROBE = (
-    'for c in "$HOME/.local/bin/mac" "$HOME/.venv/bin/mac" '
+    'for c in "$HOME/.mac/venv/bin/mac" "$HOME/.local/bin/mac" "$HOME/.venv/bin/mac" '
     '"/usr/local/bin/mac" "/opt/homebrew/bin/mac" "/usr/bin/mac"; do '
     'if [ -x "$c" ]; then printf "MAC_BIN=%s\\n" "$c"; exit 0; fi; done; '
     'p="$(command -v mac 2>/dev/null || true)"; '
@@ -1070,8 +1070,25 @@ def renew_local_console_login(
             ) from exc
 
 
-def _ensure_session_unlocked(profile_name: str) -> Dict[str, Any]:
-    profile = load_profile(profile_name, include_token=True)
+def _session_route_matches(state: Mapping[str, Any], profile: Mapping[str, Any]) -> bool:
+    connection = dict(profile.get("connection") or {})
+    expected = {
+        "local_port": int(connection.get("local_port") or 0),
+        "ssh_target": str((profile.get("ssh") or {}).get("target") or ""),
+        "remote_host": str(connection.get("remote_host") or "127.0.0.1"),
+        "remote_port": int(connection.get("remote_port") or 8789),
+    }
+    return all(state.get(key) == value for key, value in expected.items())
+
+
+def _ensure_session_unlocked(
+    profile_name: str, *, profile_value: Optional[Mapping[str, Any]] = None
+) -> Dict[str, Any]:
+    profile = (
+        profile_value
+        if profile_value is not None
+        else load_profile(profile_name, include_token=True)
+    )
     connection = dict(profile.get("connection") or {})
     if connection.get("mode") != "ssh-tunnel":
         return {"status": "direct", "profile": profile_name}
@@ -1079,7 +1096,11 @@ def _ensure_session_unlocked(profile_name: str) -> Dict[str, Any]:
     remote_host = str(connection.get("remote_host") or "127.0.0.1")
     remote_port = int(connection.get("remote_port") or 8789)
     state = _read_state(profile_name)
-    if state.get("local_port") == local_port and _managed_process(state) and _port_open(local_port):
+    if (
+        _session_route_matches(state, profile)
+        and _managed_process(state)
+        and _port_open(local_port)
+    ):
         return {"status": "running", "profile": profile_name, "local_port": local_port}
     if state:
         _stop_managed_state(state)
@@ -1125,18 +1146,26 @@ def login_status(profile: Optional[str] = None) -> Dict[str, Any]:
     mode = str(connection.get("mode") or "direct")
     state = _read_state(selected) if mode == "ssh-tunnel" else {}
     local_port = int(connection.get("local_port") or 0)
-    managed = bool(state and _managed_process(state))
+    managed = bool(state and _session_route_matches(state, value) and _managed_process(state))
     reachable = _port_open(local_port) if local_port else mode == "direct"
     authenticated = False
     reason = "not_connected"
-    if reachable:
+    if reachable and mode == "ssh-tunnel" and not managed:
+        reason = "unmanaged_listener"
+    elif reachable:
         authenticated, reason = _validate_token(
             str(connection.get("api_url") or ""),
             str(credential.get("token") or ""),
             timeout=3,
         )
     status = (
-        "connected" if authenticated else ("stopped" if not reachable else "credential_rejected")
+        "connected"
+        if authenticated
+        else (
+            "stopped"
+            if not reachable
+            else ("unmanaged_listener" if reason == "unmanaged_listener" else "credential_rejected")
+        )
     )
     return {
         "status": status,
@@ -1167,10 +1196,11 @@ def renew_login(
         raise ClientLoginError("no active login profile")
     with _session_lock(selected):
         current = load_profile(selected, include_token=True)
-        _ensure_session_unlocked(selected)
         spec, _created = prepare_login_spec(
             _spec_from_profile(current), selected, connect_timeout=connect_timeout
         )
+        if remote_mac == "mac":
+            remote_mac = _resolve_remote_mac(spec, timeout=connect_timeout) or remote_mac
         client_id = str(current.get("client_id") or "")
         manifest = _run_remote_json(
             spec,
@@ -1197,6 +1227,12 @@ def renew_login(
             remote_host=str(connection.get("remote_host") or "127.0.0.1"),
             remote_port=int(connection.get("remote_port") or 8789),
         )
+        if manifest.get("client_id") != client_id or set(
+            (manifest.get("credential") or {}).get("scopes") or []
+        ) != set((current.get("credential") or {}).get("scopes") or []):
+            raise ClientLoginError("renewal changed client identity or scopes")
+        # Bring up transport with the NEW credential: the old one may have expired.
+        _ensure_session_unlocked(selected, profile_value=updated)
         token = str((updated.get("credential") or {}).get("token") or "")
         valid, reason = _validate_token(
             str((updated.get("connection") or {}).get("api_url")),
@@ -1204,23 +1240,12 @@ def renew_login(
             timeout=connect_timeout,
         )
         if not valid:
-            try:
-                _run_remote_action(
-                    spec,
-                    [
-                        remote_mac,
-                        "admin",
-                        "client",
-                        "revoke",
-                        client_id,
-                        "--actor",
-                        "mac-login-renew-rollback",
-                    ],
-                    timeout=connect_timeout,
-                )
-            finally:
-                raise ClientLoginError("renewed credential failed validation (%s)" % reason)
-        install_enrollment_manifest(updated, profile_override=selected, activate=True)
+            # Rotation already invalidated the previous bearer. Revoking the
+            # identity here would also destroy the independent SSH retry path.
+            raise ClientLoginError(
+                "renewed credential failed validation (%s); retry over SSH" % reason
+            )
+        install_enrollment_manifest(updated, profile_override=selected, activate=False)
         return {
             "status": "renewed",
             "profile": selected,

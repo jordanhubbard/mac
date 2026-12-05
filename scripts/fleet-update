@@ -235,6 +235,7 @@ soul_install() {
   log "hub: soul graph: $("$VENV/bin/python" -m mac.soul_install --hermes-home "${hh:-$HOME/.hermes}" --pg-url "postgresql://fleet_agent@100.72.16.110:5432/agent_brain" --agent "$agent_name" 2>&1 | tail -1)" || true
   log "hub: question gate: $("$VENV/bin/python" -m mac.hermes_question_gate --hermes-home "${hh:-$HOME/.hermes}" 2>&1 | tail -1)" || true
   log "hub: fleet context: $("$VENV/bin/python" -m mac.fleet_context_service --source "$SRC" 2>&1 | tail -1)" || true
+  "$VENV/bin/python" -m mac.credential_renewal_service --source "$SRC" || die "hub credential renewal service failed"
   # The hub runs no task agent, so its Slack relay for agent reports and
   # questions is its own LaunchAgent (mac.slack_relay); restarted on new code.
   log "hub: slack relay: $("$VENV/bin/python" -m mac.slack_relay install 2>&1 | tail -1)" || true
@@ -422,6 +423,7 @@ echo "remote: soul graph: $("$venv/bin/python" -m mac.soul_install --hermes-home
 echo "remote: question gate: $("$venv/bin/python" -m mac.hermes_question_gate --hermes-home "$hh" 2>&1 | tail -1)" || true
 # Periodic fleet-context refresh (see mac.fleet_context_service); same rules.
 echo "remote: fleet context: $("$venv/bin/python" -m mac.fleet_context_service --source "$src" 2>&1 | tail -1)" || true
+"$venv/bin/python" -m mac.credential_renewal_service --source "$src" || undo "credential renewal service failed"
 # One sandbox-image pin (see mac.openshell_image_pin): repin when asked, else
 # re-derive mac.env's --from and drop MAC_HUB_VERIFY_IMAGE from the pin. A
 # requested repin that fails restores the checkout; a sync failure is reported.

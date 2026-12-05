@@ -519,6 +519,8 @@ def test_ensure_session_running_reconnect_conflict_and_auth_failure(login_files,
             "ssh_pid": 222,
             "ssh_target": "mac@hub.example",
             "local_port": 48789,
+            "remote_host": "127.0.0.1",
+            "remote_port": 8789,
         },
     )
     monkeypatch.setattr(client_login, "_managed_process", lambda value: value == state)
@@ -561,6 +563,8 @@ def test_login_status_is_secret_free_for_connected_and_stopped(login_files, monk
             "ssh_pid": 222,
             "ssh_target": "mac@hub.example",
             "local_port": 48789,
+            "remote_host": "127.0.0.1",
+            "remote_port": 8789,
         },
     )
     monkeypatch.setattr(client_login, "_managed_process", lambda _state: True)
@@ -581,7 +585,9 @@ def test_renew_rotates_only_after_validation(login_files, monkeypatch):
     first = _install(login_files)
     second = _manifest("mac_client_rotated_fixture_token_987654321", version=2)
     actions = []
-    monkeypatch.setattr(client_login, "_ensure_session_unlocked", lambda *_a: {"status": "running"})
+    monkeypatch.setattr(
+        client_login, "_ensure_session_unlocked", lambda *_a, **_k: {"status": "running"}
+    )
     monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_k: (spec, None))
     monkeypatch.setattr(client_login, "_run_remote_json", lambda *_a, **_k: second)
     monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_k: (True, "authenticated"))
@@ -604,7 +610,7 @@ def test_renew_rotates_only_after_validation(login_files, monkeypatch):
     )
     with pytest.raises(client_login.ClientLoginError, match="failed validation"):
         client_login.renew_login("production")
-    assert actions and "revoke" in actions[0]
+    assert not actions, "failed verification must preserve independent SSH recovery"
     assert first["credential"]["token"] != second["credential"]["token"]
     stored = load_profile("production", include_token=True)
     assert stored["credential"]["token"] == second["credential"]["token"]
@@ -1039,3 +1045,136 @@ def test_no_active_profile_errors_and_direct_status(login_files, monkeypatch):
     result = client_login.login_status("direct")
     assert result["mode"] == "direct"
     assert result["local_port"] is None
+
+
+def test_renew_expired_stopped_tunnel_uses_new_credential(login_files, monkeypatch):
+    first = _install(login_files)
+    second = _manifest("mac_client_new_fixture_token_987654321", version=2)
+    events = []
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_k: (spec, None))
+    monkeypatch.setattr(client_login, "_resolve_remote_mac", lambda *_a, **_k: "/managed/bin/mac")
+
+    def remote(_spec, command, **_kwargs):
+        assert command[0] == "/managed/bin/mac"
+        events.append("renew")
+        return second
+
+    def transport(name, *, profile_value):
+        assert events == ["renew"]
+        assert profile_value["credential"]["token"] == second["credential"]["token"]
+        assert (
+            load_profile(name, include_token=True)["credential"]["token"]
+            == first["credential"]["token"]
+        )
+        events.append("transport")
+
+    monkeypatch.setattr(client_login, "_run_remote_json", remote)
+    monkeypatch.setattr(client_login, "_ensure_session_unlocked", transport)
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_k: (True, "authenticated"))
+    assert client_login.renew_login("production")["status"] == "renewed"
+    stored = load_profile("production", include_token=True)
+    assert stored["connection"] == first["connection"]
+    assert stored["ssh"] == first["ssh"]
+    assert events == ["renew", "transport"]
+
+
+def test_status_does_not_send_bearer_to_an_unmanaged_listener(login_files, monkeypatch):
+    _install(login_files)
+    monkeypatch.setattr(client_login, "_read_state", lambda _: {})
+    monkeypatch.setattr(client_login, "_port_open", lambda _: True)
+
+    def validate(*_a, **_kw):
+        raise AssertionError("bearer sent to unowned local port")
+
+    monkeypatch.setattr(client_login, "_validate_token", validate)
+    status = client_login.login_status("production")
+    assert status["status"] == "unmanaged_listener"
+    assert not status["authenticated"]
+
+
+def test_failed_renewal_validation_leaves_identity_retryable(login_files, monkeypatch):
+    _install(login_files)
+    actions = []
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_kw: (spec, None))
+    monkeypatch.setattr(client_login, "_resolve_remote_mac", lambda *_a, **_kw: "/managed/mac")
+    monkeypatch.setattr(client_login, "_ensure_session_unlocked", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        client_login,
+        "_run_remote_json",
+        lambda *_a, **_kw: _manifest("mac_client_replacement_token_1234567890", version=2),
+    )
+    monkeypatch.setattr(
+        client_login, "_run_remote_action", lambda *_a, **_kw: actions.append("revoke")
+    )
+    monkeypatch.setattr(
+        client_login, "_validate_token", lambda *_a, **_kw: (False, "hub_unreachable")
+    )
+    with pytest.raises(client_login.ClientLoginError, match="retry over SSH"):
+        client_login.renew_login("production")
+    assert not actions
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_kw: (True, "authenticated"))
+    assert client_login.renew_login("production")["status"] == "renewed"
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("client_id", "different-client"),
+        ("scopes", ["read", "write", "admin", "dispatch", "agent"]),
+    ],
+)
+def test_renew_rejects_changed_identity_before_transport_or_revocation(
+    login_files, monkeypatch, field, value
+):
+    first = _install(login_files)
+    second = _manifest("mac_client_new_fixture_token_1234567890", version=2)
+    if field == "scopes":
+        second["credential"][field] = value
+    else:
+        second[field] = value
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_kw: (spec, None))
+    monkeypatch.setattr(client_login, "_resolve_remote_mac", lambda *_a, **_kw: "/managed/mac")
+    monkeypatch.setattr(client_login, "_run_remote_json", lambda *_a, **_kw: second)
+
+    def forbidden(*_a, **_kw):
+        raise AssertionError("untrusted response changed transport or revoked an identity")
+
+    monkeypatch.setattr(client_login, "_ensure_session_unlocked", forbidden)
+    monkeypatch.setattr(client_login, "_run_remote_action", forbidden)
+    with pytest.raises(client_login.ClientLoginError, match="identity or scopes"):
+        client_login.renew_login("production")
+    assert (
+        load_profile("production", include_token=True)["credential"]["token"]
+        == first["credential"]["token"]
+    )
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("ssh_target", "other@hub.example"),
+        ("remote_host", "untrusted.example"),
+        ("remote_port", 9999),
+    ],
+)
+def test_status_rejects_a_managed_tunnel_for_a_different_route(
+    login_files, monkeypatch, field, value
+):
+    _install(login_files)
+    state = {
+        "ssh_pid": 222,
+        "ssh_target": "mac@hub.example",
+        "local_port": 48789,
+        "remote_host": "127.0.0.1",
+        "remote_port": 8789,
+    }
+    state[field] = value
+    monkeypatch.setattr(client_login, "_read_state", lambda _: state)
+    monkeypatch.setattr(client_login, "_managed_process", lambda _: True)
+    monkeypatch.setattr(client_login, "_port_open", lambda _: True)
+    monkeypatch.setattr(
+        client_login,
+        "_validate_token",
+        lambda *_a, **_kw: pytest.fail("sent bearer to a stale route"),
+    )
+    assert client_login.login_status("production")["status"] == "unmanaged_listener"

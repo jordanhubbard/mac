@@ -482,7 +482,8 @@
     "name": "MAC_BIN",
     "retired": false,
     "sources": [
-      "src/mac/client_login.py"
+      "src/mac/client_login.py",
+      "src/mac/credential_renewal.py"
     ],
     "type": "str"
   },
@@ -1927,6 +1928,7 @@
       "deploy/mac-crash-observer.py",
       "deploy/openshell/bootstrap-openshell.sh",
       "src/mac/api.py",
+      "src/mac/credential_renewal_service.py",
       "src/mac/fleet_context_service.py",
       "src/mac/hermes_question_gate.py",
       "src/mac/hermes_runtime.py",

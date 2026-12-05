@@ -278,6 +278,9 @@ def test_configured_renew_fraction(value, expected):
 
 @pytest.fixture
 def isolated_mac_home(tmp_path, monkeypatch):
+    from mac import client_login
+
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_kw: (True, "authenticated"))
     home = tmp_path / ".mac"
     monkeypatch.setenv("MAC_HOME", str(home))
     monkeypatch.setenv("HOME", str(tmp_path))
@@ -350,7 +353,7 @@ def test_due_profile_renews_over_ssh_and_installs(isolated_mac_home):
     assert result["previous_expires_at"].startswith("2026-10-01")
     # Renewal goes over SSH, invoking the hub-local command -- not an API route.
     assert calls and calls[0][0] == "ssh"
-    assert "mac admin client renew laptop" in " ".join(calls[0])
+    assert "admin client renew laptop" in " ".join(calls[0])
     # The new credential is what the profile now presents.
     assert load_profile("rocky", include_token=True)["credential"]["token"].endswith("2")
 
@@ -388,7 +391,7 @@ def test_failed_renewal_is_reported_while_the_old_credential_still_works(isolate
     )
     entry = next(p for p in report["profiles"] if p["profile"] == "rocky")
     assert entry["status"] == "error"
-    assert "Connection refused" in entry["reason"]
+    assert "SSH command exited 255" in entry["reason"]
     # Still inside the credential's life: the fleet keeps working while the
     # operator has runway to fix the renewal path.
     assert (
@@ -449,3 +452,144 @@ def _fleets_config(mac_home: Path) -> Path:
         encoding="utf-8",
     )
     return path
+
+
+def test_renew_preserves_route_scopes_and_active_profile(isolated_mac_home):
+    from mac.client_profiles import load_profile, active_profile_name
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _install(first)
+    other = dict(first, profile="other", client_id="other")
+    _install(other)
+    renewed = _manifest("2026-09-16T00:00:00+00:00", "2026-10-16T00:00:00+00:00", version=2)
+    renewed["connection"] = {"api_url": "http://hub-internal:8789", "mode": "direct"}
+
+    class Result:
+        returncode = 0
+        stdout = json.dumps(renewed)
+        stderr = ""
+
+    result = renew_profile(
+        "rocky",
+        force=True,
+        runner=lambda _: Result(),
+        fleets_config=str(_fleets_config(isolated_mac_home)),
+    )
+    assert result["status"] == "renewed"
+    assert load_profile("rocky")["connection"] == first["connection"]
+    assert active_profile_name() == "other"
+
+
+def test_remote_renew_discovers_venv_with_empty_path(tmp_path, isolated_mac_home):
+    import subprocess
+    from mac.credential_renewal import _renew_over_ssh
+
+    binary = tmp_path / ".mac/venv/bin/mac"
+    binary.parent.mkdir(parents=True)
+    renewed = _manifest("2026-09-16T00:00:00+00:00", "2026-10-16T00:00:00+00:00", version=2)
+    binary.write_text(
+        '#!/bin/sh\n[ "$*" = "--json admin client renew laptop" ] || exit 9\nprintf \'%s\' \''
+        + json.dumps(renewed)
+        + "'\n"
+    )
+    binary.chmod(0o700)
+
+    def runner(argv):
+        return subprocess.run(
+            ["/bin/sh", "-c", argv[-1]],
+            capture_output=True,
+            text=True,
+            env={"HOME": str(tmp_path), "PATH": "/no-path"},
+        )
+
+    result = _renew_over_ssh(
+        fleet="rocky",
+        client_id="laptop",
+        runner=runner,
+        fleets_config=str(_fleets_config(isolated_mac_home)),
+    )
+    assert result["credential"]["id"] == "laptop.v2"
+
+
+def test_invalid_new_credential_does_not_replace_direct_profile(isolated_mac_home, monkeypatch):
+    from mac import client_login
+    from mac.client_profiles import load_profile
+    from mac.credential_renewal import CredentialRenewalError
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _install(first)
+    renewed = _manifest("2026-09-16T00:00:00+00:00", "2026-10-16T00:00:00+00:00", version=2)
+
+    class Result:
+        returncode = 0
+        stdout = json.dumps(renewed)
+        stderr = ""
+
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_kw: (False, "rejected"))
+    with pytest.raises(CredentialRenewalError, match="failed validation"):
+        renew_profile(
+            "rocky",
+            force=True,
+            runner=lambda _: Result(),
+            fleets_config=str(_fleets_config(isolated_mac_home)),
+        )
+    assert (
+        load_profile("rocky", include_token=True)["credential"]["token"]
+        == first["credential"]["token"]
+    )
+
+
+@pytest.mark.parametrize(
+    "field,value", [("client_id", "different-client"), ("scopes", ["admin", "read", "write"])]
+)
+def test_timer_rejects_identity_and_scope_drift(isolated_mac_home, field, value):
+    from mac.client_profiles import load_profile
+    from mac.credential_renewal import CredentialRenewalError
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _install(first)
+    renewed = _manifest("2026-09-16T00:00:00+00:00", "2026-10-16T00:00:00+00:00", version=2)
+    if field == "scopes":
+        renewed["credential"][field] = value
+    else:
+        renewed[field] = value
+
+    class Result:
+        returncode = 0
+        stdout = json.dumps(renewed)
+        stderr = ""
+
+    with pytest.raises(CredentialRenewalError, match="identity or scopes"):
+        renew_profile(
+            "rocky",
+            force=True,
+            runner=lambda _: Result(),
+            fleets_config=str(_fleets_config(isolated_mac_home)),
+        )
+    assert (
+        load_profile("rocky", include_token=True)["credential"]["token"]
+        == first["credential"]["token"]
+    )
+
+
+def test_timer_does_not_overwrite_a_profile_replaced_while_waiting(isolated_mac_home, monkeypatch):
+    import contextlib
+    import mac.credential_renewal as renewal
+    from mac.client_profiles import load_profile
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _install(first)
+
+    @contextlib.contextmanager
+    def lock(_name):
+        _install(dict(first, client_id="replacement-client"))
+        yield
+
+    monkeypatch.setattr(renewal, "_profile_lock", lock)
+
+    def forbidden(_):
+        raise AssertionError("rotated the old remote client after profile replacement")
+
+    with pytest.raises(renewal.CredentialRenewalError, match="identity changed"):
+        renew_profile("rocky", force=True, runner=forbidden)
+    assert load_profile("rocky")["client_id"] == "replacement-client"

@@ -2484,15 +2484,16 @@ def _resolve_client_profile(args: Any, env: Dict[str, str]) -> Optional[Dict[str
     explicit = getattr(args, "profile", None) or env.get("MAC_PROFILE")
     fleet = _effective_fleet(args, env)
     try:
-        from mac.client_profiles import ClientProfileError, list_profiles, load_profile
+        from mac.client_profiles import ClientProfileError, load_profile, select_profile_name
 
-        selected = explicit
-        if not selected and fleet:
-            candidates = [item for item in list_profiles() if item.get("fleet") == fleet]
-            if len(candidates) == 1:
-                selected = str(candidates[0]["profile"])
+        requested_fleet = getattr(args, "fleet", None) or env.get("MAC_FLEET")
+        selected = select_profile_name(explicit, fleet=requested_fleet, fallback_fleet=fleet)
         profile = load_profile(selected, include_token=True)
-        if fleet and not explicit and profile.get("fleet") not in (None, "", fleet):
+        if (
+            requested_fleet
+            and not explicit
+            and profile.get("fleet") not in (None, "", requested_fleet)
+        ):
             setattr(args, "_mac_client_profile", False)
             return None
         if (profile.get("connection") or {}).get("mode") == "ssh-tunnel":
