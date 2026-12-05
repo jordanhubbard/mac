@@ -550,11 +550,7 @@ evidence manifest, repository bootstrap, tests, and publication are skipped;
 harvest and teardown still run. This makes an unavailable route terminate
 promptly without disguising it as a long finalizer stall.
 
-The unattended finalizer auto-commits modified tracked files but deliberately
-refuses untracked or staged-new files. A coding agent must commit its own new
-files before finishing. If an otherwise successful executor run is preserved
-with passing contract-test evidence but is refused only at this
-boundary, inspect it without mutation first:
+Legacy finalizer recovery can inspect a preserved run without mutation:
 
 ```console
 mac task recover-finalizer /path/to/task-workspace --json

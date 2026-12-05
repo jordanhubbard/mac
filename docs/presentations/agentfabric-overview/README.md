@@ -28,7 +28,6 @@ load-bearing dependencies is the point of those slides.
 3. [narrative specification](narrative-specification.md) — long-form structure authority
 4. [source notes](source-notes.md) — the factual ledger every claim traces to
 5. [QA ledger](qa-ledger.md) — what was checked, and how to re-check it
-6. [SKILL.md](SKILL.md) — the regeneration workflow
 
 Model-facing inputs: [deck-authoring prompt](prompts/deck-authoring-prompt.md) and
 [image prompts](prompts/image-prompts.md).

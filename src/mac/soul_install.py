@@ -10,9 +10,7 @@ loads MCP servers from a per-host config (``$HERMES_HOME/config.yaml``,
 2. **Seed.** When ``soul.json`` does not exist yet, build it from the agent's
    SOUL.md, USER.md and MEMORY.md (and Hermes' ``memories/`` copies). An
    existing ``soul.json`` is never touched: from then on the agent owns it.
-3. **Skill.** ``$HERMES_HOME/skills/soul-graph/SKILL.md``, which tells the
-   agent the tools exist and how to use them. It is only installed next to the
-   MCP entry, so no agent is told about tools it does not have.
+3. Retire only the former managed skill copy; the MCP tool schemas describe the API.
 
 Coding agents (Claude Code, opencode) are deliberately not wired: they run in
 an OpenShell sandbox that cannot see ``$HERMES_HOME``, and their memory of a
@@ -34,7 +32,6 @@ import re
 import shutil
 import sys
 import time
-from importlib import resources
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -245,27 +242,15 @@ def ensure_seeded(home: Path, soul_file: Path) -> str:
 # --- 3. Skill ---------------------------------------------------------------
 
 
-def skill_text() -> str:
-    return (
-        resources.files("mac")
-        .joinpath("data", "hermes_skills", SKILL_NAME, "SKILL.md")
-        .read_text(encoding="utf-8")
-    )
-
-
 def ensure_skill(home: Path) -> str:
-    """Install the skill, replacing only a copy this module installed."""
+    """Retire only the unmeasured copy this installer previously owned."""
     target = home / "skills" / SKILL_NAME / "SKILL.md"
-    text = skill_text()
-    if target.exists():
-        current = target.read_text(encoding="utf-8", errors="replace")
-        if current == text:
-            return "unchanged"
-        if MANAGED_MARKER not in current:
-            return "skipped: a hand-written skill is already there"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    return "installed"
+    if not target.exists():
+        return "absent"
+    if MANAGED_MARKER not in target.read_text(encoding="utf-8", errors="replace"):
+        return "skipped: user-managed skill"
+    target.unlink()
+    return "retired"
 
 
 # --- entry point ------------------------------------------------------------

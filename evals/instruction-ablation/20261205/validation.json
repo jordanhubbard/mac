@@ -1,0 +1,52 @@
+{
+  "schema": "mac.instruction_audit.validation.v1",
+  "checks": [
+    {
+      "scope": "context and skill delivery",
+      "passed": true,
+      "test_count": 132,
+      "output_sha256": "6422e2d0d5b74a94e83e401a8edb90f72d4a1e657d7ffefb7bd94d66f1d84df5"
+    },
+    {
+      "scope": "executor ownership and policy materialization",
+      "passed": true,
+      "test_count": 202,
+      "output_sha256": "f35ce52fb5d61e1360690c54263f87374adb518422adc092e3fdcbc2a442fb61"
+    },
+    {
+      "scope": "archive preservation",
+      "passed": true,
+      "test_count": 1,
+      "output_sha256": "a048898d2269d85c901e6bf75ada708ce59d06c51640783570b893a3dd41d90a"
+    },
+    {
+      "scope": "inventory archive coverage",
+      "passed": true,
+      "test_count": 1,
+      "output_sha256": "a87b385c7e67470b54b7a84e4ead2896aa2ca021a13103b6c1eae3aa591a36e8"
+    },
+    {
+      "scope": "host-owned new-file commits and structured prompt ownership",
+      "passed": true,
+      "test_count": 206,
+      "output_sha256": "a00a34438bb4ee4f090b5494e595bb0b1fc664d35f91be71ff87c53ccfdea461"
+    },
+    {
+      "scope": "full contract runner before final documentation/linter corrections",
+      "passed": true,
+      "bulk_passed": 9881,
+      "protected_passed": 153,
+      "preflight_passed": 552,
+      "statement_percent": 87.26,
+      "branch_percent": 77.48,
+      "output_sha256": "c3f618d9690e8b18a3313087b130a9df5df2986a78d74107ebad7b8a8de581dc"
+    },
+    {
+      "scope": "parser-backed documentation signatures and CLI/runner regressions",
+      "passed": true,
+      "test_count": 65,
+      "output_sha256": "8ba7f9185980059075a5de74b285121ea92d40b49137357e209dcbe7cfb13741"
+    }
+  ],
+  "semantic_inventory_review": "partial independent review; 27791 of 46111 units provisional; see semantic-review-summary.json"
+}

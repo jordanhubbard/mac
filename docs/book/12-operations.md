@@ -31,6 +31,3 @@ scheduled ledger snapshots and off-host shipment; Postgres deployments rely on
 the database service's durable backup and recovery contract. Soul and memory
 journals protect agent identity separately from the task ledger.
 
-Break-glass authorization is exact, single-use, task/agent scoped, audited, and
-revocable. It is a recovery mechanism after ordinary dispatch is proven
-unavailable, never a general shortcut around the scheduler.

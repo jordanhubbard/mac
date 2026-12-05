@@ -148,22 +148,6 @@ default `~/.mac/src/mac`), `FLEET_UPDATE_HUB_URL` (default
     runs no task agent, so this is what posts agent reports (`mac agent report`)
     and questions to the Slack home channels and relays thread replies back as
     answers. Its log is `~/.mac/logs/slack-relay.log`.
-11. Run `launchctl bootout gui/<uid>/com.mac.agent`; an already absent service
-    is a successful no-op. Rename `~/Library/LaunchAgents/com.mac.agent.plist`
-    to `.plist.disabled` so login does not start it again, and remove
-    `MAC_WORKER_TOKEN` from `~/.mac/mac.env` (backup `mac.env.bak-hub-agent-<ts>`):
-    it belongs to the deleted agent, and `mac admin fleet refresh-context`
-    prefers it over `MAC_API_TOKEN`. Decommission the inventory's hub agent record with
-    `mac agent delete <hub-agent-id> --actor fleet-update`, which is idempotent
-    and prevents dispatch even without a hold. With `--hermes`, kickstart
-    `gui/<uid>/ai.hermes.gateway`.
-
-Hermes, the fleet-context LaunchAgent, heartbeat capability reporting, and the
-hub review verifier are control-plane or dedicated LaunchAgent services; none
-uses `com.mac.agent`. The historical hub agent row is not needed by those
-services and should be decommissioned with `mac agent delete <hub-agent-id>`;
-operational docs must not use `mac agent show <hub-agent-id>` as a health check.
-
 `~/.mac/bin/mac-service` is a managed file of the hub role, installed from
 `deploy/bin/mac-service`: it runs `~/.mac/venv/bin/python -m mac.hub_serve`
 from `~/.mac/src/mac` and nothing else. The script no longer writes the legacy
@@ -427,12 +411,9 @@ the host's Hermes home (default `~/.hermes`).
 
     - run `deploy/openshell/bootstrap-openshell.sh`, then
       `deploy/hermes/install-hermes-gateway.sh prepare`.
-11. Copy each `deploy/skills/fleet/<skill>/` that has a `SKILL.md` into
-    `$HERMES_HOME/workspace/skills/`. On a GPU host (`nvidia-smi -L` works),
-    also `tar xzf deploy/skills/omniverse-skills.tar.gz -C $HERMES_HOME/workspace/skills`
-    and add the `local-gen` media units `<fleet>-gen-server` (port 8189),
-    `<fleet>-gen-audio-server` (8190) and `<fleet>-gen-video-server` (8191).
-    Each runs `deploy/local-gen/{openai_image_server,audio_server,video_server}.py`
+11. On a GPU host, add the `local-gen` media units `<fleet>-gen-server`
+    (8189), `<fleet>-gen-audio-server` (8190), and `<fleet>-gen-video-server`
+    (8191). They run the corresponding servers under `deploy/local-gen/`
     with `~/.mac/mac.env` sourced.
 12. From the hub: `scripts/fleet-update <host> <sha>`. This installs
     `deploy/bin` into `~/.mac/bin` and starts the worker.

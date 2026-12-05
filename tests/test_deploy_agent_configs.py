@@ -244,9 +244,11 @@ def test_executor_prompt_includes_repository_runtime_contract():
     assert "bootstrap.command" in script
     assert "test.command" in script
     assert ".mac-executor-policy.txt" in script
-    policy = (ROOT / "src" / "mac" / "executor-policy.txt").read_text(encoding="utf-8")
-    assert policy.startswith("mac.executor_policy.v1")
-    assert "Write $MAC_TASK_WORKSPACE/mac-evidence.json" in policy
+    from mac.executor_contract import contract, policy_text
+
+    assert policy_text().startswith("mac.executor_policy.v1")
+    assert contract()["evidence"]["path"] == "$MAC_TASK_WORKSPACE/mac-evidence.json"
+    assert contract()["mutation_owners"]["publication"] == "host_finalizer"
 
 
 def test_reviewer_prompt_includes_verdict_contract():

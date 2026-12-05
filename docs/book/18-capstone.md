@@ -89,9 +89,8 @@ mac --hub-url "$DOCS_HUB_URL" admin events list --subject-type task \
 
 In production, replace the standalone database with a scoped hub profile, bind
 the project to its repository contract, and let the managed package pipeline
-provide assembly, external certification, and guarded publication. Before fleet
-activation, require the qualified immutable images and synchronized cutover
-receipt described in Chapters 14 and 15.
+provide assembly, external certification, and guarded publication. Sandbox image
+installation requires qualified immutable images (Chapters 14 and 15).
 
 The system's unifying idea is not that every worker runs at the same speed. It
 is that intent, authority, identity, evidence, and publication advance through

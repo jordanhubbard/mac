@@ -55,27 +55,50 @@ def test_01_empty_path_remote_executable(setup, monkeypatch):
     import subprocess
 
     home, fleets = setup
+    install_enrollment_manifest(manifest())
     binary = home / ".mac/venv/bin/mac"
     binary.parent.mkdir(parents=True)
-    binary.write_text(
-        '#!/bin/sh\ncase " $* " in *" admin client renew laptop "*) ;; *) exit 12 ;; esac\nprintf \'%s\' \''
-        + json.dumps(manifest(2))
-        + "'\n"
+    script = (
+        "#!/usr/bin/python3\nimport json,sys\n"
+        "args=[a for a in sys.argv[1:] if a != '--json']\n"
+        "if args == ['--version']: print('mac 1.5.0'); raise SystemExit(0)\n"
+        "assert args[:4] == ['admin','client','renew','laptop'], args\n"
+        "print(" + repr(json.dumps(manifest(2))) + ")\n"
     )
+    binary.write_text(script)
     binary.chmod(0o700)
     fakebin = home / "fakebin"
     fakebin.mkdir()
     ssh = fakebin / "ssh"
     ssh.write_text('#!/bin/sh\nfor last do :; done\nexec /bin/sh -c "$last"\n')
     ssh.chmod(0o700)
+    identity = home / ".ssh/id_ed25519"
+    identity.parent.mkdir()
+    subprocess.run(
+        ["/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(identity)], check=True
+    )
+    known = home / ".ssh/known_hosts"
+    known.write_text("hub.example " + identity.with_suffix(".pub").read_text())
+    content = fleets.read_text()
+    content = content.replace(
+        "    hub_agent: hub\n",
+        "    hub_agent: hub\n    defaults:\n      identity_file: "
+        + str(identity)
+        + "\n      ssh_known_hosts_file: "
+        + str(known)
+        + "\n",
+    )
+    fleets.write_text(content)
     monkeypatch.setenv("PATH", str(fakebin) + ":/usr/bin:/bin")
-    result = renewal._renew_over_ssh(
-        fleet="test",
-        client_id="laptop",
+    monkeypatch.setattr(login, "_validate_token", lambda *_a, **_kw: (True, "authenticated"))
+    result = renewal.renew_profile(
+        "trial",
+        force=True,
         fleets_config=str(fleets),
         runner=lambda argv: subprocess.run(argv, capture_output=True, text=True, timeout=8),
     )
-    assert result["credential"]["token"] == TOKEN + "2"
+    assert result["status"] == "renewed"
+    assert load_profile("trial", include_token=True)["credential"]["token"] == TOKEN + "2"
 
 
 def tunnel_case(setup, monkeypatch, reject_new=False):

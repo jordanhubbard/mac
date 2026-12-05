@@ -123,16 +123,7 @@ was rewritten to fix.
 
 ## Schema changes
 
-`src/mac/data/postgres/schema.sql` is applied at hub start and is
-`CREATE TABLE IF NOT EXISTS` throughout.
-
-- A **new table** provisions itself on restart.
-- A **new column on an existing table does not.** It works on a fresh database
-  and in CI (fresh schema per test) and silently does nothing on a long-lived
-  hub. Hand-apply the `ALTER`, and diff `schema.sql` across the deploy range
-  before deploying.
-- `migrations/` is **manual only**. Nothing in mac reads it, and it is not
-  shipped in the wheel.
+See the [versioned schema migration contract](../adr/0021-schema-changes-need-versioned-migrations.md).
 
 ## Deploying the hub
 
