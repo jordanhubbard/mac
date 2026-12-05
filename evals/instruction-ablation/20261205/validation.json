@@ -60,5 +60,5 @@
       "output_sha256": "fd661b51b485f034fe16659b0b10ccfb1d63539b05ea9a0a19447321fccc60f6"
     }
   ],
-  "semantic_inventory_review": "partial independent review; 27791 of 46111 units provisional; see semantic-review-summary.json"
+  "semantic_inventory_review": "partial independent review plus frozen extension: 28261 of 46111 units classified; 17850 unresolved; 38 original enforcement units verified, zero added by extension"
 }
