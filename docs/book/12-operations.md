@@ -30,4 +30,3 @@ Backups must be restored and verified, not merely copied. Hub deployments use
 scheduled ledger snapshots and off-host shipment; Postgres deployments rely on
 the database service's durable backup and recovery contract. Soul and memory
 journals protect agent identity separately from the task ledger.
-
