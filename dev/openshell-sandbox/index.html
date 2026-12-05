@@ -3173,11 +3173,7 @@ CLI fails and the progress observer proves that the sandbox is clean and has no
 evidence manifest, repository bootstrap, tests, and publication are skipped;
 harvest and teardown still run. This makes an unavailable route terminate
 promptly without disguising it as a long finalizer stall.</p>
-<p>The unattended finalizer auto-commits modified tracked files but deliberately
-refuses untracked or staged-new files. A coding agent must commit its own new
-files before finishing. If an otherwise successful executor run is preserved
-with passing contract-test evidence but is refused only at this
-boundary, inspect it without mutation first:</p>
+<p>Legacy finalizer recovery can inspect a preserved run without mutation:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="go">mac task recover-finalizer /path/to/task-workspace --json</span>
 </code></pre></div>
 <p>Recovery is explicit and allow-listed. Repeat <code>--approve-new-file PATH</code> for

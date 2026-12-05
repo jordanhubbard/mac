@@ -1566,6 +1566,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#credential-renewal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credential renewal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preflight-every-target" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2036,6 +2047,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#credential-renewal" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Credential renewal
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#preflight-every-target" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2301,6 +2323,15 @@ default <code>~/.mac/src/mac</code>), <code>FLEET_UPDATE_HUB_URL</code> (default
 <code>http://127.0.0.1:8789</code>), <code>FLEET_UPDATE_MAC_CLI</code> (default <code>mac</code>),
 <code>FLEET_UPDATE_POLL_SECONDS</code>, <code>FLEET_UPDATE_DRAIN_TIMEOUT</code> (default 600) and
 <code>FLEET_UPDATE_HEALTH_TIMEOUT</code> (default 180).</p>
+<h2 id="credential-renewal">Credential renewal<a class="headerlink" href="#credential-renewal" title="Permanent link">&para;</a></h2>
+<p>Fleet updates install <code>mac.credential_renewal_service</code> on the hub and workers.
+The hourly job renews due client profiles over their existing SSH authority;
+failures return nonzero. Check <code>mac-credential-renewal.timer</code> and its service
+journal on Linux, or <code>com.mac.credential-renewal</code> and
+<code>~/.mac/logs/credential-renewal.log</code> on macOS. Install explicitly with
+<code>~/.mac/venv/bin/python -m mac.credential_renewal_service --source ~/.mac/src/mac</code>.
+A missing fleet route or revoked principal requires operator repair; renewal
+never grants additional scopes or revives a revoked identity.</p>
 <h2 id="preflight-every-target">Preflight (every target)<a class="headerlink" href="#preflight-every-target" title="Permanent link">&para;</a></h2>
 <ol>
 <li><code>git fetch origin</code> in <code>~/.mac/src/mac</code> on the hub.</li>
@@ -2366,26 +2397,12 @@ default <code>~/.mac/src/mac</code>), <code>FLEET_UPDATE_HUB_URL</code> (default
     LaunchAgent <code>com.mac.slack-relay</code> and restarts it on the new code. The hub
     runs no task agent, so this is what posts agent reports (<code>mac agent report</code>)
     and questions to the Slack home channels and relays thread replies back as
-    answers. Its log is <code>~/.mac/logs/slack-relay.log</code>.</li>
-<li>Run <code>launchctl bootout gui/&lt;uid&gt;/com.mac.agent</code>; an already absent service
-    is a successful no-op. Rename <code>~/Library/LaunchAgents/com.mac.agent.plist</code>
-    to <code>.plist.disabled</code> so login does not start it again, and remove
-    <code>MAC_WORKER_TOKEN</code> from <code>~/.mac/mac.env</code> (backup <code>mac.env.bak-hub-agent-&lt;ts&gt;</code>):
-    it belongs to the deleted agent, and <code>mac admin fleet refresh-context</code>
-    prefers it over <code>MAC_API_TOKEN</code>. Decommission the inventory's hub agent record with
-    <code>mac agent delete &lt;hub-agent-id&gt; --actor fleet-update</code>, which is idempotent
-    and prevents dispatch even without a hold. With <code>--hermes</code>, kickstart
-    <code>gui/&lt;uid&gt;/ai.hermes.gateway</code>.</li>
-</ol>
-<p>Hermes, the fleet-context LaunchAgent, heartbeat capability reporting, and the
-hub review verifier are control-plane or dedicated LaunchAgent services; none
-uses <code>com.mac.agent</code>. The historical hub agent row is not needed by those
-services and should be decommissioned with <code>mac agent delete &lt;hub-agent-id&gt;</code>;
-operational docs must not use <code>mac agent show &lt;hub-agent-id&gt;</code> as a health check.</p>
-<p><code>~/.mac/bin/mac-service</code> is a managed file of the hub role, installed from
+    answers. Its log is <code>~/.mac/logs/slack-relay.log</code>.
+<code>~/.mac/bin/mac-service</code> is a managed file of the hub role, installed from
 <code>deploy/bin/mac-service</code>: it runs <code>~/.mac/venv/bin/python -m mac.hub_serve</code>
 from <code>~/.mac/src/mac</code> and nothing else. The script no longer writes the legacy
-<code>~/.mac/current/source-commit</code> and <code>generation-id</code> markers; nothing reads them.</p>
+<code>~/.mac/current/source-commit</code> and <code>generation-id</code> markers; nothing reads them.</li>
+</ol>
 <h3 id="hub-rollback">Hub rollback<a class="headerlink" href="#hub-rollback" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Failure before the schema can have changed.</strong> This covers a backup that
