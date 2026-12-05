@@ -1070,6 +1070,17 @@ def renew_local_console_login(
             ) from exc
 
 
+def _session_route_matches(state: Mapping[str, Any], profile: Mapping[str, Any]) -> bool:
+    connection = dict(profile.get("connection") or {})
+    expected = {
+        "local_port": int(connection.get("local_port") or 0),
+        "ssh_target": str((profile.get("ssh") or {}).get("target") or ""),
+        "remote_host": str(connection.get("remote_host") or "127.0.0.1"),
+        "remote_port": int(connection.get("remote_port") or 8789),
+    }
+    return all(state.get(key) == value for key, value in expected.items())
+
+
 def _ensure_session_unlocked(
     profile_name: str, *, profile_value: Optional[Mapping[str, Any]] = None
 ) -> Dict[str, Any]:
@@ -1085,7 +1096,11 @@ def _ensure_session_unlocked(
     remote_host = str(connection.get("remote_host") or "127.0.0.1")
     remote_port = int(connection.get("remote_port") or 8789)
     state = _read_state(profile_name)
-    if state.get("local_port") == local_port and _managed_process(state) and _port_open(local_port):
+    if (
+        _session_route_matches(state, profile)
+        and _managed_process(state)
+        and _port_open(local_port)
+    ):
         return {"status": "running", "profile": profile_name, "local_port": local_port}
     if state:
         _stop_managed_state(state)
@@ -1131,7 +1146,7 @@ def login_status(profile: Optional[str] = None) -> Dict[str, Any]:
     mode = str(connection.get("mode") or "direct")
     state = _read_state(selected) if mode == "ssh-tunnel" else {}
     local_port = int(connection.get("local_port") or 0)
-    managed = bool(state and _managed_process(state))
+    managed = bool(state and _session_route_matches(state, value) and _managed_process(state))
     reachable = _port_open(local_port) if local_port else mode == "direct"
     authenticated = False
     reason = "not_connected"

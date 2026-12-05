@@ -537,3 +537,59 @@ def test_invalid_new_credential_does_not_replace_direct_profile(isolated_mac_hom
         load_profile("rocky", include_token=True)["credential"]["token"]
         == first["credential"]["token"]
     )
+
+
+@pytest.mark.parametrize(
+    "field,value", [("client_id", "different-client"), ("scopes", ["admin", "read", "write"])]
+)
+def test_timer_rejects_identity_and_scope_drift(isolated_mac_home, field, value):
+    from mac.client_profiles import load_profile
+    from mac.credential_renewal import CredentialRenewalError
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _install(first)
+    renewed = _manifest("2026-09-16T00:00:00+00:00", "2026-10-16T00:00:00+00:00", version=2)
+    if field == "scopes":
+        renewed["credential"][field] = value
+    else:
+        renewed[field] = value
+
+    class Result:
+        returncode = 0
+        stdout = json.dumps(renewed)
+        stderr = ""
+
+    with pytest.raises(CredentialRenewalError, match="identity or scopes"):
+        renew_profile(
+            "rocky",
+            force=True,
+            runner=lambda _: Result(),
+            fleets_config=str(_fleets_config(isolated_mac_home)),
+        )
+    assert (
+        load_profile("rocky", include_token=True)["credential"]["token"]
+        == first["credential"]["token"]
+    )
+
+
+def test_timer_does_not_overwrite_a_profile_replaced_while_waiting(isolated_mac_home, monkeypatch):
+    import contextlib
+    import mac.credential_renewal as renewal
+    from mac.client_profiles import load_profile
+
+    first = _manifest("2026-09-01T00:00:00+00:00", "2026-10-01T00:00:00+00:00")
+    _install(first)
+
+    @contextlib.contextmanager
+    def lock(_name):
+        _install(dict(first, client_id="replacement-client"))
+        yield
+
+    monkeypatch.setattr(renewal, "_profile_lock", lock)
+
+    def forbidden(_):
+        raise AssertionError("rotated the old remote client after profile replacement")
+
+    with pytest.raises(renewal.CredentialRenewalError, match="identity changed"):
+        renew_profile("rocky", force=True, runner=forbidden)
+    assert load_profile("rocky")["client_id"] == "replacement-client"

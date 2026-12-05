@@ -296,6 +296,8 @@ def renew_profile(
         # Re-read under the lock: a concurrent renewal may have already moved
         # this profile forward while we waited.
         current = load_profile(name)
+        if current.get("client_id") != client_id or current.get("fleet") != fleet:
+            raise CredentialRenewalError("profile identity changed while waiting; retry renewal")
         recheck = renewal_status(dict(current.get("credential") or {}), now=now, fraction=fraction)
         if not recheck["due"] and not force:
             return {
