@@ -49,7 +49,7 @@ def install(
         units = {
             UNIT + ".service": (
                 "[Unit]\nDescription=Renew MAC client credentials\nWants=network-online.target\nAfter=network-online.target\n"
-                "[Service]\nType=oneshot\nUser=%s\nEnvironment=HOME=%s\nExecStart=%s\nTimeoutStartSec=300\nUMask=0077\n"
+                "[Service]\nType=oneshot\nUser=%s\nEnvironment=HOME=%s\nExecStart=%s\nTimeoutStartSec=300\nKillMode=process\nUMask=0077\n"
                 % (getpass.getuser(), str(home.parent), shlex.quote(str(launcher)))
             ),
             UNIT + ".timer": (
@@ -104,8 +104,10 @@ def install(
         raise RuntimeError("unsupported renewal service platform: " + system)
     for command in commands:
         rc, _ = runner(command)
-        if rc:
+        if rc and command[:4] != ["sudo", "-n", "systemctl", "reset-failed"]:
             raise RuntimeError("renewal service failed: " + " ".join(command[:5]))
+        # Fresh systemd units cannot be reset before their first load; the
+        # required enable/start operations above establish actual readiness.
     return {
         "status": "ok",
         "service": UNIT,
