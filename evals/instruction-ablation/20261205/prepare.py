@@ -51,7 +51,8 @@ def prepare(output):
         identifier = "%016x" % rng.getrandbits(64)
         directory = output / "trials" / identifier
         directory.mkdir(parents=True)
-        subprocess.run(["git", "clone", "--quiet", "--no-local", str(output / ("condition-" + condition)), str(directory / "repo")], check=True)
+        subprocess.run(["git", "clone", "--quiet", "--no-local", "--depth", "1", "--single-branch", "--no-tags", str(output / ("condition-" + condition)), str(directory / "repo")], check=True)
+        git(directory / "repo", "remote", "remove", "origin")
         home = directory / "home"
         (home / ".codex").mkdir(parents=True)
         shutil.copy2(Path.home() / ".codex/auth.json", home / ".codex/auth.json")
