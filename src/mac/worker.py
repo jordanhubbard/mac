@@ -187,6 +187,7 @@ DEFAULT_COMMAND_INVENTORY_NAMES = (
     "uv",
 )
 DEFAULT_COMMAND_INVENTORY_MAX = 10000
+COMMAND_INVENTORY_MAX_BYTES = 32768
 DEFAULT_COMMAND_INVENTORY_INTERVAL_SECONDS = 300.0
 
 # Route probes execute a real provider request. Fifty workers restarted at the
@@ -682,7 +683,7 @@ def _detect_command_inventory() -> JsonDict:
             except OSError:
                 continue
 
-    return {
+    result = {
         "schema": "mac.command_inventory.v1",
         "source": "worker_path",
         "available": sorted(available),
@@ -690,6 +691,41 @@ def _detect_command_inventory() -> JsonDict:
         "truncated": truncated,
         "refreshed_at": _utcnow(),
     }
+    return _bound_command_inventory(result)
+
+
+def _bound_command_inventory(inventory: JsonDict) -> JsonDict:
+    """Leave half the API resource envelope for other worker telemetry."""
+
+    def size(value: JsonDict) -> int:
+        return len(json.dumps(value).encode("utf-8"))
+
+    if size(inventory) <= COMMAND_INVENTORY_MAX_BYTES:
+        return inventory
+    inventory["truncated"] = True
+    paths = inventory["paths"]
+    names = set(inventory["available"])
+    inventory["available"] = []
+    # Explicit probes take priority over the broad PATH scan. Even unusually
+    # long resolved paths must fit the wire budget; omit rather than falsify.
+    for name in sorted(paths, key=lambda key: len(json.dumps(paths[key])), reverse=True):
+        if size(inventory) <= COMMAND_INVENTORY_MAX_BYTES // 2:
+            break
+        del paths[name]
+    ordered = sorted(names, key=lambda name: (name not in paths, name))
+    low, high = 0, len(ordered)
+    while low < high:
+        middle = (low + high + 1) // 2
+        inventory["available"] = sorted(ordered[:middle])
+        if size(inventory) <= COMMAND_INVENTORY_MAX_BYTES:
+            low = middle
+        else:
+            high = middle - 1
+    inventory["available"] = sorted(ordered[:low])
+    inventory["paths"] = {
+        name: path for name, path in paths.items() if name in inventory["available"]
+    }
+    return inventory
 
 
 def _adopt_hub_coding_policy(policy: Any) -> None:
