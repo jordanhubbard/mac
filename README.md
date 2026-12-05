@@ -42,10 +42,8 @@ integration or protocol influence is not mistaken for copied source:
   sandbox lifecycle, and normalized action-event collection integrate with
   OpenShell rather than reimplementing its isolation layer.
 - **[OpenCode](https://github.com/anomalyco/opencode) — coding executor and
-  reviewer:** OpenCode is MAC's only coding CLI. It runs inside MAC's sandbox
-  and evidence gates and takes its model from the hub router; MAC also ships
-  OpenCode build and independent review executors, wrapped by MAC-owned test,
-  evidence, and publication gates.
+  reviewer:** the default coding CLI. The supported ordered list is defined by
+  [`mac.coding_agent`](src/mac/coding_agent.py).
 - **[NVIDIA NeMo Relay](https://github.com/NVIDIA/NeMo-Relay) — optional
   observability:** MAC maps request, task, tool, and model activity into Relay
   scopes when the `relay` extra is enabled.
@@ -294,8 +292,8 @@ mac --local-authority task stats
 ```
 
 Restart the hub before resuming fleet work. Opening an existing database through
-this direct path does not run schema DDL. Schema creation and additive migrations
-run at control-plane startup or through an explicit `mac --db <dsn> admin init`.
+this direct path does not run schema DDL. Schema deployment follows the
+[versioned migration contract](docs/adr/0021-schema-changes-need-versioned-migrations.md).
 
 The hub ledger is intentionally not rooted in one checkout. It coordinates
 leases, agents, reviews, workflows, evidence, A2A work, non-repository
@@ -343,15 +341,10 @@ export MAC_API_TOKEN=<scoped-client-token>
 mac admin diagnostics
 mac task stats
 
-# Shared-admin recovery for an existing operator workstation only:
-mac admin fleet sync-token --fleet my-fleet
-mac --fleet my-fleet diagnostics
 ```
 
 Prefer environment or mode-`0600` files over `--token`, which can expose a
-token through shell history or process inspection. `fleet sync-token` copies
-the historical administrator token; do not use it for routine new-client
-onboarding. See [SSH Client Bootstrap Contracts](docs/client-bootstrap-contract.md)
+token through shell history or process inspection. See [SSH Client Bootstrap Contracts](docs/client-bootstrap-contract.md)
 and [Production Deployment](docs/production-deployment.md#reaching-the-hub-node).
 
 ### Repository branch hygiene
@@ -450,8 +443,7 @@ mac --fleet <name> task preflight ...      # before filing: could this ever be c
 
 The most common cause of a task that is created and never claimed is asking for
 a *capability* the fleet does not advertise. Host facts like `linux` are not
-capabilities — see [Requirements: capabilities versus
-hardware](skills/mac-cli/SKILL.md).
+capabilities. The [allocator](src/mac/allocator.py) checks capabilities and hardware separately.
 
 ## API
 
@@ -591,7 +583,7 @@ already pointed at a hub through `--hub-url`, environment, or `~/.mac/fleets.yam
 mac --db "$MAC_DB" project register git@github.com:ORG/REPO.git#main --project my-project
 # After the onboarding task has produced .mac/project.yaml and that contract
 # exists in a hub-visible checkout:
-mac --db "$MAC_DB" bridge repository register my-project /srv/repos/my-project --project my-project
+mac --db "$MAC_DB" admin bridge repository register my-project /srv/repos/my-project --project my-project
 # or, for a non-repository/manual project:
 mac --db "$MAC_DB" project create my-project --active
 
@@ -602,7 +594,7 @@ mac --db "$MAC_DB" task create "Fix failing tests" \
 
 mac --db "$MAC_DB" project activate my-project      # if the project was staged/paused
 mac --db "$MAC_DB" task release task_...            # if the task was created with --no-dispatch
-mac --db "$MAC_DB" dispatch tick --limit 10         # assign ready work now
+mac --db "$MAC_DB" admin dispatch tick --limit 10         # assign ready work now
 ```
 
 The canonical project registration is `GIT_URL#BRANCH`; omitting the fragment
@@ -630,66 +622,9 @@ assignment, use `mac task claim <task_id> <agent_id>` followed by
 
 ## Current Task Workflow
 
-For repository-backed work, the production path is:
-
-1. A project's git repository is registered — run `mac project register` from
-   a checkout, pass another local checkout path, or use `mac project register
-   <git-url>[#branch]` for remote-first onboarding. Registration creates the
-   contract-authoring onboarding task. Follow it with `mac bridge repository
-   register <name> <path> --project <project>` once `.mac/project.yaml` exists
-   in a hub-visible checkout. The mac task ledger is canonical; ready work is
-   `mac task ready`.
-2. Each task for a registered-repository project carries a repository contract,
-   execution contract, and origin metadata, so the executor gets a real checkout.
-3. A healthy worker claims the task, works only in a task-owned git worktree,
-   renews its lease, and records command-audit rows for subprocesses.
-4. The executor records typed evidence with a `mac.worker_evidence.v1`
-   verification manifest. Repository work must report pushed/clean git state
-   and passing checks before it can enter review.
-5. Every review assignment path, including manual/API requests, enforces the
-   same health, freshness, capability, target-policy, repository-access, tenant,
-   persona, ownership, and cooperative-family checks. The policy is checked again
-   when the reviewer submits a verdict so an assignment cannot outlive revoked
-   eligibility. The default workflow first picks an eligible reviewer-capable
-   agent that has not owned the task or participated in its cooperative work
-   family. If none exists, it progressively relaxes only those independence
-   preferences and records the fallback; health, capability, tenant,
-   repository-access, signed-verdict, and cross-model gates remain mandatory.
-   Set `review.require_independent_reviewer: true` in task metadata when a task
-   must wait rather than use this fallback. For remote repositories it consults shared
-   `fleet_learning:repository_access` memory: a recent successful clone is
-   preferred, while a newer authentication or authorization failure makes that
-   agent temporarily ineligible for the same project, host, and operation.
-6. Review workers resolve Git-host credentials from their environment for the
-   individual Git command, immediately restore a credential-free `origin`, and
-   record a secret-free success or failure learning. An authentication failure
-   triggers immediate reviewer re-evaluation instead of repeating the same
-   credential pattern.
-7. The workflow waits for signed `review_verdict` evidence targeting the
-   immutable executor evidence selected when the attempt entered review. Hub
-   verify (deterministic contract tests, signed by the virtual hub-reviewer)
-   owns the verdict. There is no LLM semantic reviewer on the default path —
-   that gate rejected already-passing, already-pushed work on the 2026-08-23
-   release blockers. Independent build and test checks may still veto an
-   approval. Review nudges are capped by durable delivered attempts, so a
-   verifier that cannot produce a verdict is retracted instead of being
-   nudged indefinitely.
-8. Publication completes the mac task. Failed tasks are reopened with a bounded
-   retry policy; exhausted retries remain failed and visible.
-
-mac records the complete ledger in task history, evidence, reviews, publications,
-command audit, observability, and notifications — all in the mac task store,
-which is authoritative. Lease renewals stay internal to avoid noise.
-
-Repository-access failure cooldown defaults to 30 minutes
-(`MAC_REPOSITORY_ACCESS_FAILURE_COOLDOWN_SECONDS=1800`), successful access is
-preferred for 24 hours (`MAC_REPOSITORY_ACCESS_SUCCESS_TTL_SECONDS=86400`), and
-review verdict nudges default to 10 delivered attempts
-(`MAC_REVIEW_NUDGE_MAX_ATTEMPTS=10`). Stale workflow advancement reservations
-are recovered after 60 seconds by default
-(`MAC_WORKFLOW_ADVANCEMENT_RESERVATION_SECONDS=60`). See
-[Fleet Operational Learning](docs/fleet-operational-learning.md) for the record
-schema, credential boundaries, inspection commands, and failure semantics.
+Execution ownership and evidence fields are defined by the
+[typed executor contract](src/mac/executor_contract.py).
+The [production deployment guide](docs/production-deployment.md) covers publication.
 
 ## Workflow Orchestration
 
@@ -743,104 +678,10 @@ runs today, and `/dashboard/state` includes workflow-run summary data for UI
 clients. The checked-in dashboard does not yet provide a full visual workflow
 authoring UI for humans to edit plans and answer all agent questions up front.
 
-## CLI Examples
+## CLI reference
 
-```bash
-mac --db "$MAC_DB" machine register workstation-1
-mac --db "$MAC_DB" agent register machine_... worker --capabilities python,review
-mac --db "$MAC_DB" tenant register personal
-mac --db "$MAC_DB" persona register tenant_... AssistantOne --soul-ref hermes://personal/assistant-one/SOUL.md --memory-scope hermes://personal/assistant-one/memory
-mac --db "$MAC_DB" hermes register tenant_... assistant-one --persona-id persona_... --home-ref hermes://personal/assistant-one
-mac --db "$MAC_DB" binding register tenant_... hermes_... slack T123/C456 --display-name "#ops"
-mac --db "$MAC_DB" interaction task hermes_... "Investigate deployment failure" --platform-binding-id binding_...
-mac --db "$MAC_DB" task create "Implement feature" --required-capabilities python
-mac --db "$MAC_DB" dispatch tick
-mac --db "$MAC_DB" task show task_...
-
-# Inspect secret-free repository-access outcomes used by reviewer routing.
-mac --db "$MAC_DB" --json memory search \
-    --record-type fleet_learning:repository_access --order desc --limit 50
-
-# Secrets: prefer stdin or file input over argv to keep values out of shell history.
-echo -n "$GH_TOKEN" | mac --db "$MAC_DB" secret set github-token \
-    --from-stdin --scopes '{"capabilities":["deploy"]}' --created-by human
-mac --db "$MAC_DB" secret set release-key --from-file ./release.key \
-    --scopes '{"capabilities":["deploy"]}' --created-by human
-
-# Runtime manifests must pin images and dependencies.
-mac --db "$MAC_DB" runtime create mac-runtime \
-    --manifest '{"image":"python:3.12@sha256:abc123","dependencies":["fastapi==0.111.0"]}' \
-    --created-by human
-
-# Evaluation: define a scored eval set and record runs against a runtime.
-mac --db "$MAC_DB" eval set create task-success-rate \
-    --scoring higher_is_better --baseline-score 0.90 --regression-threshold 0.02
-mac --db "$MAC_DB" eval run record evalset_... runtime_environment runtime_... 0.93
-
-# Unified audit stream: one query across task/agent/project/fleet/eval_set/secret events.
-mac --db "$MAC_DB" events list --limit 50
-mac --db "$MAC_DB" events list --subject-type eval_set --subject-id evalset_...
-mac --db "$MAC_DB" events list --prefix task. --since 2026-05-17T00:00:00+00:00
-mac --db "$MAC_DB" events list --actor monitor --event-type eval_set.baseline_changed
-mac --db "$MAC_DB" observability list --layer control_plane --subject-type fleet
-
-# Artifact registry + fleet build inventory.
-mac --db "$MAC_DB" artifact register image sha256:abc... artifact://mac/v1.2.0 \
-    --created-by ci --sbom-uri sbom://mac/v1.2.0.spdx --signers ci,release-manager
-mac --db "$MAC_DB" agent heartbeat agent_... --running-digest <runtime-digest>
-mac --db "$MAC_DB" fleet build-distribution
-
-# Minimal worker harness: register/heartbeat first without claiming, then run
-# an executor-backed claim/start/evidence/submit loop.
-mac-agent --url http://hub.example.internal:8789 --register --agent-name worker-1 \
-    --hostname worker-1.local --capabilities python,ops,review \
-    --resources '{"capacity":2}' --heartbeat-only
-mac-agent --url http://hub.example.internal:8789 --register --agent-name worker-1 \
-    --capabilities python,ops,review --allowed-projects mac-canary --claim-only-canary-tasks \
-    --dry-run-claim
-mac-agent --url http://hub.example.internal:8789 --agent-id agent_... \
-    --workspace ~/.mac-agent/workspaces --allowed-projects mac-canary \
-    --claim-only-canary-tasks --executor ~/.mac/bin/mac-hermes-task-executor
-mac-agent --url http://hub.example.internal:8789 --register --agent-name worker-1 \
-    --capabilities python,ops,review --loop --workspace ~/.mac-agent/workspaces \
-    --allowed-projects mac-canary --claim-only-canary-tasks \
-    --executor ~/.mac/bin/mac-hermes-task-executor
-
-# Typed AgentBus: durable ordered content chunks; this is transport, not exec.
-mac --db "$MAC_DB" agentbus publish agent_sender --recipient-agent-id agent_recipient \
-    --content-type application/vnd.mac.delta+json \
-    --payload '{"kind":"delta","content":"hello"}'
-mac --db "$MAC_DB" agentbus read bus_... agent_recipient
-```
-
-Hermes-facing API adapter:
-
-```bash
-mac-hermes --url http://127.0.0.1:8789 register \
-  --tenant personal \
-  --persona AssistantOne \
-  --instance assistant-one \
-  --soul-ref hermes://personal/assistant-one/SOUL.md \
-  --memory-scope hermes://personal/assistant-one/memory \
-  --binding slack:T123/C456:#ops
-
-mac-hermes --url http://127.0.0.1:8789 task hermes_... \
-  "Investigate deployment failure" \
-  --summary "The Slack deployment thread reports a failed publish step." \
-  --platform-binding-id binding_... \
-  --conversation-ref slack://T123/C456/1712345678.000100 \
-  --required-capabilities ops
-
-mac-hermes --url http://127.0.0.1:8789 reply task_...
-mac-hermes --url http://127.0.0.1:8789 writeback hermes_... task_...
-```
-
-Clients read fleet topology from the home-scoped registry `~/.mac/fleets.yaml`;
-each fleet is keyed by its hub node name. Hosts are provisioned and updated as
-described in [Updating the fleet with fleet-update](docs/operations/fleet-update.md).
-Fleet mesh networking is selected in that registry with `network.provider`;
-`tailscale` is the default, while `headscale` is advanced opt-in and requires an
-explicit login server, enrollment-key source, DNS assumption, and health check.
+Use the [tested book](docs/book/01-system.md) and [generated CLI reference](docs/reference/cli.md).
+`scripts/agent-api.py` emits the parser's machine-readable argument contract.
 
 ## Design Docs
 

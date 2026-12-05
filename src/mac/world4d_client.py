@@ -183,8 +183,8 @@ def audit(manifest, config, jobs, hook):
     for job_id in manifest.get("work_jobs", []):
         job = by_id.get(job_id, {})
         skills = job.get("skills") or ([job["skill"]] if job.get("skill") else [])
-        if "world4d-coordination" not in skills:
-            errors.append(f"work job lacks coordination skill: {job_id}")
+        if "world4d-coordination" in skills:
+            errors.append(f"work job retains retired coordination prose: {job_id}")
     for job_id in manifest.get("report_jobs", []):
         job = by_id.get(job_id, {})
         if any(job.get(key) != value for key, value in report_patch(manifest).items()):
@@ -196,9 +196,6 @@ def audit(manifest, config, jobs, hook):
     refresh = Path(manifest["refresh_launcher"])
     if not refresh.is_file() or "bin/mac-world4d-presence" not in refresh.read_text():
         errors.append("fleet-context service does not invoke runtime presence")
-    skill = Path(manifest["hermes_home"]) / "skills/world4d-coordination/SKILL.md"
-    if not skill.is_file():
-        errors.append("coordination skill is not installed")
     return errors
 
 
@@ -277,8 +274,11 @@ def install(manifest):
     for job_id in manifest.get("work_jobs", []):
         job = get_job(job_id)
         skills = list(job.get("skills") or ([job["skill"]] if job.get("skill") else []))
-        if "world4d-coordination" not in skills:
-            update_job(job_id, {"skills": [*skills, "world4d-coordination"]})
+        if "world4d-coordination" in skills:
+            update_job(
+                job_id,
+                {"skills": [s for s in skills if s != "world4d-coordination"], "skill": None},
+            )
     for job_id in manifest.get("report_jobs", []):
         if not update_job(job_id, report_patch(manifest)):
             raise RuntimeError("could not migrate managed reporting job")

@@ -54,13 +54,13 @@ def _home(tmp_path: Path, config: str = CONFIG) -> Path:
     return home
 
 
-def test_install_adds_the_server_seeds_and_installs_the_skill(tmp_path: Path) -> None:
+def test_install_adds_the_server_and_seeds_without_prompted_skills(tmp_path: Path) -> None:
     home = _home(tmp_path)
     result = soul_install.install(home, PY)
     assert result["status"] == "ok"
     assert result["mcp_server"] == "added"
     assert result["seed"].startswith("seeded:")
-    assert result["skill"] == "installed"
+    assert result["skill"] == "absent"
 
     config = yaml.safe_load((home / "config.yaml").read_text())
     assert set(config["mcp_servers"]) == {"codegraph", "soul"}
@@ -70,7 +70,7 @@ def test_install_adds_the_server_seeds_and_installs_the_skill(tmp_path: Path) ->
     assert soul["args"] == ["-m", "mac.soul_mcp", "--soul-file", str(home / "soul.json")]
     assert soul["enabled"] is True
     assert config["providers"]["custom"]["api"] == "http://hub:8789/v1/"
-    assert (home / "skills" / "soul-graph" / "SKILL.md").read_text() == soul_install.skill_text()
+    assert not (home / "skills" / "soul-graph" / "SKILL.md").exists()
     assert list(home.glob("config.yaml.bak-*-pre-soul"))
 
 
@@ -83,7 +83,7 @@ def test_a_second_install_changes_nothing(tmp_path: Path) -> None:
 
     result = soul_install.install(home, PY)
 
-    assert result == {**result, "mcp_server": "unchanged", "seed": "exists", "skill": "unchanged"}
+    assert result == {**result, "mcp_server": "unchanged", "seed": "exists", "skill": "absent"}
     assert (home / "config.yaml").read_text() == config_before
     assert (home / "soul.json").read_text() == soul_before
     assert list(home.glob("config.yaml.bak-*")) == backups
@@ -142,7 +142,7 @@ def test_nothing_to_seed_leaves_no_file(tmp_path: Path) -> None:
     assert not (home / "soul.json").exists()
 
 
-def test_a_hand_written_skill_is_left_alone_but_an_old_managed_one_is_refreshed(
+def test_user_skill_is_preserved_and_owned_unmeasured_skill_is_retired(
     tmp_path: Path,
 ) -> None:
     home = _home(tmp_path)
@@ -153,8 +153,8 @@ def test_a_hand_written_skill_is_left_alone_but_an_old_managed_one_is_refreshed(
     assert skill.read_text() == "my own notes\n"
 
     skill.write_text("old text <!-- %s -->\n" % soul_install.MANAGED_MARKER)
-    assert soul_install.ensure_skill(home) == "installed"
-    assert skill.read_text() == soul_install.skill_text()
+    assert soul_install.ensure_skill(home) == "retired"
+    assert not skill.exists()
 
 
 def test_a_host_without_hermes_is_skipped(tmp_path: Path) -> None:
@@ -163,14 +163,13 @@ def test_a_host_without_hermes_is_skipped(tmp_path: Path) -> None:
     assert not (tmp_path / "nothing").exists()
 
 
-def test_the_skill_names_only_tools_the_server_has() -> None:
-    import re
-
+def test_soul_api_has_machine_readable_argument_contracts() -> None:
     from mac import soul_mcp
 
-    served = {tool["name"] for tool in soul_mcp.SoulTools.TOOL_SPECS}
-    named = set(re.findall(r"`(soul_[a-z]+)`", soul_install.skill_text()))
-    assert named and named <= served
+    specs = {tool["name"]: tool for tool in soul_mcp.SoulTools.TOOL_SPECS}
+    assert "soul_add" in specs
+    assert specs["soul_add"]["inputSchema"]["type"] == "object"
+    assert "content" in specs["soul_add"]["inputSchema"]["required"]
 
 
 def test_the_default_soul_file_never_lands_in_an_openclaw_path(tmp_path: Path, monkeypatch) -> None:

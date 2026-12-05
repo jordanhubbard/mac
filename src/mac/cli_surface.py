@@ -756,11 +756,8 @@ def _top_level_help_text(action: argparse._SubParsersAction, *, show_all: bool =
             "%d administrative commands live under `mac admin` "
             "(`mac admin help` lists them)." % _admin_command_count(action)
         )
-        lines.append(
-            "They moved: `mac fleet ...` is now `mac admin fleet ...`, and the "
-            "old spelling says so."
-        )
         lines.append("")
+        lines.append("An old spelling reports its replacement under `mac admin`.")
         lines.append("Run `mac help --all` to see every command in one list.")
         return "\n".join(lines)
 

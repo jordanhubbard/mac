@@ -259,8 +259,8 @@ receive `AuthorizationError`.
 
 ## Audit-Trail Interpretation
 
-Every `request_secret`, `reveal_secret`, `rotate_secret`, and
-`resolve_secret_value` call writes a row to `secret_access_audit`.
+Audit behavior is implemented in `src/mac/secrets_service.py`; reveal updates
+the handle's existing audit row, and some internal-resolution failures create no row.
 
 ```python
 audits = cp.secrets.list_audits(secret_id="secret_<id>")
@@ -270,19 +270,18 @@ for a in audits:
 
 | `result` field | Meaning |
 |----------------|---------|
-| `granted`      | Scope check passed; handle was issued |
+| `granted`      | Authorized handle request or internal resolution |
 | `denied`       | Scope or trust check failed; no handle issued |
 | `rotated`      | Secret value was rotated; `actor` is recorded in `accessor_agent_id` |
 
 Key fields:
 
 - `created_at` — when the request was processed
-- `expires_at` — when the handle expires (only set for `granted` rows)
-- `revealed_at` — when the plaintext was revealed (non-null = the handle was redeemed)
+- `expires_at` — when a temporary handle expires; internal resolutions have none
+- `revealed_at` — handle redemption time; internal resolutions leave this null
 - `purpose` — free-text description provided by the caller (e.g. `"ci-deploy"`)
 
-A `granted` row with `revealed_at IS NULL` means a handle was issued but never
-redeemed — either the TTL expired or the agent didn't follow through.
+A null `revealed_at` does not establish that the secret was never read.
 
 ---
 
@@ -375,8 +374,7 @@ result = cp.secrets.delete_secret("deploy-credential", actor="hub")
 # result["deleted"] == True
 ```
 
-Prefer disabling over deleting when you want to keep the audit history and
-allow the name to be reclaimed later.
+Disabling retains the name and audit history.
 
 ---
 

@@ -26,10 +26,8 @@ different facts.
   `report` deliverable is satisfied by an `operator_result` — a substantive
   summary with no diff. That distinction exists so a non-code task cannot be
   closed by a diff, and a code task cannot be closed by prose.
-- The default review workflow runs on the hub's publication worker, clones the
-  repository, and runs a contract gate. That validates the recorded tests, not
-  every behavior in the request. Qualifying non-repository results can follow
-  a deterministic approval path; do not read that as independent user acceptance.
+- Qualifying non-repository results can follow a deterministic approval path
+  without establishing independent user acceptance.
 - `mac task outcome <id>` separates these facts. `mac task accept` records an
   operator decision against the current executor evidence and attempt. It
   cannot bypass review, complete a task, or prove deployment.
@@ -52,9 +50,9 @@ refuses to believe a claim it cannot verify.
 
 ### The serial land loop
 
-Approved work lands one change at a time per repository, and one test gate
-decides each landing: the repository's required status checks where it has
-them, otherwise the worker's own verifier run. Two properties worth knowing:
+Approved work lands one change at a time per repository. Publication combines
+branch-required checks and task acceptance contexts for the reviewed SHA.
+Two properties worth knowing:
 
 - **The hub runs no tests.** On a repository without required checks, a
   canonical tip that moved past the base the worker verified (or conflicts

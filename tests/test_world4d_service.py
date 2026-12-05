@@ -19,6 +19,8 @@ import pytest
 from mac import world4d_service as service
 from tests.world4d_nonce_fixture import keeper_cleanup_proof
 
+pytestmark = pytest.mark.process_e2e
+
 
 def free_port():
     with socket.socket() as sock:

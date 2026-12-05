@@ -152,4 +152,25 @@ def test_status_reports_missing_and_installed(tmp_path):
 
 
 def test_find_skills_root_sees_this_checkout():
-    assert (find_skills_root(REPO) / "mac-cli" / "SKILL.md").is_file()
+    assert (find_skills_root(REPO) / "manifest.json").is_file()
+
+
+def test_reinstall_removes_only_plugin_owned_retired_skill_pointers(tmp_path):
+    import json
+
+    home = _homes(tmp_path, "claude")
+    source = _skills(tmp_path)
+    plugin = tmp_path / "plugin"
+    install(user_home=home, plugin_root=plugin, skills_root=source)
+    pointer = home / ".claude/skills/mac-cli"
+    assert pointer.is_symlink()
+    custom = home / ".claude/skills/user-owned"
+    custom.mkdir()
+    (custom / "SKILL.md").write_text("User instructions")
+    (source / "manifest.json").write_text(
+        json.dumps({"schema": "mac.agent_skills.v1", "enabled": []})
+    )
+    install(user_home=home, plugin_root=plugin, skills_root=source)
+    assert not pointer.is_symlink()
+    assert (custom / "SKILL.md").read_text() == "User instructions"
+    assert not list((plugin / "skills").glob("*/SKILL.md"))

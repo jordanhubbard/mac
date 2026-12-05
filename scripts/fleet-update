@@ -381,6 +381,10 @@ hub_retire_agent() {
 REMOTE_UPDATE=$(cat << 'REMOTE'
 set -euo pipefail
 sha=$1 hermes=$2 rimg=${3:-} rinput=${4:-} src="$HOME/.mac/src/mac" venv="$HOME/.mac/venv"
+if [ -d "$HOME/Src/mac" ] && [ "$(cd "$src" && pwd -P)" = "$(cd "$HOME/Src/mac" && pwd -P)" ]; then
+  echo "remote: runtime source aliases the developer checkout; isolate it before updating" >&2
+  exit 3
+fi
 # One updater per host: a second run waits for nothing and changes nothing.
 exec 9>> "$HOME/.mac/.fleet-update.lock"
 if command -v flock > /dev/null; then flock -n 9 || { echo "remote: another fleet-update holds $HOME/.mac/.fleet-update.lock" >&2; exit 7; }; fi
@@ -525,6 +529,9 @@ update_worker() {
 # ---- main ---------------------------------------------------------------------
 log "log: $LOG$([ "$DRY" = 1 ] && echo ' (dry run: nothing will be changed)')"
 [ "$ALLOW_UNPROMOTED" = 0 ] || log "WARNING: --allow-unpromoted emergency override requested"
+if [ -d "$HOME/Src/mac" ] && [ "$(cd "$SRC" && pwd -P)" = "$(cd "$HOME/Src/mac" && pwd -P)" ]; then
+  die "runtime source aliases the developer checkout; isolate it before updating"
+fi
 INV_CHECK=$(inventory workers 2>&1) || die "$INV_CHECK"
 case "$TARGET" in hub | all) ;; *) host_entry "$TARGET" ;; esac
 git -C "$SRC" fetch -q origin || die "git fetch origin failed in $SRC"

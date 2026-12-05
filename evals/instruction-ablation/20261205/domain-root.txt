@@ -1,0 +1,5 @@
+# MAC
+
+MAC is a Python control plane for fleet agents. Its canonical execution store is the MAC task ledger. Normal task execution is sandboxed.
+
+CLI commands use `mac <object> <verb>`; operational objects live under `mac admin`. Read `skills/mac-cli/SKILL.md` for the domain vocabulary when needed. Client credentials renew over independent SSH authority; a bearer token must not perpetuate itself. Fleet targets are resolved from the fleet registry. Preserve credential scopes and SSH trust settings.

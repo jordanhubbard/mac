@@ -5722,6 +5722,7 @@
     "name": "MAC_TASK_WORKSPACE",
     "retired": false,
     "sources": [
+      "src/mac/executor_contract.py",
       "src/mac/executor_prompt.py",
       "src/mac/executor_sandbox.py",
       "src/mac/executor_scope.py",

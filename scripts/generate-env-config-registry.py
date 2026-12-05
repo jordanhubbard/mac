@@ -355,9 +355,9 @@ def fleet_scoped_precedence_lines() -> list[str]:
         "For a fleet-scoped base variable, `resolve` looks up values in this "
         "order and returns the first that is set:",
         "",
-        "1. **Scoped form wins.** `BASE_NAME__<FLEET>`, where the fleet comes "
-        "from the explicit `fleet` argument (e.g. CLI `--fleet`) or, when that "
-        "is absent, the `MAC_FLEET` environment variable.",
+        "1. **Scoped form wins.** `BASE_NAME__<FLEET>`. Fleet selection is "
+        "implemented by `resolve` in `src/mac/fleet_env.py` and verified by "
+        "`tests/test_fleet_env.py`.",
         "2. **Legacy flat form.** `BASE_NAME`, used only when no scoped value is "
         "present (or no active fleet is known).",
         "",

@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional
 from urllib.parse import urlencode
 
 from mac.env_config import resolve_env_chain
+from mac.executor_contract import MutationOwners
 from mac.executor_hub_io import (
     _hub_get,
     _hub_post_child_tasks,
@@ -41,15 +42,10 @@ _SCOPE_LARGE_REPO_CMDS = 3
 
 MAC_TASK_SUMMARY_BEGIN = "=== MAC TASK SUMMARY ==="
 MAC_TASK_SUMMARY_END = "=== END MAC TASK SUMMARY ==="
-NEW_FILE_COMMIT_RULE = (
-    "New-file handoff: before you declare the task done, run `git add -A` and commit "
-    "EVERY intended new source and test file in the worktree — leave NO untracked or "
-    "staged-but-uncommitted new files behind, and keep generated artifacts covered by "
-    ".gitignore. Committing all new files up front is the agent's responsibility; do "
-    "not rely on a later pass to notice them. The deterministic host finalizer also "
-    "stages and commits the complete repository change as a backstop, because sandbox "
-    "Git index and commit state are not authoritative, but leaving new files uncommitted "
-    "wastes an attempt and must be avoided."
+NEW_FILE_COMMIT_RULE = json.dumps(
+    {"new_file_commit_owner": MutationOwners().new_file_commit},
+    sort_keys=True,
+    separators=(",", ":"),
 )
 
 
