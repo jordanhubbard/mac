@@ -94,15 +94,10 @@ behaviour they exercise is also covered (unit-level) by the main suite.
 
 ---
 
-## Environment Variable Reference
+## Configuration
 
-| Variable | Default | Effect |
-|---|---|---|
-| `MAC_OPENSHELL_SANDBOX` | unset/0 | `1` = confined execution via the openshell binary |
-| `MAC_OPENSHELL_POLICY` | auto-discover | Path to the YAML policy file for openshell |
-| `MAC_RELAY_OBSERVABILITY` | unset/0 | `1` = NeMo Relay export active |
-| `NEMO_RELAY_ENDPOINT` | (none) | OTLP endpoint for the relay exporter |
-| `TEST_CONTAINER_CONTRACT` | unset | `1` = run the in-container contract tests |
+Use the generated [environment registry](env-config-reference.md) for variable
+lookup and the source/tests above for refusal and confinement behavior.
 
 ---
 

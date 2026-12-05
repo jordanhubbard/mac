@@ -1,7 +1,6 @@
 """Task-transition engine extracted from ControlPlane.
 
-Block 2 of the ControlPlane decomposition (see docs/audit.md sections 5.1 and
-8-P3).  This service owns the deterministic task state-machine writes and the
+This service owns the deterministic task state-machine writes and the
 task-transition outbox drain that used to live directly on ``ControlPlane``:
 
 * the core ``_transition_task_impl`` engine that validates a transition,

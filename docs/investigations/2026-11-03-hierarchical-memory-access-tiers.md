@@ -5,13 +5,9 @@ Status: design proposal; enforcement is not implemented. Task:
 
 ## Finding
 
-MAC memory is currently a shared, unfiltered collection. `memory_records` stores
-content and provenance but no visibility, owner, or group audience. The
-`MemoryService.get_memory()` and `search_memory()` read rows without a caller
-identity or mandatory authorization predicate. Their filters (`subject_*`,
-`record_type`, and `created_by`, among others) select content; they do not grant
-access. A caller can omit those filters, and `created_by` is provenance rather
-than an access-control owner.
+Current storage and read signatures live in `src/mac/models.py` (`MemoryRecord`)
+and `src/mac/memory_service.py` (`get_memory`, `search_memory`). These source
+contracts do not implement the audience enforcement proposed below.
 
 Consequently, a tagging convention alone cannot provide confidentiality. A tag
 such as `personal` is data controlled by the writer, while the current read path

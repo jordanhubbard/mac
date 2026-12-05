@@ -115,7 +115,6 @@ marked `historical archive` and must not be read as current behaviour.
 | historical archive | [`archive/field-notes/replace-hgx-session-c902fab4d55f.md`](../archive/field-notes/replace-hgx-session-c902fab4d55f.md) | Field note: HGX session `c902fab4d55f` — realize capacity via preserve-nothing + REPLACE |
 | historical archive | [`archive/field-notes/scaling-plan.md`](../archive/field-notes/scaling-plan.md) | Scaling Plan |
 | historical archive | [`archive/index.md`](../archive/index.md) | Historical archive |
-| supplemental reference | [`audit.md`](../audit.md) | MAC Codebase Audit — Active Code, Duplication & Accretion |
 | supplemental reference | [`authority-boundary.md`](../authority-boundary.md) | Who owns which authority question |
 | book | [`book/01-system.md`](../book/01-system.md) | MAC as a System |
 | book | [`book/02-local-start.md`](../book/02-local-start.md) | Install and Start Locally |
@@ -163,7 +162,6 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`hermes-vendor-fate.md`](../hermes-vendor-fate.md) | Fate of the vendored Hermes tree |
 | supplemental reference | [`home-consolidation.md`](../home-consolidation.md) | Home-Directory Consolidation: Analysis & Plan |
 | runbook | [`hub-availability.md`](../hub-availability.md) | Hub Availability |
-| supplemental reference | [`hub-host-saturation-remediation.md`](../hub-host-saturation-remediation.md) | Hub-Host Saturation Remediation |
 | supplemental reference | [`image-publication-and-qualification.md`](../image-publication-and-qualification.md) | Image Publication and Pre-Publication Qualification |
 | supplemental reference | [`in-flight-agent-messages.md`](../in-flight-agent-messages.md) | Reaching an agent that is already working |
 | landing page | [`index.md`](../index.md) | MAC: trustworthy work across an agent fleet |
@@ -220,11 +218,9 @@ marked `historical archive` and must not be read as current behaviour.
 | generated reference | [`reference/cli.md`](../reference/cli.md) | Command-line reference |
 | generated reference | [`reference/documentation-inventory.md`](../reference/documentation-inventory.md) | Documentation inventory |
 | generated reference | [`reference/openapi.md`](../reference/openapi.md) | HTTP API reference |
-| generated reference | [`reference/staged-module-integration-audit.md`](../reference/staged-module-integration-audit.md) | Staged-but-unwired `src/mac` module integration audit |
 | supplemental reference | [`releases/v1.5.0-audit.md`](../releases/v1.5.0-audit.md) | v1.5.0 documentation and contribution audit |
 | supplemental reference | [`repository-ref-hygiene.md`](../repository-ref-hygiene.md) | Managed Repository Ref Hygiene |
 | supplemental reference | [`repository-runtime-contract.md`](../repository-runtime-contract.md) | Repository Runtime Contract |
-| supplemental reference | [`review-tick-stall-diagnosis.md`](../review-tick-stall-diagnosis.md) | Why the hub self-tick fails to drain the REVIEWING backlog |
 | supplemental reference | [`roadmap.md`](../roadmap.md) | MAC Roadmap |
 | supplemental reference | [`secrets-management-guide.md`](../secrets-management-guide.md) | Secrets Management Guide |
 | supplemental reference | [`soul-graph.md`](../soul-graph.md) | Soul graph (experimental) |
