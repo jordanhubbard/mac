@@ -62,3 +62,24 @@ def test_shell_wrappers_and_quoted_binary_paths_are_checked(parser, prefix):
     found = list(commands("```bash\n" + prefix + ' --db "$DSN" fleet doctor\n```\n'))
     assert len(found) == 1
     assert "moved to mac admin fleet" in signature_error(found[0][1], parser)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "grep MAC_API_TOKEN ~/.mac/.env",
+        'printf "%s" "$MAC_API_TOKEN"',
+        "printenv MAC_API_TOKEN__FLEET",
+    ],
+)
+def test_demo_commands_do_not_expose_credentials(command):
+    from mac.documented_cli import credential_output_errors
+
+    assert list(credential_output_errors("```bash\n" + command + "\n```"))
+
+
+def test_presence_checks_and_ordinary_reference_text_are_allowed():
+    from mac.documented_cli import credential_output_errors
+
+    assert not list(credential_output_errors("```sh\ngrep -q MAC_API_TOKEN ~/.mac/.env\n```"))
+    assert not list(credential_output_errors("The MAC_API_TOKEN variable authenticates requests."))

@@ -42,6 +42,39 @@ def commands(text: str):
         pending = ""
 
 
+def credential_output_errors(text: str):
+    fence = None
+    for number, line in enumerate(text.splitlines(), 1):
+        if line.lstrip().startswith("```"):
+            fence = None if fence is not None else line.lstrip()[3:].strip()
+            continue
+        if fence not in {"bash", "sh", "shell", "console"}:
+            continue
+        try:
+            tokens = shlex.split(line, comments=True)
+        except ValueError:
+            continue
+        if not tokens:
+            continue
+        if tokens[0] == "$":
+            tokens = tokens[1:]
+        if not tokens:
+            continue
+        command = Path(tokens[0]).name
+        if command in {"grep", "rg"}:
+            quiet = {"-q", "--quiet", "-l", "--files-with-matches", "-c", "--count"}
+            if quiet.intersection(tokens):
+                continue
+            if any(re.search(r"MAC_\w*(?:TOKEN|SECRET|PASSWORD)", t) for t in tokens) and any(
+                Path(t).name in {".env", "mac.env"} for t in tokens
+            ):
+                yield number, "example prints credential values from an environment file"
+        elif command in {"echo", "printf", "printenv"} and re.search(
+            r"MAC_\w*(?:TOKEN|SECRET|PASSWORD)", " ".join(tokens[1:])
+        ):
+            yield number, "example prints a credential environment variable"
+
+
 def signature_error(command: str, parser: argparse.ArgumentParser) -> str | None:
     try:
         tokens = shlex.split(command, comments=True)[1:]
@@ -91,7 +124,13 @@ def signature_error(command: str, parser: argparse.ArgumentParser) -> str | None
 def active_documents(root: Path):
     paths = [
         root / name
-        for name in ("README.md", "CONTRIBUTING.md", "desktop/README.md", "ide/README.md")
+        for name in (
+            "README.md",
+            "CONTRIBUTING.md",
+            "QUICKDEMO.md",
+            "desktop/README.md",
+            "ide/README.md",
+        )
     ]
     excluded = {"archive", "adr", "investigations", "releases", "presentations", "reference"}
     paths.extend(
@@ -107,7 +146,10 @@ def active_documents(root: Path):
 def check(root: Path, parser: argparse.ArgumentParser) -> list[str]:
     errors = []
     for path in active_documents(root):
-        for line, command in commands(path.read_text()):
+        text = path.read_text()
+        for line, error in credential_output_errors(text):
+            errors.append(f"{path.relative_to(root)}:{line}: {error}")
+        for line, command in commands(text):
             if error := signature_error(command, parser):
                 errors.append(f"{path.relative_to(root)}:{line}: {error}")
     return sorted(set(errors))

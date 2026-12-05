@@ -30,25 +30,18 @@ boundary. The mandatory black-box process seam is
 
 ## What is Verified (in-container)
 
-### 1. OpenShell sandbox wrap
-`task_executor._maybe_wrap_openshell()`:
-- `MAC_OPENSHELL_SANDBOX=1` → the openshell binary is prepended to the agent argv (confined execution).
-- `MAC_OPENSHELL_SANDBOX=0` / unset → argv unchanged (unconfined fallback).
-- Binary not in PATH → warning, argv unchanged (safe fallback).
-- Policy resolved via `MAC_OPENSHELL_POLICY` or the bundled canonical policy.
+### 1. OpenShell wrapper construction
 
-### 2. OCSF event → mac observation
-`relay_observability.ocsf_to_observation(record)` returns a dict shaped for
-`ObservabilityService.record_log` (`kind`, `layer`, `level`, `name`, `source`, `detail`):
-- `severity_id` → `level`: `0-2`=info, `3`=warning, `4`=error, `5-6`=critical.
-- A denied/blocked enforcement decision (`action`/`disposition` in
-  `{denied, deny, blocked}`) is **escalated to at least `warning`**, regardless of
-  the record's own severity.
-- `class_uid` → `name` (`sandbox.network`/`http`/`ssh`/`process`/`finding`/`config`/`lifecycle`).
-- `layer="sandbox"`, `source="openshell"`; the raw OCSF record is preserved in `detail`.
+The container tests inspect wrapper argv construction and enabled/disabled flag
+state. They do not launch the agent to prove confinement or qualify missing-binary
+fallback. Current refusal and supervisor-confinement behavior lives in
+`src/mac/executor_sandbox.py`; executable contracts live in
+`tests/test_executor_sandbox.py`.
 
-So a denied-egress event (e.g. `severity_id=2, action="denied"`) yields
-`level="warning"`, `layer="sandbox"`, `name="sandbox.network"`.
+### 2. OCSF translation
+
+`tests/test_relay_observability.py` checks the translator's event fields and
+severity handling against `src/mac/relay_observability.py`.
 
 ### 3. NeMo Relay scope lifecycle
 ```python

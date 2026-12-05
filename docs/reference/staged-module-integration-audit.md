@@ -49,12 +49,7 @@ git retains the code.
 
 ### 0.2 Kept with a dated owner and wiring plan (2 of 12)
 
-Both survivors are kept because each is exercised by a real test that runs real
-behaviour (not a self-referential manifest), and each has a concrete, named
-integration point. The prior "evidence of wiring" for `predispatch_conflict` was
-circular — it cited only `src/mac/data/test_impact_map.json` (a test-selection
-manifest) and this audit itself; that citation is corrected below to the actual
-caller and design contract.
+The table records the later disposition of the two original survivors.
 
 | module | owner (role, dated) | real test today | wiring plan: named integration point + trigger | re-audit by |
 |---|---|---|---|---|
@@ -78,56 +73,11 @@ future repair task must act on.
 
 ## 1. Reproducible enumeration
 
-A module is a **candidate** when a repo-wide grep (scope: `src`, `tests`,
-`scripts`, `deploy`, `docs`, `.mac`, `pyproject.toml`, `Makefile`, `conftest.py`,
-`ide`, `desktop`, `plugin`, `skills`, `docker`, and `src/mac/data/*.json`) shows
-**no import or reference** to it from any **non-test, non-self `src/mac`** file.
-`_hermes` is excluded as a candidate but references *from* `_hermes` still count.
-Binary assets and `.venv` are excluded from the scan.
-
-Deterministic reproduction (no `rg` dependency; pure Python stdlib):
-
-```text
-python3 - <<'PY'
-import os, re
-SRC = "src/mac"
-modules = [n[:-3] for n in sorted(os.listdir(SRC))
-           if n.endswith(".py") and n != "__init__.py" and not n.startswith("_hermes")]
-scope = ["src", "tests", "scripts", "deploy", "docs", ".mac",
-         "ide", "desktop", "plugin", "skills", "docker"]
-extra = ["pyproject.toml", "setup.py", "Makefile", "conftest.py"]
-skip = {".png", ".jpg", ".jpeg", ".gif", ".wav", ".mp3", ".gz", ".zip",
-        ".tar", ".ico", ".pdf", ".woff", ".woff2", ".ttf", ".so", ".pyc"}
-paths = []
-for d in scope:
-    for base, dirs, fs in os.walk(d):
-        if ".venv" in dirs: dirs.remove(".venv")
-        if "__pycache__" in dirs: dirs.remove("__pycache__")
-        paths += [os.path.join(base, f) for f in fs
-                  if os.path.splitext(f)[1].lower() not in skip]
-paths += [f for f in extra if os.path.isfile(f)]
-text = {}
-for p in paths:
-    try: text["./" + p] = open(p, encoding="utf-8", errors="replace").read()
-    except Exception: text["./" + p] = ""
-def referenced_by_src(mod):
-    self_f = f"./src/mac/{mod}.py"
-    imp = re.compile(rf"(?:^|[^.\w])(?:import\s+mac\.{mod}(?:[.\s,]|$)|"
-                     rf"from\s+mac\.{mod}(?:[.\s]|$))", re.M)
-    imp3 = re.compile(rf"from\s+mac\s+import\s+[^\n]*\b{mod}\b")
-    dotted = re.compile(rf"\bmac\.{mod}\b")
-    for n, t in text.items():
-        if n == self_f or (f"mac.{mod}" not in t and "from mac import" not in t):
-            continue
-        if imp.search(t) or imp3.search(t) or dotted.search(t):
-            if n.startswith("./src/mac/") and "/_hermes/" not in n:
-                return True
-    return False
-cands = [m for m in modules if not referenced_by_src(m)]
-print(len(cands), "candidates:")
-for c in cands: print(" ", c)
-PY
-```
+The original inline scanner has been retired: its vendored-importer filter
+contradicted its stated scope. Use the executable gate
+[`scripts/dead-code-check.sh`](../../scripts/dead-code-check.sh) for its defined
+static checks. A static warning alone does not establish that deleting a module
+preserves dynamic callers or deployed behavior.
 
 ## 2–6. The reversed 2026-07-24 pass
 
