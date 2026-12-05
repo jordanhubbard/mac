@@ -17,6 +17,17 @@ security contracts:
 
 ## Managed Login
 
+Ordinary commands and login status/renewal honor an explicit `--profile`, then
+`MAC_PROFILE` (including the private deployment env file), then the activated
+profile. An explicitly requested fleet can select its unique matching profile;
+a configured default fleet cannot override an activated profile. New enrollment
+keeps its default profile name unless a profile or fleet is supplied.
+
+Authentication alone does not prove AgentBus access. The self-only AgentBus
+routes require an agent-scoped credential bound to the session identity, or an
+already-authorized administrator profile. A `read,write` profile can list agents
+while its inbox and broadcast requests are denied.
+
 From a shell on the hub, use the kernel-authenticated local console instead of
 SSH:
 

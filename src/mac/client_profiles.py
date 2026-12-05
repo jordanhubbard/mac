@@ -446,6 +446,32 @@ def list_profiles() -> List[Dict[str, Any]]:
     return result
 
 
+def select_profile_name(
+    explicit: Optional[str] = None,
+    *,
+    fleet: Optional[str] = None,
+    fallback_fleet: Optional[str] = None,
+) -> Optional[str]:
+    """Select a client without opening a tunnel or reading its credential.
+
+    A configured default fleet is a fallback, not an override of an activated
+    profile. An explicitly requested fleet may select its own unique profile.
+    """
+    if explicit:
+        return _name(explicit)
+    active = active_profile_name()
+    if active and not fleet:
+        return active
+    target = fleet or fallback_fleet
+    if target:
+        candidates = [item for item in list_profiles() if item.get("fleet") == target]
+        if len(candidates) == 1:
+            return str(candidates[0]["profile"])
+        if fleet and active and load_profile(active).get("fleet") not in (None, "", fleet):
+            return None
+    return active
+
+
 def load_profile(name: Optional[str] = None, *, include_token: bool = False) -> Dict[str, Any]:
     """Load the named (or active) client profile, optionally including its token."""
     selected = _name(name) if name else active_profile_name()

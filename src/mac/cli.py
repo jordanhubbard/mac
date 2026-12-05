@@ -918,6 +918,23 @@ def cmd_config_migrate_env_namespace(args: argparse.Namespace) -> None:
 
 
 def _login_profile(args: argparse.Namespace, *, fleet: Optional[str] = None) -> str:
+    if getattr(args, "login_action", None) in {"status", "renew"} or hasattr(
+        args, "logout_profile"
+    ):
+        from mac.client_profiles import select_profile_name
+        from mac.dispatch import _load_dotenv_into
+
+        env = dict(os.environ)
+        _load_dotenv_into(env)
+        selected = select_profile_name(
+            getattr(args, "login_profile", None)
+            or getattr(args, "logout_profile", None)
+            or getattr(args, "profile", None)
+            or env.get("MAC_PROFILE"),
+            fleet=fleet or env.get("MAC_FLEET"),
+        )
+        if selected:
+            return selected
     return str(
         getattr(args, "login_profile", None)
         or getattr(args, "logout_profile", None)

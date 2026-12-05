@@ -168,6 +168,65 @@ def test_dispatch_reconnects_ssh_tunnel_profile(isolated_mac_home, monkeypatch):
     assert called == ["rocky"]
 
 
+@pytest.mark.parametrize("fleet", [None, "rocky"])
+def test_active_profile_beats_default_fleet_but_not_requested_fleet(
+    isolated_mac_home, monkeypatch, fleet
+):
+    from mac.dispatch import _resolve_client_profile
+
+    install_enrollment_manifest(_manifest())
+    install_enrollment_manifest(_manifest(profile="operator", fleet="other"))
+    monkeypatch.setattr("mac.dispatch._effective_fleet", lambda args, env: "rocky")
+    args = argparse.Namespace(profile=None, fleet=fleet)
+
+    profile = _resolve_client_profile(args, {})
+
+    assert profile["profile"] == ("rocky" if fleet else "operator")
+
+
+@pytest.mark.parametrize("action", ["status", "renew"])
+@pytest.mark.parametrize("override", [None, "environment", "flag", "fleet"])
+def test_login_management_uses_same_profile_selection(
+    isolated_mac_home, monkeypatch, action, override
+):
+    from mac.cli import _login_profile
+
+    install_enrollment_manifest(_manifest())
+    install_enrollment_manifest(_manifest(profile="operator", fleet="other"))
+    monkeypatch.delenv("MAC_PROFILE", raising=False)
+    monkeypatch.delenv("MAC_FLEET", raising=False)
+    monkeypatch.setenv("MAC_DEPLOY_ENV_FILE", "/dev/null")
+    args = argparse.Namespace(login_action=action, login_profile=None, profile=None)
+    if override == "environment":
+        monkeypatch.setenv("MAC_PROFILE", "rocky")
+    elif override == "flag":
+        args.login_profile = "rocky"
+        monkeypatch.setenv("MAC_PROFILE", "operator")
+    expected = "operator" if override is None else "rocky"
+
+    assert _login_profile(args, fleet="rocky" if override == "fleet" else None) == expected
+
+
+def test_new_login_keeps_default_enrollment_name(isolated_mac_home, monkeypatch):
+    from mac.cli import _login_profile
+
+    install_enrollment_manifest(_manifest(profile="operator"))
+    args = argparse.Namespace(login_action=None, login_profile=None, profile=None)
+    assert _login_profile(args) == "default"
+
+
+def test_login_management_does_not_use_another_fleets_active_profile(
+    isolated_mac_home, monkeypatch
+):
+    from mac.cli import _login_profile
+
+    install_enrollment_manifest(_manifest(profile="operator", fleet="other"))
+    monkeypatch.delenv("MAC_PROFILE", raising=False)
+    monkeypatch.setenv("MAC_DEPLOY_ENV_FILE", "/dev/null")
+    args = argparse.Namespace(login_action="renew", login_profile=None, profile=None)
+    assert _login_profile(args, fleet="missing") == "missing"
+
+
 def test_legacy_migration_requires_explicit_admin_acknowledgement(isolated_mac_home, monkeypatch):
     fleets = isolated_mac_home / "fleets.yaml"
     env = isolated_mac_home / ".env"
