@@ -1135,14 +1135,22 @@ def login_status(profile: Optional[str] = None) -> Dict[str, Any]:
     reachable = _port_open(local_port) if local_port else mode == "direct"
     authenticated = False
     reason = "not_connected"
-    if reachable:
+    if reachable and mode == "ssh-tunnel" and not managed:
+        reason = "unmanaged_listener"
+    elif reachable:
         authenticated, reason = _validate_token(
             str(connection.get("api_url") or ""),
             str(credential.get("token") or ""),
             timeout=3,
         )
     status = (
-        "connected" if authenticated else ("stopped" if not reachable else "credential_rejected")
+        "connected"
+        if authenticated
+        else (
+            "stopped"
+            if not reachable
+            else ("unmanaged_listener" if reason == "unmanaged_listener" else "credential_rejected")
+        )
     )
     return {
         "status": status,
@@ -1217,22 +1225,11 @@ def renew_login(
             timeout=connect_timeout,
         )
         if not valid:
-            try:
-                _run_remote_action(
-                    spec,
-                    [
-                        remote_mac,
-                        "admin",
-                        "client",
-                        "revoke",
-                        client_id,
-                        "--actor",
-                        "mac-login-renew-rollback",
-                    ],
-                    timeout=connect_timeout,
-                )
-            finally:
-                raise ClientLoginError("renewed credential failed validation (%s)" % reason)
+            # Rotation already invalidated the previous bearer. Revoking the
+            # identity here would also destroy the independent SSH retry path.
+            raise ClientLoginError(
+                "renewed credential failed validation (%s); retry over SSH" % reason
+            )
         install_enrollment_manifest(updated, profile_override=selected, activate=False)
         return {
             "status": "renewed",

@@ -606,7 +606,7 @@ def test_renew_rotates_only_after_validation(login_files, monkeypatch):
     )
     with pytest.raises(client_login.ClientLoginError, match="failed validation"):
         client_login.renew_login("production")
-    assert actions and "revoke" in actions[0]
+    assert not actions, "failed verification must preserve independent SSH recovery"
     assert first["credential"]["token"] != second["credential"]["token"]
     stored = load_profile("production", include_token=True)
     assert stored["credential"]["token"] == second["credential"]["token"]
@@ -1072,3 +1072,41 @@ def test_renew_expired_stopped_tunnel_uses_new_credential(login_files, monkeypat
     assert stored["connection"] == first["connection"]
     assert stored["ssh"] == first["ssh"]
     assert events == ["renew", "transport"]
+
+
+def test_status_does_not_send_bearer_to_an_unmanaged_listener(login_files, monkeypatch):
+    _install(login_files)
+    monkeypatch.setattr(client_login, "_read_state", lambda _: {})
+    monkeypatch.setattr(client_login, "_port_open", lambda _: True)
+
+    def validate(*_a, **_kw):
+        raise AssertionError("bearer sent to unowned local port")
+
+    monkeypatch.setattr(client_login, "_validate_token", validate)
+    status = client_login.login_status("production")
+    assert status["status"] == "unmanaged_listener"
+    assert not status["authenticated"]
+
+
+def test_failed_renewal_validation_leaves_identity_retryable(login_files, monkeypatch):
+    _install(login_files)
+    actions = []
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_kw: (spec, None))
+    monkeypatch.setattr(client_login, "_resolve_remote_mac", lambda *_a, **_kw: "/managed/mac")
+    monkeypatch.setattr(client_login, "_ensure_session_unlocked", lambda *_a, **_kw: {})
+    monkeypatch.setattr(
+        client_login,
+        "_run_remote_json",
+        lambda *_a, **_kw: _manifest("mac_client_replacement_token_1234567890", version=2),
+    )
+    monkeypatch.setattr(
+        client_login, "_run_remote_action", lambda *_a, **_kw: actions.append("revoke")
+    )
+    monkeypatch.setattr(
+        client_login, "_validate_token", lambda *_a, **_kw: (False, "hub_unreachable")
+    )
+    with pytest.raises(client_login.ClientLoginError, match="retry over SSH"):
+        client_login.renew_login("production")
+    assert not actions
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_kw: (True, "authenticated"))
+    assert client_login.renew_login("production")["status"] == "renewed"
