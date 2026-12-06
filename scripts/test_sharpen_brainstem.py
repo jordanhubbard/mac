@@ -54,6 +54,7 @@ def test_collect_recent_efficacy_is_bounded_and_actionable(monkeypatch):
         "stranded": 3,
         "critical_stranded": 1,
         "recent_claim_failures": 4,
+        "claim_failure_causes": [],
     }
 
 
@@ -95,6 +96,43 @@ def test_collect_recent_efficacy_handles_empty_decisions_and_rounds(monkeypatch)
     assert metrics["recent_claim_failures"] == 0
 
 
+def test_collect_recent_efficacy_surfaces_latest_dispatch_failure_causes(monkeypatch):
+    payload = {
+        "window": {"hours": 24.0},
+        "throughput": {},
+        "active": {},
+        "stranding": {},
+        "dispatch": {
+            "recent_rounds": [
+                {
+                    "claim_failure_count": 3,
+                    "detail": {
+                        "claim_failures": [
+                            {"reason": "ValidationError: release_mismatch"},
+                            {"reason": "ValidationError: release_mismatch"},
+                            {"reason": "ValidationError: agent_held"},
+                        ]
+                    },
+                }
+            ]
+        },
+    }
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=json.dumps(payload), stderr=""
+        ),
+    )
+
+    metrics = module.collect_recent_efficacy({})
+
+    assert metrics["claim_failure_causes"] == [
+        ("release_mismatch", 2),
+        ("agent_held", 1),
+    ]
+
+
 def test_covered_hot_nodes_match_current_per_node_hints():
     assert {
         "5110baca",
@@ -102,6 +140,10 @@ def test_covered_hot_nodes_match_current_per_node_hints():
         "059a7f20",
         "sensing_platform_design",
         "precis_mcp_tool_surface",
+        "fleet_brain_db",
+        "196cbd60",
+        "bw_state_run222_20261121",
+        "hyperbolic_vs_cartesian_topology",
     } <= module.BRAINSTEM_COVERED_NODE_IDS
 
 
@@ -151,6 +193,65 @@ def test_load_soul_uses_postgres_when_configured(monkeypatch, tmp_path):
             "metadata": {"source": "pg"},
         }
     }
+
+
+def test_ensure_pg_runtime_reexecs_with_postgres_enabled_python(monkeypatch, tmp_path):
+    pg_python = tmp_path / "venv" / "bin" / "python"
+    pg_python.parent.mkdir(parents=True)
+    pg_python.touch()
+    calls = []
+
+    monkeypatch.setattr(module, "PG_PYTHON_CANDIDATES", (pg_python,))
+    monkeypatch.setattr(module, "_pg_driver_available", lambda: False)
+    monkeypatch.setattr(module.sys, "executable", "/usr/bin/python3")
+
+    class ReexecCalled(Exception):
+        pass
+
+    def fake_execve(*args):
+        calls.append(args)
+        raise ReexecCalled
+
+    monkeypatch.setattr(module.os, "execve", fake_execve)
+
+    env = {"SOUL_PG_URL": "postgresql://example/agent_brain", "MARKER": "kept"}
+    try:
+        module.ensure_pg_runtime(env)
+    except ReexecCalled:
+        pass
+    else:
+        raise AssertionError("expected re-exec")
+
+    assert calls == [(str(pg_python), [str(pg_python), str(module.SCRIPT_PATH)], env)]
+
+
+def test_ensure_pg_runtime_does_not_reexec_without_postgres(monkeypatch):
+    monkeypatch.setattr(
+        module.os,
+        "execve",
+        lambda *args: (_ for _ in ()).throw(AssertionError("unexpected re-exec")),
+    )
+
+    module.ensure_pg_runtime({})
+
+
+def test_ensure_pg_runtime_reexecs_when_venv_symlink_resolves_to_same_base_python(
+    monkeypatch, tmp_path
+):
+    pg_python = tmp_path / "venv" / "bin" / "python"
+    pg_python.parent.mkdir(parents=True)
+    pg_python.touch()
+    calls = []
+
+    monkeypatch.setattr(module, "PG_PYTHON_CANDIDATES", (pg_python,))
+    monkeypatch.setattr(module, "_pg_driver_available", lambda: False)
+    monkeypatch.setattr(module.sys, "executable", str(pg_python.resolve()))
+    monkeypatch.setattr(module.sys, "prefix", "/base-python")
+    monkeypatch.setattr(module.os, "execve", lambda *args: calls.append(args))
+
+    module.ensure_pg_runtime({"SOUL_PG_URL": "postgresql://example/agent_brain"})
+
+    assert calls and calls[0][0] == str(pg_python)
 
 
 def test_load_soul_does_not_fall_back_to_stale_json_on_pg_failure(monkeypatch, tmp_path):
