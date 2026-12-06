@@ -34,6 +34,11 @@ from pathlib import Path
 MAC_REPO_SRC = Path.home() / ".mac" / "src" / "mac" / "src"
 sys.path.insert(0, str(MAC_REPO_SRC))
 
+SCRIPT_PATH = Path(__file__).resolve()
+PG_PYTHON_CANDIDATES = (
+    Path.home() / ".mac" / "src" / "mac" / ".venv" / "bin" / "python",
+    Path.home() / ".mac" / "venv" / "bin" / "python",
+)
 SOUL_JSON = Path.home() / ".hermes" / "soul.json"
 SOUL_PG_URL_FILE = Path.home() / ".hermes" / "soul_pg.url"
 BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_brainstem.py"
@@ -50,7 +55,28 @@ BRAINSTEM_COVERED_NODE_IDS = {
     "059a7f20",
     "sensing_platform_design",
     "precis_mcp_tool_surface",
+    "0413b14b",
 }
+
+
+def _pg_driver_available():
+    try:
+        import psycopg  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def ensure_pg_runtime(env=None):
+    """Re-exec in MAC's postgres-enabled venv when cron's interpreter lacks psycopg."""
+    env = os.environ if env is None else env
+    pg_configured = bool(env.get("SOUL_PG_URL") or SOUL_PG_URL_FILE.exists())
+    if not pg_configured or _pg_driver_available():
+        return
+    for python in PG_PYTHON_CANDIDATES:
+        if python.is_file() and Path(sys.executable).resolve() != python.resolve():
+            os.execve(str(python), [str(python), str(SCRIPT_PATH)], dict(env))
+    raise RuntimeError("Postgres soul is configured, but no postgres-enabled MAC Python was found.")
 
 
 def collect_recent_efficacy(env):
@@ -165,6 +191,7 @@ def section(title):
 
 
 def main():
+    ensure_pg_runtime()
     print(f"# Brainstem Sharpening Report — {NOW_DT.strftime('%Y-%m-%d %H:%M UTC')}")
     print("This is context for the LLM improvement cron. Act on what matters.")
 

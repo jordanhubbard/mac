@@ -108,6 +108,19 @@ class TestDaysSince:
         assert _days_since("not-a-date") is None
 
 
+def test_published_quest_hint_requires_live_milestone_verification():
+    g = SoulGraph(name="quest")
+    g.add(
+        "Achieve the first autonomous multi-agent scientific publication.",
+        pinned=True,
+        node_id="0413b14b",
+    )
+
+    hints = _hints_for_splay("0413b14b", g)
+
+    assert any("published milestone" in hint and "live evidence" in hint for hint in hints)
+
+
 class TestLinkDensity:
     def test_empty_graph(self):
         g = SoulGraph(name="e")

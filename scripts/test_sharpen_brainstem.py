@@ -153,6 +153,46 @@ def test_load_soul_uses_postgres_when_configured(monkeypatch, tmp_path):
     }
 
 
+def test_ensure_pg_runtime_reexecs_with_postgres_enabled_python(monkeypatch, tmp_path):
+    pg_python = tmp_path / "venv" / "bin" / "python"
+    pg_python.parent.mkdir(parents=True)
+    pg_python.touch()
+    calls = []
+
+    monkeypatch.setattr(module, "PG_PYTHON_CANDIDATES", (pg_python,))
+    monkeypatch.setattr(module, "_pg_driver_available", lambda: False)
+    monkeypatch.setattr(module.sys, "executable", "/usr/bin/python3")
+
+    class ReexecCalled(Exception):
+        pass
+
+    def fake_execve(*args):
+        calls.append(args)
+        raise ReexecCalled
+
+    monkeypatch.setattr(module.os, "execve", fake_execve)
+
+    env = {"SOUL_PG_URL": "postgresql://example/agent_brain", "MARKER": "kept"}
+    try:
+        module.ensure_pg_runtime(env)
+    except ReexecCalled:
+        pass
+    else:
+        raise AssertionError("expected re-exec")
+
+    assert calls == [(str(pg_python), [str(pg_python), str(module.SCRIPT_PATH)], env)]
+
+
+def test_ensure_pg_runtime_does_not_reexec_without_postgres(monkeypatch):
+    monkeypatch.setattr(
+        module.os,
+        "execve",
+        lambda *args: (_ for _ in ()).throw(AssertionError("unexpected re-exec")),
+    )
+
+    module.ensure_pg_runtime({})
+
+
 def test_load_soul_does_not_fall_back_to_stale_json_on_pg_failure(monkeypatch, tmp_path):
     class BrokenSoulGraphPG:
         @classmethod

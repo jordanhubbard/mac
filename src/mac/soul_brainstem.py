@@ -304,6 +304,14 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "External grounding required [36cac418 §3]."
         )
 
+    # Original publication quest: historical goal text, achieved milestone needs live proof.
+    if node_id == "0413b14b":
+        hints.append(
+            "📚 This is the original publication quest, not a current blocker. "
+            "Before reporting status, verify the published milestone against live evidence "
+            "(clawXiv URLs and current publication records), then choose a successor frontier."
+        )
+
     # exploration_process: busiest node — orient from live evidence, not a dated frontier
     if node_id == "exploration_process":
         n_today = _nodes_written_today(graph)
