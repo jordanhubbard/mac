@@ -74,8 +74,11 @@ def ensure_pg_runtime(env=None):
     if not pg_configured or _pg_driver_available():
         return
     for python in PG_PYTHON_CANDIDATES:
-        if python.is_file() and Path(sys.executable).resolve() != python.resolve():
+        # Do not compare resolved executables: a venv's python commonly symlinks
+        # to the same base binary while selecting a different sys.prefix/site-packages.
+        if python.is_file() and Path(sys.prefix) != python.parent.parent:
             os.execve(str(python), [str(python), str(SCRIPT_PATH)], dict(env))
+            return  # reached only by tests; successful execve never returns
     raise RuntimeError("Postgres soul is configured, but no postgres-enabled MAC Python was found.")
 
 

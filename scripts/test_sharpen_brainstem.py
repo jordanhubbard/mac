@@ -193,6 +193,25 @@ def test_ensure_pg_runtime_does_not_reexec_without_postgres(monkeypatch):
     module.ensure_pg_runtime({})
 
 
+def test_ensure_pg_runtime_reexecs_when_venv_symlink_resolves_to_same_base_python(
+    monkeypatch, tmp_path
+):
+    pg_python = tmp_path / "venv" / "bin" / "python"
+    pg_python.parent.mkdir(parents=True)
+    pg_python.touch()
+    calls = []
+
+    monkeypatch.setattr(module, "PG_PYTHON_CANDIDATES", (pg_python,))
+    monkeypatch.setattr(module, "_pg_driver_available", lambda: False)
+    monkeypatch.setattr(module.sys, "executable", str(pg_python.resolve()))
+    monkeypatch.setattr(module.sys, "prefix", "/base-python")
+    monkeypatch.setattr(module.os, "execve", lambda *args: calls.append(args))
+
+    module.ensure_pg_runtime({"SOUL_PG_URL": "postgresql://example/agent_brain"})
+
+    assert calls and calls[0][0] == str(pg_python)
+
+
 def test_load_soul_does_not_fall_back_to_stale_json_on_pg_failure(monkeypatch, tmp_path):
     class BrokenSoulGraphPG:
         @classmethod
