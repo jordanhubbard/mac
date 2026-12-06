@@ -190,3 +190,88 @@ def test_main_reports_json(tmp_path: Path, capsys) -> None:
     assert soul_install.main(["--hermes-home", str(home), "--python", PY]) == 0
     out = json.loads(capsys.readouterr().out)
     assert out["status"] == "ok" and out["mcp_server"] == "added"
+
+
+def test_server_block_includes_pg_url_and_agent(tmp_path: Path) -> None:
+    soul_file = tmp_path / "soul.json"
+    block = soul_install.server_block(
+        PY,
+        soul_file,
+        pg_url="postgresql://fleet_agent@hub:5432/agent_brain",
+        agent="natasha",
+    )
+    block_text = "\n".join(block)
+    assert "--pg-url" in block_text
+    assert "postgresql://fleet_agent@hub:5432/agent_brain" in block_text
+    assert "--agent" in block_text
+    assert "natasha" in block_text
+    # --soul-file must still be present
+    assert "--soul-file" in block_text
+
+
+def test_server_block_without_pg_url_has_no_pg_flags(tmp_path: Path) -> None:
+    soul_file = tmp_path / "soul.json"
+    block = soul_install.server_block(PY, soul_file)
+    block_text = "\n".join(block)
+    assert "--pg-url" not in block_text
+    assert "--agent" not in block_text
+
+
+def test_ensure_mcp_server_with_pg_url_round_trips_through_yaml(tmp_path: Path) -> None:
+    home = _home(tmp_path)
+    config = home / "config.yaml"
+    pg_url = "postgresql://fleet_agent@hub:5432/agent_brain"
+    result = soul_install.ensure_mcp_server(
+        config, PY, home / "soul.json", pg_url=pg_url, agent="natasha"
+    )
+    assert result == "added"
+
+    parsed = yaml.safe_load(config.read_text())
+    args = parsed["mcp_servers"]["soul"]["args"]
+    idx = args.index("--pg-url")
+    assert args[idx + 1] == pg_url
+    idx2 = args.index("--agent")
+    assert args[idx2 + 1] == "natasha"
+
+
+def test_adding_pg_url_to_existing_install_returns_updated(tmp_path: Path) -> None:
+    home = _home(tmp_path)
+    config = home / "config.yaml"
+    # First install without pg_url
+    soul_install.ensure_mcp_server(config, PY, home / "soul.json")
+    # Now add pg_url — should be "updated"
+    result = soul_install.ensure_mcp_server(
+        config,
+        PY,
+        home / "soul.json",
+        pg_url="postgresql://fleet_agent@hub:5432/agent_brain",
+    )
+    assert result == "updated"
+    parsed = yaml.safe_load(config.read_text())
+    assert "--pg-url" in parsed["mcp_servers"]["soul"]["args"]
+
+
+def test_main_accepts_pg_url_and_agent_flags(tmp_path: Path, capsys) -> None:
+    home = _home(tmp_path)
+    rc = soul_install.main(
+        [
+            "--hermes-home",
+            str(home),
+            "--python",
+            PY,
+            "--pg-url",
+            "postgresql://fleet_agent@hub:5432/agent_brain",
+            "--agent",
+            "natasha",
+        ]
+    )
+    assert rc == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["status"] == "ok"
+    assert out["mcp_server"] == "added"
+    parsed = yaml.safe_load((home / "config.yaml").read_text())
+    args = parsed["mcp_servers"]["soul"]["args"]
+    assert "--pg-url" in args
+    assert "postgresql://fleet_agent@hub:5432/agent_brain" in args
+    assert "--agent" in args
+    assert "natasha" in args
