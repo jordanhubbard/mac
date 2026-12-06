@@ -521,6 +521,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_USER` | str | consumer-defined | core | Core setting: user. |
 | `MAC_VALIDATE_REMOTE_REFS` | bool | consumer-defined | core | Core setting: validate remote refs. |
 | `MAC_VENV` | str | consumer-defined | core | Core setting: venv. |
+| `MAC_VENV_PYTHON` | str | consumer-defined | core | Core setting: venv python. |
 | `MAC_VERSION` | str | consumer-defined | core | Core setting: version. |
 | `MAC_WEBDAV_BIND_ADDR` | str | consumer-defined | webdav-publish | Webdav Publish setting: webdav bind addr. |
 | `MAC_WEBDAV_MAX_UPLOAD_BYTES` | int | consumer-defined | webdav-publish | Webdav Publish setting: webdav max upload bytes. |

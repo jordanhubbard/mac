@@ -30,10 +30,14 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 MAC_REPO_SRC = Path.home() / ".mac" / "src" / "mac" / "src"
 sys.path.insert(0, str(MAC_REPO_SRC))
 
+SCRIPT_PATH = Path(__file__).resolve()
+MAC_VENV_PYTHON = Path.home() / ".mac" / "src" / "mac" / ".venv" / "bin" / "python"
+REEXEC_GUARD = "SHARPEN_BRAINSTEM_REEXEC"
 SOUL_JSON = Path.home() / ".hermes" / "soul.json"
 SOUL_PG_URL_FILE = Path.home() / ".hermes" / "soul_pg.url"
 BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_brainstem.py"
@@ -51,6 +55,50 @@ BRAINSTEM_COVERED_NODE_IDS = {
     "sensing_platform_design",
     "precis_mcp_tool_surface",
 }
+
+
+def _psycopg_available():
+    try:
+        import psycopg  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def ensure_postgres_runtime(env=None):
+    """Re-exec once in MAC's postgres-enabled venv when the live soul needs it."""
+    env = dict(os.environ if env is None else env)
+    pg_configured = bool(env.get("SOUL_PG_URL") or SOUL_PG_URL_FILE.exists())
+    if not pg_configured or _psycopg_available():
+        return
+    if env.get(REEXEC_GUARD) == "1":
+        raise RuntimeError(
+            "Postgres soul is configured, but psycopg is unavailable after re-exec "
+            f"with {MAC_VENV_PYTHON}."
+        )
+    if not MAC_VENV_PYTHON.exists():
+        raise RuntimeError(
+            "Postgres soul is configured, but the MAC postgres-enabled Python is missing: "
+            f"{MAC_VENV_PYTHON}"
+        )
+    env[REEXEC_GUARD] = "1"
+    os.execve(str(MAC_VENV_PYTHON), [str(MAC_VENV_PYTHON), str(SCRIPT_PATH)], env)
+
+
+def resolve_soul_pg_url(env=None):
+    """Resolve the soul DSN, preferring local peer-auth for Rocky's own database."""
+    env = os.environ if env is None else env
+    explicit = env.get("SOUL_PG_URL")
+    if explicit:
+        return explicit
+    if not SOUL_PG_URL_FILE.exists():
+        return None
+    configured = SOUL_PG_URL_FILE.read_text().strip()
+    parsed = urlparse(configured)
+    agent = (env.get("SOUL_PG_AGENT") or env.get("MAC_AGENT_ID") or "").removeprefix("agent_")
+    if agent == "rocky" and parsed.path == "/agent_brain":
+        return "postgresql:///agent_brain?host=/tmp"
+    return configured
 
 
 def collect_recent_efficacy(env):
@@ -139,9 +187,7 @@ def _soul_graph_pg_class():
 
 def load_soul(env=None):
     env = os.environ if env is None else env
-    pg_url = env.get("SOUL_PG_URL") or (
-        SOUL_PG_URL_FILE.read_text().strip() if SOUL_PG_URL_FILE.exists() else None
-    )
+    pg_url = resolve_soul_pg_url(env)
     if pg_url:
         agent = env.get("SOUL_PG_AGENT") or env.get("MAC_AGENT_ID") or "bullwinkle"
         agent = agent.removeprefix("agent_")
@@ -417,4 +463,5 @@ PRINCIPLE:
 
 
 if __name__ == "__main__":
+    ensure_postgres_runtime()
     main()

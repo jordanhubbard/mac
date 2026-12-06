@@ -296,12 +296,13 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "Which leg is weakest right now?"
         )
 
-    # Grand quest: state check
+    # Grand quest: treat the node as orientation, never as proof of progress.
     if node_id == "grand_quest":
+        ac = getattr(node, "access_count", "?")
         hints.append(
-            "🏔 Grand quest: achieved (clawxiv.2611.00003+). "
-            "Successor: push theoretical frontier of continually-trained agent identity. "
-            "External grounding required [36cac418 §3]."
+            f"🏔 Grand quest orientation ({ac} accesses). Do not infer progress from this node. "
+            "Verify the current frontier against the task ledger, peer results, and external "
+            "outcome evidence before claiming advancement."
         )
 
     # exploration_process: busiest node — orient from live evidence, not a dated frontier

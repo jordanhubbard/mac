@@ -336,6 +336,17 @@ class TestHintsForSplay:
         hints = _hints_for_splay("cts_synthesis", g)
         assert any("⚡" in h or "CTS" in h for h in hints)
 
+    def test_grand_quest_requires_live_evidence_before_claiming_progress(self):
+        g = _graph()
+        g.add("Grand quest state", tags={"identity"}, node_id="grand_quest")
+        g.nodes["grand_quest"].access_count = 144
+
+        hints = _hints_for_splay("grand_quest", g)
+
+        assert any("144 accesses" in h for h in hints)
+        assert any("task ledger" in h and "external outcome evidence" in h for h in hints)
+        assert any("Do not infer progress from this node" in h for h in hints)
+
     def test_exploration_process_uses_dynamic_access_count_and_live_checks(self):
         g = _graph()
         g.add("Current exploration process", tags={"identity"}, node_id="exploration_process")

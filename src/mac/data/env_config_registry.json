@@ -169,6 +169,7 @@
       "deploy/systemd/mac-openshell-supervisor.service",
       "scripts/run-contract-tests.sh",
       "scripts/sharpen_brainstem.py",
+      "scripts/test_sharpen_brainstem.py",
       "src/mac/agent_liveness.py",
       "src/mac/cli.py",
       "src/mac/evidence_cli.py",
@@ -6159,6 +6160,17 @@
     "sources": [
       "scripts/bootstrap-project.py",
       "scripts/run-lint.sh"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
+    "description": "Core setting: venv python.",
+    "family": "core",
+    "name": "MAC_VENV_PYTHON",
+    "retired": false,
+    "sources": [
+      "scripts/test_sharpen_brainstem.py"
     ],
     "type": "str"
   },

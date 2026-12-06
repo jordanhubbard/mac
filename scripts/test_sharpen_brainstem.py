@@ -95,6 +95,54 @@ def test_collect_recent_efficacy_handles_empty_decisions_and_rounds(monkeypatch)
     assert metrics["recent_claim_failures"] == 0
 
 
+def test_reexecs_into_postgres_venv_when_current_python_lacks_psycopg(monkeypatch, tmp_path):
+    venv_python = tmp_path / "venv" / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.write_text("")
+    calls = []
+    monkeypatch.setattr(module, "MAC_VENV_PYTHON", venv_python)
+    monkeypatch.setattr(module, "_psycopg_available", lambda: False)
+    monkeypatch.setattr(module.os, "execve", lambda *args: calls.append(args))
+    monkeypatch.delenv(module.REEXEC_GUARD, raising=False)
+
+    module.ensure_postgres_runtime({"SOUL_PG_URL": "postgresql://example/agent_brain"})
+
+    assert calls
+    executable, argv, env = calls[0]
+    assert executable == str(venv_python)
+    assert argv == [str(venv_python), str(module.SCRIPT_PATH)]
+    assert env[module.REEXEC_GUARD] == "1"
+
+
+def test_does_not_reexec_without_postgres_configuration(monkeypatch, tmp_path):
+    monkeypatch.setattr(module, "SOUL_PG_URL_FILE", tmp_path / "absent-soul-pg.url")
+    monkeypatch.setattr(module, "_psycopg_available", lambda: False)
+    monkeypatch.setattr(
+        module.os,
+        "execve",
+        lambda *args: (_ for _ in ()).throw(AssertionError("unexpected re-exec")),
+    )
+
+    module.ensure_postgres_runtime({})
+
+
+def test_rocky_uses_local_agent_brain_for_file_configuration(monkeypatch, tmp_path):
+    pg_file = tmp_path / "soul_pg.url"
+    pg_file.write_text("postgresql://fleet_agent@hub/agent_brain\n")
+    monkeypatch.setattr(module, "SOUL_PG_URL_FILE", pg_file)
+
+    assert module.resolve_soul_pg_url({"MAC_AGENT_ID": "agent_rocky"}) == (
+        "postgresql:///agent_brain?host=/tmp"
+    )
+
+
+def test_explicit_pg_url_is_never_rewritten(monkeypatch, tmp_path):
+    monkeypatch.setattr(module, "SOUL_PG_URL_FILE", tmp_path / "absent")
+    explicit = "postgresql://fleet_agent@example.test/agent_brain"
+
+    assert module.resolve_soul_pg_url({"SOUL_PG_URL": explicit}) == explicit
+
+
 def test_covered_hot_nodes_match_current_per_node_hints():
     assert {
         "5110baca",
