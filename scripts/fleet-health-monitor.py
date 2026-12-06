@@ -241,27 +241,56 @@ def check_critical_processes():
     return [{"metric": "process", "level": level, "detail": detail}]
 
 
-def check_cron_staleness():
+def _parse_cron_time(value):
+    if not value:
+        return None
+    try:
+        parsed = datetime.datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=datetime.timezone.utc)
+    return parsed
+
+
+def cron_job_is_stale(job, now=None, grace_min=CRON_STALE_MIN):
+    """Return staleness detail only after a scheduled run missed its grace window."""
+    if not job.get("enabled", True) or job.get("state") in {"deleted", "disabled", "paused"}:
+        return None
+    current = now or datetime.datetime.now(datetime.timezone.utc)
+    if current.tzinfo is None:
+        current = current.replace(tzinfo=datetime.timezone.utc)
+    last_run = _parse_cron_time(job.get("last_run_at"))
+    next_run = _parse_cron_time(job.get("next_run_at"))
+    if next_run is not None:
+        overdue_min = (current - next_run).total_seconds() / 60
+        if overdue_min <= grace_min:
+            return None
+        return f"missed expected run by {round(overdue_min)}min"
+    schedule = job.get("schedule") or {}
+    if schedule.get("kind") == "interval" and last_run is not None:
+        interval_min = float(schedule.get("minutes") or 0)
+        overdue_min = (current - last_run).total_seconds() / 60 - interval_min
+        if overdue_min > grace_min:
+            return f"interval run overdue by {round(overdue_min)}min"
+    return None
+
+
+def check_cron_staleness(jobs_path=None, now=None):
+    jobs_path = pathlib.Path(jobs_path or pathlib.Path.home() / ".hermes/cron/jobs.json")
+    try:
+        jobs = (json.loads(jobs_path.read_text()) or {}).get("jobs", [])
+    except (OSError, json.JSONDecodeError):
+        return []
     alerts = []
-    cron_output = pathlib.Path.home() / ".hermes/cron/output"
-    if not cron_output.exists():
-        return alerts
-    cutoff = time.time() - (CRON_STALE_MIN * 60)
-    by_job = {}
-    for f in cron_output.iterdir():
-        if f.is_file():
-            mtime = f.stat().st_mtime
-            prefix = "_".join(f.stem.split("_")[:-1]) or f.stem
-            if prefix not in by_job or mtime > by_job[prefix]:
-                by_job[prefix] = mtime
-    for job, mtime in by_job.items():
-        age_min = round((time.time() - mtime) / 60)
-        if age_min > CRON_STALE_MIN:
+    for job in jobs:
+        detail = cron_job_is_stale(job, now=now)
+        if detail:
             alerts.append(
                 {
                     "metric": "cron",
                     "level": "WARN",
-                    "detail": f"Cron '{job}' last ran {age_min}min ago",
+                    "detail": f"Cron '{job.get('name') or job.get('id', '?')}' {detail}",
                 }
             )
     return alerts

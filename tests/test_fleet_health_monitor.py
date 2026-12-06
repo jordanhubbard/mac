@@ -55,3 +55,71 @@ def test_configured_soul_pg_url_reads_pg_url_argument(tmp_path):
         + chr(10)
     )
     assert monitor.configured_soul_pg_url(config) == "postgresql://fleet/db"
+
+
+def _job(**overrides):
+    job = {
+        "id": "job-1",
+        "name": "weekly-thinking",
+        "enabled": True,
+        "state": "scheduled",
+        "schedule": {"kind": "cron", "expr": "0 9 * * 4"},
+        "last_run_at": "2026-12-03T09:00:00+00:00",
+        "next_run_at": "2026-12-10T09:00:00+00:00",
+    }
+    job.update(overrides)
+    return job
+
+
+def test_weekly_job_is_not_stale_between_expected_runs():
+    import datetime
+
+    monitor = load_monitor()
+    now = datetime.datetime(2026, 12, 6, 12, tzinfo=datetime.timezone.utc)
+    assert monitor.cron_job_is_stale(_job(), now=now) is None
+
+
+def test_hourly_job_warns_only_after_expected_run_plus_grace():
+    import datetime
+
+    monitor = load_monitor()
+    job = _job(
+        name="hourly",
+        schedule={"kind": "cron", "expr": "55 * * * *"},
+        next_run_at="2026-12-06T10:55:00+00:00",
+    )
+    now = datetime.datetime(2026, 12, 6, 12, 30, tzinfo=datetime.timezone.utc)
+    assert "missed expected run by 95min" == monitor.cron_job_is_stale(job, now=now)
+
+
+def test_interval_job_uses_interval_when_next_run_is_missing():
+    import datetime
+
+    monitor = load_monitor()
+    job = _job(
+        schedule={"kind": "interval", "minutes": 60},
+        last_run_at="2026-12-06T09:00:00+00:00",
+        next_run_at=None,
+    )
+    now = datetime.datetime(2026, 12, 6, 11, 31, tzinfo=datetime.timezone.utc)
+    assert "interval run overdue by 91min" == monitor.cron_job_is_stale(job, now=now)
+
+
+def test_disabled_jobs_are_ignored():
+    import datetime
+
+    monitor = load_monitor()
+    now = datetime.datetime(2026, 12, 20, tzinfo=datetime.timezone.utc)
+    assert monitor.cron_job_is_stale(_job(enabled=False), now=now) is None
+
+
+def test_orphaned_outputs_do_not_create_alerts(tmp_path):
+    import datetime
+    import json
+
+    monitor = load_monitor()
+    jobs_path = tmp_path / "jobs.json"
+    jobs_path.write_text(json.dumps({"jobs": [_job()]}))
+    (tmp_path / "orphaned-output.md").write_text("old output")
+    now = datetime.datetime(2026, 12, 6, 12, tzinfo=datetime.timezone.utc)
+    assert monitor.check_cron_staleness(jobs_path=jobs_path, now=now) == []
