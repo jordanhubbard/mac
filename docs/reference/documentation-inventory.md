@@ -183,6 +183,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/hermes-runtime-ownership.md`](../investigations/hermes-runtime-ownership.md) | Hermes deployment ownership investigation |
 | supplemental reference | [`investigations/hub-cpu-20261126.md`](../investigations/hub-cpu-20261126.md) | Hub CPU and World4D containment |
 | supplemental reference | [`investigations/know-the-mountain-ingest-design.md`](../investigations/know-the-mountain-ingest-design.md) | Know the Mountain — Sensor Ingestion MVP Design |
+| supplemental reference | [`investigations/openshell-firewall-absent-bridge-20261203.md`](../investigations/openshell-firewall-absent-bridge-20261203.md) | OpenShell firewall recovery when a Docker bridge disappears |
 | supplemental reference | [`investigations/process-summary.md`](../investigations/process-summary.md) | Process Summary: Substrate Asymmetry Paper |
 | supplemental reference | [`investigations/q52-cross-agent-synthesis.md`](../investigations/q52-cross-agent-synthesis.md) | Q52: Cross-Agent Synthesis Experiment — Fleet Compounding Probe |
 | supplemental reference | [`investigations/read-only-verifier-process-ownership.md`](../investigations/read-only-verifier-process-ownership.md) | Read-only verifier process ownership |
