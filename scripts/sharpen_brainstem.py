@@ -57,6 +57,10 @@ BRAINSTEM_COVERED_NODE_IDS = {
     "sensing_platform_design",
     "precis_mcp_tool_surface",
     "0413b14b",
+    "fleet_brain_db",
+    "196cbd60",
+    "bw_state_run222_20261121",
+    "hyperbolic_vs_cartesian_topology",
 }
 
 

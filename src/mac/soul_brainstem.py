@@ -331,6 +331,34 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "and live fleet state first."
         )
 
+    # Infrastructure plan: useful orientation, but the database has evolved since this snapshot.
+    if node_id == "fleet_brain_db":
+        hints.append(
+            "🗄 Infrastructure plan, not live schema. Verify current tables, migrations, "
+            "task throughput, and release health before treating any listed target as present."
+        )
+
+    # Chronicle: preserves the thesis, not current implementation status.
+    if node_id == "196cbd60":
+        hints.append(
+            "📜 This chronicle is a design narrative. Preserve its physical/semantic bridge, "
+            "but verify every claimed component and outcome against live fleet evidence."
+        )
+
+    # Run 222 state pointer: explicitly stale operational state.
+    if node_id == "bw_state_run222_20261121":
+        hints.append(
+            "🕰 Historical state pointer from Run 222. Do not execute its weather, training, "
+            "paper-count, or next-turn claims; load current canonical state instead."
+        )
+
+    # Geometry synthesis: conceptual architecture until measured in the deployed substrate.
+    if node_id == "hyperbolic_vs_cartesian_topology":
+        hints.append(
+            "📐 Treat the two-layer geometry as a design hypothesis, not demonstrated efficacy. "
+            "Ask what deployed retrieval or physical-world measurement falsifies it."
+        )
+
     # sensing_platform_design: physical world grounding
     if node_id == "sensing_platform_design":
         hints.append(

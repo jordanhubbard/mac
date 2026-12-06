@@ -121,6 +121,24 @@ def test_published_quest_hint_requires_live_milestone_verification():
     assert any("published milestone" in hint and "live evidence" in hint for hint in hints)
 
 
+@pytest.mark.parametrize(
+    ("node_id", "expected"),
+    [
+        ("fleet_brain_db", "live schema"),
+        ("196cbd60", "chronicle"),
+        ("bw_state_run222_20261121", "historical state pointer"),
+        ("hyperbolic_vs_cartesian_topology", "design hypothesis"),
+    ],
+)
+def test_hot_node_hints_demand_current_evidence(node_id, expected):
+    g = SoulGraph(name="hot")
+    g.add("historical busy-path content", node_id=node_id)
+
+    hints = _hints_for_splay(node_id, g)
+
+    assert any(expected in hint.lower() for hint in hints)
+
+
 class TestLinkDensity:
     def test_empty_graph(self):
         g = SoulGraph(name="e")

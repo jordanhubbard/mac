@@ -140,6 +140,10 @@ def test_covered_hot_nodes_match_current_per_node_hints():
         "059a7f20",
         "sensing_platform_design",
         "precis_mcp_tool_surface",
+        "fleet_brain_db",
+        "196cbd60",
+        "bw_state_run222_20261121",
+        "hyperbolic_vs_cartesian_topology",
     } <= module.BRAINSTEM_COVERED_NODE_IDS
 
 
