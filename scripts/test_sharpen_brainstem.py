@@ -54,6 +54,7 @@ def test_collect_recent_efficacy_is_bounded_and_actionable(monkeypatch):
         "stranded": 3,
         "critical_stranded": 1,
         "recent_claim_failures": 4,
+        "claim_failure_causes": [],
     }
 
 
@@ -93,6 +94,43 @@ def test_collect_recent_efficacy_handles_empty_decisions_and_rounds(monkeypatch)
     metrics = module.collect_recent_efficacy({})
     assert metrics["completion_rate"] is None
     assert metrics["recent_claim_failures"] == 0
+
+
+def test_collect_recent_efficacy_surfaces_latest_dispatch_failure_causes(monkeypatch):
+    payload = {
+        "window": {"hours": 24.0},
+        "throughput": {},
+        "active": {},
+        "stranding": {},
+        "dispatch": {
+            "recent_rounds": [
+                {
+                    "claim_failure_count": 3,
+                    "detail": {
+                        "claim_failures": [
+                            {"reason": "ValidationError: release_mismatch"},
+                            {"reason": "ValidationError: release_mismatch"},
+                            {"reason": "ValidationError: agent_held"},
+                        ]
+                    },
+                }
+            ]
+        },
+    }
+    monkeypatch.setattr(
+        module.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(
+            returncode=0, stdout=json.dumps(payload), stderr=""
+        ),
+    )
+
+    metrics = module.collect_recent_efficacy({})
+
+    assert metrics["claim_failure_causes"] == [
+        ("release_mismatch", 2),
+        ("agent_held", 1),
+    ]
 
 
 def test_covered_hot_nodes_match_current_per_node_hints():
