@@ -122,8 +122,15 @@ def _extract_summary(payload) -> str:
 
 def cmd_read(agent: str, limit: int, env: dict) -> None:
     """Read pending messages, index new ones as soul nodes + memory stubs."""
-    data = _run(["mac", "admin", "agentbus", "wait", agent, "--timeout", "1"], env)
-    messages = data.get("messages", [])[:limit]
+    sys.path.insert(0, str(Path.home() / ".mac" / "src" / "mac" / "src"))
+    from mac.agentbus_cursor_inbox import receive_messages
+
+    cursor_path = Path.home() / ".mac" / "data" / "agent-inbox" / f"{agent}.cursor"
+
+    def run_with_env(command, **kwargs):
+        return subprocess.run(command, env=env, **kwargs)
+
+    messages = receive_messages(agent, cursor_path, run=run_with_env)[:limit]
 
     known = _load_known_ids()
     new_count = 0

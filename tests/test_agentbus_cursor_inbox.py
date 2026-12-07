@@ -2,7 +2,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from subprocess import CompletedProcess
-from mac.agentbus_cursor_inbox import atomic_write, check_inbox
+from mac.agentbus_cursor_inbox import atomic_write, check_inbox, receive_messages
 
 
 class Runner:
@@ -67,3 +67,26 @@ def test_atomic_write_replaces_cursor_and_leaves_no_temporary_file(tmp_path):
     atomic_write(cursor, "new")
     assert cursor.read_text() == "new\n"
     assert list(cursor.parent.iterdir()) == [cursor]
+
+
+def test_receive_messages_preserves_raw_actionable_payloads_and_cursor(tmp_path):
+    runner = Runner([message("c1", payload={"question": "ship it"}), timeout("c1")])
+    cursor = tmp_path / "cursor"
+
+    messages = receive_messages("agent_bullwinkle", cursor, run=runner)
+
+    assert messages == [
+        {
+            "sender_agent_id": "agent_peer",
+            "content_type": "text/plain",
+            "payload": {"question": "ship it"},
+        }
+    ]
+    assert cursor.read_text().strip() == "c1"
+
+
+def test_generic_agent_inbox_uses_cursor_aware_receiver():
+    script = Path("scripts/agent-inbox.py").read_text(encoding="utf-8")
+    assert "from mac.agentbus_cursor_inbox import receive_messages" in script
+    assert "agent-inbox" in script and ".cursor" in script
+    assert '["mac", "admin", "agentbus", "wait"' not in script
