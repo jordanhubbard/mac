@@ -611,6 +611,20 @@ def run_local_repairs(health):
     return repairs
 
 
+def classify_peer_soul_issue(agent, status, write_age_min=None):
+    """Return a classified peer soul issue, using fleet-PG recency as evidence."""
+    if status.get("soul_running"):
+        return None
+    if write_age_min is None:
+        write_age_min = latest_soul_write_age_minutes(agent)
+    level, detail = classify_soul_health(
+        False,
+        f"soul_summary probe failed: {status.get('soul_detail', 'unknown failure')}",
+        write_age_min,
+    )
+    return f"{level}:soul_mcp:{detail}"
+
+
 def run_peer_checks():
     """Check all peers, attempt repairs on issues found. Returns alerts list."""
     peer_alerts = []
@@ -627,7 +641,10 @@ def run_peer_checks():
                 )
                 continue
 
-            issues = status.get("issues", [])
+            issues = [issue for issue in status.get("issues", []) if "soul_mcp" not in issue]
+            soul_issue = classify_peer_soul_issue(agent, status)
+            if soul_issue:
+                issues.append(soul_issue)
             if not issues:
                 continue  # peer healthy
 

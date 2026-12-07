@@ -123,3 +123,24 @@ def test_orphaned_outputs_do_not_create_alerts(tmp_path):
     (tmp_path / "orphaned-output.md").write_text("old output")
     now = datetime.datetime(2026, 12, 6, 12, tzinfo=datetime.timezone.utc)
     assert monitor.check_cron_staleness(jobs_path=jobs_path, now=now) == []
+
+
+def test_peer_soul_probe_failure_uses_recent_write_as_warning():
+    monitor = load_monitor()
+    status = {"soul_running": False, "soul_detail": "bounded probe unavailable"}
+    issue = monitor.classify_peer_soul_issue("peer", status, write_age_min=12)
+    assert issue.startswith("WARN:soul_mcp:")
+    assert "recent fleet-PG write 12.0min ago" in issue
+
+
+def test_peer_soul_probe_failure_with_stale_write_is_critical():
+    monitor = load_monitor()
+    status = {"soul_running": False, "soul_detail": "sidecar exited"}
+    issue = monitor.classify_peer_soul_issue("peer", status, write_age_min=180)
+    assert issue.startswith("CRIT:soul_mcp:")
+    assert "last fleet-PG write 180.0min ago" in issue
+
+
+def test_peer_soul_success_has_no_issue():
+    monitor = load_monitor()
+    assert monitor.classify_peer_soul_issue("peer", {"soul_running": True}) is None
