@@ -203,6 +203,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`operations/release-manifest.md`](../operations/release-manifest.md) | The release manifest |
 | supplemental reference | [`operations/soul-postgres-sync.md`](../operations/soul-postgres-sync.md) | Soul graph sync to fleet_brain |
 | supplemental reference | [`operations/world4d.md`](../operations/world4d.md) | Running the World4D simulation after a reboot |
+| supplemental reference | [`outcome-feedback-layer.md`](../outcome-feedback-layer.md) | Outcome-feedback layer for MAC |
 | supplemental reference | [`peer-repair-design.md`](../peer-repair-design.md) | Peer Repair: agents repairing agents |
 | supplemental reference | [`presentations/agentfabric-overview/README.md`](../presentations/agentfabric-overview/README.md) | AgentFabric overview — authoring package |
 | supplemental reference | [`presentations/agentfabric-overview/current-deliverables.md`](../presentations/agentfabric-overview/current-deliverables.md) | Current deliverables — AgentFabric overview |
