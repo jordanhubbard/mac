@@ -11,6 +11,7 @@ marked `historical archive` and must not be read as current behaviour.
 
 | Category | Source | Title |
 |---|---|---|
+| supplemental reference | [`adapter-experiment-retention.md`](../adapter-experiment-retention.md) | Adapter experiment evidence retention |
 | architecture decision | [`adr/0001-unify-hermes-runtime-into-mac.md`](../adr/0001-unify-hermes-runtime-into-mac.md) | ADR 0001 — Unify the Hermes runtime into the `mac` monorepo |
 | architecture decision | [`adr/0002-memory-store-at-scale.md`](../adr/0002-memory-store-at-scale.md) | ADR 0002 — Memory store / vector tier at fleet scale (50–200 agents per hub) |
 | architecture decision | [`adr/0003-tokenhub-core-into-mac.md`](../adr/0003-tokenhub-core-into-mac.md) | ADR 0003 — Optional in-mac model router + vault (revisiting TokenHub's boundary) |
