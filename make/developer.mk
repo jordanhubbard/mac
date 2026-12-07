@@ -12,9 +12,20 @@
 	observe-build observe-run \
 	desktop-install desktop-check desktop-package desktop-dist link-cli
 
+# PYTHON is recursively expanded, so after `uv python install` below every later
+# use of $(PYTHON) re-resolves and finds the freshly installed interpreter.
 require-python:
+	@if [ -z "$(PYTHON)" ]; then \
+		if command -v "$(UV)" >/dev/null 2>&1; then \
+			echo "Python $(PYTHON_VERSION) not found; installing it with uv" >&2; \
+			"$(UV)" python install "$(PYTHON_VERSION)" || exit 127; \
+		else \
+			echo "Python $(PYTHON_VERSION) is required and uv is not installed: https://docs.astral.sh/uv/" >&2; \
+			exit 127; \
+		fi; \
+	fi
 	@if [ -z "$(PYTHON)" ] || ! "$(PYTHON)" -c 'import platform,sys; raise SystemExit(platform.python_version() != sys.argv[1])' "$(PYTHON_VERSION)"; then \
-		echo "Python $(PYTHON_VERSION) is required; run uv python install and use its interpreter" >&2; \
+		echo "Python $(PYTHON_VERSION) is required but could not be located or installed" >&2; \
 		exit 127; \
 	fi
 
