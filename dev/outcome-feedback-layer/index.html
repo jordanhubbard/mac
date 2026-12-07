@@ -1,0 +1,2644 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Production handbook for operating trustworthy fleets of AI agents.">
+      
+      
+      
+        <link rel="canonical" href="https://jordanhubbard.github.io/mac/dev/outcome-feedback-layer/">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Outcome-feedback layer for MAC - MAC Documentation</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#outcome-feedback-layer-for-mac" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+      </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="MAC Documentation" class="md-header__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            MAC Documentation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Outcome-feedback layer for MAC
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Use dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo"  aria-label="Use light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Use light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/jordanhubbard/mac" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jordanhubbard/mac
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="MAC Documentation" class="md-nav__button md-logo" aria-label="MAC Documentation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    MAC Documentation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/jordanhubbard/mac" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    jordanhubbard/mac
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Guide
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/01-architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/02-getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/03-advanced/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Advanced Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/04-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The UI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/05-developer-guide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Developer Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-baseline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Python Baseline
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Book
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Book
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/01-system/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    1. MAC as a System
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/02-local-start/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    2. Install and Start Locally
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/03-projects-and-tasks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    3. Projects and Tasks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/04-machines-and-agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    4. Machines and Agents
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/05-evidence-review-completion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    5. Evidence, Review, and Completion
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/06-hermes-and-ide/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    6. Hermes and the Fleet IDE
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/07-repository-contracts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    7. Repository Contracts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/08-plans-and-dags/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    8. Plans and Task DAGs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/09-fleet-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    9. Heterogeneous Fleet Onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/10-identity-and-secrets/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10. Identity, Credentials, and Secrets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/11-publication-and-refs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    11. Review, Publication, and Ref Hygiene
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/12-operations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    12. Operating the Fleet
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/13-deployment-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    13. Deployment Topologies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/14-images-and-cutover/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    14. Qualified Images and Synchronized Cutover
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/15-sandboxed-runtimes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    15. Sandboxed Agent Runtimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/16-apis-and-integrations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    16. APIs, AgentBus, and Integrations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/17-learning-evals-scaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    17. Learning, Evals, and Scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../book/18-capstone/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    18. From Request to Production
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    CLI
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/openapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../env-config-reference/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Environment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fleet-directives/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet directives
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../task-handoff-convention/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Task handoff convention
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../repository-runtime-contract/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Repository contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fleet-registry-schema/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet registry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../reference/documentation-inventory/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Documentation inventory
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Runbooks
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Runbooks
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../production-deployment/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/fleet-update/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Fleet update
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../operations/precis-local-database/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    precis local database
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hub-availability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub availability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../break-glass-host-recovery/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Break-glass recovery
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hermes-boundary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hermes boundary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../openshell-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OpenShell sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../soul-graph/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Soul graph (experimental)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../investigations/compounding-memory-bifurcation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compounding memory regimes
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../archive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Historical archive
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decision
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outcome-intent-and-causal-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outcome intent and causal boundary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#storage-and-relational-contracts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage and relational contracts
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Storage and relational contracts">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#evidence-metadata-macoutcome_feedbackv1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evidence metadata: mac.outcome_feedback.v1
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        API
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#consent-and-source-authorization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Consent and source authorization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#write" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Write
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#read" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#operator-reconciliation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Operator reconciliation
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#events-and-agentbus" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Events and AgentBus
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#bounded-reconciliation-worker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bounded reconciliation worker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retention-and-erasure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retention and erasure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observability-and-operations" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Observability and operations
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rollout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rollout
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#evaluation-and-sunset-test" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Evaluation and sunset test
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#privacy-and-anti-gaming-invariants" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Privacy and anti-gaming invariants
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rollback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rollback
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+    <a href="https://github.com/jordanhubbard/mac/edit/main/docs/outcome-feedback-layer.md" title="Edit this page" class="md-content__button md-icon" rel="edit">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M10 20H6V4h7v5h5v3.1l2-2V8l-6-6H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h4zm10.2-7c.1 0 .3.1.4.2l1.3 1.3c.2.2.2.6 0 .8l-1 1-2.1-2.1 1-1c.1-.1.2-.2.4-.2m0 3.9L14.1 23H12v-2.1l6.1-6.1z"/></svg>
+    </a>
+  
+  
+
+
+<h1 id="outcome-feedback-layer-for-mac">Outcome-feedback layer for MAC<a class="headerlink" href="#outcome-feedback-layer-for-mac" title="Permanent link">&para;</a></h1>
+<p>Status: MVP design</p>
+<h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
+<p>Add outcome feedback as an additive MAC control-plane domain that reuses MAC's
+tasks, evidence artifacts, history, audit, reconciliation, retention, and
+AgentBus infrastructure. Add small, indexed relational projections where the
+existing generic evidence tables cannot provide authorization, uniqueness,
+ordered reconciliation, or causal-state semantics. Do not add a second service,
+queue, telemetry stack, or Hermes memory store.</p>
+<p>Hermes remains the owner of skills, memory, personality, and conversations. MAC
+owns outcome intents, received assertions, assessments, approved lessons,
+delivery state, and the audit trail. Hermes receives only authorized, approved,
+scoped lesson pointers. It cannot submit success evidence about its own work,
+approve assessments, or edit skills or memory automatically.</p>
+<p>The layer initially accepts five assertion types:</p>
+<ul>
+<li><code>human_correction</code></li>
+<li><code>task_reopened</code> (including a reopen observed elsewhere in MAC)</li>
+<li><code>regression</code></li>
+<li><code>downstream_adoption</code></li>
+<li><code>durable_outcome</code> for a terminal external result that does not fit the above</li>
+</ul>
+<p>An assertion is neither truth nor a command. Recording one does not itself
+reopen a task, create repair work, alter routing, award a score, or edit a skill.
+Those effects require existing lifecycle operations or separately authorized,
+reviewed policy.</p>
+<h2 id="outcome-intent-and-causal-boundary">Outcome intent and causal boundary<a class="headerlink" href="#outcome-intent-and-causal-boundary" title="Permanent link">&para;</a></h2>
+<p>Feedback is useful only when consequential work receives an externally
+checkable intent before assignment and before its result is known. Eligibility,
+sampling, indicator, threshold, window, and source policy are assigned by an
+independent experiment or project policy—not selected by the acting agent.
+Intents are append-only relational records, not mutable task metadata. A minimal
+<code>outcome_intents</code> row contains:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">&quot;schema&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mac.outcome_intent.v1&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span><span class="nt">&quot;intent_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ofi_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span><span class="nt">&quot;task_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span><span class="nt">&quot;version&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">  </span><span class="nt">&quot;task_family&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;migration&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">  </span><span class="nt">&quot;intended_change&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Reopened migration incidents decrease&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">  </span><span class="nt">&quot;indicator&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_reopened&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;operator&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;equals&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;threshold&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span><span class="nt">&quot;direction&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;decrease&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">  </span><span class="nt">&quot;evaluation_window_days&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">14</span><span class="p">,</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">  </span><span class="nt">&quot;baseline&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">  </span><span class="nt">&quot;known_confounders&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;concurrent migration changes&quot;</span><span class="p">],</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">  </span><span class="nt">&quot;allowed_source_installation_ids&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;srcinst_...&quot;</span><span class="p">],</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">  </span><span class="nt">&quot;consent_authorization_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;consent_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="w">  </span><span class="nt">&quot;frozen_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-07T00:00:00Z&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="w">  </span><span class="nt">&quot;expires_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-31T00:00:00Z&quot;</span><span class="p">,</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="w">  </span><span class="nt">&quot;supersedes_intent_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">}</span>
+</code></pre></div>
+<p>The server assigns versions and freezes the active intent no later than task
+assignment. Amendments append a new version and preserve the old one. Create
+intents only for consequential, repeated task families whose result can resolve
+inside the declared window; sample rather than tracking every task. Silence and
+expiry mean <code>unresolved</code>, never success.</p>
+<p>Observations are immutable source assertions, not established facts. Their
+authenticity, accuracy, and causal meaning remain separately assessed and
+revisable. Causal attribution is an append-only <code>outcome_assessments</code> version
+with one of these classes:</p>
+<ul>
+<li><code>direct</code>: deterministic action-to-state lineage;</li>
+<li><code>contributory</code>: credible contribution with other causes present;</li>
+<li><code>correlational</code>: temporal association only;</li>
+<li><code>contradicted</code>: evidence of no effect or adverse effect;</li>
+<li><code>unresolved</code>: evidence is missing or ambiguous.</li>
+</ul>
+<p>Only independently verified <code>direct</code> or <code>contributory</code> assessments may produce
+an approved lesson. Each assessment version stores <code>assessment_id</code>, assertion
+and intent references, class, evidence references, confounders, reviewer
+principal, independence decision, status (<code>proposed</code>, <code>approved</code>, <code>rejected</code>,
+<code>disputed</code>, or <code>superseded</code>), timestamps, and <code>supersedes_assessment_id</code>.
+Approval rejects the acting agent, submitting credential, and a principal with a
+documented conflict of interest. Correlational assertions remain visible but
+confer no positive consequence.</p>
+<p>Approved lessons are also versioned MAC records. They contain assessment
+references, signed polarity, task-family/environment/risk scope, bounded text,
+approver, expiry, and supersession. <code>GET /feedback/lessons</code> returns only lessons
+whose consent snapshot permits learning and whose scope matches the requesting
+workstream. Retrieval and every result ID are audited. Negative and
+contradictory lessons are retrieved under the same rules as positive ones. The
+MVP does not calculate a universal reward, alter scheduling, or perform
+multi-agent credit assignment. The entire lesson write/retrieval path has its
+own feature flag and stays disabled during observation-only rollout.</p>
+<h2 id="storage-and-relational-contracts">Storage and relational contracts<a class="headerlink" href="#storage-and-relational-contracts" title="Permanent link">&para;</a></h2>
+<p>An additive schema migration is required. Generic evidence remains the artifact
+and provenance substrate, but it cannot safely provide tenant authorization,
+concurrent idempotency, filtered reads, supersession, assessment state, or
+durable delivery by itself.</p>
+<p>Add these bounded tables:</p>
+<ul>
+<li><code>outcome_intents</code>: append-only versions, task/family/cohort assignment,
+  structured indicator, consent snapshot reference, freeze and expiry times;</li>
+<li><code>outcome_assertions</code>: immutable minimal envelope, deterministic opaque event
+  ID, task/intent/source references, valence, sensitivity, retention deadline,
+  verification status, evidence ID, and supersession/retraction reference;</li>
+<li><code>outcome_assessments</code>: append-only causal assessment versions and independent
+  approval state;</li>
+<li><code>outcome_lessons</code>: approved scoped lesson versions and expiry;</li>
+<li><code>outcome_delivery</code>: one row per assertion/authorized recipient with state
+  <code>pending</code>, <code>attempting</code>, <code>delivered</code>, <code>retry_wait</code>, or <code>terminal_failure</code>, plus
+  attempts, <code>retry_at</code>, last error class, and deterministic stream ID;</li>
+<li><code>outcome_consent_authorizations</code>: versioned purpose/source/subject/collection/
+  learning/aggregation/retention authorization and withdrawal state, or a
+  foreign key to an equivalent authoritative consent service.</li>
+</ul>
+<p>Database constraints provide:</p>
+<ul>
+<li>unique server-generated HMAC identity over tenant, task, bound source
+  installation, and source event ID;</li>
+<li>ordered <code>(created_at,id)</code> reconciliation indexes;</li>
+<li>task/type/valence/time list indexes;</li>
+<li>same-task and acyclic supersession validation;</li>
+<li>one active intent version per task and experiment assignment;</li>
+<li>assessment and lesson foreign-key lineage;</li>
+<li>delivery uniqueness per assertion and recipient.</li>
+</ul>
+<p>Canonical assertion and assessment lifetimes are independent of task hard
+deletion. Tasks carrying outcomes must be soft-deleted/archived; foreign keys use
+<code>RESTRICT</code>, not cascade. This design does not rely on the current generic
+<code>ControlPlane.add_evidence</code>, which is correctly lease/review fenced and rejects
+terminal-task authorship. A dedicated outcome service performs authorization,
+source binding, consent checks, and the assertion/evidence/history transaction.</p>
+<p>The full immutable source assertion is stored in <code>outcome_assertions</code>; large or
+binary source material uses existing <code>evidence_artifacts</code>. A small
+<code>kind = "outcome_feedback"</code> evidence record links the assertion to the task's
+ordinary evidence view, requiring addition to the closed evidence-kind registry.
+In the same transaction, append <code>task.outcome_feedback.recorded</code> history as a
+routing projection, not as the canonical record. Use existing <code>action_events</code>
+for reconciliation audit and <code>observability_events</code> for low-cardinality
+operational signals. Use existing <code>reconciliation_state</code> only after adding
+lease-owner/fencing-token checked <code>checkpoint()</code> and <code>renew()</code> operations.</p>
+<h3 id="evidence-metadata-macoutcome_feedbackv1">Evidence metadata: <code>mac.outcome_feedback.v1</code><a class="headerlink" href="#evidence-metadata-macoutcome_feedbackv1" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="p">{</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span><span class="nt">&quot;schema&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mac.outcome_feedback.v1&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span><span class="nt">&quot;event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ofb_&lt;server-HMAC-id&gt;&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">  </span><span class="nt">&quot;task_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="w">  </span><span class="nt">&quot;intent_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ofi_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="w">  </span><span class="nt">&quot;outcome_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;human_correction&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="w">  </span><span class="nt">&quot;valence&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;negative&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="w">  </span><span class="nt">&quot;observed_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-07T07:30:00Z&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="w">  </span><span class="nt">&quot;statement&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;The generated migration drops the legacy index.&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="w">  </span><span class="nt">&quot;source&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="w">    </span><span class="nt">&quot;kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;human|mac|integration|webhook|downstream_system&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="w">    </span><span class="nt">&quot;source_installation_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;server-bound tenant pseudonym&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="w">    </span><span class="nt">&quot;event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;stable event identifier at that source&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="w">    </span><span class="nt">&quot;uri&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;allowlisted non-fetchable reference&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">    </span><span class="nt">&quot;payload_commitment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hmac-sha256:...&quot;</span>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="w">  </span><span class="nt">&quot;subject&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a><span class="w">    </span><span class="nt">&quot;task_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="w">    </span><span class="nt">&quot;evidence_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ev_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a><span class="w">    </span><span class="nt">&quot;attempt_ref&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;optional exact attempt ref&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a><span class="w">    </span><span class="nt">&quot;publication_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;optional publication id&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a><span class="w">    </span><span class="nt">&quot;artifact_digest&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;optional sha256:...&quot;</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a><span class="w">  </span><span class="nt">&quot;signal&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a><span class="w">    </span><span class="nt">&quot;value&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="w">    </span><span class="nt">&quot;unit&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;adoptions&quot;</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="w">  </span><span class="nt">&quot;supersedes_event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a><span class="w">  </span><span class="nt">&quot;provenance&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="w">    </span><span class="nt">&quot;ingested_by&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;human-or-integration actor&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="w">    </span><span class="nt">&quot;authn_kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;human_session|service_token|mac_internal&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="w">    </span><span class="nt">&quot;tenant_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;tenant_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a><span class="w">    </span><span class="nt">&quot;received_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2026-12-07T07:31:00Z&quot;</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="w">  </span><span class="nt">&quot;sensitivity&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;restricted&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="w">  </span><span class="nt">&quot;retention_deadline&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;2027-01-06T00:00:00Z&quot;</span><span class="p">,</span>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="w">  </span><span class="nt">&quot;consent_authorization_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;consent_...&quot;</span>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="p">}</span>
+</code></pre></div>
+<p>Required fields are <code>schema</code>, <code>event_id</code>, <code>task_id</code>, <code>intent_id</code>,
+<code>outcome_type</code>, <code>valence</code>, <code>observed_at</code>, bounded <code>statement</code>,
+<code>source.kind</code>, server-bound <code>source.source_installation_id</code>, <code>source.event_id</code>,
+<code>source.payload_commitment</code>, consent authorization, retention deadline, and all
+provenance identity fields. <code>subject.task_id</code> must equal the path task.
+References supplied in <code>subject</code> must exist and belong to that task. The server
+binds source kind and installation to the authenticated connector; callers
+cannot impersonate human or integration authority or supply verified signal
+values.</p>
+<p>Closed values:</p>
+<ul>
+<li><code>outcome_type</code>: the five values listed above.</li>
+<li><code>valence</code>: <code>positive</code>, <code>negative</code>, or <code>neutral</code>.</li>
+<li><code>sensitivity</code>: <code>restricted</code> by default; only server policy may downgrade.</li>
+<li>retention purpose and deadline come from the consent authorization; <code>audit</code>
+  retention requires a documented legal, security, or operational basis and is
+  never caller-selectable.</li>
+</ul>
+<p>Retraction and correction are append-only: post a new record whose
+<code>supersedes_event_id</code> points to the previous event. Never update or delete the
+original record in place.</p>
+<p>The associated <code>Evidence</code> fields are:</p>
+<ul>
+<li><code>id</code>: normal <code>ev_...</code> ID.</li>
+<li><code>task_id</code>: path task.</li>
+<li><code>kind</code>: <code>outcome_feedback</code>.</li>
+<li><code>uri</code>: the authoritative source URI, or
+  <code>mac://outcome-feedback/&lt;event_id&gt;</code> when no external URI exists.</li>
+<li><code>summary</code>: the bounded <code>statement</code>.</li>
+<li><code>checksum</code>: canonical payload SHA-256.</li>
+<li><code>metadata</code>: the object above.</li>
+<li><code>created_by</code>: authenticated actor, never caller-controlled impersonation.</li>
+</ul>
+<p>The history projection is limited to:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">&quot;schema&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mac.outcome_feedback.history.v1&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span><span class="nt">&quot;event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ofb_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span><span class="nt">&quot;evidence_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ev_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">  </span><span class="nt">&quot;outcome_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;human_correction&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="nt">&quot;valence&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;negative&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">&quot;observed_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span><span class="nt">&quot;source_kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;human&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">  </span><span class="nt">&quot;source_installation_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;srcinst_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">  </span><span class="nt">&quot;source_event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="nt">&quot;payload_commitment&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;hmac-sha256:...&quot;</span><span class="p">,</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="w">  </span><span class="nt">&quot;supersedes_event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="p">}</span>
+</code></pre></div>
+<p>Idempotency is derived from tenant, task, server-bound source installation, and
+source event ID. Canonical JSON uses UTF-8 NFC strings, RFC 3339 UTC timestamps,
+sorted keys, and no insignificant whitespace. A tenant-secret HMAC produces the
+opaque event primary key. A database unique constraint makes concurrent retries
+atomic: identical commitment returns the existing record; a different
+commitment for the same identity returns <code>409 Conflict</code>. The optional HTTP
+<code>Idempotency-Key</code> protects transport retries but does not replace source
+identity. Assertion, evidence projection, history projection, and initial
+delivery rows commit in one transaction.</p>
+<h2 id="api">API<a class="headerlink" href="#api" title="Permanent link">&para;</a></h2>
+<h3 id="consent-and-source-authorization">Consent and source authorization<a class="headerlink" href="#consent-and-source-authorization" title="Permanent link">&para;</a></h3>
+<p>Ingestion resolves an active, versioned authorization server-side. It binds the
+tenant, task family, data subject or authorized representative, exact source
+installations, outcome types, collection mode, learning use, aggregation use,
+retention deadline, and withdrawal state. Callers cannot supply or broaden those
+fields. Missing, expired, withdrawn, or mismatched authorization returns <code>403</code>.
+Security incident reporting may use a separately documented lawful basis and is
+not repurposed for learning. Withdrawal stops future collection, follow-ups,
+delivery, retrieval, lesson use, and new aggregate use.</p>
+<p>Integration credentials carry dedicated <code>outcomes:submit</code> permission scoped to
+source installation, task family, and assertion type. Webhooks require signature
+validation, timestamp/replay bounds, and credential-to-source binding. Acting
+agents cannot submit adoption or success assertions about their own work.</p>
+<h3 id="write">Write<a class="headerlink" href="#write" title="Permanent link">&para;</a></h3>
+<p><code>POST /tasks/{task_id}/outcomes</code></p>
+<ul>
+<li>Requires <code>outcomes:submit</code> or a human feedback authority; generic <code>write</code> and
+  agent task tokens are insufficient.</li>
+<li>Requires an active frozen intent and consent authorization, except separately
+  governed safety/incident reports.</li>
+<li>Requires <code>Idempotency-Key</code>; only its keyed digest is logged.</li>
+<li>Accepts assertion content but not server-owned identity, tenant, source
+  installation, verification state, retention, sensitivity downgrade, or actor.</li>
+<li>Returns <code>201</code> on first insert, <code>200</code> plus <code>replayed: true</code> for an identical
+  replay, <code>409</code> for identity/commitment mismatch, <code>403</code> for authorization or
+  consent mismatch, and <code>422</code> for invalid references.</li>
+<li>Never server-fetches caller URIs. Allow schemes, reject embedded credentials,
+  strip unauthorized query/fragment data, redact before persistence, quarantine
+  suspected credentials, and treat statement text strictly as data.</li>
+<li>Never accepts raw execution payloads, skill patches, or caller-verified signal
+  values.</li>
+</ul>
+<h3 id="read">Read<a class="headerlink" href="#read" title="Permanent link">&para;</a></h3>
+<ul>
+<li><code>GET /tasks/{task_id}/outcomes?outcome_type=&amp;valence=&amp;since=&amp;cursor=&amp;limit=</code></li>
+<li><code>GET /outcomes/{event_id}</code></li>
+</ul>
+<p>Results are newest-first for human reads; cursor pages use <code>(created_at, id)</code>.
+<code>limit</code> defaults to 50 and is capped at 200. Every read resolves tenant, current
+task/project role, sensitivity, consent purpose, and artifact authority. Task
+participant or project watcher status alone is insufficient. Restricted records
+require explicit record-level authority; lists expose only authorized envelopes
+and artifact references, never artifact bodies. Authorization and result IDs are
+audited.</p>
+<h3 id="operator-reconciliation">Operator reconciliation<a class="headerlink" href="#operator-reconciliation" title="Permanent link">&para;</a></h3>
+<p><code>POST /admin/outcomes/reconcile/tick?limit=100&amp;max_seconds=5</code></p>
+<p>This is an operator/debug surface. Normal operation invokes the same method
+from the hub scheduler. Both parameters are server-clamped. The result reports
+claim status, scanned, reconciled, skipped, failed, next cursor, and elapsed
+milliseconds; it never includes feedback statements.</p>
+<h2 id="events-and-agentbus">Events and AgentBus<a class="headerlink" href="#events-and-agentbus" title="Permanent link">&para;</a></h2>
+<p>Accepted feedback immediately appears in the existing unified <code>/events</code> stream
+as <code>task.outcome_feedback.recorded</code>. Reconciliation emits:</p>
+<ul>
+<li><code>task.outcome_feedback.reconciled</code></li>
+<li><code>task.outcome_feedback.delivery_deferred</code></li>
+<li><code>task.outcome_feedback.invalid_reference</code> (warning; should be impossible for
+  API-originated records)</li>
+</ul>
+<p>Register one AgentBus schema, <code>mac.task.outcome_feedback.v1</code>, on topic
+<code>task.outcome_feedback.v1</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="p">{</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span><span class="nt">&quot;schema&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;mac.task.outcome_feedback.v1&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span><span class="nt">&quot;event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ofb_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span><span class="nt">&quot;task_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;task_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span><span class="nt">&quot;evidence_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;ev_...&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span><span class="nt">&quot;outcome_type&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;regression&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span><span class="nt">&quot;valence&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;negative&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="w">  </span><span class="nt">&quot;observed_at&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="w">  </span><span class="nt">&quot;source_kind&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;integration&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="w">  </span><span class="nt">&quot;supersedes_event_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="kc">null</span><span class="p">,</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="w">  </span><span class="nt">&quot;statement_preview&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;&quot;</span><span class="p">,</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="w">  </span><span class="nt">&quot;action&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;inspect&quot;</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="p">}</span>
+</code></pre></div>
+<p>The bus message is a pointer/notification, not evidence. It contains no raw
+artifact, secret, webhook body, or claim that delivery changed Hermes.
+<code>statement_preview</code> is empty by default and always empty for restricted records.
+Recipients are the task owner plus explicit metadata watchers, matching MAC's
+actual routing model and capped at 31, but each recipient is reauthorized at send
+time using the same record-level policy as <code>GET /outcomes/{event_id}</code>. Watcher
+status alone is insufficient; revocation between ingestion and delivery removes
+the delivery row. Use a deterministic stream ID and empty-stream recovery,
+matching task lifecycle delivery; random AgentBus chunks are not idempotency.
+Register the addressed payload schema. Broadcast delivery is out of MVP because
+the broadcast vocabulary is closed. A Hermes adapter may consume an authorized
+pointer; it has no direct skill-edit or memory-write path.</p>
+<h2 id="bounded-reconciliation-worker">Bounded reconciliation worker<a class="headerlink" href="#bounded-reconciliation-worker" title="Permanent link">&para;</a></h2>
+<p>Worker name: <code>outcome_feedback.v1</code> in existing <code>reconciliation_state</code>.</p>
+<p>Per tick:</p>
+<ol>
+<li>Acquire the database lease with an owner and fencing token for at most 60
+   seconds. If another hub owns it, exit successfully with <code>claim_status=busy</code>.</li>
+<li>Read at most <code>min(requested_limit, 100)</code> indexed assertion rows after the
+   durable <code>(created_at,id)</code> cursor, ordered ascending.</li>
+<li>Stop after five wall-clock seconds even if fewer than 100 rows were read.</li>
+<li>Validate the linked intent, evidence projection, commitment, consent status,
+   source authority, and current recipient authorization.</li>
+<li>In short transactions, upsert idempotent action events and delivery rows.
+   Existing plain action-event inserts are not replay-safe and must gain an
+   insert-or-read operation.</li>
+<li>Publish due delivery rows outside the transaction using deterministic stream
+   IDs. On success mark <code>delivered</code>; on transient failure increment attempts and
+   set bounded exponential <code>retry_at</code>; on permanent authorization failure mark
+   terminal without disclosure. The default is at most five attempts over 24
+   hours. Operator replay requires an audited API.</li>
+<li>After each terminally ingested assertion, call a new lease-owner/fencing-token
+   checked <code>checkpoint()</code>; renew before half the lease interval. A malformed row
+   is quarantined and checkpointed so it cannot starve the queue. Retryable
+   delivery is independent of ingestion cursor progress because its durable row
+   remains pending.</li>
+<li>Release the lease. On process death, lease expiry permits takeover from the
+   last committed checkpoint. The crash matrix is explicit: no committed row
+   means replay ingestion; committed pending delivery means retry delivery;
+   committed delivered state means no publish.</li>
+</ol>
+<p>The worker performs no outbound source polling, model call, embedding, task
+transition, task creation, scoring, or Hermes mutation. Source adapters ingest
+through the API and own their own cursors. This keeps one tick bounded in rows,
+time, memory, database statements, and network fan-out.</p>
+<p>Outcome collection is also bounded at the task and tenant levels. Initial hard
+limits are one active intent per task, 100 active intents per tenant, 20 pending
+intents per user and per agent, 1,000 accepted assertions per tenant per day,
+32 MiB of new outcome artifacts per tenant per day, at most one automatic and
+one human-requested follow-up per intent, no follow-up before the declared
+window, 31 recipients per assertion, 10,000 pending delivery rows per tenant,
+and fixed expiry. When a limit is reached, admission fails closed with <code>429</code> and
+a retry time; it does not silently sample after assignment. Only explicit human
+correction or retraction may reference an earlier assertion; automated outcome
+records cannot recursively generate outcome records.</p>
+<p>Resource limits at ingress:</p>
+<ul>
+<li>request body: 32 KiB;</li>
+<li><code>statement</code>: 2 KiB UTF-8;</li>
+<li>source/provenance/detail objects combined: 16 KiB canonical JSON;</li>
+<li>at most 16 source artifact references;</li>
+<li>artifact bytes use existing evidence artifact limits/blob storage;</li>
+<li>no unbounded labels or caller-selected metric names;</li>
+<li>per-principal and per-tenant rate limits use the existing API limiter.</li>
+</ul>
+<h2 id="retention-and-erasure">Retention and erasure<a class="headerlink" href="#retention-and-erasure" title="Permanent link">&para;</a></h2>
+<p>Canonical feedback is an append-only audit record of received assertions; it is
+not automatically accepted as truth. Retention is finite and purpose-bound:</p>
+<ul>
+<li>The consent or lawful-basis authorization assigns each assertion, assessment,
+  lesson, and artifact a deadline. <code>audit</code> is allowed only for a documented
+  legal, security, or operational requirement and is never caller-selectable.</li>
+<li>Sensitive payloads and direct identifiers live in separately encrypted,
+  erasable artifact storage. The immutable assertion envelope holds only opaque
+  references, authority class, timestamps, and a keyed commitment.</li>
+<li>A retained envelope may point to an expired attachment tombstone; references
+  do not prevent attachment expiry.</li>
+<li>Valid erasure deletes or crypto-shreds payloads and direct identifiers unless
+  a documented legal hold applies. Retain only minimum non-linkable audit proof,
+  erasure actor, reason, and time. An ordinary raw digest is not retained where
+  it could confirm sensitive content by dictionary attack.</li>
+<li>Withdrawal immediately disables future collection, follow-ups, delivery,
+  retrieval, lesson use, and new aggregation. Previously derived optional
+  lessons are superseded and become non-retrievable.</li>
+<li>Operational <code>action_events</code>, <code>observability_events</code>, AgentBus chunks, and OTLP
+  identifiers follow explicit bounded policies and are not canonical outcomes.</li>
+</ul>
+<p>Before enabling deletion, use <code>RetentionService.stats</code> and <code>dry_run</code>, apply a
+versioned policy with provenance, and retain the prune audit. Task archival and
+outcome retention are separate; outcome-bearing task rows cannot be hard-deleted
+while a retained assertion references them.</p>
+<h2 id="observability-and-operations">Observability and operations<a class="headerlink" href="#observability-and-operations" title="Permanent link">&para;</a></h2>
+<p>Reuse <code>observability_events</code>, <code>action_events</code>, <code>/events</code>, the read-only console,
+and existing OTLP export.</p>
+<p>Low-cardinality metrics:</p>
+<ul>
+<li><code>outcome_feedback.accepted_total{outcome_type,valence,source_kind}</code></li>
+<li><code>outcome_feedback.replayed_total{source_kind}</code></li>
+<li><code>outcome_feedback.rejected_total{reason}</code></li>
+<li><code>outcome_feedback.reconciled_total{result}</code></li>
+<li><code>outcome_feedback.delivery_deferred_total{reason}</code></li>
+<li><code>outcome_feedback.reconcile_duration_ms</code></li>
+<li><code>outcome_feedback.reconcile_lag_seconds</code></li>
+<li><code>outcome_feedback.pending_estimate</code></li>
+</ul>
+<p>Logs/events carry opaque <code>event_id</code>, <code>task_id</code>, <code>evidence_id</code>, source kind, and
+keyed commitment, but never statement text, artifact content, idempotency key,
+raw external account identifier, or restricted URI. Do not use task, source, or
+event IDs as metric labels; OTLP identifiers receive the same authorization and
+retention treatment as operational personal data.</p>
+<p>Initial operator alerts:</p>
+<ul>
+<li>oldest unreconciled record older than 15 minutes for 10 minutes;</li>
+<li>five consecutive worker failures;</li>
+<li>rejection ratio above 10% over 15 minutes with at least 20 requests;</li>
+<li>any identity/commitment mismatch replay;</li>
+<li>storage growth above the configured retention forecast.</li>
+</ul>
+<p>Split SLOs for enabled tenants: accepted assertions are durable and queryable at
+API commit; 99% become reconciled within five minutes; and 99% of authorized
+notifications receive a delivery attempt within five minutes. AgentBus delivery
+is separately observable and repaired from durable delivery rows.</p>
+<h2 id="rollout">Rollout<a class="headerlink" href="#rollout" title="Permanent link">&para;</a></h2>
+<p>Use additive, independently reversible flags:</p>
+<ul>
+<li><code>MAC_OUTCOME_FEEDBACK_INGEST=0</code></li>
+<li><code>MAC_OUTCOME_FEEDBACK_RECONCILE=0</code></li>
+<li><code>MAC_OUTCOME_FEEDBACK_AGENTBUS=0</code></li>
+<li>
+<p><code>MAC_OUTCOME_FEEDBACK_LESSONS=0</code></p>
+</li>
+<li>
+<p><strong>Contract-only:</strong> ship validation, read paths, schema registry entry, and
+   tests. All flags off. Verify old clients and schema startup on SQLite and
+   PostgreSQL.</p>
+</li>
+<li><strong>Shadow ingest:</strong> enable ingest for an allowlisted tenant/source. Persist
+   evidence/history; worker and bus off. Compare accepted/rejected/replayed
+   counts and inspect provenance/digest correctness.</li>
+<li><strong>Shadow reconcile:</strong> enable the worker with AgentBus and lessons off. Verify
+   fenced checkpoint/renew, takeover, bounds, lag, poison-row handling,
+   idempotent action events, and durable delivery retries.</li>
+<li><strong>Canary delivery:</strong> enable AgentBus for one project. Verify every recipient
+   is authorized at send time, every opaque pointer resolves to the exact
+   assertion, revoked recipients receive nothing, and no Hermes skill/memory file
+   changes.</li>
+<li><strong>Observation-only pilot:</strong> assign consented clusters, keep lessons off, and
+   validate measurement burden, missingness, privacy, and task-mix stability.</li>
+<li><strong>Feedback pilot:</strong> enable lessons only for preassigned treatment clusters and
+   audit every retrieval. Keep control and observation-only boundaries isolated.</li>
+<li><strong>Ramp or sunset:</strong> expand only after preregistered efficacy and guardrails
+   pass. Otherwise disable lessons and collection and execute retention policy.</li>
+</ul>
+<p>Required tests cover identical replay, conflicting replay, actor binding,
+cross-task reference rejection, supersession chain, restricted reads,
+transaction rollback between evidence/history, two-replica lease exclusion,
+crash/cursor takeover, 100-row and five-second caps, poison row, AgentBus
+failure, redaction, and both database backends.</p>
+<h2 id="evaluation-and-sunset-test">Evaluation and sunset test<a class="headerlink" href="#evaluation-and-sunset-test" title="Permanent link">&para;</a></h2>
+<p>Treat the MVP as an evaluation instrument, not a reward system. Its falsifiable
+hypothesis is:</p>
+<blockquote>
+<p>For comparable future tasks, agents given bounded, consented outcome feedback
+produce higher externally verified utility than agents with the same task
+history but no access to that feedback.</p>
+</blockquote>
+<p>Run a preregistered cluster-randomized pilot at the consented
+user/workstream/agent boundary; do not randomize individual tasks across shared
+memory. Freeze assignment for the study and prevent cross-arm lesson retrieval.
+Use three arms:</p>
+<ol>
+<li><code>control</code>: current MAC task, evidence, audit, and memory behavior;</li>
+<li><code>observation_only</code>: intents and outcomes are recorded, but agents cannot
+   retrieve them;</li>
+<li><code>feedback</code>: identical recording plus retrieval of independently approved,
+   task-family-scoped lessons.</li>
+</ol>
+<p>The observation-only arm separates learning from measurement, reminders, and
+extra human attention. Preregister the randomization unit, minimum detectable
+effect, sample/power target, minimum duration, stopping rules, clustered analysis
+model, negative controls, and holdout period. Analyze intention-to-treat by
+assigned cluster and retain every eligible task in the denominator, including
+declined, negative, unresolved, and expired cases. Use deterministic external
+measures or blinded adjudication; reviewers do not see agent or arm. The acting
+agent's self-assessment is inadmissible as outcome evidence.</p>
+<p>The primary endpoint is realized utility on <em>future</em> eligible tasks: <code>+1</code> when
+the preregistered threshold is met with admissible evidence and <code>-1</code> for harm or
+costly reversal. A verified no-material-change result may be <code>0</code>; missing,
+expired, or indeterminate outcomes remain missing and are never scored as zero.
+Report prespecified bounds and sensitivity analyses, including treating every
+missing feedback-arm outcome as harm. Report the full distribution,
+negative-outcome rate, clustered uncertainty, and subgroup harm—not only the
+mean. Co-primary guardrails are human evaluation minutes, automated reads and
+cost, latency, privacy or consent incidents, reversals, opt-outs, and the
+fraction of users or workstreams made worse.</p>
+<p>Diagnostic counters such as registration rate, evidence volume, follow-up rate,
+and reconciliation speed are operational signals, not evidence of value and
+must never become rewards. Monitor task difficulty, stakes, abstention, success
+thresholds, and evaluation windows to detect cherry-picking or reduced ambition.</p>
+<p>Pause and remove the learning path if feedback fails to beat both control and
+observation-only, gains vanish under pessimistic missing-data analysis, gains
+come from easier task selection, burden or harm materially increases, a severe
+privacy violation occurs, or benefits do not persist in a holdout period. A null
+result triggers sunset rather than expansion in search of a favorable subgroup.</p>
+<h2 id="privacy-and-anti-gaming-invariants">Privacy and anti-gaming invariants<a class="headerlink" href="#privacy-and-anti-gaming-invariants" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Consent to perform a task is not consent to monitor downstream effects.</li>
+<li>Consent specifies the outcome, source, collection mode, retention, learning
+  use, and whether aggregation is permitted; withdrawal stops future collection.</li>
+<li>Default-deny unrelated email, messages, calendars, medical, financial,
+  employment, location, third-party, and sensitive-trait data.</li>
+<li>Store minimal derived facts and digests rather than raw private content.</li>
+<li>Preserve denominator integrity and contradictory evidence; later harm can
+  supersede an earlier positive assessment.</li>
+<li>Freeze scoring rules before results, randomly audit positive, negative, and
+  expired outcomes, and blind adjudicators to agent and experimental arm.</li>
+<li>Do not reward registrations, evidence count, positive labels, verbosity,
+  token use, confidence, or internal evaluator agreement.</li>
+<li>Scope every approved lesson to task family, environment, and risk tier; never
+  transfer one user's sensitive evidence into another user's retrieved example.</li>
+</ul>
+<h2 id="rollback">Rollback<a class="headerlink" href="#rollback" title="Permanent link">&para;</a></h2>
+<p>Rollback does not require deleting data or reverting a schema migration:</p>
+<ol>
+<li>Turn off lesson retrieval, then AgentBus delivery, reconciliation, and
+   finally ingest.</li>
+<li>Apply withdrawal and retention rules; keep only records still authorized for
+   inspection.</li>
+<li>Allow the current worker transaction to finish or let its lease expire; do
+   not reset checkpoints or pending delivery state.</li>
+<li>Roll back application code only to a version that tolerates the additive
+   tables and evidence kind. Relational outcome rows remain inert and do not
+   affect task state.</li>
+<li>If re-enabling later, resume retained checkpoints and delivery rows or reset
+   only after an audited dry run. Deterministic IDs make replay safe.</li>
+</ol>
+<p>Never roll back by truncating assertions, task history, or consent records;
+editing Hermes skills; silently bypassing withdrawal; or treating absence of a
+bus notification as absence of the canonical assertion.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright the MAC contributors. Documentation is versioned with the software.
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.instant", "navigation.sections", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.action.edit"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
