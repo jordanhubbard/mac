@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from datetime import datetime
@@ -188,7 +189,6 @@ def main() -> None:
     parser.add_argument("--key-commitment", type=Path, required=True)
     parser.add_argument("--key-commitment-signature", type=Path, required=True)
     parser.add_argument("--enrollment", type=Path, required=True)
-    parser.add_argument("--expected-enrollment-sha256", required=True)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     result = verify(
@@ -200,7 +200,7 @@ def main() -> None:
         args.key_commitment,
         args.key_commitment_signature,
         args.enrollment,
-        args.expected_enrollment_sha256,
+        os.environ.get("V324_CUSTODIAN_ENROLLMENT_SHA256", ""),
     )
     rendered = json.dumps(result, indent=2) + "\n"
     if args.output:

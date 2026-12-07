@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -188,7 +189,6 @@ def main() -> None:
     ap.add_argument("--key-commitment", type=Path)
     ap.add_argument("--key-commitment-signature", type=Path)
     ap.add_argument("--enrollment", type=Path)
-    ap.add_argument("--expected-enrollment-sha256")
     ap.add_argument("--output", type=Path)
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
@@ -204,12 +204,12 @@ def main() -> None:
         args.key_commitment,
         args.key_commitment_signature,
         args.enrollment,
-        args.expected_enrollment_sha256,
+        os.environ.get("V324_CUSTODIAN_ENROLLMENT_SHA256", ""),
         args.output,
     )
     if not all(required):
         ap.error(
-            "ratings, keys, signed custody inputs, enrolled digest, and output are required unless --self-test is used"
+            "ratings, keys, signed custody inputs, and output are required unless --self-test is used"
         )
     from verify_v324_human_custody import verify
 
@@ -222,7 +222,7 @@ def main() -> None:
         args.key_commitment,
         args.key_commitment_signature,
         args.enrollment,
-        args.expected_enrollment_sha256,
+        os.environ.get("V324_CUSTODIAN_ENROLLMENT_SHA256", ""),
     )
     result = score(load(args.ratings), load(args.keys))
     result["custody_verification"] = {
