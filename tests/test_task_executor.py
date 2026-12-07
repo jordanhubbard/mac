@@ -5348,10 +5348,26 @@ def test_git_finalizer_emits_all_phase_lifecycle_events(tmp_path, monkeypatch):
         "emit_telemetry",
         lambda event, **detail: events.append((event, detail)) or True,
     )
+    publication_targets = []
+    real_resolve = finalizer.resolve_canonical_publication_target
+
+    def record_publication_target(**kwargs):
+        publication_targets.append(dict(kwargs))
+        return real_resolve(**kwargs)
+
+    monkeypatch.setattr(
+        finalizer, "resolve_canonical_publication_target", record_publication_target
+    )
     task = {
         "id": "task_phase_lifecycle",
         "metadata": {
             "publication_target": "git://main",
+            "runtime": {
+                "repository_continuation": {
+                    "status": "continued",
+                    "head_branch": "task/original-publication-head",
+                }
+            },
             "origin": {
                 "repository_contract": {
                     "canonical_remote_url": canonical.as_uri(),
@@ -5380,6 +5396,13 @@ def test_git_finalizer_emits_all_phase_lifecycle_events(tmp_path, monkeypatch):
     assert any(event == "finalizer_completed" for event, _ in events)
     manifest = json.loads((ws / "mac-evidence.json").read_text(encoding="utf-8"))
     assert manifest["repo"]["pushed"] is True
+    assert publication_targets[0]["destination_branch"] == "task/original-publication-head"
+    assert _git(
+        tmp_path,
+        "ls-remote",
+        canonical.as_uri(),
+        "refs/heads/task/original-publication-head",
+    ).stdout.strip()
 
 
 # ---------------------------------------------------------------------------

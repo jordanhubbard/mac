@@ -1197,6 +1197,54 @@ def test_agent_pull_request_reports_forge_errors_without_the_token(tmp_path, mon
     assert "***" in outcome["reason"]
 
 
+@pytest.mark.parametrize(
+    "observed",
+    [
+        {"known": False, "error": "forge unavailable"},
+        {"known": True, "state": "closed", "head_ref": "task/feature", "head_sha": "a" * 40},
+        {"known": True, "state": "open", "head_ref": "task/other", "head_sha": "a" * 40},
+        {"known": True, "state": "open", "head_ref": "task/feature", "head_sha": "b" * 40},
+    ],
+)
+def test_agent_pull_request_requires_live_verified_receipt(tmp_path, monkeypatch, observed):
+    monkeypatch.setattr(gitops, "resolve_forge", lambda _url: "github")
+    monkeypatch.setattr(
+        gitops,
+        "open_pull_request",
+        lambda *_args, **_kwargs: gitops.PullRequestResult(
+            host="github", number=17, url="https://github.invalid/pull/17", state="open"
+        ),
+    )
+    monkeypatch.setattr(gitops, "pull_request_state", lambda *_args, **_kwargs: dict(observed))
+
+    outcome = gitops.agent_pull_request(_pr_target(tmp_path), task_id="task_1")
+
+    assert outcome["opened"] is False
+    assert outcome["number"] == 17
+    assert "verified publication head" in outcome["reason"]
+
+
+def test_agent_pull_request_handles_receipt_lookup_exception(tmp_path, monkeypatch):
+    monkeypatch.setattr(gitops, "resolve_forge", lambda _url: "github")
+    monkeypatch.setattr(
+        gitops,
+        "open_pull_request",
+        lambda *_args, **_kwargs: gitops.PullRequestResult(
+            host="github", number=18, url="https://github.invalid/pull/18", state="open"
+        ),
+    )
+    monkeypatch.setattr(
+        gitops,
+        "pull_request_state",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(OSError("down")),
+    )
+
+    outcome = gitops.agent_pull_request(_pr_target(tmp_path), task_id="task_1")
+
+    assert outcome["opened"] is False
+    assert outcome["number"] == 18
+
+
 # ---------------------------------------------------------------------------
 # The credential: the agent's environment first, the hub's secret store second.
 # ---------------------------------------------------------------------------

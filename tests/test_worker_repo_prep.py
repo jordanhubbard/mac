@@ -356,3 +356,52 @@ def test_published_head_uncertainty_has_no_effect(tmp_path, monkeypatch) -> None
 
     assert continuation["status"] == "fallback_canonical"
     assert continuation["reason"] == "pull request state unknown: forge unavailable"
+
+
+@pytest.mark.parametrize(
+    "lookup",
+    [
+        {"known": True, "found": False},
+        {
+            "known": True,
+            "number": 42,
+            "state": "closed",
+            "task_id": "task_d5b6ebd1146e789c114037cda9fff9d9",
+        },
+        {
+            "known": True,
+            "number": 42,
+            "state": "open",
+            "task_id": "task_00000000",
+            "head_ref": "task/change",
+        },
+        {
+            "known": True,
+            "number": 42,
+            "state": "open",
+            "task_id": "task_d5b6ebd1146e789c114037cda9fff9d9",
+            "head_ref": "",
+        },
+    ],
+)
+def test_task_pr_discovery_declines_non_owning_candidates(tmp_path, monkeypatch, lookup) -> None:
+    task = {"id": "task_d5b6ebd1146e789c114037cda9fff9d9", "metadata": {}}
+    monkeypatch.setattr("mac.gitops.task_pull_request_state", lambda *_args, **_kwargs: lookup)
+
+    assert _Worker(tmp_path)._resolve_published_head(task, "https://github.com/x/y", "main") is None
+
+
+def test_task_pr_discovery_rejects_invalid_head_ref(tmp_path, monkeypatch) -> None:
+    task = {"id": "task_d5b6ebd1146e789c114037cda9fff9d9", "metadata": {}}
+    monkeypatch.setattr(
+        "mac.gitops.task_pull_request_state",
+        lambda *_args, **_kwargs: {
+            "known": True,
+            "number": 42,
+            "state": "open",
+            "task_id": task["id"],
+            "head_ref": "bad ref",
+        },
+    )
+
+    assert _Worker(tmp_path)._resolve_published_head(task, "https://github.com/x/y", "main") is None
