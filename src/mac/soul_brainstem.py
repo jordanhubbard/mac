@@ -304,6 +304,14 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             "External grounding required [36cac418 §3]."
         )
 
+    # Original publication quest: historical goal text, achieved milestone needs live proof.
+    if node_id == "0413b14b":
+        hints.append(
+            "📚 This is the original publication quest, not a current blocker. "
+            "Before reporting status, verify the published milestone against live evidence "
+            "(clawXiv URLs and current publication records), then choose a successor frontier."
+        )
+
     # exploration_process: busiest node — orient from live evidence, not a dated frontier
     if node_id == "exploration_process":
         n_today = _nodes_written_today(graph)
@@ -321,6 +329,34 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             f"📋 Exploration {run_map[node_id]} state is historical evidence. "
             "Do not execute its next-turn prompt as current; compare it with exploration_process "
             "and live fleet state first."
+        )
+
+    # Infrastructure plan: useful orientation, but the database has evolved since this snapshot.
+    if node_id == "fleet_brain_db":
+        hints.append(
+            "🗄 Infrastructure plan, not live schema. Verify current tables, migrations, "
+            "task throughput, and release health before treating any listed target as present."
+        )
+
+    # Chronicle: preserves the thesis, not current implementation status.
+    if node_id == "196cbd60":
+        hints.append(
+            "📜 This chronicle is a design narrative. Preserve its physical/semantic bridge, "
+            "but verify every claimed component and outcome against live fleet evidence."
+        )
+
+    # Run 222 state pointer: explicitly stale operational state.
+    if node_id == "bw_state_run222_20261121":
+        hints.append(
+            "🕰 Historical state pointer from Run 222. Do not execute its weather, training, "
+            "paper-count, or next-turn claims; load current canonical state instead."
+        )
+
+    # Geometry synthesis: conceptual architecture until measured in the deployed substrate.
+    if node_id == "hyperbolic_vs_cartesian_topology":
+        hints.append(
+            "📐 Treat the two-layer geometry as a design hypothesis, not demonstrated efficacy. "
+            "Ask what deployed retrieval or physical-world measurement falsifies it."
         )
 
     # sensing_platform_design: physical world grounding

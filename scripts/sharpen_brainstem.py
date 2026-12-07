@@ -28,12 +28,18 @@ import os
 import subprocess
 import sys
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
 MAC_REPO_SRC = Path.home() / ".mac" / "src" / "mac" / "src"
 sys.path.insert(0, str(MAC_REPO_SRC))
 
+SCRIPT_PATH = Path(__file__).resolve()
+PG_PYTHON_CANDIDATES = (
+    Path.home() / ".mac" / "src" / "mac" / ".venv" / "bin" / "python",
+    Path.home() / ".mac" / "venv" / "bin" / "python",
+)
 SOUL_JSON = Path.home() / ".hermes" / "soul.json"
 SOUL_PG_URL_FILE = Path.home() / ".hermes" / "soul_pg.url"
 BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_brainstem.py"
@@ -50,7 +56,35 @@ BRAINSTEM_COVERED_NODE_IDS = {
     "059a7f20",
     "sensing_platform_design",
     "precis_mcp_tool_surface",
+    "0413b14b",
+    "fleet_brain_db",
+    "196cbd60",
+    "bw_state_run222_20261121",
+    "hyperbolic_vs_cartesian_topology",
 }
+
+
+def _pg_driver_available():
+    try:
+        import psycopg  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def ensure_pg_runtime(env=None):
+    """Re-exec in MAC's postgres-enabled venv when cron's interpreter lacks psycopg."""
+    env = os.environ if env is None else env
+    pg_configured = bool(env.get("SOUL_PG_URL") or SOUL_PG_URL_FILE.exists())
+    if not pg_configured or _pg_driver_available():
+        return
+    for python in PG_PYTHON_CANDIDATES:
+        # Do not compare resolved executables: a venv's python commonly symlinks
+        # to the same base binary while selecting a different sys.prefix/site-packages.
+        if python.is_file() and Path(sys.prefix) != python.parent.parent:
+            os.execve(str(python), [str(python), str(SCRIPT_PATH)], dict(env))
+            return  # reached only by tests; successful execve never returns
+    raise RuntimeError("Postgres soul is configured, but no postgres-enabled MAC Python was found.")
 
 
 def collect_recent_efficacy(env):
@@ -80,6 +114,12 @@ def collect_recent_efficacy(env):
     failed = int(throughput.get("failed_attempt_count", 0))
     decided = completed + failed
     recent_rounds = report.get("dispatch", {}).get("recent_rounds") or []
+    latest_round = recent_rounds[0] if recent_rounds else {}
+    failure_causes = Counter()
+    for failure in latest_round.get("detail", {}).get("claim_failures", []):
+        reason = str(failure.get("reason") or "unknown")
+        cause = reason.rsplit(":", 1)[-1].strip() or "unknown"
+        failure_causes[cause] += 1
     return {
         "window_hours": report.get("window", {}).get("hours", 24.0),
         "completed": completed,
@@ -94,6 +134,7 @@ def collect_recent_efficacy(env):
         "recent_claim_failures": (
             recent_rounds[0].get("claim_failure_count", 0) if recent_rounds else 0
         ),
+        "claim_failure_causes": failure_causes.most_common(3),
     }
 
 
@@ -165,6 +206,7 @@ def section(title):
 
 
 def main():
+    ensure_pg_runtime()
     print(f"# Brainstem Sharpening Report — {NOW_DT.strftime('%Y-%m-%d %H:%M UTC')}")
     print("This is context for the LLM improvement cron. Act on what matters.")
 
@@ -309,6 +351,11 @@ def main():
             f"    Velocity: {efficacy['completed_per_hour']}/h | "
             f"Latest dispatch claim failures: {efficacy['recent_claim_failures']}"
         )
+        if efficacy["claim_failure_causes"]:
+            causes = ", ".join(
+                f"{cause}={count}" for cause, count in efficacy["claim_failure_causes"]
+            )
+            print(f"    Latest claim failure causes: {causes}")
         if efficacy["critical_stranded"] or efficacy["recent_claim_failures"]:
             print("    ⚠ Fleet friction is active; prioritize dispatch/stranding causes.")
     except Exception as e:
