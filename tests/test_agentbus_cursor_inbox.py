@@ -90,3 +90,20 @@ def test_generic_agent_inbox_uses_cursor_aware_receiver():
     assert "from mac.agentbus_cursor_inbox import receive_messages" in script
     assert "agent-inbox" in script and ".cursor" in script
     assert '["mac", "admin", "agentbus", "wait"' not in script
+
+
+def test_receive_messages_limit_does_not_advance_past_unreturned_messages(tmp_path):
+    runner = Runner(
+        [
+            message("c1", payload={"question": "first"}),
+            message("c2", payload={"question": "second"}),
+        ]
+    )
+    cursor = tmp_path / "cursor"
+
+    messages = receive_messages("agent_bullwinkle", cursor, run=runner, limit=1)
+
+    assert [item["payload"]["question"] for item in messages] == ["first"]
+    assert cursor.read_text().strip() == "c1"
+    assert "--limit" in runner.commands[0]
+    assert runner.commands[0][runner.commands[0].index("--limit") + 1] == "1"

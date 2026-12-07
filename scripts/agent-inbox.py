@@ -130,7 +130,7 @@ def cmd_read(agent: str, limit: int, env: dict) -> None:
     def run_with_env(command, **kwargs):
         return subprocess.run(command, env=env, **kwargs)
 
-    messages = receive_messages(agent, cursor_path, run=run_with_env)[:limit]
+    messages = receive_messages(agent, cursor_path, run=run_with_env, limit=limit)
 
     known = _load_known_ids()
     new_count = 0

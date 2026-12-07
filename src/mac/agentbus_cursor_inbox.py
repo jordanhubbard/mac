@@ -56,6 +56,7 @@ def receive_messages(
     *,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
     max_batches: int = 100,
+    limit: int = 100,
 ) -> list[dict[str, Any]]:
     """Drain actionable messages after the durable cursor and return raw records."""
     cursor = cursor_path.read_text(encoding="utf-8").strip() if cursor_path.exists() else ""
@@ -74,7 +75,7 @@ def receive_messages(
             "--poll-interval-seconds",
             "0.1",
             "--limit",
-            "100",
+            str(max(1, limit - len(found))),
         ]
         if cursor:
             command += ["--after-cursor", cursor]
@@ -88,6 +89,8 @@ def receive_messages(
             cursor = next_cursor
         messages = response.get("messages") or []
         found += [message for message in messages if actionable(message)]
+        if len(found) >= limit:
+            break
         if response.get("status") != "message" or not messages:
             break
     return found
