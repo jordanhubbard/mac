@@ -783,15 +783,43 @@ class BrainstemAugmenter:
     Import failure falls back to SoulTools transparently in soul_mcp._run_server.
     """
 
-    def __init__(self, tools: Any, graph: Any) -> None:
+    def __init__(
+        self,
+        tools: Any,
+        graph: Any,
+        *,
+        hint_ttl_seconds: float = 300.0,
+        monotonic: Any = time.monotonic,
+    ) -> None:
         self._tools = tools
         self._graph = graph
         self.TOOL_SPECS = getattr(tools, "TOOL_SPECS", [])
+        self._hint_ttl_seconds = max(0.0, float(hint_ttl_seconds))
+        self._monotonic = monotonic
+        self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
+
+    def _suppress_repeated_hints(self, hints: List[str]) -> List[str]:
+        """Emit an unchanged payload once per process TTL window."""
+        if not hints or self._hint_ttl_seconds <= 0:
+            return hints
+        now = self._monotonic()
+        payload = tuple(hints)
+        last_emitted = self._recent_hint_payloads.get(payload)
+        if last_emitted is not None and now - last_emitted < self._hint_ttl_seconds:
+            return []
+        self._recent_hint_payloads[payload] = now
+        expired_before = now - self._hint_ttl_seconds
+        self._recent_hint_payloads = {
+            key: emitted_at
+            for key, emitted_at in self._recent_hint_payloads.items()
+            if emitted_at >= expired_before
+        }
+        return hints
 
     def dispatch(self, name: str, args: Dict) -> Dict:
         result = self._tools.dispatch(name, args)
         try:
-            hints = self._get_hints(name, args)
+            hints = self._suppress_repeated_hints(self._get_hints(name, args))
         except Exception:
             hints = []  # Never let brainstem crash the agent
         if hints and "content" in result:

@@ -664,6 +664,47 @@ class TestBrainstemAugmenter:
         hints = payload.get("__brainstem__", [])
         assert any("density" in h.lower() or "nodes" in h.lower() for h in hints)
 
+    def test_identical_generic_hints_emit_once_per_process_window(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g, hint_ttl_seconds=60)
+
+        first = aug.dispatch("soul_query", {"query": "identity becoming"})
+        second = aug.dispatch("soul_query", {"query": "identity becoming"})
+
+        first_payload = json.loads(first["content"][0]["text"])
+        second_payload = json.loads(second["content"][0]["text"])
+        assert first_payload.get("__brainstem__")
+        assert "__brainstem__" not in second_payload
+
+    def test_changed_hint_payload_is_not_suppressed(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g, hint_ttl_seconds=60)
+
+        first = aug.dispatch("soul_query", {"query": "identity becoming"})
+        g.add("another identity node", tags={"identity"}, node_id="i3")
+        second = aug.dispatch("soul_query", {"query": "identity becoming"})
+
+        first_payload = json.loads(first["content"][0]["text"])
+        second_payload = json.loads(second["content"][0]["text"])
+        assert first_payload.get("__brainstem__")
+        assert second_payload.get("__brainstem__")
+        assert first_payload["__brainstem__"] != second_payload["__brainstem__"]
+
+    def test_identical_hint_payload_reappears_after_ttl(self):
+        g = _graph()
+        clock = iter((100.0, 101.0, 161.0))
+        aug = BrainstemAugmenter(
+            _StubTools(), g, hint_ttl_seconds=60, monotonic=lambda: next(clock)
+        )
+
+        first = aug.dispatch("soul_query", {"query": "identity becoming"})
+        suppressed = aug.dispatch("soul_query", {"query": "identity becoming"})
+        expired = aug.dispatch("soul_query", {"query": "identity becoming"})
+
+        assert json.loads(first["content"][0]["text"]).get("__brainstem__")
+        assert "__brainstem__" not in json.loads(suppressed["content"][0]["text"])
+        assert json.loads(expired["content"][0]["text"]).get("__brainstem__")
+
 
 class TestNewHintFunctions:
     """Tests for the 8 new hint functions covering previously-uncovered tools."""
