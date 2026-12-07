@@ -123,7 +123,31 @@ def latest_soul_write_age_minutes(agent=SOUL_AGENT, pg_url=None, now=None):
             latest = latest.replace(tzinfo=datetime.timezone.utc)
         return max(0.0, (current - latest).total_seconds() / 60)
     except Exception:
-        return None
+        helper = (
+            "import datetime,psycopg,sys; "
+            "c=psycopg.connect(sys.argv[1],connect_timeout=5); "
+            "q=c.cursor(); q.execute('SELECT MAX(updated_at) FROM soul_nodes WHERE agent = %s',(sys.argv[2],)); "
+            "v=q.fetchone()[0]; print(v.isoformat() if v else '')"
+        )
+        python = pathlib.Path.home() / ".mac/venv/bin/python"
+        if not python.exists():
+            return None
+        try:
+            result = subprocess.run(
+                [str(python), "-c", helper, pg_url, agent],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if result.returncode != 0 or not result.stdout.strip():
+                return None
+            latest = datetime.datetime.fromisoformat(result.stdout.strip())
+            current = now or datetime.datetime.now(datetime.timezone.utc)
+            if latest.tzinfo is None:
+                latest = latest.replace(tzinfo=datetime.timezone.utc)
+            return max(0.0, (current - latest).total_seconds() / 60)
+        except Exception:
+            return None
 
 
 def probe_soul_mcp(config_path=None, timeout=20):
@@ -611,6 +635,20 @@ def run_local_repairs(health):
     return repairs
 
 
+def classify_peer_soul_issue(agent, status, write_age_min=None):
+    """Return a classified peer soul issue, using fleet-PG recency as evidence."""
+    if status.get("soul_running"):
+        return None
+    if write_age_min is None:
+        write_age_min = latest_soul_write_age_minutes(agent)
+    level, detail = classify_soul_health(
+        False,
+        f"soul_summary probe failed: {status.get('soul_detail', 'unknown failure')}",
+        write_age_min,
+    )
+    return f"{level}:soul_mcp:{detail}"
+
+
 def run_peer_checks():
     """Check all peers, attempt repairs on issues found. Returns alerts list."""
     peer_alerts = []
@@ -627,7 +665,10 @@ def run_peer_checks():
                 )
                 continue
 
-            issues = status.get("issues", [])
+            issues = [issue for issue in status.get("issues", []) if "soul_mcp" not in issue]
+            soul_issue = classify_peer_soul_issue(agent, status)
+            if soul_issue:
+                issues.append(soul_issue)
             if not issues:
                 continue  # peer healthy
 
