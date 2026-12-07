@@ -402,6 +402,55 @@ def test_pull_request_state_reads_live_head_base_and_task_owner(monkeypatch) -> 
     assert state["task_id"] == task_id
 
 
+def test_task_pull_request_state_ignores_wrong_task_and_base(monkeypatch) -> None:
+    monkeypatch.setenv("GH_TOKEN", "ghp_xxx")
+    task_id = "task_d5b6ebd1146e789c114037cda9fff9d9"
+    monkeypatch.setattr(
+        gitops,
+        "_http_get_json",
+        lambda *_args, **_kwargs: [
+            {
+                "number": 40,
+                "title": "other task",
+                "body": "- task: `task_00000000`",
+            },
+            {
+                "number": 41,
+                "title": "right task (%s)" % task_id,
+                "body": "- task: `%s`" % task_id,
+            },
+        ],
+    )
+    monkeypatch.setattr(
+        gitops,
+        "pull_request_state",
+        lambda *_args, **_kwargs: {
+            "known": True,
+            "task_id": task_id,
+            "base_ref": "release/v2",
+        },
+    )
+
+    state = gitops.task_pull_request_state("https://github.com/x/y.git", task_id)
+
+    assert state == {
+        "known": True,
+        "task_id": task_id,
+        "base_ref": "release/v2",
+        "number": 41,
+        "host": "github",
+    }
+
+
+def test_task_pull_request_state_fails_safe_for_invalid_index(monkeypatch) -> None:
+    monkeypatch.setenv("GH_TOKEN", "ghp_xxx")
+    monkeypatch.setattr(gitops, "_http_get_json", lambda *_args, **_kwargs: {"message": "bad"})
+
+    assert gitops.task_pull_request_state(
+        "https://github.com/x/y.git", "task_d5b6ebd1146e789c114037cda9fff9d9"
+    ) == {"known": False}
+
+
 def test_https_remote_for_token_auth_rewrites_ssh_when_token_present(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
