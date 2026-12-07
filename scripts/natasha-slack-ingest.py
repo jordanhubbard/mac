@@ -170,8 +170,6 @@ def _add_soul_node(short_id: str, text: str, user_name: str, ts: str, is_notable
             f"Full message in Slack DB: ts={ts}"
         )
         tags = [f"slack:{short_id}", "slack", "channel:rockyandfriends", "visibility:personal"]
-        if is_notable:
-            tags.append("unread")
 
         # pg_memory maps exactly to soul_nodes. It has no title field, by design.
         return pg.upsert_node(
@@ -179,7 +177,10 @@ def _add_soul_node(short_id: str, text: str, user_name: str, ts: str, is_notable
             content,
             kind="memory",
             tags=tags,
-            pinned=is_notable,
+            # Slack rows are an archive, not an urgency queue.  Notable user
+            # requests are promoted separately into pinned TODO nodes below;
+            # pinning the archive copy lets recurring bot output bury identity.
+            pinned=False,
             created_at=dt.isoformat(),
         )
     except Exception as e:

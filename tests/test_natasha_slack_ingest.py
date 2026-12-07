@@ -52,3 +52,22 @@ def test_soul_write_uses_pg_schema_without_title(monkeypatch):
     assert "title" not in captured["kwargs"]
     assert captured["kwargs"]["pinned"] is False
     assert captured["args"][0] == "slk9"
+
+
+def test_notable_slack_archive_is_never_pinned_or_unread(monkeypatch):
+    ingest = _load_module()
+    captured = {}
+
+    class FakePG:
+        @staticmethod
+        def upsert_node(*args, **kwargs):
+            captured["args"] = args
+            captured["kwargs"] = kwargs
+            return True
+
+    monkeypatch.setitem(__import__("sys").modules, "pg_memory", FakePG)
+    assert ingest._add_soul_node(
+        "slk10", "Natasha, please inspect this", "Reto", "1796439600.0", True
+    )
+    assert captured["kwargs"]["pinned"] is False
+    assert "unread" not in captured["kwargs"]["tags"]
