@@ -148,6 +148,26 @@ def main() -> None:
             "predates",
         )
 
+        future = dict(attestation)
+        future["observed_at"] = (now + timedelta(days=30)).isoformat()
+        future_path, future_sig = tmp / "future.json", tmp / "future.sig"
+        future_path.write_text(json.dumps(future, indent=2) + "\n")
+        sign(private, future, future_sig, tmp)
+        expect_rejected(
+            "wholly future-dated chronology",
+            lambda: mod.verify(
+                future_path,
+                future_sig,
+                public,
+                enrollment_path,
+                digest(enrollment_path),
+                subject,
+                set(),
+                trusted_now=now,
+            ),
+            "future-dated",
+        )
+
         tampered = dict(attestation)
         tampered["observed_at"] = (now + timedelta(minutes=1)).isoformat()
         tampered_path = tmp / "tampered.json"
@@ -167,7 +187,7 @@ def main() -> None:
         )
 
     print(
-        "PASS: valid external time attestation accepted; subject substitution, role collision, pre-enrollment chronology, and unsigned timestamp mutation rejected"
+        "PASS: valid external time attestation accepted; subject substitution, role collision, pre-enrollment and future chronology, and unsigned timestamp mutation rejected"
     )
 
 

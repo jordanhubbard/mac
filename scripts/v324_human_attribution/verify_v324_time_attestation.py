@@ -13,11 +13,12 @@ import hashlib
 import json
 import subprocess
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ATTESTATION_SCHEMA = "natasha.v324-time-attestation.v1"
 ENROLLMENT_SCHEMA = "natasha.v324-time-authority-enrollment.v1"
+MAX_FUTURE_CLOCK_SKEW = timedelta(minutes=5)
 
 
 def sha256(path: Path) -> str:
@@ -70,6 +71,7 @@ def verify(
     subject_path: Path,
     forbidden_principals: set[str],
     forbidden_public_key_sha256: set[str] | None = None,
+    trusted_now: datetime | None = None,
 ) -> dict:
     if sha256(enrollment_path) != expected_enrollment_sha256:
         raise ValueError("time-authority enrollment does not match the out-of-band digest")
@@ -102,6 +104,11 @@ def verify(
     if attestation.get("subject_sha256") != sha256(subject_path):
         raise ValueError("time attestation does not bind the supplied subject")
     observed_at = parse_time(attestation.get("observed_at", ""))
+    verification_time = trusted_now or datetime.now(timezone.utc)
+    if verification_time.tzinfo is None:
+        raise ValueError("trusted_now must include a timezone")
+    if observed_at > verification_time + MAX_FUTURE_CLOCK_SKEW:
+        raise ValueError("time attestation is future-dated beyond the allowed clock skew")
     if observed_at < enrolled_at:
         raise ValueError("time attestation predates authority enrollment")
     if not_after is not None and observed_at > not_after:
