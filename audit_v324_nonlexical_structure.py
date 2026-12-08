@@ -104,7 +104,7 @@ def main():
     av, bv = [vec(a[i]) for i in changed], [vec(b[i]) for i in changed]
     ca, cb = centroid(av), centroid(bv)
     report = {
-        "schema": "bullwinkle.v324-nonlexical-structure-audit.v1",
+        "schema": "mac.v324-nonlexical-structure-audit.v1",
         "preregistered_measure": "punctuation and sentence organization only; fixed feature set, Manhattan nearest-centroid leave-one-out",
         "features": FEATURES,
         "source_sha256": actual,

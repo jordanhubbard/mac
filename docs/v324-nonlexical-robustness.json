@@ -1,5 +1,5 @@
 {
-  "schema": "bullwinkle.v324-nonlexical-robustness.v1",
+  "schema": "mac.v324-nonlexical-robustness.v1",
   "task": "task_c2202b56a89743a398c154249dc7b1d4",
   "source_sha256": {
     "dataset_v324_batch18_build_only.jsonl": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",

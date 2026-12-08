@@ -1,5 +1,5 @@
 {
-  "schema": "bullwinkle.v324-nonlexical-structure-audit.v1",
+  "schema": "mac.v324-nonlexical-structure-audit.v1",
   "preregistered_measure": "punctuation and sentence organization only; fixed feature set, Manhattan nearest-centroid leave-one-out",
   "features": [
     "sentence_count",

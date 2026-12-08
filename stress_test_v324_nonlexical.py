@@ -56,7 +56,7 @@ def main():
     loo = {a.FEATURES[j]: round(acc(av, bv, tuple(i for i in idx if i != j)), 4) for j in idx}
     null = [perm_acc(pooled, [0] * len(av) + [1] * len(bv), idx, s) for s in range(1000)]
     report = {
-        "schema": "bullwinkle.v324-nonlexical-robustness.v1",
+        "schema": "mac.v324-nonlexical-robustness.v1",
         "task": "task_c2202b56a89743a398c154249dc7b1d4",
         "source_sha256": actual,
         "changed_pairs": len(changed),
