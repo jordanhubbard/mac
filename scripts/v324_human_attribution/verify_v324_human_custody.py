@@ -139,8 +139,17 @@ def verify(
         raise ValueError("exactly two distinct rater commitments are required")
     ratings = json.loads(ratings_path.read_text())
     raters = ratings.get("raters", []) if isinstance(ratings, dict) else []
-    rating_ids = {r.get("rater_id") for r in raters if isinstance(r, dict)}
-    commitment_ids = {c.get("rater_id") for c in commits}
+
+    def canonical_rater_id(entry: object) -> str:
+        if not isinstance(entry, dict):
+            raise ValueError("each rater identity must be an object")
+        value = entry.get("rater_id")
+        if not isinstance(value, str) or not value or value != value.strip():
+            raise ValueError("each rater_id must be a non-empty canonical string")
+        return value
+
+    rating_ids = {canonical_rater_id(r) for r in raters}
+    commitment_ids = {canonical_rater_id(c) for c in commits}
     if len(raters) != 2 or len(rating_ids) != 2 or commitment_ids != rating_ids:
         raise ValueError("custody commitments must name exactly the two supplied raters")
     rating_commit_times = {r.get("rater_id"): r.get("committed_at") for r in raters}

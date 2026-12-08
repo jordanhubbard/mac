@@ -70,12 +70,24 @@ def test_scorer_rejects_forged_verification_artifact(tmp_path: Path) -> None:
     assert "unrecognized arguments: --custody-verification" in proc.stderr
 
 
-def main() -> None:
+def test_custody_adversarial_cases() -> None:
     with tempfile.TemporaryDirectory() as raw:
         tmp = Path(raw)
         ratings = tmp / "ratings.json"
         keys = tmp / "keys.json"
-        keys.write_text('{"items": {}}\n')
+        prompts = json.loads(custody.PROMPTS.read_text())["items"]
+        labels = {"A": "v324-cold-start", "B": "v305", "C": "Qwen2.5-7B-Instruct"}
+        keys.write_text(
+            json.dumps(
+                {
+                    "items": {
+                        item["id"]: {"labels": labels, "identity_or_version_leak": {}}
+                        for item in prompts
+                    }
+                }
+            )
+            + "\n"
+        )
         private = tmp / "private.pem"
         public = tmp / "public.pem"
         signature = tmp / "receipt.sig"
@@ -109,7 +121,14 @@ def main() -> None:
             json.dumps(
                 {
                     "raters": [
-                        {"rater_id": rid, "committed_at": committed.isoformat(), "choices": {}}
+                        {
+                            "rater_id": rid,
+                            "rater_type": "human",
+                            "independent_judgment": True,
+                            "blinded_to_answer_key": True,
+                            "committed_at": committed.isoformat(),
+                            "choices": {item["id"]: "A" for item in prompts},
+                        }
                         for rid in ("human-1", "human-2")
                     ]
                 }
@@ -195,6 +214,74 @@ def main() -> None:
         )
         result = custody.verify(*verify_args)
         assert result["status"] == "CUSTODY_VERIFIED"
+
+        scorer_output = tmp / "scorer-result.json"
+        scorer = subprocess.run(
+            [
+                "python3",
+                str(ROOT / "score_v324_human_attribution.py"),
+                "--ratings",
+                str(ratings),
+                "--keys",
+                str(keys),
+                "--receipt",
+                str(receipt_path),
+                "--signature",
+                str(signature),
+                "--public-key",
+                str(public),
+                "--key-commitment",
+                str(key_commitment_path),
+                "--key-commitment-signature",
+                str(key_commitment_signature),
+                "--enrollment",
+                str(enrollment_path),
+                "--output",
+                str(scorer_output),
+            ],
+            capture_output=True,
+            text=True,
+            env={
+                **__import__("os").environ,
+                "V324_CUSTODIAN_ENROLLMENT_SHA256": digest(enrollment_path),
+            },
+        )
+        assert scorer.returncode == 0, scorer.stderr
+        assert (
+            json.loads(scorer_output.read_text())["custody_verification"]["status"]
+            == "CUSTODY_VERIFIED"
+        )
+
+        anonymous_ratings = tmp / "anonymous-ratings.json"
+        anonymous_data = json.loads(ratings.read_text())
+        anonymous_data["raters"][0]["rater_id"] = None
+        anonymous_ratings.write_text(json.dumps(anonymous_data) + "\n")
+        anonymous_receipt = dict(receipt)
+        anonymous_receipt["ratings_sha256"] = digest(anonymous_ratings)
+        anonymous_receipt["rater_commitments"] = [dict(x) for x in receipt["rater_commitments"]]
+        anonymous_receipt["rater_commitments"][0]["rater_id"] = None
+        anonymous_receipt["rater_commitments"] = [
+            {**x, "ratings_sha256": digest(anonymous_ratings)}
+            for x in anonymous_receipt["rater_commitments"]
+        ]
+        anonymous_receipt_path = tmp / "anonymous-receipt.json"
+        anonymous_receipt_path.write_text(json.dumps(anonymous_receipt) + "\n")
+        try:
+            custody.verify(
+                anonymous_receipt_path,
+                signature,
+                public,
+                anonymous_ratings,
+                keys,
+                key_commitment_path,
+                key_commitment_signature,
+                enrollment_path,
+                digest(enrollment_path),
+            )
+        except ValueError as exc:
+            assert "canonical string" in str(exc)
+        else:
+            raise AssertionError("anonymous rater identity was certified")
 
         tampered = tmp / "tampered-ratings.json"
         tampered.write_text('{"raters": ["changed"]}\n')
@@ -380,4 +467,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    test_custody_adversarial_cases()
