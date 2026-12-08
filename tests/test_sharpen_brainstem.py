@@ -1,0 +1,46 @@
+"""Tests for the daily brainstem inspection script."""
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+
+SCRIPT = Path(__file__).parents[1] / "scripts" / "sharpen_brainstem.py"
+SPEC = importlib.util.spec_from_file_location("sharpen_brainstem", SCRIPT)
+assert SPEC and SPEC.loader
+sharpen = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(sharpen)
+
+
+def test_load_soul_falls_back_to_json_when_postgres_is_unavailable(tmp_path, monkeypatch):
+    soul_json = tmp_path / "soul.json"
+    soul_json.write_text(json.dumps({"nodes": {"local": {"content": "survives"}}}))
+    monkeypatch.setattr(sharpen, "SOUL_JSON", soul_json)
+
+    class UnavailableSoulGraph:
+        @classmethod
+        def from_pg(cls, pg_url, agent):
+            raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(sharpen, "_soul_graph_pg_class", lambda: UnavailableSoulGraph)
+
+    nodes, source = sharpen.load_soul({"SOUL_PG_URL": "postgresql://unavailable"})
+
+    assert nodes == {"local": {"content": "survives"}}
+    assert source == "json-fallback (postgres unavailable: RuntimeError)"
+
+
+def test_load_soul_raises_when_postgres_and_json_are_unavailable(tmp_path, monkeypatch):
+    monkeypatch.setattr(sharpen, "SOUL_JSON", tmp_path / "missing.json")
+
+    class UnavailableSoulGraph:
+        @classmethod
+        def from_pg(cls, pg_url, agent):
+            raise RuntimeError("database unavailable")
+
+    monkeypatch.setattr(sharpen, "_soul_graph_pg_class", lambda: UnavailableSoulGraph)
+
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        sharpen.load_soul({"SOUL_PG_URL": "postgresql://unavailable"})
