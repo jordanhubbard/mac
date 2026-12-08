@@ -12,13 +12,23 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
-import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CONTRACT = ROOT / "blind_attribution" / "blind_attr_v324_human_preregistered.json"
 PROMPTS = ROOT / "blind_attribution" / "blind_attr_v324_human_frozen_prompts.json"
+RELEASE_VERIFIER = ROOT / "verify_v324_release_manifest.py"
+
+
+def load_release_verifier():
+    spec = importlib.util.spec_from_file_location("v324_release_verifier", RELEASE_VERIFIER)
+    if not spec or not spec.loader:
+        raise RuntimeError("v324 release verifier is unavailable")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def load(path: Path) -> dict:
@@ -183,12 +193,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ratings", type=Path)
     ap.add_argument("--keys", type=Path)
-    ap.add_argument("--receipt", type=Path)
-    ap.add_argument("--signature", type=Path)
-    ap.add_argument("--public-key", type=Path)
-    ap.add_argument("--key-commitment", type=Path)
-    ap.add_argument("--key-commitment-signature", type=Path)
-    ap.add_argument("--enrollment", type=Path)
+    ap.add_argument("--custody-verification", type=Path)
+    ap.add_argument("--custody-receipt", type=Path)
+    ap.add_argument("--time-attestation", type=Path)
+    ap.add_argument("--release-manifest", type=Path)
+    ap.add_argument("--release-signature", type=Path)
+    ap.add_argument("--custodian-public-key", type=Path)
     ap.add_argument("--output", type=Path)
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
@@ -198,38 +208,37 @@ def main() -> None:
     required = (
         args.ratings,
         args.keys,
-        args.receipt,
-        args.signature,
-        args.public_key,
-        args.key_commitment,
-        args.key_commitment_signature,
-        args.enrollment,
-        os.environ.get("V324_CUSTODIAN_ENROLLMENT_SHA256", ""),
+        args.custody_verification,
+        args.custody_receipt,
+        args.time_attestation,
+        args.release_manifest,
+        args.release_signature,
+        args.custodian_public_key,
         args.output,
     )
     if not all(required):
         ap.error(
-            "ratings, keys, signed custody inputs, and output are required unless --self-test is used"
+            "--ratings, --keys, --custody-verification, --custody-receipt, "
+            "--time-attestation, --release-manifest, --release-signature, "
+            "--custodian-public-key, and --output are required unless --self-test is used"
         )
-    from verify_v324_human_custody import verify
-
-    custody = verify(
-        args.receipt,
-        args.signature,
-        args.public_key,
+    release = load_release_verifier()
+    release_result = release.verify(
+        args.release_manifest,
+        args.release_signature,
+        args.custodian_public_key,
+        args.custody_verification,
+        args.custody_receipt,
         args.ratings,
         args.keys,
-        args.key_commitment,
-        args.key_commitment_signature,
-        args.enrollment,
-        os.environ.get("V324_CUSTODIAN_ENROLLMENT_SHA256", ""),
+        CONTRACT,
+        PROMPTS,
+        args.time_attestation,
     )
+    if release_result.get("status") != "RELEASE_VERIFIED":
+        raise ValueError("signed release verification did not pass")
     result = score(load(args.ratings), load(args.keys))
-    result["custody_verification"] = {
-        "status": custody["status"],
-        "custodian_id": custody.get("custodian_id"),
-        "public_key_sha256": custody.get("public_key_sha256"),
-    }
+    result["release_verification"] = release_result
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
 
