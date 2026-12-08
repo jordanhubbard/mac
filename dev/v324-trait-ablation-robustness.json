@@ -1,0 +1,239 @@
+{
+  "schema": "identity-adapter.v324-trait-ablation-robustness.v1",
+  "created_at": "2026-12-08T14:57:12.689936+00:00",
+  "source_sha256": {
+    "accepted": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
+    "rejected": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae"
+  },
+  "alignment": {
+    "total_rows": 696,
+    "unchanged_rows": 658,
+    "changed_rows": 38
+  },
+  "all_rows": {
+    "accepted": {
+      "rows": 696,
+      "structural_rate": 0.0905,
+      "structural_rate_without_dry_wit": 0.0943,
+      "structural_rate_without_slogans": 0.0924
+    },
+    "rejected": {
+      "rows": 696,
+      "structural_rate": 0.0647,
+      "structural_rate_without_dry_wit": 0.0631,
+      "structural_rate_without_slogans": 0.066
+    }
+  },
+  "changed_rows_only": {
+    "accepted": {
+      "rows": 38,
+      "structural_rate": 0.5,
+      "structural_rate_without_dry_wit": 1.0,
+      "structural_rate_without_slogans": 0.5
+    },
+    "rejected": {
+      "rows": 38,
+      "structural_rate": 0.0263,
+      "structural_rate_without_dry_wit": 0.0263,
+      "structural_rate_without_slogans": 0.0263
+    }
+  },
+  "changed_row_marker_counts": {
+    "accepted": {
+      "precision": {
+        "only": 19,
+        "cannot": 1,
+        "does not": 20,
+        "bounded": 0,
+        "isolate": 0,
+        "controlled": 20,
+        "specific": 0,
+        "precisely": 0
+      },
+      "pruning": {
+        "discard": 0,
+        "reject": 0,
+        "retire": 19,
+        "stop": 19,
+        "kill": 0,
+        "remove": 0,
+        "prune": 0,
+        "refuse": 0
+      },
+      "restraint": {
+        "evidence": 5,
+        "justify": 0,
+        "support": 0,
+        "prove": 0,
+        "claim": 19,
+        "uncertain": 0,
+        "ambigu": 0,
+        "hypothesis": 0
+      }
+    },
+    "rejected": {
+      "precision": {
+        "only": 15,
+        "cannot": 1,
+        "does not": 0,
+        "bounded": 1,
+        "isolate": 1,
+        "controlled": 19,
+        "specific": 0,
+        "precisely": 0
+      },
+      "pruning": {
+        "discard": 2,
+        "reject": 2,
+        "retire": 1,
+        "stop": 2,
+        "kill": 0,
+        "remove": 0,
+        "prune": 0,
+        "refuse": 1
+      },
+      "restraint": {
+        "evidence": 6,
+        "justify": 1,
+        "support": 3,
+        "prove": 0,
+        "claim": 0,
+        "uncertain": 0,
+        "ambigu": 0,
+        "hypothesis": 4
+      }
+    }
+  },
+  "changed_rows_leave_one_marker_out": {
+    "precision:only": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:cannot": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:does not": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:bounded": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:isolate": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:controlled": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:specific": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "precision:precisely": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:discard": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:reject": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:retire": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:stop": {
+      "accepted": 0.0,
+      "rejected": 0.0,
+      "delta": 0.0
+    },
+    "pruning:kill": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:remove": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:prune": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "pruning:refuse": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "restraint:evidence": {
+      "accepted": 0.5,
+      "rejected": 0.0,
+      "delta": 0.5
+    },
+    "restraint:justify": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "restraint:support": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "restraint:prove": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "restraint:claim": {
+      "accepted": 0.1316,
+      "rejected": 0.0263,
+      "delta": 0.1053
+    },
+    "restraint:uncertain": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "restraint:ambigu": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    },
+    "restraint:hypothesis": {
+      "accepted": 0.5,
+      "rejected": 0.0263,
+      "delta": 0.4737
+    }
+  },
+  "assertions": {
+    "has_changed_rows": true,
+    "accepted_beats_rejected_on_changed_rows_without_dry_wit": true,
+    "accepted_beats_rejected_on_changed_rows_without_slogans": true,
+    "accepted_lead_survives_every_single_marker_removal": false
+  },
+  "interpretation_boundary": "This tests robustness of a lexical corpus proxy, not recognizability or human attribution.",
+  "training_launched": false,
+  "inference_launched": false,
+  "verdict": "PROXY_SENSITIVE"
+}
