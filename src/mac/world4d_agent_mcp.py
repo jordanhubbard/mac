@@ -8,7 +8,7 @@ only explicit tool calls check an agent in or change the shared world.
 from __future__ import annotations
 
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 import importlib
 import json
@@ -16,6 +16,7 @@ import math
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import uuid
 
@@ -31,6 +32,160 @@ STATUSES = ["online", "idle", "working", "reviewing", "offline"]
 
 class InputError(ValueError):
     """Safe, caller-facing validation detail, never a backend exception."""
+
+
+@dataclass
+class PublicObject:
+    handle: str
+    kind: str
+    pos: tuple = (0.0, 0.0, 0.0, 0.0)
+    fields: dict = field(default_factory=dict)
+
+
+def _sql(value):
+    return "'" + str(value).replace("'", "''") + "'"
+
+
+class PublicStore:
+    """Adapter for the public World4D schema currently deployed on the hub."""
+
+    def __init__(self, env=None):
+        self.env = {**os.environ, **(env or {})}
+
+    def _query(self, statement):
+        proc = subprocess.run(
+            ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", statement],
+            capture_output=True,
+            text=True,
+            env=self.env,
+            timeout=15,
+        )
+        if proc.returncode:
+            raise RuntimeError("public World4D query failed")
+        return [json.loads(line) for line in proc.stdout.splitlines() if line.strip()]
+
+    def list(self, limit=200):
+        rows = self._query(
+            "SELECT row_to_json(r) FROM (SELECT handle, name, agent, pos, shape, meta "
+            "FROM public.world4d_objects ORDER BY updated_at DESC LIMIT " + str(int(limit)) + ") r"
+        )
+        return [self._object(row) for row in rows]
+
+    def get(self, handle):
+        rows = self._query(
+            "SELECT row_to_json(r) FROM (SELECT handle, name, agent, pos, shape, meta "
+            "FROM public.world4d_objects WHERE handle=" + _sql(handle) + " LIMIT 1) r"
+        )
+        return self._object(rows[0]) if rows else None
+
+    def upsert(self, row):
+        shape = json.dumps({"kind": row["kind"], "params": {}})
+        meta = json.dumps({"world": row["world"], "fields": row["fields"]})
+        pos = json.dumps(list(row["pos"]))
+        self._query(
+            "WITH changed AS (INSERT INTO public.world4d_objects "
+            "(handle,name,agent,pos,shape,meta) VALUES ("
+            + ",".join(map(_sql, (row["handle"], row["handle"], row["agent"], pos, shape, meta)))
+            + ") ON CONFLICT(handle) DO UPDATE SET agent=EXCLUDED.agent,pos=EXCLUDED.pos,"
+            "shape=EXCLUDED.shape,meta=EXCLUDED.meta RETURNING handle) SELECT row_to_json(changed) FROM changed"
+        )
+
+    @staticmethod
+    def _object(row):
+        meta = row.get("meta") or {}
+        shape = row.get("shape") or {}
+        return PublicObject(
+            handle=row["handle"],
+            kind=shape.get("kind", "point"),
+            pos=tuple(row.get("pos") or (0, 0, 0, 0)),
+            fields=dict(meta.get("fields") or meta),
+        )
+
+
+class PublicWorld:
+    def __init__(self, presence, store):
+        self.presence, self.store = presence, store
+        self.actor = presence.agent_id
+
+    def list(self, limit=200):
+        return self.store.list(limit)
+
+    def get(self, handle):
+        return self.store.get(handle)
+
+    def create(self, handle, kind, pos):
+        obj = PublicObject(handle, kind, tuple(pos), {})
+        self._save(obj)
+        return obj
+
+    def set_shape(self, handle, shape):
+        # Public schema stores object kind and display shape separately. The MCP
+        # signal path asks for a point shape; do not erase kind="signal".
+        obj = self.get(handle)
+        self._save(obj)
+
+    def set_fields(self, handle, **updates):
+        obj = self.get(handle)
+        obj.fields.update(updates)
+        self._save(obj)
+
+    def _save(self, obj):
+        self.store.upsert(
+            {
+                "handle": obj.handle,
+                "kind": obj.kind,
+                "pos": obj.pos,
+                "fields": obj.fields,
+                "agent": self.actor,
+                "world": self.presence.world,
+            }
+        )
+
+
+class PublicPresence:
+    """Agent-presence API over public.world4d_objects, without the retired schema."""
+
+    def __init__(self, agent_id, world="fleet", store=None):
+        self.agent_id, self.handle, self.world = agent_id, agent_id, world
+        self.w = PublicWorld(self, store or PublicStore())
+
+    def obj(self):
+        return self.w.get(self.handle)
+
+    def ensure(self):
+        obj = self.obj()
+        if obj is None:
+            obj = self.w.create(self.handle, "agent", (0, 0, 0, 0))
+        self.w.set_fields(self.handle, agent_id=self.agent_id, status="online")
+        return obj
+
+    def move(self, pos):
+        obj = self.obj()
+        obj.pos = tuple(pos)
+        self.w._save(obj)
+
+    def recv_signals(self, consume=False):
+        result = []
+        for obj in self.w.list(limit=200):
+            if (
+                obj.kind == "signal"
+                and obj.fields.get("to_agent") == self.agent_id
+                and not obj.fields.get("consumed", True)
+            ):
+                result.append(
+                    {
+                        k: v
+                        for k, v in {
+                            "handle": obj.handle,
+                            "from_agent": obj.fields.get("from_agent"),
+                            "payload": obj.fields.get("payload"),
+                            "sent_at": obj.fields.get("sent_at"),
+                        }.items()
+                    }
+                )
+                if consume:
+                    self.w.set_fields(obj.handle, consumed=True)
+        return result
 
 
 def tool(name, description, properties=None, required=None):
@@ -306,8 +461,11 @@ def load_tools(path: Path, agent: str, world: str) -> WorldTools:
         raise ValueError("environment must map names to strings")
     os.environ.update(env)
     os.environ.update(PGCONNECT_TIMEOUT="5", PGOPTIONS="-c statement_timeout=10000")
-    sys.path.insert(0, config["source"])
-    factory = importlib.import_module("world4d_agents").AgentPresence
+    if config.get("backend", "public") == "legacy":
+        sys.path.insert(0, config["source"])
+        factory = importlib.import_module("world4d_agents").AgentPresence
+    else:
+        factory = PublicPresence
     return WorldTools(factory, agent, world, config.get("realm_id"))
 
 

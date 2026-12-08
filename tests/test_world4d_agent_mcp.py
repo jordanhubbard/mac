@@ -233,3 +233,53 @@ def test_runtime_presence_expires_without_faking_model_adoption():
         tools.runtime_presence({**proof, "realm_id": "another-store"})
     with pytest.raises(mcp.InputError):
         tools.runtime_presence({**proof, "observed_at": (now - timedelta(minutes=3)).isoformat()})
+
+
+def test_public_backend_round_trips_presence_and_signals_without_legacy_schema():
+    class PublicStore:
+        def __init__(self):
+            self.rows = {}
+
+        def list(self, limit=200):
+            return [
+                mcp.PublicObject(r["handle"], r["kind"], tuple(r["pos"]), dict(r["fields"]))
+                for r in list(self.rows.values())[:limit]
+            ]
+
+        def get(self, handle):
+            row = self.rows.get(handle)
+            return (
+                None
+                if row is None
+                else mcp.PublicObject(
+                    row["handle"], row["kind"], tuple(row["pos"]), dict(row["fields"])
+                )
+            )
+
+        def upsert(self, row):
+            self.rows[row["handle"]] = {**row, "fields": dict(row["fields"])}
+
+    store = PublicStore()
+    alpha = mcp.PublicPresence("agent_alpha", "fleet", store=store)
+    beta = mcp.PublicPresence("agent_beta", "fleet", store=store)
+    tools_a = mcp.WorldTools(lambda *_args, **_kwargs: alpha, "agent_alpha", "fleet")
+    tools_b = mcp.WorldTools(lambda *_args, **_kwargs: beta, "agent_beta", "fleet")
+
+    checkin = tools_a.call("world4d_checkin", {"status": "working", "note": "repair"})
+    assert checkin["handle"] == "agent_alpha"
+    assert checkin["fields"]["note"] == "repair"
+    sent = tools_a.call(
+        "world4d_send_signal",
+        {"to_agent": "agent_beta", "payload": {"task": "transport"}},
+    )
+    assert sent["handle"].startswith("sig_")
+    assert tools_b.call("world4d_receive_signals", {"consume": False}) == [
+        {
+            "handle": sent["handle"],
+            "from_agent": "agent_alpha",
+            "payload": {"task": "transport"},
+            "sent_at": store.rows[sent["handle"]]["fields"]["sent_at"],
+        }
+    ]
+    tools_b.call("world4d_receive_signals", {"consume": True})
+    assert tools_b.call("world4d_receive_signals", {"consume": False}) == []
