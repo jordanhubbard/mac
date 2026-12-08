@@ -138,7 +138,7 @@ def main() -> int:
         }
 
     report = {
-        "schema": "natasha.v324-trait-ablation-robustness.v1",
+        "schema": "identity-adapter.v324-trait-ablation-robustness.v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "source_sha256": {
             "accepted": hashlib.sha256(args.accepted.read_bytes()).hexdigest(),
