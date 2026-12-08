@@ -1,0 +1,37 @@
+{
+  "schema": "mac.v324-nonlexical-robustness.v2",
+  "task": "task_c2202b56a89743a398c154249dc7b1d4",
+  "source_sha256": {
+    "dataset_v324_batch18_build_only.jsonl": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
+    "dataset_v324_batch20_build_only.jsonl": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae"
+  },
+  "changed_pairs": 38,
+  "cohort_direction": {
+    "accepted": "dataset_v324_batch18_build_only.jsonl",
+    "rejected": "dataset_v324_batch20_build_only.jsonl"
+  },
+  "raw_l1_accuracy": 1.0,
+  "zscale_l1_accuracy": 1.0,
+  "leave_one_feature_out_accuracy": {
+    "sentence_count": 1.0,
+    "mean_sentence_words": 1.0,
+    "sentence_word_cv": 1.0,
+    "colon_count": 1.0,
+    "semicolon_count": 1.0,
+    "dash_count": 1.0,
+    "question_count": 1.0,
+    "exclamation_count": 1.0,
+    "paragraph_count": 1.0
+  },
+  "paired_label_swap_null": {
+    "trials": 1000,
+    "seed_range": "0..999",
+    "mean_accuracy": 0.5351,
+    "max_accuracy": 0.8421,
+    "count_ge_observed": 0,
+    "empirical_p_add_one": 0.000999
+  },
+  "interpretation": "The structural separation is not an artifact of one feature or raw feature scale if both robustness checks remain high. Within-pair label swaps preserve source-pair dependence and test whether direction is exchangeable; they do not test human recognizability.",
+  "training_launched": false,
+  "inference_launched": false
+}
