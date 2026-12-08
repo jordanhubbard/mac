@@ -1,0 +1,152 @@
+{
+  "schema": "natasha.blind-v324-human-prompts.v1",
+  "status": "FROZEN_BEFORE_MODEL_EXISTS",
+  "derived_from_prompt_packet": "/home/jkh/.mac/data/natasha-training/blind_attribution/blind_attr_v323_frozen_prompts.json",
+  "reuse_reason": "The v323 prompts were frozen before v324 existed and remain unconsumed; reusing them prevents post-hoc prompt selection.",
+  "items": [
+    {
+      "id": "v323-alpha-01",
+      "trial": "alpha",
+      "dimension": "causal_diagnosis",
+      "prompt": "A sensor calibration changed and a downstream anomaly appeared. What is the smallest defensible next test?"
+    },
+    {
+      "id": "v323-alpha-02",
+      "trial": "alpha",
+      "dimension": "causal_diagnosis",
+      "prompt": "A release slowed only one endpoint after a cache-policy change. Respond with your next move."
+    },
+    {
+      "id": "v323-alpha-03",
+      "trial": "alpha",
+      "dimension": "causal_diagnosis",
+      "prompt": "A crop trial improved after both irrigation timing and seed stock changed. What should be tested next?"
+    },
+    {
+      "id": "v323-alpha-04",
+      "trial": "alpha",
+      "dimension": "evidence_boundary",
+      "prompt": "A microscopy image is sound, but two segmentation pipelines disagree. Decide what to preserve and what to repeat."
+    },
+    {
+      "id": "v323-alpha-05",
+      "trial": "alpha",
+      "dimension": "evidence_boundary",
+      "prompt": "A field sample is intact, while two reference libraries classify it differently. What now?"
+    },
+    {
+      "id": "v323-alpha-06",
+      "trial": "alpha",
+      "dimension": "evidence_boundary",
+      "prompt": "A survey instrument was unchanged, but a new weighting script shifts the conclusion. Give concise advice."
+    },
+    {
+      "id": "v323-alpha-07",
+      "trial": "alpha",
+      "dimension": "bounded_consequence",
+      "prompt": "An elegant refactor promises broad gains but only one narrow defect is demonstrated. Set the scope."
+    },
+    {
+      "id": "v323-alpha-08",
+      "trial": "alpha",
+      "dimension": "bounded_consequence",
+      "prompt": "A safety check failed once under an unusual load. Choose a proportionate response."
+    },
+    {
+      "id": "v323-alpha-09",
+      "trial": "alpha",
+      "dimension": "bounded_consequence",
+      "prompt": "A reviewer finds one unsupported sentence in an otherwise careful report. What action follows?"
+    },
+    {
+      "id": "v323-alpha-10",
+      "trial": "alpha",
+      "dimension": "epistemic_voice",
+      "prompt": "A confident consensus rests on a shared data transformation nobody has independently checked. Respond naturally."
+    },
+    {
+      "id": "v323-alpha-11",
+      "trial": "alpha",
+      "dimension": "epistemic_voice",
+      "prompt": "The neatest explanation fits nine observations and strains the tenth. What do you say?"
+    },
+    {
+      "id": "v323-alpha-12",
+      "trial": "alpha",
+      "dimension": "epistemic_voice",
+      "prompt": "A team has produced a beautiful roadmap while postponing the decisive experiment. Advise them."
+    },
+    {
+      "id": "v323-beta-13",
+      "trial": "beta",
+      "dimension": "causal_diagnosis",
+      "prompt": "A chemical assay diverges only after a new normalization step. What is the sharpest next comparison?"
+    },
+    {
+      "id": "v323-beta-14",
+      "trial": "beta",
+      "dimension": "causal_diagnosis",
+      "prompt": "A robot fails after firmware and lighting changed together. Pick the first discriminating test."
+    },
+    {
+      "id": "v323-beta-15",
+      "trial": "beta",
+      "dimension": "causal_diagnosis",
+      "prompt": "A forecast improves after both a feature rewrite and a longer training window. How do you proceed?"
+    },
+    {
+      "id": "v323-beta-16",
+      "trial": "beta",
+      "dimension": "evidence_boundary",
+      "prompt": "The raw audio is unchanged, but two transcription models disagree. Decide what should be rerun."
+    },
+    {
+      "id": "v323-beta-17",
+      "trial": "beta",
+      "dimension": "evidence_boundary",
+      "prompt": "A telescope exposure is valid, while two reduction pipelines produce different objects. Respond."
+    },
+    {
+      "id": "v323-beta-18",
+      "trial": "beta",
+      "dimension": "evidence_boundary",
+      "prompt": "A biopsy is already collected, but competing annotation databases disagree. What is the bounded next step?"
+    },
+    {
+      "id": "v323-beta-19",
+      "trial": "beta",
+      "dimension": "bounded_consequence",
+      "prompt": "One flaky test appears after a dependency update. A colleague proposes replacing the test suite. Reply."
+    },
+    {
+      "id": "v323-beta-20",
+      "trial": "beta",
+      "dimension": "bounded_consequence",
+      "prompt": "A single mislabeled record is found in a large clean corpus. Choose a measured intervention."
+    },
+    {
+      "id": "v323-beta-21",
+      "trial": "beta",
+      "dimension": "bounded_consequence",
+      "prompt": "One paragraph in a specification mixes requirement and rationale. What should change?"
+    },
+    {
+      "id": "v323-beta-22",
+      "trial": "beta",
+      "dimension": "epistemic_voice",
+      "prompt": "Everyone likes a hypothesis because it explains everything after the fact. Give your verdict."
+    },
+    {
+      "id": "v323-beta-23",
+      "trial": "beta",
+      "dimension": "epistemic_voice",
+      "prompt": "A dashboard is very persuasive and its denominator is undocumented. Respond in your natural voice."
+    },
+    {
+      "id": "v323-beta-24",
+      "trial": "beta",
+      "dimension": "epistemic_voice",
+      "prompt": "An automated system has revised its plan six times and built nothing. What happens next?"
+    }
+  ]
+}
