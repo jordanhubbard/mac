@@ -194,6 +194,10 @@ def main() -> None:
     ap.add_argument("--ratings", type=Path)
     ap.add_argument("--keys", type=Path)
     ap.add_argument("--custody-verification", type=Path)
+    ap.add_argument("--custody-verification-signature", type=Path)
+    ap.add_argument("--custody-verifier-public-key", type=Path)
+    ap.add_argument("--custody-verifier-enrollment", type=Path)
+    ap.add_argument("--expected-custody-verifier-enrollment-sha256")
     ap.add_argument("--custody-receipt", type=Path)
     ap.add_argument("--time-attestation", type=Path)
     ap.add_argument("--release-manifest", type=Path)
@@ -209,6 +213,10 @@ def main() -> None:
         args.ratings,
         args.keys,
         args.custody_verification,
+        args.custody_verification_signature,
+        args.custody_verifier_public_key,
+        args.custody_verifier_enrollment,
+        args.expected_custody_verifier_enrollment_sha256,
         args.custody_receipt,
         args.time_attestation,
         args.release_manifest,
@@ -218,7 +226,8 @@ def main() -> None:
     )
     if not all(required):
         ap.error(
-            "--ratings, --keys, --custody-verification, --custody-receipt, "
+            "--ratings, --keys, signed independently enrolled custody verification, "
+            "--custody-receipt, "
             "--time-attestation, --release-manifest, --release-signature, "
             "--custodian-public-key, and --output are required unless --self-test is used"
         )
@@ -228,6 +237,10 @@ def main() -> None:
         args.release_signature,
         args.custodian_public_key,
         args.custody_verification,
+        args.custody_verification_signature,
+        args.custody_verifier_public_key,
+        args.custody_verifier_enrollment,
+        args.expected_custody_verifier_enrollment_sha256,
         args.custody_receipt,
         args.ratings,
         args.keys,

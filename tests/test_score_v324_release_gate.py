@@ -7,6 +7,7 @@ import hashlib
 import json
 import subprocess
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "scripts" / "v324_human_attribution"
@@ -34,6 +35,27 @@ def main() -> None:
             check=True,
             capture_output=True,
         )
+        verifier_private = tmp / "verifier-private.pem"
+        verifier_public = tmp / "verifier-public.pem"
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(verifier_private)],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(
+            [
+                "openssl",
+                "pkey",
+                "-in",
+                str(verifier_private),
+                "-pubout",
+                "-out",
+                str(verifier_public),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        now = datetime.now(timezone.utc)
 
         items = json.loads(PROMPTS.read_text())["items"]
         keys = {
@@ -66,6 +88,7 @@ def main() -> None:
         custody = {
             "schema": "natasha.v324-human-custody-verification.v1",
             "status": "CUSTODY_VERIFIED",
+            "verified_at": now.isoformat(),
             "custodian_id": "external-custodian",
             "time_authority_id": "external-time-authority",
             "ratings_sha256": digest(ratings_path),
@@ -76,6 +99,36 @@ def main() -> None:
         }
         custody_path = tmp / "custody.json"
         custody_path.write_text(json.dumps(custody, sort_keys=True) + "\n")
+        verifier_enrollment = {
+            "schema": "natasha.v324-custody-verifier-enrollment.v1",
+            "verifier_id": "independent-custody-verifier",
+            "public_key_sha256": digest(verifier_public),
+            "status": "active",
+            "enrolled_at": (now - timedelta(days=1)).isoformat(),
+            "not_after": (now + timedelta(days=1)).isoformat(),
+            "revoked_at": None,
+        }
+        verifier_enrollment_path = tmp / "verifier-enrollment.json"
+        verifier_enrollment_path.write_text(json.dumps(verifier_enrollment, sort_keys=True) + "\n")
+        custody_canonical = tmp / "custody-canonical.json"
+        custody_canonical.write_text(json.dumps(custody, sort_keys=True, separators=(",", ":")))
+        custody_signature = tmp / "custody.sig"
+        subprocess.run(
+            [
+                "openssl",
+                "pkeyutl",
+                "-sign",
+                "-rawin",
+                "-inkey",
+                str(verifier_private),
+                "-in",
+                str(custody_canonical),
+                "-out",
+                str(custody_signature),
+            ],
+            check=True,
+            capture_output=True,
+        )
         manifest = {
             "schema": "natasha.v324-human-attribution-release-manifest.v1",
             "release_decision": "RELEASE_FOR_BLIND_HUMAN_SCORING",
@@ -118,6 +171,14 @@ def main() -> None:
             str(keys_path),
             "--custody-verification",
             str(custody_path),
+            "--custody-verification-signature",
+            str(custody_signature),
+            "--custody-verifier-public-key",
+            str(verifier_public),
+            "--custody-verifier-enrollment",
+            str(verifier_enrollment_path),
+            "--expected-custody-verifier-enrollment-sha256",
+            digest(verifier_enrollment_path),
             "--custody-receipt",
             str(receipt),
             "--time-attestation",

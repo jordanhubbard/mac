@@ -6,6 +6,7 @@ import importlib.util
 import json
 import subprocess
 import tempfile
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "scripts" / "v324_human_attribution"
@@ -64,6 +65,27 @@ def main() -> None:
             check=True,
             capture_output=True,
         )
+        verifier_private = tmp / "verifier-private.pem"
+        verifier_public = tmp / "verifier-public.pem"
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(verifier_private)],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(
+            [
+                "openssl",
+                "pkey",
+                "-in",
+                str(verifier_private),
+                "-pubout",
+                "-out",
+                str(verifier_public),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        now = datetime.now(timezone.utc)
 
         names = ["receipt", "ratings", "keys", "contract", "prompts", "time-attestation"]
         paths = {name: tmp / f"{name}.json" for name in names}
@@ -73,6 +95,7 @@ def main() -> None:
         custody = {
             "schema": release.REQUIRED_CUSTODY_SCHEMA,
             "status": release.REQUIRED_CUSTODY_STATUS,
+            "verified_at": now.isoformat(),
             "custodian_id": "external-custodian",
             "time_authority_id": "external-time-authority",
             "ratings_sha256": digest(paths["ratings"]),
@@ -83,6 +106,19 @@ def main() -> None:
         }
         custody_path = tmp / "custody-verification.json"
         custody_path.write_text(json.dumps(custody, indent=2) + "\n")
+        verifier_enrollment = {
+            "schema": release.VERIFIER_ENROLLMENT_SCHEMA,
+            "verifier_id": "independent-custody-verifier",
+            "public_key_sha256": digest(verifier_public),
+            "status": "active",
+            "enrolled_at": (now - timedelta(days=1)).isoformat(),
+            "not_after": (now + timedelta(days=1)).isoformat(),
+            "revoked_at": None,
+        }
+        verifier_enrollment_path = tmp / "verifier-enrollment.json"
+        verifier_enrollment_path.write_text(json.dumps(verifier_enrollment, indent=2) + "\n")
+        custody_signature = tmp / "custody.sig"
+        sign(verifier_private, custody, custody_signature, tmp)
         manifest = {
             "schema": release.SCHEMA,
             "release_decision": "RELEASE_FOR_BLIND_HUMAN_SCORING",
@@ -105,6 +141,10 @@ def main() -> None:
             signature,
             public,
             custody_path,
+            custody_signature,
+            verifier_public,
+            verifier_enrollment_path,
+            digest(verifier_enrollment_path),
             paths["receipt"],
             paths["ratings"],
             paths["keys"],
@@ -113,6 +153,32 @@ def main() -> None:
             paths["time-attestation"],
         )
         assert release.verify(*args)["status"] == "RELEASE_VERIFIED"
+
+        forged = dict(custody)
+        forged["verified_at"] = (now + timedelta(minutes=1)).isoformat()
+        forged_path = tmp / "fabricated-custody.json"
+        forged_path.write_text(json.dumps(forged, indent=2) + "\n")
+        forged_manifest = dict(manifest)
+        forged_manifest["custody_verification_sha256"] = digest(forged_path)
+        forged_manifest_path = tmp / "fabricated-release.json"
+        forged_manifest_path.write_text(json.dumps(forged_manifest, indent=2) + "\n")
+        forged_manifest_signature = tmp / "fabricated-release.sig"
+        sign(private, forged_manifest, forged_manifest_signature, tmp)
+        expect_rejected(
+            "fabricated custody status with valid custodian release signature",
+            lambda: release.verify(
+                forged_manifest_path,
+                forged_manifest_signature,
+                public,
+                forged_path,
+                custody_signature,
+                verifier_public,
+                verifier_enrollment_path,
+                digest(verifier_enrollment_path),
+                *args[8:],
+            ),
+            "custody-verification signature is invalid",
+        )
 
         # Regression: the old locally backdated chain cannot pass merely because
         # receipt/custody files retain reassuring labels. The release must bind the
@@ -146,7 +212,7 @@ def main() -> None:
             lambda: release.verify(
                 manifest_path, signature, public, forged_custody_path, *args[4:]
             ),
-            "custody_verification_sha256",
+            "custody-verification signature is invalid",
         )
 
         bad_status = dict(custody)
