@@ -282,6 +282,7 @@ def main() -> None:
         )
         result = custody.verify(*verify_args)
         assert result["status"] == "CUSTODY_VERIFIED"
+        assert datetime.fromisoformat(result["verified_at"]).tzinfo is not None
 
         same_key_witness_enrollment = dict(witness_enrollment)
         same_key_witness_enrollment["public_key_sha256"] = digest(public)

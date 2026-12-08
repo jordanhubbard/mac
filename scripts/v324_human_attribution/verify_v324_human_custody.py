@@ -15,7 +15,7 @@ import importlib.util
 import json
 import subprocess
 import tempfile
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -306,6 +306,10 @@ def verify(
     return {
         "schema": "natasha.v324-human-custody-verification.v1",
         "status": "CUSTODY_VERIFIED",
+        # This is the independent verifier execution time, not a claim about when
+        # custody occurred. The release boundary authenticates it by requiring the
+        # independently enrolled verifier to sign this complete result.
+        "verified_at": datetime.now(timezone.utc).isoformat(),
         "custodian_id": receipt["custodian_id"],
         "enrollment_sha256": sha256(enrollment_path),
         "public_key_sha256": sha256(public_key),
