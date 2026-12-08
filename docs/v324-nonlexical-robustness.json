@@ -1,5 +1,5 @@
 {
-  "schema": "mac.v324-nonlexical-robustness.v1",
+  "schema": "mac.v324-nonlexical-robustness.v2",
   "task": "task_c2202b56a89743a398c154249dc7b1d4",
   "source_sha256": {
     "dataset_v324_batch18_build_only.jsonl": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
@@ -23,15 +23,15 @@
     "exclamation_count": 1.0,
     "paragraph_count": 1.0
   },
-  "label_permutation_null": {
+  "paired_label_swap_null": {
     "trials": 1000,
     "seed_range": "0..999",
-    "mean_accuracy": 0.4975,
-    "max_accuracy": 0.7105,
+    "mean_accuracy": 0.5351,
+    "max_accuracy": 0.8421,
     "count_ge_observed": 0,
     "empirical_p_add_one": 0.000999
   },
-  "interpretation": "The structural separation is not an artifact of one feature or raw feature scale if both robustness checks remain high. Label permutation tests separability under exchangeability, not human recognizability.",
+  "interpretation": "The structural separation is not an artifact of one feature or raw feature scale if both robustness checks remain high. Within-pair label swaps preserve source-pair dependence and test whether direction is exchangeable; they do not test human recognizability.",
   "training_launched": false,
   "inference_launched": false
 }

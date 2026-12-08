@@ -23,13 +23,13 @@ def acc(xs, ys, indices, scale=None):
     return a.loo_accuracy([pick(v) for v in xs], [pick(v) for v in ys])
 
 
-def perm_acc(vectors, labels, indices, seed):
+def paired_swap_acc(xs, ys, indices, seed):
+    """Randomize direction within aligned source pairs, preserving pair dependence."""
     rng = random.Random(seed)
-    shuffled = labels[:]
-    rng.shuffle(shuffled)
-    xs = [v for v, y in zip(vectors, shuffled) if y == 0]
-    ys = [v for v, y in zip(vectors, shuffled) if y == 1]
-    return acc(xs, ys, indices)
+    swapped = [rng.getrandbits(1) for _ in xs]
+    perm_xs = [y if swap else x for x, y, swap in zip(xs, ys, swapped)]
+    perm_ys = [x if swap else y for x, y, swap in zip(xs, ys, swapped)]
+    return acc(perm_xs, perm_ys, indices)
 
 
 def main():
@@ -54,9 +54,9 @@ def main():
         s = (sum((x - sum(vals) / len(vals)) ** 2 for x in vals) / len(vals)) ** 0.5
         scale.append(s or 1.0)
     loo = {a.FEATURES[j]: round(acc(av, bv, tuple(i for i in idx if i != j)), 4) for j in idx}
-    null = [perm_acc(pooled, [0] * len(av) + [1] * len(bv), idx, s) for s in range(1000)]
+    null = [paired_swap_acc(av, bv, idx, seed) for seed in range(1000)]
     report = {
-        "schema": "mac.v324-nonlexical-robustness.v1",
+        "schema": "mac.v324-nonlexical-robustness.v2",
         "task": "task_c2202b56a89743a398c154249dc7b1d4",
         "source_sha256": actual,
         "changed_pairs": len(changed),
@@ -64,7 +64,7 @@ def main():
         "raw_l1_accuracy": round(acc(av, bv, idx), 4),
         "zscale_l1_accuracy": round(acc(av, bv, idx, scale), 4),
         "leave_one_feature_out_accuracy": loo,
-        "label_permutation_null": {
+        "paired_label_swap_null": {
             "trials": len(null),
             "seed_range": "0..999",
             "mean_accuracy": round(sum(null) / len(null), 4),
@@ -74,7 +74,7 @@ def main():
                 (1 + sum(x >= acc(av, bv, idx) for x in null)) / (1 + len(null)), 6
             ),
         },
-        "interpretation": "The structural separation is not an artifact of one feature or raw feature scale if both robustness checks remain high. Label permutation tests separability under exchangeability, not human recognizability.",
+        "interpretation": "The structural separation is not an artifact of one feature or raw feature scale if both robustness checks remain high. Within-pair label swaps preserve source-pair dependence and test whether direction is exchangeable; they do not test human recognizability.",
         "training_launched": False,
         "inference_launched": False,
     }
