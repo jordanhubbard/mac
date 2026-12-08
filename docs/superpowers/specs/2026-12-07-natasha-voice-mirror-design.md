@@ -1,8 +1,8 @@
 # Natasha Voice Mirror — Reviewed Design
 
-**Status:** Accepted for implementation planning  
-**Date:** 2026-12-07  
-**Owner:** Natasha  
+**Status:** Accepted for implementation planning
+**Date:** 2026-12-07
+**Owner:** Natasha
 **Review:** Two independent three-role design reviews: systems architecture, evaluation science, Hermes integration, adversarial architecture, experimental design, and identity/product critique.
 
 ## 1. Purpose
