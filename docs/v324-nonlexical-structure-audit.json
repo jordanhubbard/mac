@@ -1,0 +1,51 @@
+{
+  "schema": "bullwinkle.v324-nonlexical-structure-audit.v1",
+  "preregistered_measure": "punctuation and sentence organization only; fixed feature set, Manhattan nearest-centroid leave-one-out",
+  "features": [
+    "sentence_count",
+    "mean_sentence_words",
+    "sentence_word_cv",
+    "colon_count",
+    "semicolon_count",
+    "dash_count",
+    "question_count",
+    "exclamation_count",
+    "paragraph_count"
+  ],
+  "source_sha256": {
+    "dataset_v324_batch18_build_only.jsonl": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
+    "dataset_v324_batch20_build_only.jsonl": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae"
+  },
+  "rows": {
+    "total": 696,
+    "changed": 38
+  },
+  "centroids": {
+    "accepted": {
+      "sentence_count": 4.5,
+      "mean_sentence_words": 15.639473684210525,
+      "sentence_word_cv": 0.3842613421052632,
+      "colon_count": 0.5,
+      "semicolon_count": 0.5,
+      "dash_count": 0.5,
+      "question_count": 0.0,
+      "exclamation_count": 0.0,
+      "paragraph_count": 1.0
+    },
+    "rejected": {
+      "sentence_count": 1.0,
+      "mean_sentence_words": 50.55263157894737,
+      "sentence_word_cv": 0.0,
+      "colon_count": 0.8947368421052632,
+      "semicolon_count": 0.5263157894736842,
+      "dash_count": 0.05263157894736842,
+      "question_count": 0.0,
+      "exclamation_count": 0.0,
+      "paragraph_count": 1.0
+    }
+  },
+  "leave_one_out_accuracy": 1.0,
+  "interpretation_boundary": "Descriptive corpus-structure evidence only; not human recognizability and not authorization for training or inference.",
+  "training_launched": false,
+  "inference_launched": false
+}
