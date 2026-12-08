@@ -256,6 +256,17 @@ class TestUnansweredPeerMessages:
         results = _unanswered_peer_messages(g, ttl_days=3.0)
         assert results == []
 
+    def test_outgoing_acknowledgment_is_not_treated_as_unanswered_request(self):
+        g = _graph()
+        g.add(
+            "[to:rocky][from:bullwinkle][acknowledgment] Thanks; calibration finding received.",
+            tags={"peer-message", "fleet", "acknowledgment"},
+            node_id="bw_reply_rocky",
+        )
+        g.nodes["bw_reply_rocky"].created_at = time.time() - 7 * 86400
+
+        assert _unanswered_peer_messages(g, ttl_days=3.0) == []
+
 
 # ── Hint generators ───────────────────────────────────────────────────────────
 

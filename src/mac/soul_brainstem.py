@@ -186,6 +186,12 @@ def _unanswered_peer_messages(graph: Any, ttl_days: float = 3.0) -> List[Tuple[s
         if "peer-message" not in tags:
             continue
         content = getattr(n, "content", "")
+        content_lower = content.lower()
+        # Replies and acknowledgments are evidence that a conversation advanced,
+        # not requests awaiting an answer. Older producers encode this either as
+        # a tag or inline bracket metadata.
+        if "acknowledgment" in tags or "reply" in tags or "[acknowledgment]" in content_lower:
+            continue
         # Determine target
         if "agent_rocky" in content or "→ agent_rocky" in content:
             target = "Rocky"
