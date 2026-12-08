@@ -1,0 +1,39 @@
+{
+  "schema": "bullwinkle.v324-wit-leave-family-out-independent-audit.v1",
+  "task": "task_81fb3d5e7cf24abe90143457eb72b1e7",
+  "parent_task": "task_a96b3fd42e1040a180f0b3bf4860ea62",
+  "source_hashes": {
+    "dataset_v324_batch20_build_only.jsonl": "sha256:9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae",
+    "audit_v324_wit_leave_family_out.py": "sha256:7843fd1ab7f5a838de1b9a6734e70705c65bcd9aceda13b591531aa72d0ffed5",
+    "v324_wit_leave_family_out.json": "sha256:3f83da0463c393dcd806892b86d51af5b93e28de05785fbe9417dbc6672f5dc3"
+  },
+  "reproduction": {
+    "dataset_rows": 696,
+    "wit_rows": 21,
+    "dominant_exact_template_rows": 19,
+    "held_out_wit_rows": 2,
+    "held_out_boundary_rows": 0,
+    "numeric_result_matches": true
+  },
+  "term_contributions": {
+    "held_out_row_5": [
+      "absurd",
+      "comedy"
+    ],
+    "held_out_row_595": [
+      "deadpan",
+      "amusing"
+    ],
+    "theatre_rows": 19,
+    "wry_rows": 0,
+    "dry_wit_phrase_rows": 0
+  },
+  "construct_review": {
+    "verdict": "FALSIFICATION_SUPPORTED_WITH_MEASUREMENT_BOUNDARY",
+    "finding": "The claimed wit/boundary coupling has no independent corpus support after exact dominant-family removal: only two wit rows remain and neither matches any boundary term.",
+    "limitation": "The lexical detector is a recall-oriented corpus screen, not a validated measure of wit or epistemic restraint. Its broad boundary terms (cannot, evidence, only) would not by themselves establish semantic coupling even if matched.",
+    "implication": "Do not repair the score by adding synonyms post hoc. Distinct expression families and a preregistered blinded human coding rubric are required before renewing the coupling claim."
+  },
+  "compute": "Static file analysis only; no model training or inference performed.",
+  "contradiction": "NONE. This independently confirms, rather than overturns, Natasha’s falsification; it adds the construct-validity boundary that the lexical result is sufficient to reject current support but insufficient to measure the traits."
+}
