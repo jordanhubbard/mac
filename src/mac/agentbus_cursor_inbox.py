@@ -50,15 +50,17 @@ def summary(message: dict[str, Any]) -> str:
     return sender + ": " + text.replace("\n", " ")[:240]
 
 
-def check_inbox(
+def receive_messages(
     agent_id: str,
     cursor_path: Path,
     *,
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
     max_batches: int = 100,
-) -> list[str]:
+    limit: int = 100,
+) -> list[dict[str, Any]]:
+    """Drain actionable messages after the durable cursor and return raw records."""
     cursor = cursor_path.read_text(encoding="utf-8").strip() if cursor_path.exists() else ""
-    found: list[str] = []
+    found: list[dict[str, Any]] = []
     for _ in range(max_batches):
         command = [
             "mac",
@@ -73,7 +75,7 @@ def check_inbox(
             "--poll-interval-seconds",
             "0.1",
             "--limit",
-            "100",
+            str(max(1, limit - len(found))),
         ]
         if cursor:
             command += ["--after-cursor", cursor]
@@ -86,10 +88,26 @@ def check_inbox(
             atomic_write(cursor_path, next_cursor)
             cursor = next_cursor
         messages = response.get("messages") or []
-        found += [summary(message) for message in messages if actionable(message)]
+        found += [message for message in messages if actionable(message)]
+        if len(found) >= limit:
+            break
         if response.get("status") != "message" or not messages:
             break
     return found
+
+
+def check_inbox(
+    agent_id: str,
+    cursor_path: Path,
+    *,
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    max_batches: int = 100,
+) -> list[str]:
+    """Drain actionable messages and return compact human-readable summaries."""
+    return [
+        summary(message)
+        for message in receive_messages(agent_id, cursor_path, run=run, max_batches=max_batches)
+    ]
 
 
 def main() -> int:
