@@ -16,6 +16,7 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import uuid
@@ -53,8 +54,16 @@ class PublicStore:
         self.env = {**os.environ, **(env or {})}
 
     def _query(self, statement):
+        psql = self.env.get("WORLD4D_PSQL") or shutil.which("psql", path=self.env.get("PATH"))
+        if not psql:
+            for candidate in ("/opt/homebrew/bin/psql", "/usr/local/bin/psql", "/usr/bin/psql"):
+                if Path(candidate).is_file():
+                    psql = candidate
+                    break
+        if not psql:
+            raise RuntimeError("public World4D query client is unavailable")
         proc = subprocess.run(
-            ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", statement],
+            [psql, "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-c", statement],
             capture_output=True,
             text=True,
             env=self.env,

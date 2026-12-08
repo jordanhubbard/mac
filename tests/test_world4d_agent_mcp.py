@@ -283,3 +283,22 @@ def test_public_backend_round_trips_presence_and_signals_without_legacy_schema()
     ]
     tools_b.call("world4d_receive_signals", {"consume": True})
     assert tools_b.call("world4d_receive_signals", {"consume": False}) == []
+
+
+def test_public_store_finds_homebrew_psql_outside_configured_path(monkeypatch):
+    store = mcp.PublicStore({"PATH": "/usr/bin"})
+    monkeypatch.setattr(mcp.shutil, "which", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(mcp.Path, "is_file", lambda self: str(self) == "/opt/homebrew/bin/psql")
+    seen = {}
+
+    class Result:
+        returncode = 0
+        stdout = ""
+
+    def run(command, **_kwargs):
+        seen["command"] = command
+        return Result()
+
+    monkeypatch.setattr(mcp.subprocess, "run", run)
+    assert store._query("SELECT 1") == []
+    assert seen["command"][0] == "/opt/homebrew/bin/psql"
