@@ -13,6 +13,7 @@ import time
 from dataclasses import replace
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Tuple
 
+from mac import release_identity
 from mac.allocator import (
     AGENT_NO_EXECUTION_BOUNDARY,
     EXECUTION_MODE_SYNC,
@@ -483,7 +484,13 @@ class DispatchService:
         self,
         agent: Any,
         sync_states: Optional[Mapping[str, Tuple[Optional[str], bool]]] = None,
+        *,
+        release_commit: Optional[str] = None,
     ) -> AllocationAgent:
+        if release_commit is None:
+            release_commit = self.control_plane._selected_release_commit()
+        # Evaluate the heartbeat alone, before merging machine resources.
+        release_rejection = self.control_plane._release_verdict(agent, release_commit)
         try:
             machine = self.control_plane.get_machine(agent.machine_id)
         except NotFoundError:
@@ -494,6 +501,7 @@ class DispatchService:
                 capacity=1,
                 active_leases=0,
                 machine_trusted=False,
+                release_rejection=release_rejection,
             )
         resources = dict(machine.resources)
         resources.update(
@@ -528,6 +536,7 @@ class DispatchService:
             machine_trusted=machine.trusted,
             authorized_tenants=authorized_tenants,
             denied_tenants=denied_tenants,
+            release_rejection=release_rejection,
         )
         bound_role_slug = None
         bound_role_eligible = True
@@ -642,20 +651,32 @@ class DispatchService:
         )
         task_evaluation = evaluate_task(task_snapshot)
         candidates = []
-        agent_snapshots = []
-        for agent in candidate_agents:
-            agent_snapshots.append(self._v2_snapshot_agent(agent, sync_states))
+        release_commit = self.control_plane._selected_release_commit()
+        agent_snapshots = [
+            self._v2_snapshot_agent(agent, sync_states, release_commit=release_commit)
+            for agent in candidate_agents
+        ]
         effective_snapshot, relaxed_agent_ids = relax_retry_exclusions(
             task_snapshot, agent_snapshots
         )
         for agent, agent_snapshot in zip(candidate_agents, agent_snapshots):
             pair = evaluate_pair(effective_snapshot, agent_snapshot)
+            reasons = []
+            for code in pair.agent_rejections:
+                reason = self._v2_dispatch_reason(code)
+                if code in release_identity.REASONS:
+                    reason.update(
+                        release_identity.dispatch_rejection_details(
+                            agent.resources, release_commit, code=code, agent_id=agent.id
+                        )
+                    )
+                reasons.append(reason)
             candidates.append(
                 {
                     "agent_id": agent.id,
                     "agent_name": agent.name,
                     "eligible": pair.allowed,
-                    "reasons": [self._v2_dispatch_reason(code) for code in pair.agent_rejections],
+                    "reasons": reasons,
                     "evaluation": pair.to_dict(),
                 }
             )
@@ -861,7 +882,11 @@ class DispatchService:
             for task in tasks
         ]
         sync_states = self._sync_barrier_states()
-        agent_snapshots = [self._v2_snapshot_agent(agent, sync_states) for agent in agents]
+        release_commit = self.control_plane._selected_release_commit()
+        agent_snapshots = [
+            self._v2_snapshot_agent(agent, sync_states, release_commit=release_commit)
+            for agent in agents
+        ]
         return task_snapshots, agent_snapshots, task_records, agent_records
 
     def _allocate_v2_round(

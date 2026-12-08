@@ -68,6 +68,30 @@ def evaluate(resources: Any, selected_commit: str) -> Optional[str]:
     return None
 
 
+def dispatch_rejection_details(
+    resources: Any, selected_commit: str, *, code: str, agent_id: str
+) -> Dict[str, str]:
+    """Explain a release refusal using the same heartbeat as the gate."""
+    state = source_state(resources) or {}
+    disk_commit = str(state.get("commit_sha") or "")
+    repair = []
+    if code == "release_dirty" or state.get("dirty") is True:
+        repair.append("Clean the worker checkout first.")
+    elif code == "release_unknown":
+        repair.append("Check the worker's release reporting.")
+    repair.append(
+        "For a managed worker, find the host for %s with `mac admin fleet inventory --json` "
+        "and run "
+        "`scripts/fleet-update HOST %s`." % (agent_id, selected_commit)
+    )
+    return {
+        "selected_commit": selected_commit,
+        "loaded_commit": str(state.get("loaded_commit") or ""),
+        "disk_commit": disk_commit,
+        "repair": " ".join(repair),
+    }
+
+
 def drift(
     selection: Optional[Mapping[str, Any]],
     agents: List[Mapping[str, Any]],
