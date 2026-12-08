@@ -2240,7 +2240,7 @@ def _render_why_unclaimed(payload: Mapping[str, Any]) -> str:
         return str(reason)
 
     task_reasons = [
-        _code(r) for r in (payload.get("task_reasons") or payload.get("unclaimed_reasons") or [])
+        _code(r) for r in (payload.get("task_reasons", payload.get("unclaimed_reasons")) or [])
     ]
     if task_reasons:
         lines.append("")
@@ -2255,19 +2255,26 @@ def _render_why_unclaimed(payload: Mapping[str, Any]) -> str:
     # Group agents by the reason set that rejected them: ten agents rejected
     # for the same cause is one fact, not ten lines.
     grouped: Dict[str, List[str]] = {}
+    release_rejections = []
     for cand in candidates:
         if cand.get("eligible"):
             continue
-        codes = [_code(r) for r in (cand.get("reasons") or [])]
-        grouped.setdefault(", ".join(codes) or "(no reason given)", []).append(
-            str(cand.get("agent_name") or cand.get("agent_id"))
-        )
+        name = str(cand.get("agent_name") or cand.get("agent_id"))
+        reasons = cand.get("reasons") or []
+        codes = []
+        for reason in reasons:
+            if isinstance(reason, Mapping) and reason.get("selected_commit"):
+                release_rejections.append((name, reason))
+            else:
+                codes.append(_code(reason))
+        if codes or not reasons:
+            grouped.setdefault(", ".join(codes) or "(no reason given)", []).append(name)
 
     lines.append("")
     if eligible:
         names = ", ".join(str(c.get("agent_name") or c.get("agent_id")) for c in eligible)
         lines.append("%d of %d agents ELIGIBLE: %s" % (len(eligible), len(candidates), names))
-        if not task_reasons:
+        if not task_reasons and not release_rejections and not payload.get("unclaimed_reasons"):
             lines.append("  No gate is closed. If this task is still unclaimed the fault is in")
             lines.append("  dispatch itself, not in the task or the agents.")
     else:
@@ -2278,6 +2285,19 @@ def _render_why_unclaimed(payload: Mapping[str, Any]) -> str:
             lines.append("  %-44s %s" % (codes, ", ".join(sorted(names))))
             if hint:
                 lines.append("      %s" % hint)
+
+    for name, reason in release_rejections:
+        lines.append("  %s  %s" % (_code(reason), name))
+        lines.append(
+            "      selected=%s  loaded=%s  on-disk=%s"
+            % (
+                reason["selected_commit"],
+                reason.get("loaded_commit") or "unknown",
+                reason.get("disk_commit") or "unknown",
+            )
+        )
+        if reason.get("repair"):
+            lines.append("      %s" % reason["repair"])
 
     if payload.get("candidate_truncated"):
         lines.append("")

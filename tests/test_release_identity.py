@@ -17,6 +17,7 @@ from fastapi.testclient import TestClient
 
 from mac import release_identity, worker
 from mac.api import create_app
+from mac.cli import _render_why_unclaimed
 from mac.models import AgentStatus, ValidationError
 from mac.services import ControlPlane
 
@@ -94,6 +95,69 @@ def test_the_transactional_claim_refuses_a_mismatched_worker():
     cp.select_release(A, actor="operator")
     with pytest.raises(Exception, match="release_mismatch"):
         cp.claim_task(task.id, stale.id)
+
+
+@pytest.mark.parametrize(
+    ("resources", "code"),
+    [
+        (_state(loaded=B, disk=B), "release_mismatch"),
+        (_state(loaded=B, disk=A), "release_restart_pending"),
+        (_state(dirty=True), "release_dirty"),
+        (_state(loaded=""), "release_unknown"),
+    ],
+)
+def test_dispatch_explanation_agrees_with_exact_release_claim(resources, code):
+    cp = ControlPlane.in_memory()
+    stale = _agent(cp, "stale", resources)
+    task = cp.create_task("work")
+    assert cp.explain_task_dispatch(task.id)["dispatchable"] is True
+    cp.select_release(A, actor="operator")
+
+    with pytest.raises(ValidationError, match=code):
+        cp.claim_task_v2(task.id, stale.id)
+
+    explanation = cp.explain_task_dispatch(task.id)
+    assert explanation["task_ready"] is True
+    assert explanation["dispatchable"] is False
+    assert explanation["eligible_agent_count"] == 0
+    assert explanation["requirement_eligibility"]["verdict"] == "satisfiable"
+    (candidate,) = explanation["candidates"]
+    assert candidate["eligible"] is False
+    (reason,) = candidate["reasons"]
+    assert reason["code"] == code
+    assert reason["selected_commit"] == A
+    assert reason["loaded_commit"] == resources["source_state"]["loaded_commit"]
+    assert reason["disk_commit"] == resources["source_state"]["commit_sha"]
+    assert "scripts/fleet-update" in reason["repair"]
+    assert A in reason["repair"]
+    if code == "release_dirty":
+        assert "Clean the worker checkout first" in reason["repair"]
+
+    rendered = _render_why_unclaimed(explanation)
+    assert "NO agent can take this task" in rendered
+    assert "TASK-LEVEL GATES" not in rendered
+    assert "dispatch itself" not in rendered
+    assert code in rendered and reason["repair"] in rendered
+    assert f"selected={A}" in rendered
+    assert f"loaded={reason['loaded_commit'] or 'unknown'}" in rendered
+    assert f"on-disk={reason['disk_commit']}" in rendered
+
+    round_result, _, _ = cp.dispatch._allocate_v2_round(lease_seconds=900, limit=1, dry_run=True)
+    assert not round_result.assignments
+    assert not round_result.available_agent_ids
+    (decision,) = round_result.decisions
+    (pair,) = decision.pair_evaluations
+    assert pair.agent_rejections == (code,)
+
+    _agent(cp, "current", _state())
+    _agent(cp, "session", {})
+    mixed = cp.explain_task_dispatch(task.id)
+    assert mixed["dispatchable"] is True
+    assert [item["agent_name"] for item in mixed["candidates"] if item["eligible"]] == [
+        "current",
+        "session",
+    ]
+    assert code in _render_why_unclaimed(mixed)
 
 
 def test_selection_is_validated():

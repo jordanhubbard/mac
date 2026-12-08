@@ -27,6 +27,7 @@ from mac.roles_service import machine_hardware_satisfies
 from mac.coding_route_gate import REFUSALS as CODING_ROUTE_REFUSALS
 from mac.coding_route_gate import CodingRouteProof
 from mac.coding_route_gate import refusal as coding_route_refusal
+from mac.release_identity import REASONS as RELEASE_REFUSALS
 
 
 JsonDict = Dict[str, Any]
@@ -223,6 +224,7 @@ class AllocationAgent:
     # Whether that head task is actually executing, as opposed to waiting for
     # the agent to drain.
     sync_task_running: bool = False
+    release_rejection: Optional[str] = None
 
     @property
     def sync_barrier_pending(self) -> bool:
@@ -251,6 +253,7 @@ class AllocationAgent:
         machine_trusted: bool,
         authorized_tenants: Optional[Iterable[str]] = None,
         denied_tenants: Optional[Iterable[str]] = None,
+        release_rejection: Optional[str] = None,
     ) -> "AllocationAgent":
         """Build hub allocation capacity from an Agent/model/API record.
 
@@ -343,6 +346,7 @@ class AllocationAgent:
             denied_tenants=frozenset(str(item) for item in (denied_tenants or ())),
             preferred_projects=preferred_projects,
             dispatch_policy=policy,
+            release_rejection=release_rejection,
             # Read off the record rather than defaulted here: an agent whose
             # row predates these columns reads as shared/unowned, which is the
             # behaviour the fleet had before ownership existed.
@@ -686,6 +690,8 @@ TRANSIENT_REJECTIONS: FrozenSet[str] = frozenset(
         # A worker re-probes its routes every few minutes; a missing or stale
         # proof clears itself, so it says nothing permanent about the fleet.
         *CODING_ROUTE_REFUSALS,
+        # Fleet updates can restore dispatch without changing task requirements.
+        *RELEASE_REFUSALS,
     }
 )
 
@@ -930,6 +936,8 @@ def evaluate_pair(
     if not break_glass_active:
         if agent.dispatch_held:
             reasons.append(AGENT_HELD)
+        if agent.release_rejection is not None:
+            reasons.append(agent.release_rejection)
         # Two opposite meanings used to share one bare code, and the
         # difference matters to everything downstream:
         #
@@ -1142,6 +1150,7 @@ class AuthoritativeAllocator:
             if agent.online
             and agent.healthy
             and not agent.dispatch_held
+            and agent.release_rejection is None
             and agent.machine_trusted
             and agent.free_slots > 0
         )
