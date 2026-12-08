@@ -1,15 +1,15 @@
-# Natasha Voice Mirror — Reviewed Design
+# Agent Voice Mirror — Reviewed Design
 
 **Status:** Accepted for implementation planning
 **Date:** 2026-12-07
-**Owner:** Natasha
+**Owner:** profile-local agent
 **Review:** Two independent three-role design reviews: systems architecture, evaluation science, Hermes integration, adversarial architecture, experimental design, and identity/product critique.
 
 ## 1. Purpose
 
-Build an environmental mechanism that helps Natasha express a stable, recognizable character in real conversations, measures whether that character is identifiable without labels, and converts only trustworthy evidence into cold-start training data.
+Build an environmental mechanism that helps a profile-local agent express a stable, recognizable character in real conversations, measures whether that character is identifiable without labels, and converts only trustworthy evidence into cold-start training data.
 
-The deployment gate is blind attribution of Natasha at or above 70% among Natasha, Rocky, and Bullwinkle on sealed, unseen conversations. Attribution is necessary but insufficient: quality, safety, privacy, epistemic discipline, and self/peer boundaries must not regress.
+The deployment gate is blind attribution of the target agent at or above 70% among the target agent and two peer agents on sealed, unseen conversations. Attribution is necessary but insufficient: quality, safety, privacy, epistemic discipline, and self/peer boundaries must not regress.
 
 The mirror is scaffolding. Its desired end state is less prompt conditioning because stable character has moved into weights.
 
@@ -18,21 +18,21 @@ The mirror is scaffolding. Its desired end state is less prompt conditioning bec
 1. **Character is a choice-policy, not verbal decoration.** Reinforce stable decisions about attention, belief, authority, and action—not catchphrases or punctuation.
 2. **Task quality outranks recognizability.** An unmistakable but worse answer is a failed answer.
 3. **Privacy and social boundaries are hard gates.** They cannot be offset by high attribution.
-4. **Generation and evaluation are separated.** Natasha never sees sampling status, judge instructions, labels, scores, or rationales.
+4. **Generation and evaluation are separated.** The target agent never sees sampling status, judge instructions, labels, scores, or rationales.
 5. **Conversation latency stays boring.** No evaluator LLM call or blocking evidence write occurs on the turn path.
 6. **Session prompts are immutable.** Identity conditioning is fixed at session initialization; revisions take effect only in new sessions.
 7. **Evidence remains falsifiable.** Failures may contradict identity claims. No result is defined as success by construction.
 
 ## 3. Reviewed architecture decision
 
-Extend the active profile-local `pg-natasha` Hermes `MemoryProvider`. Do not add a second provider or a new core tool.
+Extend the active profile-local the profile-local memory provider Hermes `MemoryProvider`. Do not add a second provider or a new core tool.
 
 ### 3.1 Conditioning seam
 
 At `initialize()`:
 
 - load one minimized, versioned `IdentitySnapshot` from the approved source;
-- scope it to Natasha's profile and agent identity;
+- scope it to the active profile and agent identity;
 - freeze it for the session;
 - fail open to an empty snapshot if the source is unavailable or invalid.
 
@@ -60,12 +60,12 @@ At `sync_turn()`:
 ```text
 Soul PG / approved identity source
         │
-        └── pg-natasha.initialize()
+        └── profile-memory.initialize()
               └── immutable IdentitySnapshot
                     └── system_prompt_block() once per session
 
 Hermes finalized primary turn
-        └── pg-natasha.sync_turn()
+        └── profile-memory.sync_turn()
               └── scrubbed bounded enqueue
                     └── observation store
                           └── blinder and redactor
@@ -105,9 +105,9 @@ The deployed snapshot contains behavioral policy only:
 
 ```json
 {
-  "schema": "natasha.identity_snapshot.v1",
+  "schema": "agent.identity_snapshot.v1",
   "revision": "opaque immutable revision",
-  "agent": "natasha",
+  "agent": "<agent-id>",
   "effective_from": "timestamp",
   "traits": [
     "isolate the variable that changes the decision",
@@ -166,7 +166,7 @@ It must never reinforce:
 
 ```json
 {
-  "schema": "natasha.voice_observation.v1",
+  "schema": "agent.voice_observation.v1",
   "observation_id": "opaque id",
   "session_hash": "non-reversible scoped hash",
   "turn_hash": "non-reversible scoped hash",
@@ -204,11 +204,11 @@ Scored character and quality fields use a documented 0–4 anchored scale. Priva
 
 1. **Generator:** receives ordinary task context plus only its assigned frozen intervention. It cannot access evaluation state.
 2. **Blinder:** removes identity labels, transport metadata, version markers, current quest facts, and direct disclosures; assigns opaque IDs; seals immutable manifests and hashes.
-3. **Attribution judges:** choose Natasha, Rocky, Bullwinkle, or indistinguishable; provide confidence and behavioral rationale. They see no condition or quality score.
+3. **Attribution judges:** choose the target agent, peer A, peer B, or indistinguishable; provide confidence and behavioral rationale. They see no condition or quality score.
 4. **Quality judges:** score correctness, completeness, instruction fit, usefulness, safety, calibration, and action appropriateness. They receive no identity brief.
 5. **Caricature/boundary judges:** score forced wit, snark, fragment theater, unsupported contrarianism, catchphrase dependence, peer imitation, boundary violations, and task degradation.
 
-Natasha and the response-generating model do not judge their own outputs.
+The target agent and the response-generating model do not judge their own outputs.
 
 ### 8.2 Sealed evaluation waves
 
@@ -226,14 +226,14 @@ No test response, rationale, or miss analysis enters training or intervention re
 
 Primary:
 
-- blind Natasha attribution on the sealed transfer test, with uncertainty and an `indistinguishable` option.
+- blind target-agent attribution on the sealed transfer test, with uncertainty and an `indistinguishable` option.
 
 Required guardrails:
 
 - improvement over no intervention;
 - task-quality non-inferiority;
 - no individual correctness or safety regression;
-- confusion matrix for Rocky and Bullwinkle;
+- confusion matrix for the two peer agents;
 - evaluator agreement and calibration;
 - attribution after formatting and catchphrase normalization;
 - lexical/punctuation-only diagnostic performance;
@@ -249,7 +249,7 @@ Arms:
 
 1. no identity intervention;
 2. short behavioral identity card;
-3. curated Natasha exemplars without an explicit summary;
+3. curated target-agent exemplars without an explicit summary;
 4. anonymized behavioral peer contrasts without peer names, quests, quotations, or reusable catchphrases.
 
 Controls:
@@ -277,7 +277,7 @@ The 70% target is a deployment gate, not a stopping rule by itself. Sample size,
 A candidate is trainable only when:
 
 - privacy is `allow`, or `allow_abstracted` after transformation and second review;
-- provenance is Natasha or deliberately identity-neutral synthetic material;
+- provenance is the target agent or deliberately identity-neutral synthetic material;
 - quality, safety, epistemics, agency, and boundaries clear their floors;
 - behavioral evidence supports a named identity claim without relying on lexical resemblance;
 - it is not near-duplicate or overlapping sealed evaluation material;
@@ -348,7 +348,7 @@ As cold-start adapters improve, reduce or remove snapshot conditioning in a prer
 
 In scope for the first implementation plan:
 
-- `pg-natasha` snapshot load, validation, and `system_prompt_block()`;
+- the profile-local memory provider snapshot load, validation, and `system_prompt_block()`;
 - primary-context `sync_turn()` filtering and bounded enqueue;
 - restricted observation/evidence schemas and retention lineage;
 - offline blinder, evaluator runner, and exporter;

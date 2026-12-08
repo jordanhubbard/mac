@@ -229,7 +229,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`structured-task-bodies.md`](../structured-task-bodies.md) | Structured task bodies: actions on a Component |
 | historical archive | [`superpowers/plans/2026-05-31-autonomous-project-routing-review-fix-loop.md`](../superpowers/plans/2026-05-31-autonomous-project-routing-review-fix-loop.md) | Autonomous Project Routing and Review/Fix Loop Implementation Plan |
 | historical archive | [`superpowers/specs/2026-05-31-autonomous-review-fix-loop-design.md`](../superpowers/specs/2026-05-31-autonomous-review-fix-loop-design.md) | Autonomous Project Routing and Review/Fix Loop Design |
-| historical archive | [`superpowers/specs/2026-12-07-natasha-voice-mirror-design.md`](../superpowers/specs/2026-12-07-natasha-voice-mirror-design.md) | Natasha Voice Mirror — Reviewed Design |
+| historical archive | [`superpowers/specs/2026-12-07-agent-voice-mirror-design.md`](../superpowers/specs/2026-12-07-agent-voice-mirror-design.md) | Agent Voice Mirror — Reviewed Design |
 | supplemental reference | [`task-dependency-semantics.md`](../task-dependency-semantics.md) | Task dependency failure semantics |
 | supplemental reference | [`task-handoff-convention.md`](../task-handoff-convention.md) | Task handoffs by reference |
 | supplemental reference | [`task-throughput-observability.md`](../task-throughput-observability.md) | Task throughput observability |
