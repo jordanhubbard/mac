@@ -1,5 +1,5 @@
 {
-  "schema": "bullwinkle.v324-wit-leave-family-out-independent-audit.v1",
+  "schema": "mac.v324-wit-leave-family-out-independent-audit.v1",
   "task": "task_81fb3d5e7cf24abe90143457eb72b1e7",
   "parent_task": "task_a96b3fd42e1040a180f0b3bf4860ea62",
   "source_hashes": {
@@ -35,5 +35,5 @@
     "implication": "Do not repair the score by adding synonyms post hoc. Distinct expression families and a preregistered blinded human coding rubric are required before renewing the coupling claim."
   },
   "compute": "Static file analysis only; no model training or inference performed.",
-  "contradiction": "NONE. This independently confirms, rather than overturns, Natasha’s falsification; it adds the construct-validity boundary that the lexical result is sufficient to reject current support but insufficient to measure the traits."
+  "contradiction": "NONE. This independently confirms, rather than overturns, the originating falsification; it adds the construct-validity boundary that the lexical result is sufficient to reject current support but insufficient to measure the traits."
 }
