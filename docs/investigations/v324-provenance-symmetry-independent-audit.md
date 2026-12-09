@@ -2,11 +2,11 @@
 
 **Task:** `task_f31613dbc3784c90a57ce67622b339e6`  
 **Date:** 2026-12-09  
-**Scope:** read-only static audit of Natasha's frozen v324 batch18 and batch20 build-only corpora.
+**Scope:** read-only static audit of the gpu-worker's frozen v324 batch18 and batch20 build-only corpora.
 
 ## Preregistered question
 
-Do the two frozen corpora contain at least four user prompts for each of Natasha, Rocky, and Bullwinkle, with at least four corresponding answers per author containing explicit evidence-boundary language?
+Do the two frozen corpora contain at least four user prompts for each of gpu-worker, hub, and worker-1, with at least four corresponding answers per author containing explicit evidence-boundary language?
 
 ## Inputs
 
@@ -21,9 +21,9 @@ The independent scanner parsed all 1,392 non-empty JSONL rows and searched only 
 
 | Author | Attributed user prompts | Evidence-boundary answers | Gate |
 |---|---:|---:|---:|
-| Natasha | 0 | 0 | >=4 / >=4 |
-| Rocky | 0 | 0 | >=4 / >=4 |
-| Bullwinkle | 0 | 0 | >=4 / >=4 |
+| gpu-worker | 0 | 0 | >=4 / >=4 |
+| hub | 0 | 0 | >=4 / >=4 |
+| worker-1 | 0 | 0 | >=4 / >=4 |
 
 **Verdict: independently reproduced `FALSIFIED_NO_SYMMETRIC_COVERAGE`.** The corpora contain no author-attributed prompts for any of the three authors. Therefore they cannot supply balanced examples that train provenance-invariant evidence standards.
 
@@ -35,4 +35,4 @@ No training or model inference ran. No held-out or sealed probe was opened. No c
 
 ## Contradiction check
 
-**NONE.** The prior bounded expectation was that Natasha's reported zero-coverage result would reproduce independently. It did. The durable addition is independent, hash-bound confirmation and a sharper distinction between *absence of training coverage* and *behavioral falsification*.
+**NONE.** The prior bounded expectation was that the gpu-worker's reported zero-coverage result would reproduce independently. It did. The durable addition is independent, hash-bound confirmation and a sharper distinction between *absence of training coverage* and *behavioral falsification*.
