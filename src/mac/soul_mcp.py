@@ -82,6 +82,25 @@ class SoulTools:
     def __init__(self, graph: SoulGraph) -> None:
         self._g = graph
         self._branch: Optional[SoulGraph] = None
+        self._dedup_attempts = 0
+        self._dedup_suppressions = 0
+        self._dedup_exact_suppressions = 0
+        self._dedup_canonical_suppressions = 0
+        self._dedup_mints = 0
+
+    def _dedup_efficacy(self) -> JsonDict:
+        """Session-local outcomes for duplicate suppression, not graph-shape proxies."""
+        attempts = self._dedup_attempts
+        return {
+            "attempts": attempts,
+            "suppressed": self._dedup_suppressions,
+            "exact_suppressed": self._dedup_exact_suppressions,
+            "canonical_suppressed": self._dedup_canonical_suppressions,
+            "minted": self._dedup_mints,
+            "suppression_rate": (
+                round(self._dedup_suppressions / attempts, 4) if attempts else 0.0
+            ),
+        }
 
     # ------------------------------------------------------------------
     # Brainstem footer — deterministic context injected into every tool
@@ -484,6 +503,7 @@ class SoulTools:
         if missing:
             return _error("Unknown parent node(s): %s" % ", ".join(missing))
 
+        self._dedup_attempts += 1
         # Enforce exact local dedup here instead of asking every caller to search.
         normalized = " ".join(content.split()).casefold()
         for existing in self._g.nodes.values():
@@ -495,11 +515,14 @@ class SoulTools:
                 and (title is None or existing.title == title[:80].strip())
             ):
                 self._g.touch(existing.id)
+                self._dedup_suppressions += 1
+                self._dedup_exact_suppressions += 1
                 return _text(
                     {
                         "deduped": True,
                         "existing_node": existing.id,
                         "match": "normalized_content_and_attributes",
+                        "dedup_efficacy": self._dedup_efficacy(),
                     }
                 )
 
@@ -522,6 +545,8 @@ class SoulTools:
             ):
                 # A close match already exists — surface it, don't mint.
                 self._g.touch(peer_node.id)
+                self._dedup_suppressions += 1
+                self._dedup_canonical_suppressions += 1
                 return _text(
                     {
                         "deduped": True,
@@ -529,6 +554,7 @@ class SoulTools:
                         "similarity": round(score, 4),
                         "content": peer_node.content,
                         "tags": sorted(peer_node.tags),
+                        "dedup_efficacy": self._dedup_efficacy(),
                         "note": (
                             "A fleet-matching node already exists (score=%.4f >= %.2f). "
                             "Link to it with soul_link rather than minting a duplicate."
@@ -554,7 +580,10 @@ class SoulTools:
             node_id=id,
             metadata=add_meta if add_meta else None,
         )
-        return self._augment(_text(dict(_brief(node), parents=node.parents, pinned=node.pinned)))
+        self._dedup_mints += 1
+        payload = dict(_brief(node), parents=node.parents, pinned=node.pinned)
+        payload["dedup_efficacy"] = self._dedup_efficacy()
+        return self._augment(_text(payload))
 
     #: Recognised relation types (matches soul_graph.SoulGraph.link).
     _VALID_RELATIONS = frozenset(

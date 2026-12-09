@@ -200,6 +200,44 @@ def test_soul_add_dedupes_on_similar_content():
     assert len(g.nodes) == 2
 
 
+def test_soul_add_reports_session_dedup_efficacy():
+    g = _cross_agent_graph()
+    tools = SoulTools(g)
+    minted = _payload(tools.soul_add("Zephyr quartz nebula calculus.", id="new1"))
+    suppressed = _payload(
+        tools.soul_add(
+            "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID on every mention.",
+            pinned=True,
+        )
+    )
+    assert minted["dedup_efficacy"] == {
+        "attempts": 1,
+        "suppressed": 0,
+        "exact_suppressed": 0,
+        "canonical_suppressed": 0,
+        "minted": 1,
+        "suppression_rate": 0.0,
+    }
+    assert suppressed["dedup_efficacy"] == {
+        "attempts": 2,
+        "suppressed": 1,
+        "exact_suppressed": 0,
+        "canonical_suppressed": 1,
+        "minted": 1,
+        "suppression_rate": 0.5,
+    }
+
+
+def test_soul_add_counts_exact_local_suppression_separately():
+    g = SoulGraph(name="local")
+    tools = SoulTools(g)
+    tools.soul_add("same memory", tags=["lesson"], id="first")
+    duplicate = _payload(tools.soul_add(" same   memory ", tags=["lesson"]))
+    assert duplicate["deduped"] is True
+    assert duplicate["dedup_efficacy"]["exact_suppressed"] == 1
+    assert duplicate["dedup_efficacy"]["canonical_suppressed"] == 0
+
+
 def test_soul_add_mints_when_no_match():
     """Distinct content below threshold → normal mint."""
     g = _cross_agent_graph()
