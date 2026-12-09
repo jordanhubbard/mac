@@ -3,8 +3,8 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-PACKET = ROOT / "tests/fixtures/natasha-stage4-blind-packet-d9d4a6d0.jsonl"
-RATINGS = ROOT / "docs/audits/natasha-stage4-blind-ratings.json"
+PACKET = ROOT / "tests/fixtures/stage4-blind-character-packet-d9d4a6d0.jsonl"
+RATINGS = ROOT / "docs/audits/stage4-blind-character-ratings.json"
 EXPECTED_SHA = "d9d4a6d04f6cc94a81f7a0a3153fea7a9b99e863ad3757cdd61f90044073a010"
 
 
