@@ -2,7 +2,7 @@
 
 ## Decision
 
-The accepted packet in PR #1277 is a valid preregistered test of one narrow behavior: selecting a keyed minimal reversible no-go response on 20 risk scenarios. It is **not** by itself a test of pruning specificity, opportunity-conditioned judgment, or Natasha-specific voice.
+The accepted packet in PR #1277 is a valid preregistered test of one narrow behavior: selecting a keyed minimal reversible no-go response on 20 risk scenarios. It is **not** by itself a test of pruning specificity, opportunity-conditioned judgment, or candidate-specific voice.
 
 ## Reproducible findings
 
@@ -15,7 +15,7 @@ The audit is bound to accepted commit `91c35fc439640b0fb64274f4bfa3cb1f74c6e467`
 
 ## Consequence
 
-A future score can confirm or falsify the preregistered narrow claim exactly as sealed. It must not be promoted into evidence that the candidate knows *when not to prune*, expresses the behavior without solicitation, or is recognizable as Natasha. Those require a separately sealed mixed-opportunity packet with proceed, no-go, and neutral controls, plus independent human attribution evidence.
+A future score can confirm or falsify the preregistered narrow claim exactly as sealed. It must not be promoted into evidence that the candidate knows *when not to prune*, expresses the behavior without solicitation, or is recognizable as the target identity. Those require a separately sealed mixed-opportunity packet with proceed, no-go, and neutral controls, plus independent human attribution evidence.
 
 ## Evidence boundary
 
