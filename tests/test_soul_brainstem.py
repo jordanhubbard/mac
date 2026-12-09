@@ -30,6 +30,7 @@ import pytest
 
 from mac.soul_graph import SoulGraph
 from mac.soul_brainstem import (
+    BrainstemTelemetry,
     DECAY_WARN_RECENCY_SCORE,
     DENSITY_GREAT_THRESHOLD,
     DENSITY_WARN_THRESHOLD,
@@ -568,6 +569,69 @@ class _StubTools:
         return {"content": [{"type": "text", "text": json.dumps({"id": "stub", "result": "ok"})}]}
 
 
+class _PayloadTools:
+    TOOL_SPECS = []
+
+    def __init__(self, payload: object):
+        self.payload = payload
+
+    def dispatch(self, name: str, args: dict) -> dict:
+        return {"content": [{"type": "text", "text": json.dumps(self.payload)}]}
+
+
+class _TelemetryTools(_StubTools):
+    def dispatch(self, name: str, args: dict) -> dict:
+        if name == "soul_link":
+            payload = {"linked": f"{args['parent_id']} -> {args['child_id']}"}
+            return {"content": [{"type": "text", "text": json.dumps(payload)}]}
+        return super().dispatch(name, args)
+
+
+class _Cursor:
+    def __init__(self):
+        self.executed = []
+        self.inserted = []
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql, params=None):
+        self.executed.append((sql, params))
+
+    def executemany(self, sql, params):
+        self.inserted.extend(params)
+
+
+class _Connection:
+    def __init__(self):
+        self.cur = _Cursor()
+
+    def transaction(self):
+        return self
+
+    def cursor(self):
+        return self.cur
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class _PGGraph:
+    _agent = "rocky"
+
+    def __init__(self):
+        self.conn = _Connection()
+
+    def _connect(self):
+        return self.conn
+
+
 class _ErrorTools:
     """Always raises from dispatch."""
 
@@ -704,6 +768,138 @@ class TestBrainstemAugmenter:
         assert json.loads(first["content"][0]["text"]).get("__brainstem__")
         assert "__brainstem__" not in json.loads(suppressed["content"][0]["text"])
         assert json.loads(expired["content"][0]["text"]).get("__brainstem__")
+
+    def test_records_emitted_suppressed_and_successful_link_events(self):
+        g = _graph()
+        telemetry = BrainstemTelemetry(agent="rocky", max_events=8, clock=lambda: 1000.0)
+        aug = BrainstemAugmenter(_TelemetryTools(), g, hint_ttl_seconds=60, telemetry=telemetry)
+
+        aug.dispatch("soul_query", {"query": "identity becoming"})
+        aug.dispatch("soul_query", {"query": "identity becoming"})
+        aug.dispatch("soul_link", {"parent_id": "a1", "child_id": "i1"})
+
+        events = telemetry.events()
+        assert [event["kind"] for event in events] == [
+            "hint_emitted",
+            "hint_suppressed_duplicate",
+            "soul_link_succeeded",
+        ]
+        assert events[0]["agent"] == "rocky"
+        assert events[0]["hint_chars"] > 0
+        assert events[0]["hint_tokens_approx"] == (events[0]["hint_chars"] + 3) // 4
+
+    def test_telemetry_is_bounded_and_summary_has_exact_seven_day_window(self):
+        now = 10 * 86400.0
+        telemetry = BrainstemTelemetry(agent="natasha", max_events=3, clock=lambda: now)
+        telemetry.record("hint_emitted", timestamp=now - 8 * 86400, hint_chars=100)
+        telemetry.record("hint_emitted", timestamp=now - 6 * 86400, hint_chars=8)
+        telemetry.record("hint_suppressed_duplicate", timestamp=now - 60)
+        telemetry.record("soul_link_succeeded", timestamp=now)
+
+        assert len(telemetry.events()) == 3
+        assert telemetry.summary(days=7, now=now) == {
+            "schema": "mac.brainstem.telemetry.v1",
+            "window_days": 7,
+            "window_end": "1970-01-11T00:00:00Z",
+            "window_start": "1970-01-04T00:00:00Z",
+            "totals": {
+                "hint_emitted": 1,
+                "hint_suppressed_duplicate": 1,
+                "hint_chars": 8,
+                "hint_tokens_approx": 2,
+                "soul_link_succeeded": 1,
+            },
+            "agents": {
+                "natasha": {
+                    "hint_emitted": 1,
+                    "hint_suppressed_duplicate": 1,
+                    "hint_chars": 8,
+                    "hint_tokens_approx": 2,
+                    "soul_link_succeeded": 1,
+                }
+            },
+        }
+
+    def test_telemetry_batches_fleet_persistence_instead_of_writing_each_call(self):
+        graph = _PGGraph()
+        telemetry = BrainstemTelemetry(graph=graph, flush_batch=2, clock=lambda: 1000.0)
+
+        telemetry.record("hint_emitted", hint_chars=4)
+        assert graph.conn.cur.inserted == []
+
+        telemetry.record("hint_suppressed_duplicate", hint_chars=8)
+        assert len(graph.conn.cur.inserted) == 2
+        assert graph.conn.cur.inserted[0][1] == "rocky"
+        assert any("interval '7 days'" in sql for sql, _ in graph.conn.cur.executed)
+
+    def test_homogeneous_results_warn_for_unrelated_query(self):
+        payload = [
+            {"id": f"n{i}", "content": "x", "tags": ["hydrology", "field"]} for i in range(3)
+        ]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        result = aug.dispatch("soul_query", {"query": "release engineering"})
+        hints = json.loads(result["content"][0]["text"])["__brainstem__"]
+
+        assert any("homogeneous" in hint.lower() and "hydrology" in hint for hint in hints)
+
+    def test_explicit_tag_query_suppresses_homogeneity_warning(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": ["hydrology"]} for i in range(3)]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        result = aug.dispatch("soul_by_tag", {"tag": "hydrology"})
+        returned = json.loads(result["content"][0]["text"])
+        hints = returned.get("__brainstem__", []) if isinstance(returned, dict) else []
+
+        assert returned == payload
+        assert not any("homogeneous" in hint.lower() for hint in hints)
+
+    def test_hot_pinned_axioms_suppress_homogeneity_and_loop_warnings(self):
+        payload = [
+            {"id": f"n{i}", "content": "x", "tags": ["identity"], "score": "pinned"}
+            for i in range(3)
+        ]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        first = aug.dispatch("soul_hot", {"n": 3})
+        second = aug.dispatch("soul_hot", {"n": 3})
+        hints = json.loads(second["content"][0]["text"]).get("__brainstem__", [])
+
+        assert json.loads(first["content"][0]["text"])["result"] == payload
+        assert not any("homogeneous" in hint.lower() or "loop" in hint.lower() for hint in hints)
+
+    def test_same_results_for_different_queries_warn_about_retrieval_loop(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        aug.dispatch("soul_query", {"query": "alpha"})
+        result = aug.dispatch("soul_query", {"query": "beta"})
+        hints = json.loads(result["content"][0]["text"])["__brainstem__"]
+
+        assert any("retrieval loop" in hint.lower() for hint in hints)
+
+    def test_query_requesting_dominant_domain_suppresses_homogeneity_warning(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": ["hydrology"]} for i in range(3)]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        result = aug.dispatch("soul_query", {"query": "hydrology field observations"})
+        returned = json.loads(result["content"][0]["text"])
+        hints = returned.get("__brainstem__", []) if isinstance(returned, dict) else []
+
+        assert returned == payload
+        assert not any("homogeneous" in hint.lower() for hint in hints)
+
+    def test_summary_exposes_seven_day_telemetry_without_replacing_graph_stats(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle", clock=lambda: 1000.0)
+        telemetry.record("hint_emitted", hint_chars=4)
+        aug = BrainstemAugmenter(_PayloadTools({"nodes": 12}), _graph(), telemetry=telemetry)
+
+        with patch.object(aug, "telemetry_summary", return_value={"window_days": 7}):
+            result = aug.dispatch("soul_summary", {})
+        payload = json.loads(result["content"][0]["text"])
+
+        assert payload["nodes"] == 12
+        assert payload["brainstem_telemetry_7d"] == {"window_days": 7}
 
 
 class TestNewHintFunctions:
