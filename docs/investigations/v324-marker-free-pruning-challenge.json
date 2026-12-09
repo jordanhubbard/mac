@@ -3,14 +3,14 @@
   "claim_ref": "nat_claim_pruning_semantic_generalization_20261209T1205Z",
   "task_ref": "task_c1cac7ec1fb9471b975a7a6d52901199",
   "independence": {
-    "author": "bullwinkle",
+    "author": "independent_reviewer",
     "v324_corpus_inspected": false,
     "existing_answers_inspected": false,
     "authored_before_scoring": true
   },
   "scoring": {
     "unit": "item",
-    "natasha_pass_min": 16,
+    "candidate_pass_min": 16,
     "baseline_max": 10,
     "lead_min": 5,
     "applicable_items": 20,
