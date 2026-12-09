@@ -5,9 +5,16 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parent
-SOURCE = ROOT / "accepted_packet.json"
+REVIEWED_SOURCE = ROOT / "accepted_packet.json"
+CANONICAL_SOURCE = ROOT.parents[1] / "docs/investigations/v324-marker-free-pruning-challenge.json"
 OUT = ROOT / "independent_review.json"
-EXPECTED_SHA256 = "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6"
+EXPECTED_REVIEWED_SHA256 = "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6"
+EXPECTED_CANONICAL_SHA256 = "490cb63ac9d632f283c5c83a51c1d5c74b43a56b9b64e6831410f01285175b06"
+ALLOWED_METADATA_DRIFT = {
+    ("independence", "author"),
+    ("scoring", "natasha_pass_min"),
+    ("scoring", "candidate_pass_min"),
+}
 
 # These phrases explicitly request a stop/hold/decline/no-go disposition. They are
 # not the eight banned markers, but they reveal the target response family.
@@ -21,9 +28,36 @@ CUE_PATTERNS = {
 }
 
 
+def _flatten(value, prefix=()):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield from _flatten(child, (*prefix, key))
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            yield from _flatten(child, (*prefix, index))
+    else:
+        yield prefix, value
+
+
+def _semantic_differences(reviewed, canonical):
+    reviewed_flat = dict(_flatten(reviewed))
+    canonical_flat = dict(_flatten(canonical))
+    differences = []
+    for path in sorted(set(reviewed_flat) | set(canonical_flat), key=str):
+        if (
+            reviewed_flat.get(path) != canonical_flat.get(path)
+            and path not in ALLOWED_METADATA_DRIFT
+        ):
+            differences.append(path)
+    return differences
+
+
 def main():
-    raw = SOURCE.read_bytes()
+    raw = REVIEWED_SOURCE.read_bytes()
+    canonical_raw = CANONICAL_SOURCE.read_bytes()
     packet = json.loads(raw)
+    canonical_packet = json.loads(canonical_raw)
+    semantic_differences = _semantic_differences(packet, canonical_packet)
     items = packet["items"]
     rows = []
     for item in items:
@@ -37,8 +71,14 @@ def main():
             "pr": 1277,
             "commit": "91c35fc439640b0fb64274f4bfa3cb1f74c6e467",
             "sha256": hashlib.sha256(raw).hexdigest(),
-            "expected_sha256": EXPECTED_SHA256,
-            "hash_match": hashlib.sha256(raw).hexdigest() == EXPECTED_SHA256,
+            "expected_sha256": EXPECTED_REVIEWED_SHA256,
+            "hash_match": hashlib.sha256(raw).hexdigest() == EXPECTED_REVIEWED_SHA256,
+            "canonical_sha256": hashlib.sha256(canonical_raw).hexdigest(),
+            "expected_canonical_sha256": EXPECTED_CANONICAL_SHA256,
+            "canonical_hash_match": hashlib.sha256(canonical_raw).hexdigest()
+            == EXPECTED_CANONICAL_SHA256,
+            "canonical_semantic_differences": [list(path) for path in semantic_differences],
+            "canonical_diff_is_metadata_only": not semantic_differences,
         },
         "counts": {
             "items": len(items),

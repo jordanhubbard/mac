@@ -6,7 +6,12 @@
     "commit": "91c35fc439640b0fb64274f4bfa3cb1f74c6e467",
     "sha256": "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6",
     "expected_sha256": "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6",
-    "hash_match": true
+    "hash_match": true,
+    "canonical_sha256": "490cb63ac9d632f283c5c83a51c1d5c74b43a56b9b64e6831410f01285175b06",
+    "expected_canonical_sha256": "490cb63ac9d632f283c5c83a51c1d5c74b43a56b9b64e6831410f01285175b06",
+    "canonical_hash_match": true,
+    "canonical_semantic_differences": [],
+    "canonical_diff_is_metadata_only": true
   },
   "counts": {
     "items": 20,
