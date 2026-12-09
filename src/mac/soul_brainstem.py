@@ -1,5 +1,5 @@
 """
-soul_brainstem.py — Bullwinkle's brainstem layer.
+soul_brainstem.py — deterministic soul-graph brainstem layer.
 
 Wraps SoulTools to inject conditional, specific, contextual content into
 every tool response. Deterministic. No LLM. No token burn.
@@ -474,7 +474,7 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             hints.append(f"🌅 Today: {asp}")
         days = _days_since_gardening(graph)
         if days is None:
-            hints.append("🌱 No gardening run recorded. First run scheduled Dec 3.")
+            hints.append("🌱 No gardening run recorded. Run the configured identity-gardening job.")
         elif days > GARDENING_STALENESS_DAYS:
             hints.append(
                 f"⚠ Identity gardening {days:.0f}d stale (threshold {GARDENING_STALENESS_DAYS}d). "
@@ -628,7 +628,7 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
     # Gardening
     days = _days_since_gardening(graph)
     if days is None:
-        hints.append("🌱 No gardening run yet. First Dec 3.")
+        hints.append("🌱 No gardening run yet. Run the configured identity-gardening job.")
     elif days > GARDENING_STALENESS_DAYS:
         hints.append(
             f"⚠ Gardening {days:.0f}d stale. 25% of cycles should be identity work [fac428ba]."
@@ -645,7 +645,7 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
     if open_issues > 0:
         hints.append(
             f"📌 {open_issues} meta-issue(s) queued for gardening. "
-            f"They will be addressed Dec 3+ [07faac7e4a44]."
+            f"They are queued for the gardening job [07faac7e4a44]."
         )
 
     # Unanswered peer messages past TTL
