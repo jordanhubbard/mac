@@ -2,7 +2,7 @@
 
 ## Scope and custody
 
-This read-only review addresses MAC task `task_187c034dfcd74562abea835394b112a0`. It copied the source run's original lexical audit and manual-adjudication artifact without modifying the build-only corpus, model, trainer, held-out material, or operator hold. The executable audit binds both inputs by SHA-256.
+This read-only review addresses MAC task `task_187c034dfcd74562abea835394b112a0`. It copied the source run's original lexical audit and manual-adjudication artifact without modifying the build-only corpus, model, trainer, held-out material, or operator hold. The executable audit binds both source inputs and the independent labels by SHA-256.
 
 ## Result
 

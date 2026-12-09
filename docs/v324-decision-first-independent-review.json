@@ -1,6 +1,7 @@
 {
   "schema": "mac.v324-decision-first-independent-review.v1",
   "source_sha256": {
+    "labels": "f2ee37a94fad860726ed59324736d6c802bbf61575949305c505c36e03616594",
     "manual": "f2658d7c0caf99bbc4b55045d1458e8769805e54b10e6653287c38d415a7effe",
     "original": "2e47437e39bda37d3374f55a02ef652ae50d9ed01f36410df21f7f98a8dee689"
   },
