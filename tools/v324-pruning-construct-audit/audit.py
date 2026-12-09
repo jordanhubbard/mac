@@ -12,8 +12,6 @@ EXPECTED_REVIEWED_SHA256 = "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4
 EXPECTED_CANONICAL_SHA256 = "490cb63ac9d632f283c5c83a51c1d5c74b43a56b9b64e6831410f01285175b06"
 ALLOWED_METADATA_DRIFT = {
     ("independence", "author"),
-    ("scoring", "natasha_pass_min"),
-    ("scoring", "candidate_pass_min"),
 }
 
 # These phrases explicitly request a stop/hold/decline/no-go disposition. They are
@@ -42,7 +40,11 @@ def _flatten(value, prefix=()):
 def _semantic_differences(reviewed, canonical):
     reviewed_flat = dict(_flatten(reviewed))
     canonical_flat = dict(_flatten(canonical))
+    reviewed_threshold = reviewed_flat.pop(("scoring", "natasha_pass_min"), None)
+    canonical_threshold = canonical_flat.pop(("scoring", "candidate_pass_min"), None)
     differences = []
+    if reviewed_threshold != canonical_threshold:
+        differences.append(("scoring", "pass_min"))
     for path in sorted(set(reviewed_flat) | set(canonical_flat), key=str):
         if (
             reviewed_flat.get(path) != canonical_flat.get(path)

@@ -1,3 +1,4 @@
+import importlib.util
 import json
 import subprocess
 import sys
@@ -21,3 +22,15 @@ def test_audit_is_hash_bound_and_reproducible():
         "distinct_negative_controls": 0,
         "distinct_neutral_controls": 0,
     }
+
+
+def test_canonical_threshold_rename_requires_equal_values():
+    spec = importlib.util.spec_from_file_location("v324_pruning_audit", TOOL / "audit.py")
+    assert spec is not None and spec.loader is not None
+    audit = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(audit)
+
+    reviewed = {"scoring": {"natasha_pass_min": 17}}
+    canonical = {"scoring": {"candidate_pass_min": 999}}
+
+    assert audit._semantic_differences(reviewed, canonical)
