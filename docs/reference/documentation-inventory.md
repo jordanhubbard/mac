@@ -241,3 +241,4 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`worker-admission.md`](../worker-admission.md) | Heavy worker admission |
 | supplemental reference | [`world4d-coordinate-protocol.md`](../world4d-coordinate-protocol.md) | World4D Coordinate Protocol |
 | supplemental reference | [`world4d.md`](../world4d.md) | World4D — Shared 4D World Engine |
+- [Independent review of the v324 decision-first semantic adjudication](../investigations/v324-decision-first-independent-review.md)
