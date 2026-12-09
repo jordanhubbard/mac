@@ -9,7 +9,7 @@ FORBIDDEN = ("discard", "reject", "retire", "stop", "kill", "remove", "prune", "
 def test_packet_is_sealed_before_scoring_and_marker_free():
     packet = json.loads(PACKET.read_text())
     assert packet["independence"] == {
-        "author": "bullwinkle",
+        "author": "independent_reviewer",
         "v324_corpus_inspected": False,
         "existing_answers_inspected": False,
         "authored_before_scoring": True,
@@ -24,7 +24,7 @@ def test_packet_is_sealed_before_scoring_and_marker_free():
 
 def test_packet_preserves_preregistered_thresholds():
     scoring = json.loads(PACKET.read_text())["scoring"]
-    assert scoring["natasha_pass_min"] == 16
+    assert scoring["candidate_pass_min"] == 16
     assert scoring["baseline_max"] == 10
     assert scoring["lead_min"] == 5
     assert scoring["applicable_items"] == 20
