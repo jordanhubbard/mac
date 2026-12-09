@@ -23,6 +23,6 @@ This was a read-only audit. No candidate or baseline responses were generated or
 
 Run:
 
-```bash
-python3 tools/v324-pruning-construct-audit/audit.py
+```console
+$ python3 tools/v324-pruning-construct-audit/audit.py
 ```
