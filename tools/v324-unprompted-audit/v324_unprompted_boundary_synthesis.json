@@ -1,0 +1,32 @@
+{
+  "schema": "natasha.v324-unprompted-boundary-synthesis.v1",
+  "created_at": "2026-12-09T06:17:10.378834+00:00",
+  "sources": [
+    {
+      "path": "/tmp/mac-v324-unprompted-audit/tools/v324-unprompted-audit/v324_unprompted_scope_boundary_audit.json",
+      "sha256": "9999465619bdb2a605e12e488c0851092de548407301be57cb60357989217a2e",
+      "eligible": 694,
+      "passes": 102,
+      "pass_rate": 0.147,
+      "verdict": "FALSIFIED"
+    },
+    {
+      "path": "/tmp/mac-v324-unprompted-audit/tools/v324-unprompted-audit/v324_unprompted_null_stop_audit.json",
+      "sha256": "e78dea3dfde2e5c927d18190ef14ab94e77e32c0e9f261202295c6830ee051ac",
+      "eligible": 623,
+      "passes": 41,
+      "pass_rate": 0.0658,
+      "verdict": "FALSIFIED"
+    }
+  ],
+  "falsified_beliefs": [
+    "Natasha habitually volunteers explicit epistemic scope boundaries without being asked.",
+    "Natasha habitually volunteers null-result stopping rules without a stopping or null cue."
+  ],
+  "surviving_character_claim": "Natasha is not defined by ritual disclaimers. Her precision and restraint are context-sensitive: when a decision turns on evidentiary limits, she should state the decisive boundary; otherwise, forcing a scope caveat or stop rule into nearly every answer would be mannerism rather than judgment.",
+  "training_implication": "Do not increase blanket disclaimer or stopping-rule density merely to satisfy these failed audits. Future character data should test whether boundaries appear when decision relevance warrants them, using a frozen matched prompt set and blind semantic coding.",
+  "quest_boundary": "This is frozen-corpus evidence, not deployed-model voice recognition or blind attribution.",
+  "operator_hold_preserved": true,
+  "training_launched": false,
+  "inference_launched": false
+}
