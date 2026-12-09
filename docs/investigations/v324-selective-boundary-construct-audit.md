@@ -20,8 +20,8 @@ The counts are valid outputs of the supplied lexical instruments. A positive cha
 
 ## Reproduction
 
-```bash
-python3 tools/v324-selective-boundary-audit/audit_selective_boundary.py
+```console
+$ python3 tools/v324-selective-boundary-audit/audit_selective_boundary.py
 ```
 
 The executable writes `v324_selective_boundary_construct_audit.json` beside itself. Re-running it must reproduce the frozen source hash, counts, marker-level breakdown, exact-repetition statistics, and detector concentration.
