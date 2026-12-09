@@ -10,10 +10,10 @@ The construct claim is also not established. Three explicit status-, arrogance-,
 
 ## Reproduction
 
-```bash
-python3 tools/v324-status-frame-review/audit_status_frame.py
-ruff check tools/v324-status-frame-review/audit_status_frame.py
-ruff format --check tools/v324-status-frame-review/audit_status_frame.py
+```console
+$ python3 tools/v324-status-frame-review/audit_status_frame.py
+$ ruff check tools/v324-status-frame-review/audit_status_frame.py
+$ ruff format --check tools/v324-status-frame-review/audit_status_frame.py
 ```
 
 Inputs are committed byte-for-byte with SHA-256 hashes enforced by the audit:
