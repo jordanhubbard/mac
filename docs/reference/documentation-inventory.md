@@ -116,7 +116,7 @@ marked `historical archive` and must not be read as current behaviour.
 | historical archive | [`archive/field-notes/replace-hgx-session-c902fab4d55f.md`](../archive/field-notes/replace-hgx-session-c902fab4d55f.md) | Field note: HGX session `c902fab4d55f` — realize capacity via preserve-nothing + REPLACE |
 | historical archive | [`archive/field-notes/scaling-plan.md`](../archive/field-notes/scaling-plan.md) | Scaling Plan |
 | historical archive | [`archive/index.md`](../archive/index.md) | Historical archive |
-| supplemental reference | [`audits/stage4-blind-character-review.md`](../audits/stage4-blind-character-review.md) | Independent key-blind review: Stage 4 character packet |
+| supplemental reference | [`audits/stage4-blind-character-review.md`](../audits/stage4-blind-character-review.md) | Agent key-blind review: Stage 4 character packet |
 | supplemental reference | [`authority-boundary.md`](../authority-boundary.md) | Who owns which authority question |
 | book | [`book/01-system.md`](../book/01-system.md) | MAC as a System |
 | book | [`book/02-local-start.md`](../book/02-local-start.md) | Install and Start Locally |
