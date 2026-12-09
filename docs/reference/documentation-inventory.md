@@ -47,6 +47,7 @@ marked `historical archive` and must not be read as current behaviour.
 | architecture decision | [`adr/0034-project-mission-control.md`](../adr/0034-project-mission-control.md) | ADR 0034 - Project Mission Control is an additional observe view, not the IDE |
 | architecture decision | [`adr/0035-replace-the-all-fleet-deployment-transaction.md`](../adr/0035-replace-the-all-fleet-deployment-transaction.md) | ADR 0035: The all-fleet deployment transaction is replaced, not extended |
 | supplemental reference | [`agent-lifecycle-proof.md`](../agent-lifecycle-proof.md) | Agent Lifecycle Proof |
+| supplemental reference | [`audits/natasha-stage4-blind-review.md`](../audits/natasha-stage4-blind-review.md) | Natasha Stage 4 Blind Character Ratings |
 | historical archive | [`archive/field-notes/assessment-2026-08-02.md`](../archive/field-notes/assessment-2026-08-02.md) | Can MAC do work? — fleet assessment, 2026-08-02 |
 | historical archive | [`archive/field-notes/assessment-task-1b6783.md`](../archive/field-notes/assessment-task-1b6783.md) | Assessment: task_1b67831356c347c3a91d782982f47d1c |
 | historical archive | [`archive/field-notes/assessment-task-21e771-worker3-tailscale-blocker.md`](../archive/field-notes/assessment-task-21e771-worker3-tailscale-blocker.md) | Assessment: task_21e77194d5fe4fd3963b8b1a61ece9d8 |
