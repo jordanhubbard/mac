@@ -192,7 +192,8 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/related-work-memory-bibliography.md`](../investigations/related-work-memory-bibliography.md) | Annotated bibliography: memory and knowledge flow in multi-agent AI |
 | supplemental reference | [`investigations/stageP-mode11-antipair-contamination-taxonomy.md`](../investigations/stageP-mode11-antipair-contamination-taxonomy.md) | Stage P: Mode 11 (Anti-Pair Contamination) — Cross-Agent Avoidance Training Failure Taxonomy |
 | supplemental reference | [`investigations/stageP-mode9-lsi-failure-taxonomy.md`](../investigations/stageP-mode9-lsi-failure-taxonomy.md) | Stage P: Mode 9 (LSI) — Landmark Salience Interference Failure Taxonomy |
-| supplemental reference | [`investigations/v324-decision-packet-design-review.md`](../investigations/v324-decision-packet-design-review.md) | Independent design audit of the v324 decision-first blind packet |
+| supplemental reference | [`investigations/v324-decision-first-independent-review.md`](../investigations/v324-decision-first-independent-review.md) | Independent review of the v324 decision-first semantic adjudication |
+| supplemental reference | [`investigations/v324-decision-packet-design-review.md`](../investigations/v324-decision-packet-design-review.md) | Independent design audit of the v324 decision-first blind packet | (fix(docs): satisfy v324 decision review contracts)
 | supplemental reference | [`investigations/v324-provenance-symmetry-independent-audit.md`](../investigations/v324-provenance-symmetry-independent-audit.md) | Independent audit: v324 provenance-symmetry coverage |
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
@@ -241,4 +242,3 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`worker-admission.md`](../worker-admission.md) | Heavy worker admission |
 | supplemental reference | [`world4d-coordinate-protocol.md`](../world4d-coordinate-protocol.md) | World4D Coordinate Protocol |
 | supplemental reference | [`world4d.md`](../world4d.md) | World4D — Shared 4D World Engine |
-- [Independent review of the v324 decision-first semantic adjudication](../investigations/v324-decision-first-independent-review.md)

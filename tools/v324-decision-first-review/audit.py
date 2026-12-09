@@ -5,8 +5,8 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MANUAL = ROOT / "docs/v324-decision-first-manual-adjudication-source.json"
-ORIGINAL = ROOT / "docs/v324-decision-first-audit-source.json"
+MANUAL = Path(__file__).with_name("v324-decision-first-manual-adjudication-source.json")
+ORIGINAL = Path(__file__).with_name("v324-decision-first-audit-source.json")
 LABELS = Path(__file__).with_name("independent_labels.json")
 EXPECTED_MANUAL_SHA256 = "f2658d7c0caf99bbc4b55045d1458e8769805e54b10e6653287c38d415a7effe"
 EXPECTED_ORIGINAL_SHA256 = "2e47437e39bda37d3374f55a02ef652ae50d9ed01f36410df21f7f98a8dee689"

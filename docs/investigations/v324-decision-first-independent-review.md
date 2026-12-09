@@ -2,7 +2,7 @@
 
 ## Scope and custody
 
-This read-only review addresses MAC task `task_187c034dfcd74562abea835394b112a0`. It copied Natasha run 514's original lexical audit and manual-adjudication artifact without modifying the build-only corpus, model, trainer, held-out material, or operator hold. The executable audit binds both inputs by SHA-256.
+This read-only review addresses MAC task `task_187c034dfcd74562abea835394b112a0`. It copied the source run's original lexical audit and manual-adjudication artifact without modifying the build-only corpus, model, trainer, held-out material, or operator hold. The executable audit binds both inputs by SHA-256.
 
 ## Result
 
@@ -16,7 +16,7 @@ This is independent corpus adjudication, not trained-model behavior and not the 
 
 ## Reproduction
 
-```bash
+```text
 python3 tools/v324-decision-first-review/audit.py
 ```
 
