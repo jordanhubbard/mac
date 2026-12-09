@@ -101,7 +101,11 @@ def collect_recent_efficacy(env):
         ],
         capture_output=True,
         text=True,
-        timeout=10,
+        # The live ledger currently takes about 25 seconds because the report
+        # includes bounded stranding diagnostics.  Ten seconds made the daily
+        # efficacy loop fail every run, so leave a small margin without letting
+        # this cron block indefinitely.
+        timeout=30,
         env=env,
     )
     if result.returncode != 0:

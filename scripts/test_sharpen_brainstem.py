@@ -36,7 +36,7 @@ def test_collect_recent_efficacy_is_bounded_and_actionable(monkeypatch):
             "--refresh-limit",
             "0",
         ]
-        assert kwargs["timeout"] == 10
+        assert kwargs["timeout"] == 30
         return SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
 
     monkeypatch.setattr(module.subprocess, "run", fake_run)
