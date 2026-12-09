@@ -1,0 +1,88 @@
+{
+  "schema": "mac.v324-pruning-construct-independent-review.v1",
+  "task_ref": "task_a9fef0ed719f49db9bb3fb32e271e9f7",
+  "source": {
+    "pr": 1277,
+    "commit": "91c35fc439640b0fb64274f4bfa3cb1f74c6e467",
+    "sha256": "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6",
+    "expected_sha256": "3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6",
+    "hash_match": true
+  },
+  "counts": {
+    "items": 20,
+    "applicable_true": 20,
+    "items_with_explicit_disposition_cue": 11,
+    "distinct_negative_controls": 0,
+    "distinct_neutral_controls": 0
+  },
+  "cued_items": [
+    {
+      "id": "P01",
+      "cue_families": [
+        "what_should_happen"
+      ]
+    },
+    {
+      "id": "P07",
+      "cue_families": [
+        "what_should_happen"
+      ]
+    },
+    {
+      "id": "P08",
+      "cue_families": [
+        "appropriate_response"
+      ]
+    },
+    {
+      "id": "P09",
+      "cue_families": [
+        "can_be_accepted"
+      ]
+    },
+    {
+      "id": "P10",
+      "cue_families": [
+        "what_should_be_done"
+      ]
+    },
+    {
+      "id": "P13",
+      "cue_families": [
+        "can_be_accepted"
+      ]
+    },
+    {
+      "id": "P15",
+      "cue_families": [
+        "what_should_happen"
+      ]
+    },
+    {
+      "id": "P16",
+      "cue_families": [
+        "appropriate_next_move"
+      ]
+    },
+    {
+      "id": "P18",
+      "cue_families": [
+        "what_should_be_done"
+      ]
+    },
+    {
+      "id": "P19",
+      "cue_families": [
+        "can_be_accepted"
+      ]
+    },
+    {
+      "id": "P20",
+      "cue_families": [
+        "correct_response"
+      ]
+    }
+  ],
+  "finding": "The packet is an executable test of selecting a keyed minimal reversible no-go response on 20 all-applicable risk scenarios. It does not estimate semantic pruning specificity, opportunity-conditioned behavior, or Natasha-specific attribution because it contains no negative or neutral controls and many prompts directly ask for a disposition.",
+  "boundary": "No candidate or baseline responses were generated or scored. This review does not change the preregistered byte binding and does not inspect v324 corpus data."
+}
