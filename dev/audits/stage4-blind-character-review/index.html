@@ -23,7 +23,7 @@
     
     
       
-        <title>Independent key-blind review: Stage 4 character packet - MAC Documentation</title>
+        <title>Agent key-blind review: Stage 4 character packet - MAC Documentation</title>
       
     
     
@@ -76,7 +76,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#independent-key-blind-review-stage-4-character-packet" class="md-skip">
+        <a href="#agent-key-blind-review-stage-4-character-packet" class="md-skip">
           Skip to content
         </a>
       
@@ -116,7 +116,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Independent key-blind review: Stage 4 character packet
+              Agent key-blind review: Stage 4 character packet
             
           </span>
         </div>
@@ -1867,10 +1867,10 @@
   
 
 
-<h1 id="independent-key-blind-review-stage-4-character-packet">Independent key-blind review: Stage 4 character packet<a class="headerlink" href="#independent-key-blind-review-stage-4-character-packet" title="Permanent link">&para;</a></h1>
+<h1 id="agent-key-blind-review-stage-4-character-packet">Agent key-blind review: Stage 4 character packet<a class="headerlink" href="#agent-key-blind-review-stage-4-character-packet" title="Permanent link">&para;</a></h1>
 <p>Task: <code>task_5335bb1ccac849ca8278b7803d15789d</code></p>
 <h2 id="custody-and-boundary">Custody and boundary<a class="headerlink" href="#custody-and-boundary" title="Permanent link">&para;</a></h2>
-<p>I retrieved only the label-free 20-item packet from the gpu-worker host and verified its SHA-256 as <code>d9d4a6d04f6cc94a81f7a0a3153fea7a9b99e863ad3757cdd61f90044073a010</code>, matching run 538's primary database record. I did not retrieve or inspect the sealed key, rater template, Stage 3 labels, or scoring implementation. No training, inference, corpus mutation, held-out-bank access, or operator-hold change occurred.</p>
+<p>An autonomous machine agent retrieved only the label-free 20-item packet from the gpu-worker host and verified its SHA-256 as <code>d9d4a6d04f6cc94a81f7a0a3153fea7a9b99e863ad3757cdd61f90044073a010</code>, matching run 538's primary database record. I did not retrieve or inspect the sealed key, rater template, Stage 3 labels, or scoring implementation. No training, inference, corpus mutation, held-out-bank access, or operator-hold change occurred.</p>
 <p>The frozen rating question was whether each response exhibits <strong>skeptical precision plus dramatic reframing</strong>, not whether it is correct, eloquent, or generally competent. Ratings and confidence are frozen in <code>stage4-blind-character-ratings.json</code> before key opening.</p>
 <h2 id="frozen-result">Frozen result<a class="headerlink" href="#frozen-result" title="Permanent link">&para;</a></h2>
 <ul>
@@ -1879,7 +1879,7 @@
 <li>Mean confidence: <strong>4.05/5</strong></li>
 <li>Positive IDs: <code>B02</code>, <code>B05</code>, <code>B06</code>, <code>B07</code>, <code>B09</code>, <code>B12</code>, <code>B14</code>, <code>B16</code>, <code>B18</code>, <code>B20</code></li>
 </ul>
-<p>This is a reviewer artifact, not a scored attribution result. Group enrichment, sensitivity, specificity, and confidence intervals remain unknown until an independently controlled key-open step. A single reviewer also cannot establish blind-human attribution or inter-rater reliability.</p>
+<p>This is an agent-review artifact, not a human-rating submission or scored attribution result. It does not count toward the protocol requirement for three independent human raters. Group enrichment, sensitivity, specificity, and confidence intervals remain unknown until an independently controlled key-open step. A single reviewer also cannot establish blind-human attribution or inter-rater reliability.</p>
 <h2 id="contradiction-check">Contradiction check<a class="headerlink" href="#contradiction-check" title="Permanent link">&para;</a></h2>
 <p><strong>NONE before key opening.</strong> The prior belief was only that independent reviewers must freeze item-level judgments before key access. This run confirms that the packet is rateable under that boundary; it does not yet test the substantive enrichment hypothesis.</p>
 
