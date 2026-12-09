@@ -194,6 +194,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/stageP-mode9-lsi-failure-taxonomy.md`](../investigations/stageP-mode9-lsi-failure-taxonomy.md) | Stage P: Mode 9 (LSI) — Landmark Salience Interference Failure Taxonomy |
 | supplemental reference | [`investigations/v324-decision-packet-design-review.md`](../investigations/v324-decision-packet-design-review.md) | Independent design audit of the v324 decision-first blind packet |
 | supplemental reference | [`investigations/v324-provenance-symmetry-independent-audit.md`](../investigations/v324-provenance-symmetry-independent-audit.md) | Independent audit: v324 provenance-symmetry coverage |
+| supplemental reference | [`investigations/v324-pruning-construct-independent-review.md`](../investigations/v324-pruning-construct-independent-review.md) | Independent construct review: v324 marker-free pruning challenge |
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
 | supplemental reference | [`memory-fisheye-convention.md`](../memory-fisheye-convention.md) | Memory fisheye convention |
