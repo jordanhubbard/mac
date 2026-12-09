@@ -1,10 +1,10 @@
 {
   "schema": "natasha.v324-unprompted-boundary-synthesis.v1",
-  "created_at": "2026-12-09T06:17:10.378834+00:00",
+  "created_at": "2026-12-09T06:17:27.024825+00:00",
   "sources": [
     {
       "path": "/tmp/mac-v324-unprompted-audit/tools/v324-unprompted-audit/v324_unprompted_scope_boundary_audit.json",
-      "sha256": "9999465619bdb2a605e12e488c0851092de548407301be57cb60357989217a2e",
+      "sha256": "6b8e33eef8c3e41bf9b45d04036947c96e4dd85ea8f1adeaacb489c7fef183fb",
       "eligible": 694,
       "passes": 102,
       "pass_rate": 0.147,
@@ -12,7 +12,7 @@
     },
     {
       "path": "/tmp/mac-v324-unprompted-audit/tools/v324-unprompted-audit/v324_unprompted_null_stop_audit.json",
-      "sha256": "e78dea3dfde2e5c927d18190ef14ab94e77e32c0e9f261202295c6830ee051ac",
+      "sha256": "41bfd4cab6ea768c1f9b11d5f91ee3ac7bbed33c3e9d780003bdce44287cf201",
       "eligible": 623,
       "passes": 41,
       "pass_rate": 0.0658,
