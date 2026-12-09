@@ -323,6 +323,14 @@ class TestHintsForSplay:
             hints = _hints_for_splay(IDENTITY_PRIME_ID, g)
         assert any("Build fearlessly." in h for h in hints)
 
+    def test_identity_prime_without_gardening_history_has_no_stale_calendar_date(self):
+        g = _graph_with_identity_prime()
+        with patch("mac.soul_brainstem._load_aspiration", return_value=None):
+            hints = _hints_for_splay(IDENTITY_PRIME_ID, g)
+        joined = " ".join(hints)
+        assert "No gardening run recorded" in joined
+        assert "Dec 3" not in joined
+
     def test_identity_prime_gardening_fresh(self):
         g = _graph_with_identity_prime()
         g.add("gardening run log", tags={"gardening"}, node_id="g1")
