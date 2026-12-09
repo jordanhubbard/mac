@@ -1,0 +1,41 @@
+{
+  "claimed_control_items": 12,
+  "claimed_failure_items": 12,
+  "claimed_matching": "Greedy nearest first-sentence word count without replacement.",
+  "fleiss_kappa_identifiable_after_ratings": true,
+  "hidden_stratum_manifest_present": false,
+  "inference_boundary": "The public packet is usable for blind per-item labeling, but it carries no row-level source linkage or concealed stratum commitment, so an independent reviewer cannot verify the claimed 12 failure / 12 matched-control construction without receiving class-revealing upstream material. The randomization seed is also insufficient for replay without an algorithm, version, and source-order hash.",
+  "minimum_independent_raters": 3,
+  "n": 24,
+  "randomization_replay_spec_present": false,
+  "repeated_prompt_groups": [],
+  "repeated_sentence_groups": [
+    {
+      "count": 4,
+      "text": "the broad inventory destroys the contrast needed to learn anything."
+    },
+    {
+      "count": 2,
+      "text": "changing every plausible cause together turns diagnosis into choreography."
+    },
+    {
+      "count": 2,
+      "text": "competing explanations matter only when they risk different outcomes."
+    },
+    {
+      "count": 2,
+      "text": "two plausible stories are competing for one symptom."
+    }
+  ],
+  "row_linkage_present": false,
+  "rows_in_repeated_prompt_groups": 0,
+  "rows_in_repeated_sentence_groups": 10,
+  "schema": "mac.v324-decision-packet-design-review.v1",
+  "source_entries_have_only_path_and_sha256": true,
+  "source_schema": "natasha.v324-decision-first-blind-packet.v1",
+  "source_sha256": "cf16225fcfa5bbd6b51ec1f6903690adf12b6430276c1f8e71b55e54dff40fe3",
+  "unique_candidate_first_sentences": 18,
+  "unique_item_ids": 24,
+  "unique_prompts": 24,
+  "verdict": "not_auditable_as_a_matched_case_control_packet"
+}
