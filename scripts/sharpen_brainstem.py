@@ -147,6 +147,25 @@ def days_ago(ts):
         return None
 
 
+def peer_follow_up_target(node):
+    """Return the explicit peer target for a request that may need follow-up."""
+    tags = {str(tag).lower() for tag in node.get("tags", [])}
+    content = node.get("content", "")
+    content_lower = content.lower()
+    if (
+        "acknowledgment" in tags
+        or "reply" in tags
+        or "[acknowledgment]" in content_lower
+        or node.get("id", "").startswith("bw_reply_")
+    ):
+        return None
+    if "agent_rocky" in content_lower or "→ agent_rocky" in content_lower:
+        return "Rocky"
+    if "agent_natasha" in content_lower or "→ agent_natasha" in content_lower:
+        return "Natasha"
+    return None
+
+
 def _node_dict(node):
     return {
         "id": node.id,
@@ -284,10 +303,9 @@ def main():
     for n in peer_msgs:
         age = days_ago(n.get("created_at"))
         content = n.get("content", "")
-        # Simple heuristic: sent to Rocky or Natasha, no reply found nearby
-        to_rocky = "agent_rocky" in content or "→ agent_rocky" in content
-        to_natasha = "agent_natasha" in content or "→ agent_natasha" in content
-        target = "Rocky" if to_rocky else ("Natasha" if to_natasha else "?")
+        target = peer_follow_up_target(n)
+        if target is None:
+            continue
         snippet = content[:70].splitlines()[0]
         flag = "⚠ NUDGE?" if age and age > 3 else "  ok   "
         print(f"  {flag}  age={age or '?':>4}d  to={target}  [{n['id']}] {snippet}")

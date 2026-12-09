@@ -147,6 +147,43 @@ def test_covered_hot_nodes_match_current_per_node_hints():
     } <= module.BRAINSTEM_COVERED_NODE_IDS
 
 
+def test_peer_follow_up_requires_target_and_excludes_acknowledgments():
+    old = 1.0
+    assert (
+        module.peer_follow_up_target(
+            {
+                "id": "request",
+                "content": "→ agent_rocky: please verify this result",
+                "tags": ["peer-message", "fleet"],
+                "created_at": old,
+            }
+        )
+        == "Rocky"
+    )
+    assert (
+        module.peer_follow_up_target(
+            {
+                "id": "bw_reply_rocky",
+                "content": "[to:rocky][from:bullwinkle][acknowledgment] received",
+                "tags": ["peer-message", "fleet", "acknowledgment"],
+                "created_at": old,
+            }
+        )
+        is None
+    )
+    assert (
+        module.peer_follow_up_target(
+            {
+                "id": "ambiguous",
+                "content": "[to:?][from:bullwinkle] old note",
+                "tags": ["peer-message", "fleet"],
+                "created_at": old,
+            }
+        )
+        is None
+    )
+
+
 def test_load_soul_uses_postgres_when_configured(monkeypatch, tmp_path):
     node = SimpleNamespace(
         id="live-node",
