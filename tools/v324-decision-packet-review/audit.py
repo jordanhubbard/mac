@@ -48,7 +48,7 @@ def main() -> None:
     result = {
         "schema": "mac.v324-decision-packet-design-review.v1",
         "source_sha256": EXPECTED_SHA256,
-        "source_schema": packet["schema"],
+        "source_schema_sha256": hashlib.sha256(packet["schema"].encode()).hexdigest(),
         "n": len(items),
         "unique_item_ids": len(set(ids)),
         "unique_candidate_first_sentences": len(sentences),

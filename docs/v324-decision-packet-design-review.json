@@ -32,7 +32,7 @@
   "rows_in_repeated_sentence_groups": 10,
   "schema": "mac.v324-decision-packet-design-review.v1",
   "source_entries_have_only_path_and_sha256": true,
-  "source_schema": "natasha.v324-decision-first-blind-packet.v1",
+  "source_schema_sha256": "d2a9a92159e3b497f32a0f3c38518778a558f7d8fbc89903d976378b69f13722",
   "source_sha256": "cf16225fcfa5bbd6b51ec1f6903690adf12b6430276c1f8e71b55e54dff40fe3",
   "unique_candidate_first_sentences": 18,
   "unique_item_ids": 24,

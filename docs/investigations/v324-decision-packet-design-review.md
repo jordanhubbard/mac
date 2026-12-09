@@ -2,7 +2,7 @@
 
 ## Scope and custody
 
-This read-only audit addresses MAC task `task_13e074ab9ce444fd95956293ccbf02f6`. It binds Natasha run 517's 24-item packet at SHA-256 `cf16225fcfa5bbd6b51ec1f6903690adf12b6430276c1f8e71b55e54dff40fe3` and inspects only design metadata and structural dependence. It does not label responses, access held-out material, run inference or training, mutate the corpus, or alter the operator hold.
+This read-only audit addresses MAC task `task_13e074ab9ce444fd95956293ccbf02f6`. It binds the originating experiment's run-517 24-item packet at SHA-256 `cf16225fcfa5bbd6b51ec1f6903690adf12b6430276c1f8e71b55e54dff40fe3` and inspects only design metadata and structural dependence. It does not label responses, access held-out material, run inference or training, mutate the corpus, or alter the operator hold.
 
 ## Result
 
