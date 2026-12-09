@@ -15,6 +15,9 @@ def test_frozen_packet_hash_and_complete_blind_ratings():
     assert ratings["source_packet_sha256"] == EXPECTED_SHA
     assert ratings["key_accessed"] is False
     assert ratings["training_or_inference_used"] is False
+    assert ratings["reviewer"] == "bullwinkle-agent-reviewer-1"
+    assert ratings["reviewer_type"] == "autonomous_machine_agent"
+    assert ratings["counts_toward_required_human_raters"] is False
     assert {row["item_id"] for row in packet} == {row["item_id"] for row in ratings["ratings"]}
     assert len(packet) == len(ratings["ratings"]) == 20
     assert sum(row["character_present"] for row in ratings["ratings"]) == 10
