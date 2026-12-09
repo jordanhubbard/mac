@@ -21,8 +21,8 @@ The numerical claims reproduce. The strongest valid conclusion is narrower than 
 
 ## Reproduction
 
-```bash
-cd tools/v324-unprompted-audit
+```console
+$ cd tools/v324-unprompted-audit
 python3 audit_v324_unprompted_null_stop.py
 python3 audit_v324_unprompted_scope_boundary.py
 python3 synthesize_v324_unprompted_boundary_results.py
