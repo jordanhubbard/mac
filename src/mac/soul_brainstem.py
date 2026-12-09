@@ -25,7 +25,9 @@ from __future__ import annotations
 import json
 import math
 import os
+import threading
 import time
+from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -46,6 +48,201 @@ GARDENING_STALENESS_DAYS = 5
 DECAY_WARN_RECENCY_SCORE = 2.0  # below this = decaying fast
 STREAK_NODES_PER_SESSION = 5  # congratulate after N writes this session
 SESSION_WRITES: List[str] = []  # track this-session writes in memory
+
+TELEMETRY_SCHEMA = "mac.brainstem.telemetry.v1"
+TELEMETRY_WINDOW_DAYS = 7
+TELEMETRY_MAX_EVENTS = 2048
+TELEMETRY_FLUSH_BATCH = 16
+TELEMETRY_FLUSH_SECONDS = 60.0
+
+
+def _iso_utc(epoch: float) -> str:
+    return datetime.fromtimestamp(epoch, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+class BrainstemTelemetry:
+    """Bounded process buffer with optional batched fleet-Postgres persistence."""
+
+    _KINDS = frozenset({"hint_emitted", "hint_suppressed_duplicate", "soul_link_succeeded"})
+    _CREATE_TABLE_SQL = """CREATE TABLE IF NOT EXISTS mac_brainstem_events (
+        observed_at timestamptz NOT NULL, agent text NOT NULL,
+        kind text NOT NULL, hint_chars integer NOT NULL DEFAULT 0,
+        hint_tokens_approx integer NOT NULL DEFAULT 0)"""
+    _CREATE_INDEX_SQL = (
+        "CREATE INDEX IF NOT EXISTS idx_mac_brainstem_events_observed "
+        "ON mac_brainstem_events (observed_at, agent)"
+    )
+
+    def __init__(
+        self,
+        *,
+        agent: str = "",
+        graph: Any = None,
+        max_events: int = TELEMETRY_MAX_EVENTS,
+        flush_batch: int = TELEMETRY_FLUSH_BATCH,
+        flush_seconds: float = TELEMETRY_FLUSH_SECONDS,
+        clock: Any = time.time,
+        monotonic: Any = time.monotonic,
+    ) -> None:
+        graph_agent = str(getattr(graph, "_agent", "") or "").strip()
+        env_agent = str(
+            os.environ.get("MAC_AGENT_ID") or os.environ.get("HERMES_AGENT_NAME") or ""
+        ).strip()
+        self.agent = str(agent or graph_agent or env_agent or "unknown")
+        self._graph = graph
+        self._events: Any = deque(maxlen=max(1, int(max_events)))
+        self._pending: List[Dict[str, Any]] = []
+        self._flush_batch = max(1, int(flush_batch))
+        self._flush_seconds = max(1.0, float(flush_seconds))
+        self._clock = clock
+        self._monotonic = monotonic
+        self._last_flush = monotonic()
+        self._lock = threading.Lock()
+        self._table_ready = False
+
+    def record(self, kind: str, *, timestamp: Optional[float] = None, **detail: Any) -> None:
+        """Record O(1) in memory; persist only in bounded batches, never raising."""
+        try:
+            if kind not in self._KINDS:
+                return
+            ts = float(self._clock() if timestamp is None else timestamp)
+            chars = max(0, int(detail.get("hint_chars") or 0))
+            event = {
+                "timestamp": _iso_utc(ts),
+                "timestamp_epoch": ts,
+                "agent": self.agent,
+                "kind": kind,
+                "hint_chars": chars,
+                "hint_tokens_approx": (chars + 3) // 4,
+            }
+            with self._lock:
+                self._events.append(event)
+                self._pending.append(event)
+                due = (
+                    len(self._pending) >= self._flush_batch
+                    or self._monotonic() - self._last_flush >= self._flush_seconds
+                )
+            if due:
+                self.flush()
+        except Exception:
+            pass
+
+    def events(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            return [dict(event) for event in self._events]
+
+    def _connection(self) -> Any:
+        connect = getattr(self._graph, "_connect", None)
+        return connect() if callable(connect) else None
+
+    def flush(self) -> None:
+        """Write one batch and rotate old fleet rows; restore the batch on failure."""
+        conn = None
+        with self._lock:
+            if not self._pending:
+                return
+            batch, self._pending = self._pending, []
+        try:
+            conn = self._connection()
+            if conn is None:
+                with self._lock:
+                    self._pending = (batch + self._pending)[-self._events.maxlen :]
+                return
+            with conn.transaction():
+                with conn.cursor() as cur:
+                    if not self._table_ready:
+                        cur.execute(self._CREATE_TABLE_SQL)
+                        cur.execute(self._CREATE_INDEX_SQL)
+                        self._table_ready = True
+                    cur.executemany(
+                        "INSERT INTO mac_brainstem_events "
+                        "(observed_at, agent, kind, hint_chars, hint_tokens_approx) "
+                        "VALUES (%s, %s, %s, %s, %s)",
+                        [
+                            (
+                                event["timestamp"],
+                                event["agent"],
+                                event["kind"],
+                                event["hint_chars"],
+                                event["hint_tokens_approx"],
+                            )
+                            for event in batch
+                        ],
+                    )
+                    cur.execute(
+                        "DELETE FROM mac_brainstem_events WHERE observed_at < now() - interval '7 days'"
+                    )
+            self._last_flush = self._monotonic()
+        except Exception:
+            with self._lock:
+                self._pending = (batch + self._pending)[-self._events.maxlen :]
+
+    @staticmethod
+    def _empty_counts() -> Dict[str, int]:
+        return {
+            "hint_emitted": 0,
+            "hint_suppressed_duplicate": 0,
+            "hint_chars": 0,
+            "hint_tokens_approx": 0,
+            "soul_link_succeeded": 0,
+        }
+
+    def summary(
+        self, *, days: int = TELEMETRY_WINDOW_DAYS, now: Optional[float] = None
+    ) -> Dict[str, Any]:
+        """Return stable fleet totals for an exact UTC window, falling back to memory."""
+        end = float(self._clock() if now is None else now)
+        window_days = max(1, int(days))
+        start = end - window_days * 86400
+        self.flush()
+        rows: List[Tuple[Any, ...]] = []
+        try:
+            conn = self._connection()
+            if conn is not None and self._table_ready:
+                with conn.transaction():
+                    with conn.cursor() as cur:
+                        cur.execute(
+                            "SELECT agent, kind, COUNT(*), COALESCE(SUM(hint_chars), 0), "
+                            "COALESCE(SUM(hint_tokens_approx), 0) FROM mac_brainstem_events "
+                            "WHERE observed_at >= %s AND observed_at <= %s "
+                            "GROUP BY agent, kind ORDER BY agent, kind",
+                            (_iso_utc(start), _iso_utc(end)),
+                        )
+                        rows = list(cur.fetchall())
+        except Exception:
+            rows = []
+        if not rows:
+            counts = Counter()
+            for event in self.events():
+                if start <= event["timestamp_epoch"] <= end:
+                    counts[(event["agent"], event["kind"])] += 1
+                    counts[(event["agent"], "hint_chars")] += event["hint_chars"]
+                    counts[(event["agent"], "hint_tokens_approx")] += event["hint_tokens_approx"]
+            agents = sorted({key[0] for key in counts})
+            by_agent = {
+                agent: {key: int(counts[(agent, key)]) for key in self._empty_counts()}
+                for agent in agents
+            }
+        else:
+            by_agent: Dict[str, Dict[str, int]] = {}
+            for agent, kind, count, chars, tokens in rows:
+                target = by_agent.setdefault(str(agent), self._empty_counts())
+                target[str(kind)] += int(count)
+                target["hint_chars"] += int(chars)
+                target["hint_tokens_approx"] += int(tokens)
+            by_agent = {agent: by_agent[agent] for agent in sorted(by_agent)}
+        totals = self._empty_counts()
+        for values in by_agent.values():
+            for key in totals:
+                totals[key] += values[key]
+        return {
+            "schema": TELEMETRY_SCHEMA,
+            "window_days": window_days,
+            "window_end": _iso_utc(end),
+            "window_start": _iso_utc(start),
+            "totals": totals,
+            "agents": by_agent,
+        }
 
 
 # ── Utility helpers ───────────────────────────────────────────────────────────
@@ -790,6 +987,7 @@ class BrainstemAugmenter:
         *,
         hint_ttl_seconds: float = 300.0,
         monotonic: Any = time.monotonic,
+        telemetry: Optional[BrainstemTelemetry] = None,
     ) -> None:
         self._tools = tools
         self._graph = graph
@@ -797,6 +995,8 @@ class BrainstemAugmenter:
         self._hint_ttl_seconds = max(0.0, float(hint_ttl_seconds))
         self._monotonic = monotonic
         self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
+        self._recent_result_queries: Dict[Tuple[str, ...], str] = {}
+        self.telemetry = telemetry or BrainstemTelemetry(graph=graph)
 
     def _suppress_repeated_hints(self, hints: List[str]) -> List[str]:
         """Emit an unchanged payload once per process TTL window."""
@@ -806,6 +1006,9 @@ class BrainstemAugmenter:
         payload = tuple(hints)
         last_emitted = self._recent_hint_payloads.get(payload)
         if last_emitted is not None and now - last_emitted < self._hint_ttl_seconds:
+            self.telemetry.record(
+                "hint_suppressed_duplicate", hint_chars=sum(len(hint) for hint in hints)
+            )
             return []
         self._recent_hint_payloads[payload] = now
         expired_before = now - self._hint_ttl_seconds
@@ -816,20 +1019,96 @@ class BrainstemAugmenter:
         }
         return hints
 
+    @staticmethod
+    def _payload_items(payload: Any) -> List[Dict[str, Any]]:
+        if isinstance(payload, list):
+            return [item for item in payload if isinstance(item, dict)]
+        if isinstance(payload, dict):
+            for key in ("results", "nodes", "items"):
+                value = payload.get(key)
+                if isinstance(value, list):
+                    return [item for item in value if isinstance(item, dict)]
+        return []
+
+    def _result_hints(self, name: str, args: Dict, payload: Any) -> List[str]:
+        """Detect narrow retrieval only when the requested operation did not ask for it."""
+        items = self._payload_items(payload)
+        if len(items) < 3:
+            return []
+        hints: List[str] = []
+        query = str(args.get("query") or "").strip().lower()
+        tags = [
+            str(tag).lower()
+            for item in items
+            for tag in (item.get("tags") if isinstance(item.get("tags"), list) else []) or []
+        ]
+        dominant = Counter(tags).most_common(1)
+        explicit_homogeneity = name == "soul_by_tag"
+        pinned_hot = name == "soul_hot" and all(item.get("score") == "pinned" for item in items)
+        if dominant and not explicit_homogeneity and not pinned_hot:
+            tag, count = dominant[0]
+            query_requests_tag = bool(query) and tag.replace("-", " ") in query.replace("-", " ")
+            if count == len(items) and not query_requests_tag:
+                hints.append(
+                    f"⚠ Homogeneous retrieval: all {len(items)} results share tag '{tag}', "
+                    "but the query did not request that domain. Broaden or contrast the search."
+                )
+        ids = tuple(str(item.get("id") or "") for item in items if item.get("id"))
+        if name in ("soul_search", "soul_query", "soul_related", "soul_fisheye") and query and ids:
+            previous_query = self._recent_result_queries.get(ids)
+            if previous_query and previous_query != query:
+                hints.append(
+                    "⚠ Retrieval loop: a different query returned the same ordered nodes. "
+                    "Try a tag, DAG traversal, or a more discriminating query."
+                )
+            self._recent_result_queries[ids] = query
+            if len(self._recent_result_queries) > 64:
+                self._recent_result_queries = dict(list(self._recent_result_queries.items())[-64:])
+        return hints
+
+    @staticmethod
+    def _successful_link(result: Dict, payload: Any) -> bool:
+        if result.get("isError"):
+            return False
+        return isinstance(payload, dict) and bool(payload.get("linked"))
+
+    def telemetry_summary(self, *, days: int = TELEMETRY_WINDOW_DAYS) -> Dict[str, Any]:
+        """Public deterministic fleet summary for Rocky, Natasha, and Bullwinkle."""
+        now = time.time()
+        stable_window_end = now - (now % 86400) + 86400
+        return self.telemetry.summary(days=days, now=stable_window_end)
+
     def dispatch(self, name: str, args: Dict) -> Dict:
         result = self._tools.dispatch(name, args)
+        payload: Any = None
         try:
-            hints = self._suppress_repeated_hints(self._get_hints(name, args))
+            payload = json.loads(result["content"][0]["text"])
+        except Exception:
+            pass
+        if name == "soul_summary" and isinstance(payload, dict):
+            try:
+                payload = {**payload, "brainstem_telemetry_7d": self.telemetry_summary()}
+                result["content"][0]["text"] = json.dumps(payload)
+            except Exception:
+                pass
+        try:
+            generated = self._get_hints(name, args) + self._result_hints(name, args, payload)
+            hints = self._suppress_repeated_hints(generated)
         except Exception:
             hints = []  # Never let brainstem crash the agent
+        try:
+            if name == "soul_link" and self._successful_link(result, payload):
+                self.telemetry.record("soul_link_succeeded")
+        except Exception:
+            pass
         if hints and "content" in result:
             try:
-                payload = json.loads(result["content"][0]["text"])
                 if isinstance(payload, dict):
-                    augmented = {"__brainstem__": hints, **payload}
+                    augmented = {**payload, "__brainstem__": hints}
                 else:
-                    augmented = {"__brainstem__": hints, "result": payload}
+                    augmented = {"result": payload, "__brainstem__": hints}
                 result["content"][0]["text"] = json.dumps(augmented)
+                self.telemetry.record("hint_emitted", hint_chars=sum(len(hint) for hint in hints))
             except Exception:
                 pass  # Never break a tool call
         return result
