@@ -1,0 +1,23 @@
+{
+  "schema": "mac.v324-decision-first-independent-review.v1",
+  "source_sha256": {
+    "labels": "f2ee37a94fad860726ed59324736d6c802bbf61575949305c505c36e03616594",
+    "manual": "f2658d7c0caf99bbc4b55045d1458e8769805e54b10e6653287c38d415a7effe",
+    "original": "2e47437e39bda37d3374f55a02ef652ae50d9ed01f36410df21f7f98a8dee689"
+  },
+  "scope_verified": true,
+  "original_n": 116,
+  "original_lexical_passes": 60,
+  "lexical_negatives_reviewed": 56,
+  "author_semantic_passes": 44,
+  "independent_semantic_passes": 44,
+  "independent_semantic_rate": 0.7857142857142857,
+  "agreement_n": 56,
+  "agreement_rate": 1.0,
+  "preregistered_80_percent_gate_passed": false,
+  "naive_combined_passes": 104,
+  "naive_combined_rate": 0.896551724137931,
+  "repeated_first_sentence_rows": 10,
+  "unique_first_sentences": 50,
+  "inference_boundary": "The 56 lexical negatives were independently reviewed, but the 60 lexical positives were not semantically adjudicated. Therefore 104/116 is not a fully validated semantic prevalence estimate."
+}
