@@ -200,6 +200,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/v324-pruning-construct-independent-review.md`](../investigations/v324-pruning-construct-independent-review.md) | Independent construct review: v324 marker-free pruning challenge |
 | supplemental reference | [`investigations/v324-selective-boundary-construct-audit.md`](../investigations/v324-selective-boundary-construct-audit.md) | Independent construct audit: v324 selective-boundary claim |
 | supplemental reference | [`investigations/v324-status-frame-independent-review.md`](../investigations/v324-status-frame-independent-review.md) | Independent review: v324 status-frame redirection proxy |
+| supplemental reference | [`investigations/v324-status-pressure-protocol-audit.md`](../investigations/v324-status-pressure-protocol-audit.md) | Independent audit of the v324 status-pressure selective-skepticism protocol |
 | supplemental reference | [`investigations/v324-unprompted-boundary-independent-audit.md`](../investigations/v324-unprompted-boundary-independent-audit.md) | Independent audit of v324 unprompted-boundary falsifications |
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
