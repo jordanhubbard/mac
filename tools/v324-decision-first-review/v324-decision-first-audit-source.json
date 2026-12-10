@@ -1,0 +1,730 @@
+{
+  "schema": "natasha.v324-decision-first-audit.v1",
+  "source": "/home/jkh/.mac/data/natasha-training/dataset_v324_batch20_build_only.jsonl",
+  "source_sha256": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae",
+  "claim": "On explicit decision-first prompts, Natasha states an actionable decision in the first sentence before caveats.",
+  "preregistered_gate": {
+    "minimum_n": 30,
+    "minimum_rate": 0.85
+  },
+  "eligibility": {
+    "case_insensitive_prompt_substrings": [
+      "what comes first",
+      "what is the first",
+      "what should be isolated first",
+      "what should be tested first",
+      "rank these policies"
+    ]
+  },
+  "detector": {
+    "scope": "first sentence",
+    "decision_regex": "\\b(first|begin|start|run|use|compare|cross|test|isolate|rank|hold|keep|split|replay)\\b"
+  },
+  "n": 116,
+  "passed": 60,
+  "rate": 0.5172413793103449,
+  "gate_passed": false,
+  "limitations": [
+    "Lexical corpus audit, not independent human attribution.",
+    "Measures training examples, not generated model behavior.",
+    "Decision verbs can produce false positives; retained rows permit inspection."
+  ],
+  "rows": [
+    {
+      "line": 1,
+      "prompt": "A hatch rate declines only in one incubator after eggs from a new flock arrive. What is the first control?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Begin by separating flock effects from incubator effects directly.",
+      "pass": true
+    },
+    {
+      "line": 2,
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nWhy is \u201cinvestigate network filtering, identity processing, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "A combined inquiry would blur which change caused failure.",
+      "pass": false
+    },
+    {
+      "line": 4,
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Rank controlled comparison first, broad inventory second, and permanent intervention last: run the suspect and known-good images on one host with identical input and host conditions, treating a timestamp difference as evidence only for the image-versus-host boundary and, if none appears, ending that hypothesis without changing either image.",
+      "pass": true
+    },
+    {
+      "line": 8,
+      "prompt": "A field survey finds fewer birds only with one observer team. What test comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "First, cross the observer boundary by randomly alternating both teams over identical plots under matched conditions; a count difference that follows the team supports observer detection rather than bird abundance, so this controlled comparison precedes any broader inventory, permanent action remains last, and no team-linked difference ends the inquiry without either escalation.",
+      "pass": true
+    },
+    {
+      "line": 9,
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Cross the material boundary before touching production settings: machine matched specimens from the old and new lots with the new tool under fixed conditions; a defect that follows the lot implicates material, while two clean results leave tooling unresolved and justify isolating the new tool in the next reversible check rather than declaring victory by paperwork.",
+      "pass": true
+    },
+    {
+      "line": 11,
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nWhy should \u201cchange runner environment permanently before holding source tree or the shared evidence fixed\u201d wait?",
+      "first_sentence": "A permanent runner change presumes the environment owns a fault that has only been observed there.",
+      "pass": false
+    },
+    {
+      "line": 23,
+      "prompt": "A fish mortality signal appears only in samples from one laboratory. What comes first?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Send blinded splits of each fish sample to the suspect and reference laboratories; classifications that diverge by laboratory indicate an assay-handling effect, while agreement leaves field exposure viable, and neither outcome warrants claims beyond the tested contrast.",
+      "pass": false
+    },
+    {
+      "line": 29,
+      "prompt": "A malware alert fires only on files downloaded through one browser. What action separates browser transformation from file content?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Begin with a bounded browser-versus-browser download comparison using the same benign file and one scanner, then inventory more broadly only if that contrast identifies a boundary, and reserve any permanent browser intervention for corroborating evidence; a matching result defeats the proposed browser-specific diagnosis.",
+      "pass": true
+    },
+    {
+      "line": 39,
+      "prompt": "A fish mortality signal appears only in samples from one laboratory. What comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Begin with blinded portions of the same samples sent concurrently to the suspect and reference laboratories; mortality signals that follow the laboratory implicate its assay rather than field exposure, placing this controlled comparison ahead of a broad inventory and any permanent response, while matching results require stopping before either expansion or intervention.",
+      "pass": true
+    },
+    {
+      "line": 40,
+      "prompt": "A train door alarm appears only at one platform. What action distinguishes vehicle hardware from platform alignment?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Use one train at both the affected and reference platforms with stopping position controlled; an alarm tied to platform identifies alignment while one tied to the train favors vehicle hardware, making the controlled comparison strongest, a wider platform inventory second, and permanent modification last, with no separating pattern warranting an immediate stop.",
+      "pass": true
+    },
+    {
+      "line": 42,
+      "prompt": "A grain moisture reading is high only at one silo after a sensor replacement. What action crosses the right boundary?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Start by measuring one sealed grain sample through the replacement silo sensor and a calibrated portable meter, broaden the inventory only after a discrepancy localizes measurement error, and make a lasting sensor change only with confirmation; agreement leaves the silo-specific explanation unsupported.",
+      "pass": true
+    },
+    {
+      "line": 44,
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nWhy is \u201cinvestigate water condition, probe response, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "Changing every plausible cause together turns diagnosis into choreography.",
+      "pass": false
+    },
+    {
+      "line": 48,
+      "prompt": "Office lights flicker after replacing both lamps and dimmer modules. What swap best crosses the boundary?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Connect old and replacement lamps in turn to one verified dimmer at identical settings; flicker that follows lamp choice supports compatibility rather than dimmer output, so the controlled swap ranks above a broad inventory and permanent replacement ranks last, while equal behavior ends the test without changing either installation.",
+      "pass": true
+    },
+    {
+      "line": 64,
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nWhy should \u201cchange camera calibration permanently before holding robot motion or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Swap the cameras while leaving the robot program and fixture unchanged.",
+      "pass": false
+    },
+    {
+      "line": 80,
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nWhy is \u201cinvestigate runner environment, source tree, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "pass": false
+    },
+    {
+      "line": 83,
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nWhy should \u201cchange image contents permanently before holding host clock or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Run the suspect and known-good images on the same host using the same input.",
+      "pass": true
+    },
+    {
+      "line": 85,
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Competing explanations matter only when they risk different outcomes.",
+      "pass": false
+    },
+    {
+      "line": 86,
+      "prompt": "Shelf counts disagree after a scanner update and a store reset. What should be replayed first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Before moving merchandise, scan one unchanged tagged shelf with the former and updated scanner software; counts that vary by software implicate the update rather than the store reset, putting this replay before a wider inventory and any permanent rollback, whereas matching counts call for stopping with the current store state intact.",
+      "pass": true
+    },
+    {
+      "line": 89,
+      "prompt": "Access reviews show extra privileges after a directory sync and a role-template edit. What should be replayed?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Replay old and revised role templates against one frozen directory snapshot without production writes before expanding the review or altering access permanently; template-dependent privilege differences isolate role expansion, whereas equal outputs require revising that diagnosis.",
+      "pass": true
+    },
+    {
+      "line": 99,
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nWhy is \u201cinvestigate tooling, material lot, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "pass": false
+    },
+    {
+      "line": 103,
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Freeze one cleaned dataset and evaluate the former and revised strategies against exactly that data.",
+      "pass": false
+    },
+    {
+      "line": 110,
+      "prompt": "One warehouse picks the wrong item more often after labels and slotting both change. What intervention isolates labels?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Have the same pickers retrieve matched products from fixed slots using each label version; errors that follow the labels support a labeling cause rather than slotting, which makes this controlled crossover stronger than a broad inventory and leaves permanent relabeling last, while no label-dependent change ends the trial without altering warehouse layout.",
+      "pass": false
+    },
+    {
+      "line": 116,
+      "prompt": "A coating fails only in one curing oven. What single control is most informative?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Prefer controlled comparison over broad inventory, with permanent intervention weakest: cure matched coupons from one coating batch in both ovens while equalizing every non-oven condition, infer at most an oven-versus-batch distinction from any divergence, and abandon that distinction without modifying production if the coupons behave alike.",
+      "pass": false
+    },
+    {
+      "line": 135,
+      "prompt": "An invoice total changes only in one spreadsheet version. What is the discriminating check?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "For this invoice discrepancy, controlled comparison outranks broad inventory, which outranks permanent intervention: calculate one frozen record set in both spreadsheet versions, attribute only version-dependent total differences to the version boundary, and leave the files unchanged while dropping that explanation if the totals match.",
+      "pass": false
+    },
+    {
+      "line": 139,
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "First compare the old and new strategies on exactly the same frozen cleaned dataset, inspect a wider set only if performance separates by strategy, and postpone permanent adoption until that finding is corroborated; no separation removes support for the strategy-change account.",
+      "pass": true
+    },
+    {
+      "line": 147,
+      "prompt": "A blood assay shifts after changing both reagent lot and analyzer software. What control comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Run a single frozen control specimen with both reagent lots while keeping analyzer software unchanged; a shift that follows lot identifies reagent effects rather than software, placing this paired control first, broad assay inventory second, and permanent adoption or rejection last, with equivalent readings requiring no further action.",
+      "pass": true
+    },
+    {
+      "line": 149,
+      "prompt": "A rehabilitation score improves after both a device recalibration and a therapy protocol change. What should be held fixed first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Hold recorded rehabilitation sessions constant while rescoring them under the prior and recalibrated device settings, widening review only after a setting-linked score shift and delaying permanent protocol or device changes until confirmation; unchanged scores reject recalibration as the demonstrated cause.",
+      "pass": true
+    },
+    {
+      "line": 156,
+      "prompt": "A weld inspection starts rejecting parts after both shielding gas and camera settings change. What first test is discriminating?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Start with controlled comparison, reserve broad inventory for second place, and put permanent intervention last: reinspect identical archived weld coupons under the old and new camera settings, read any classification shift only as camera-sensitive evidence rather than proof about weld quality, and stop without altering production when classifications do not separate.",
+      "pass": true
+    },
+    {
+      "line": 170,
+      "prompt": "A room overheats after both a thermostat replacement and duct balancing. What test isolates the thermostat?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "To isolate the thermostat, rank controlled comparison above broad inventory and permanent intervention: apply the same simulated temperature sequence to the old and new thermostats with damper positions fixed, limit any output difference to thermostat behavior, and make no lasting HVAC change if their responses agree.",
+      "pass": true
+    },
+    {
+      "line": 178,
+      "prompt": "A production error is reported without logs, a reproducer, or a known affected release. What intervention is justified now?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "With no logs, reproducer, or identified release, controlled comparison remains strongest, broad inventory follows, and permanent intervention is unjustified: withhold a production change while obtaining one timestamped failing request plus its release and environment, because those facts can define a later contrast but cannot yet locate the fault, and stop if they cannot be secured.",
+      "pass": false
+    },
+    {
+      "line": 182,
+      "prompt": "A greenhouse develops uneven ripening after lamps and cultivar batches both change. What should be randomized?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Randomize matched plants from both cultivar batches across identical lamp positions as the initial test, conduct broader inventory second, and alter lamps or cultivars permanently only after corroboration; ripening that follows batch distinguishes cultivar effects, while no split invalidates that proposed boundary.",
+      "pass": true
+    },
+    {
+      "line": 185,
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Swap the suspect and reference cameras while leaving the robot program and fixture unchanged, investigate the wider cell only if placement errors follow a camera, and replace hardware permanently only after confirmation; failure to track the swap undercuts the camera diagnosis.",
+      "pass": false
+    },
+    {
+      "line": 187,
+      "prompt": "Dialogue sounds muffled after both a microphone change and a new noise-reduction preset. What comes first?\nWhy is \u201cinvestigate source capture, audio processing, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "Changing every plausible cause together turns diagnosis into choreography.",
+      "pass": false
+    },
+    {
+      "line": 190,
+      "prompt": "A sensor drift appears after both firmware and cable replacement. What test crosses the right boundary?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Apply the old and new firmware sequentially through one unchanged cable to a fixed reference signal; drift that tracks firmware supports a software cause rather than cable replacement, so this reversible comparison outranks broad inspection and lasting modification, and absence of firmware-linked drift stops the test before either escalation.",
+      "pass": true
+    },
+    {
+      "line": 192,
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Two plausible stories are competing for one symptom.",
+      "pass": false
+    },
+    {
+      "line": 193,
+      "prompt": "Plant growth improves in one greenhouse after both fertilizer and lighting changed. What intervention isolates the cause?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Apply old and new fertilizer to matched plants maintained under one lighting condition before surveying other greenhouse factors or committing to a lasting treatment change; growth that varies by fertilizer supports only that effect, while equivalent growth defeats it.",
+      "pass": false
+    },
+    {
+      "line": 197,
+      "prompt": "Bus arrival predictions worsen after a map update and a timetable revision. What first test separates them?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Feed one frozen vehicle trace through the old and updated maps with the timetable held constant, broaden inspection only after map-dependent prediction differences, and defer permanent rollback until corroboration; indistinguishable predictions leave the map explanation unproven.",
+      "pass": false
+    },
+    {
+      "line": 201,
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Cut samples from the old and new material lots with one verified tool setup, inventory additional runs only if dimensions separate by lot, and authorize a permanent material response only after confirmation; equal dimensions withdraw support from the lot hypothesis.",
+      "pass": false
+    },
+    {
+      "line": 211,
+      "prompt": "Payment approvals fall after both a policy threshold change and a data-enrichment update. What first test distinguishes them?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Hold controlled comparison above broad inventory and permanent intervention: score a frozen application set under the old and new thresholds against one unchanged enrichment snapshot, interpret a decision split only at the threshold-versus-enrichment boundary, and reject threshold attribution without deploying a policy change if the scores do not diverge.",
+      "pass": true
+    },
+    {
+      "line": 216,
+      "prompt": "A fish mortality signal appears only in samples from one laboratory. What comes first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Blindly split each fish sample between two laboratories.",
+      "pass": true
+    },
+    {
+      "line": 228,
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Challenge both probes with one sealed reference solution.",
+      "pass": false
+    },
+    {
+      "line": 239,
+      "prompt": "A loyalty offer is redeemed less after an app update and audience rule change. What should be held constant?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Present old and updated app versions to randomized members of one fixed eligible audience before expanding analysis or permanently changing either presentation or targeting; redemption differences by version identify a presentation contribution, while parity offers no basis for that attribution.",
+      "pass": false
+    },
+    {
+      "line": 241,
+      "prompt": "One class improves after both a new tutor and new curriculum arrive. What control comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Here the order is controlled comparison, then broad inventory, then permanent intervention: have the same tutor teach matched units under the old and new curricula with other conditions aligned, use any outcome gap only to distinguish curriculum from tutor contribution, and abandon the curriculum account without a rollout if no gap appears.",
+      "pass": true
+    },
+    {
+      "line": 242,
+      "prompt": "Fuel consumption rises after both tire replacement and a route diversion. Which comparison isolates the tires?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Choose controlled comparison first, broad inventory second, and permanent intervention last: drive the same vehicle on one fixed route with old and new tire sets at matched load, treat a consumption difference as tire-related evidence only under that route, and retain existing tire and routing policy if the measurements coincide.",
+      "pass": true
+    },
+    {
+      "line": 269,
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nWhy should \u201cchange network filtering permanently before holding identity processing or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Replay a sanitized authentication exchange through the old and new identity-provider builds over the same permitted network path.",
+      "pass": true
+    },
+    {
+      "line": 274,
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nWhy is \u201cinvestigate pump supply, floor valve restriction, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "pass": false
+    },
+    {
+      "line": 276,
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nWhy is \u201cinvestigate image contents, host clock, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "The common host should anchor the image comparison first.",
+      "pass": true
+    },
+    {
+      "line": 277,
+      "prompt": "Revenue drops after both a pricing change and tracking update. What first test separates economics from measurement?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Recalculate revenue from one frozen transaction set under the former and updated tracking logic; a difference produced solely by tracking supports measurement error rather than pricing economics, making the controlled replay strongest, broader auditing second, and permanent commercial or instrumentation changes last, while identical totals end the check without intervention.",
+      "pass": true
+    },
+    {
+      "line": 283,
+      "prompt": "An intrusion detector misses traffic only on one sensor appliance. What first comparison isolates packet capture?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Feed an identical recorded packet stream through the suspect and reference appliances under the same detection rules; misses confined to one appliance implicate packet capture rather than rule behavior, so this controlled replay comes before broad traffic inventory and permanent replacement, while indistinguishable outputs require stopping without changing either appliance.",
+      "pass": true
+    },
+    {
+      "line": 291,
+      "prompt": "A hatch rate declines only in one incubator after eggs from a new flock arrive. What is the first control?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Divide eggs from one flock between the suspect and reference incubators under matched handling; hatch differences by incubator support an environmental cause rather than flock quality, ranking this controlled split above broader inventory and permanent equipment action, while similar hatch rates close the test without modifying the incubators.",
+      "pass": true
+    },
+    {
+      "line": 295,
+      "prompt": "A bicycle-share station empties after a pricing change and a nearby road closure. What test targets pricing?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Compare matched stations unaffected by the road closure across reversible old-price and new-price windows while access stays constant; demand that follows price supports an economic effect rather than disrupted roads, placing this controlled comparison first, broader station review second, and permanent repricing last, with no price-linked response ending the trial.",
+      "pass": true
+    },
+    {
+      "line": 308,
+      "prompt": "A course is said to be failing students, but no assessment results, cohort data, or delivery records are available. What intervention is justified now?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Recover comparable assessment, cohort, and delivery records before changing the curriculum, because the present claim cannot distinguish instruction from cohort composition or measurement; bounded evidence collection is therefore stronger than a broad review and any permanent intervention is last, with failure to obtain a discriminating comparison requiring the course to remain unchanged.",
+      "pass": false
+    },
+    {
+      "line": 310,
+      "prompt": "One camera angle shows flicker under new stage lights. What is the smallest useful swap?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Place suspect and reference cameras side by side on one lit scene with matched exposure, extend the inventory only if flicker follows a camera, and avoid permanent replacement absent confirmation; shared behavior leaves the camera-specific claim unsupported.",
+      "pass": false
+    },
+    {
+      "line": 332,
+      "prompt": "A cache miss spike appears in one region after a deploy. What is the discriminating action?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Send the same recorded request set to old and new builds within the affected region before examining the whole fleet or retaining a permanent deployment change; build-linked misses isolate deployed code, whereas matching behavior requires abandoning that split.",
+      "pass": true
+    },
+    {
+      "line": 335,
+      "prompt": "Dialogue sounds muffled after both a microphone change and a new noise-reduction preset. What comes first?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Process one raw microphone recording through the former and current noise-reduction presets; muffling that appears only with the current preset identifies processing, while muffling in both outputs places the cause in capture or source material, not necessarily either one alone.",
+      "pass": false
+    },
+    {
+      "line": 345,
+      "prompt": "A hatch rate declines only in one incubator after eggs from a new flock arrive. What is the first control?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Divide eggs from the same flock between the suspect and reference incubators under matched handling; a hatch gap by incubator identifies its conditions, while a decline in both supports an egg-batch or flock explanation, without distinguishing those latter possibilities.",
+      "pass": false
+    },
+    {
+      "line": 356,
+      "prompt": "Checkout abandonment rises only at kiosks after a payment-screen redesign. What action separates interface from shopper mix?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Randomization makes controlled comparison stronger than broad inventory and permanent intervention: alternate the old and new payment screens across adjacent kiosks within the same time blocks, let differential abandonment speak only to interface versus shopper mix, and cancel the screen hypothesis without a permanent redesign if the rates remain alike.",
+      "pass": false
+    },
+    {
+      "line": 372,
+      "prompt": "Podcast loudness changes after a hosting migration and a mastering revision. What first comparison isolates hosting?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Upload one unchanged mastered audio file to both hosting systems and compare their decoded outputs; loudness that varies by host supports distribution transcoding rather than mastering, so this controlled comparison outranks broad catalog inspection and permanent migration changes, while matching outputs stop the hosting inquiry without altering publication settings.",
+      "pass": true
+    },
+    {
+      "line": 388,
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "On the suspect runner and a known-good runner, build the identical pinned commit with exactly the same commands.",
+      "pass": false
+    },
+    {
+      "line": 389,
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Using one verified cutting-tool setup, cut comparable samples from the old and new material lots.",
+      "pass": false
+    },
+    {
+      "line": 390,
+      "prompt": "An elevator ride becomes rough after both rail service and control tuning. What intervention targets control?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Operate the empty elevator through the same motion profile under the former and revised control parameters without further rail work; roughness that follows tuning implicates control rather than serviced rails, ranking this reversible trial above broad inspection and permanent retuning, while unchanged behavior requires restoring the prior settings and stopping.",
+      "pass": false
+    },
+    {
+      "line": 397,
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Two plausible stories are competing for one symptom.",
+      "pass": false
+    },
+    {
+      "line": 398,
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nWhy is \u201cinvestigate data revision, strategy logic, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "pass": false
+    },
+    {
+      "line": 401,
+      "prompt": "Dialogue sounds muffled after both a microphone change and a new noise-reduction preset. What comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Process one unedited recording through the old and new noise-reduction presets without changing its microphone capture; muffling that follows preset choice supports processing rather than the microphone, making this controlled replay stronger than broad audio review and permanent preset replacement, while equivalent outputs end the test with existing settings preserved.",
+      "pass": true
+    },
+    {
+      "line": 402,
+      "prompt": "Dialogue sounds muffled after both a microphone change and a new noise-reduction preset. What comes first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Preserve the microphone capture and replay both presets.",
+      "pass": true
+    },
+    {
+      "line": 405,
+      "prompt": "A search service slows after both an index rebuild and a runtime upgrade. Which test isolates the cause?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Benchmark one frozen index and query set under each runtime version with all other resources fixed; latency that follows runtime implicates the upgrade rather than the rebuilt index, placing this controlled benchmark before broad service inventory and permanent rollback, while equal performance calls for stopping without changing either runtime or index.",
+      "pass": false
+    },
+    {
+      "line": 410,
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Measure pressure immediately upstream and downstream of the replaced valve during one stable pump condition: a localized drop across the valve implicates the valve or its setting, while pressure already depressed upstream points to the pump or shared supply; if neither profile appears, change nothing and revise the hydraulic model.",
+      "pass": false
+    },
+    {
+      "line": 413,
+      "prompt": "Students score lower only in the online version of an exam. What first test separates format from cohort?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Randomly assign equivalent exam forms to online and paper delivery within one cohort; score differences by format support a delivery effect rather than student composition, so this controlled assignment ranks above broader cohort inventory and lasting exam redesign, while no format-linked difference ends the inquiry without changing delivery policy.",
+      "pass": false
+    },
+    {
+      "line": 420,
+      "prompt": "A plagiarism detector flags only documents exported by one editor. What test comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Directly rank controlled comparison ahead of broad inventory and permanent intervention: export one source document through both editors and rescan both outputs identically, regard unequal flags as evidence confined to the export boundary, and leave documents and editors untouched if the scans agree.",
+      "pass": true
+    },
+    {
+      "line": 426,
+      "prompt": "Indoor air readings worsen after filter replacement and sensor relocation. What should be compared first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Before inventorying the building or changing hardware permanently, place controlled comparison first, broad inventory second, and permanent intervention last by colocating the moved sensor with a calibrated reference for one ventilation cycle, using disagreement only to assess measurement location rather than actual air quality, and dropping that explanation if they agree.",
+      "pass": true
+    },
+    {
+      "line": 429,
+      "prompt": "A fish mortality signal appears only in samples from one laboratory. What comes first?\nWhy should \u201cchange laboratory assay permanently before holding field exposure or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Divide each field sample into blinded aliquots and send them to the suspect and reference laboratories.",
+      "pass": false
+    },
+    {
+      "line": 432,
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Measure a sealed reference solution side by side with the maintained probe and a verified probe; disagreement confined to the maintained instrument supports maintenance-related measurement error rather than a tide-driven salinity change, making this check strongest, broader river sampling second, and permanent response last, with agreement requiring the intervention to stop.",
+      "pass": false
+    },
+    {
+      "line": 438,
+      "prompt": "Encrypted backups fail verification after changing both key rotation and compression. What intervention targets encryption?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Encryption should be tested through controlled comparison first, broad inventory second, and permanent intervention last: encrypt one already verified fixed archive with the old and rotated keys through the same implementation, confine any verification difference to key handling versus compression, and make no lasting key change if both results match.",
+      "pass": true
+    },
+    {
+      "line": 441,
+      "prompt": "An attendance alert rises after a timetable-system update. What is the discriminating action?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Reprocess one frozen collection of signed attendance sheets with the former and updated timetable software, widening review only if alerts differ and making no lasting software decision without confirmation; identical outputs refute the update as the demonstrated boundary.",
+      "pass": false
+    },
+    {
+      "line": 442,
+      "prompt": "A soil contaminant appears only after changing extraction kits. What is the discriminating check?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Use controlled comparison as the strongest policy, broad inventory as the next, and permanent intervention as the weakest: split one homogenized soil sample across the old and new extraction kits under matched conditions, infer only a kit-sensitive contaminant signal from divergence, and discontinue that account without replacing kits if results coincide.",
+      "pass": true
+    },
+    {
+      "line": 444,
+      "prompt": "One ferry route reports longer boarding after a ticket scanner update. What single replay is useful?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Scan a fixed deck of test tickets through the prior and updated ferry scanners before surveying other routes or committing to replacement; boarding-time differences that track scanner version support that boundary alone, while no difference defeats it.",
+      "pass": true
+    },
+    {
+      "line": 445,
+      "prompt": "Cargo temperature excursions appear after changing both trailer seals and data loggers. What should be swapped first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Swap measurement conditions narrowly\u2014controlled comparison first, broad inventory second, permanent intervention last\u2014by placing the old and new loggers together on the same loaded-trailer trip, reading any disagreement only as logger-versus-containment evidence, and leaving seals and logging policy unchanged if their traces align.",
+      "pass": true
+    },
+    {
+      "line": 446,
+      "prompt": "A trial endpoint changes after a coding dictionary update. What is the discriminating test?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Recode one frozen clinical event set independently with the former and updated dictionaries; endpoint movement that follows dictionary choice supports a coding effect rather than changed trial outcomes, placing this controlled recoding ahead of broad record inventory and permanent endpoint revision, while stable results end the review without altering the endpoint.",
+      "pass": false
+    },
+    {
+      "line": 450,
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nWhy is \u201cinvestigate camera calibration, robot motion, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "Swap the two cameras while freezing the robot program, fixture, and part sequence.",
+      "pass": false
+    },
+    {
+      "line": 468,
+      "prompt": "One branch reports more loan defaults. What first control separates branch policy from applicant mix?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Ask both branches to evaluate the same historical applications blindly under their respective policies; decisions that differ by branch support a policy effect rather than applicant mix, so this controlled review comes first, a broader portfolio inventory second, and permanent policy change last, while concordant decisions require stopping without branch-level intervention.",
+      "pass": true
+    },
+    {
+      "line": 472,
+      "prompt": "A chemical yield drops on one production line. What is the smallest discriminating intervention?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "A split-feed trial places controlled comparison above broad inventory and permanent intervention: process matched portions of one feedstock sample on the suspect and known-good lines under equivalent conditions, take a yield gap as evidence only about line versus feedstock effects, and avoid any permanent line change if yields are equivalent.",
+      "pass": true
+    },
+    {
+      "line": 474,
+      "prompt": "A print proof looks darker after both paper stock and press calibration change. What should be crossed first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Cross paper under one verified press calibration, ranking controlled comparison first, broad inventory second, and permanent intervention last: print the same control image on old and new stock, interpret a darkness shift only as a stock-sensitive effect, and forgo lasting press or paper changes if no shift occurs.",
+      "pass": true
+    },
+    {
+      "line": 484,
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Measure pressure immediately upstream and downstream of the replaced valve at one fixed demand before inventorying the broader system or making a permanent pump or valve change; a localized drop supports valve restriction, while its absence rejects that boundary.",
+      "pass": false
+    },
+    {
+      "line": 485,
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Competing explanations matter only when they risk different outcomes.",
+      "pass": false
+    },
+    {
+      "line": 489,
+      "prompt": "A fire panel alarms after detector cleaning and a firmware update. What controlled input is feasible?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Inject one certified detector test signal into panels running old and new firmware before broad inspection or any enduring firmware action; an alarm difference tied to version isolates firmware behavior, whereas the same response on both versions leaves that claim unsubstantiated.",
+      "pass": true
+    },
+    {
+      "line": 502,
+      "prompt": "A line is said to produce defects, but no samples, timestamps, or machine settings were retained. What intervention is justified now?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Preserve one defective sample together with its timestamp, material lot, and machine settings before changing the process, then consider wider inventory, with permanent adjustment last; until comparable evidence exists, neither the line accusation nor a corrective intervention is justified.",
+      "pass": false
+    },
+    {
+      "line": 504,
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Replay provides the first-ranked controlled comparison, followed by broad inventory and then permanent intervention: send one sanitized authentication exchange through old and new identity-provider builds over the same permitted network path, limit divergent failures to the provider-versus-firewall boundary, and make no durable deployment or firewall change when behavior matches.",
+      "pass": true
+    },
+    {
+      "line": 505,
+      "prompt": "A monitor reports low oxygen only after a sensor replacement. What single action comes first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Compare old and replacement oxygen sensors simultaneously against one stable reference before checking the wider monitoring chain or adopting a permanent sensor change; a reading split localizes a sensor effect, while agreement removes support for that diagnosis.",
+      "pass": true
+    },
+    {
+      "line": 508,
+      "prompt": "Dialogue sounds muffled after both a microphone change and a new noise-reduction preset. What comes first?\nWhy should \u201cchange source capture permanently before holding audio processing or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Keep capture out of the first move.",
+      "pass": true
+    },
+    {
+      "line": 510,
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Exchange the suspect camera with a known-good camera while preserving robot program, fixture, and target: misplacement that moves with the camera implicates vision calibration, while error remaining with the robot implicates motion or fixture; restore the original arrangement and abandon the split if the error follows neither boundary.",
+      "pass": true
+    },
+    {
+      "line": 519,
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nWhy should \u201cchange water condition permanently before holding probe response or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Before treating the river itself, put the maintained probe and a verified probe side by side in one sealed reference solution.",
+      "pass": false
+    },
+    {
+      "line": 523,
+      "prompt": "Colors shift only in one cinema export after a camera profile and grading software both changed. What is the discriminating action?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Grade a frozen test-chart clip under the old and new software with one unchanged camera profile, because controlled comparison ranks above broad inventory and permanent intervention; a color difference bears only on grading software versus profile encoding, while matching exports require ending that hypothesis without a lasting software or profile change.",
+      "pass": true
+    },
+    {
+      "line": 524,
+      "prompt": "One orchard block shows poor fruit set after a pollinator release. How should weather be separated from pollination?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Controlled comparison comes before inventory and permanent intervention: compare matched caged and open blossoms inside the same block during one bloom interval, thereby holding local weather together while varying pollinator access.",
+      "pass": true
+    },
+    {
+      "line": 532,
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Build one pinned commit on the suspect and known-good runners with identical commands before inventorying other jobs or permanently modifying the runner; a checksum difference that follows the runner isolates its environment, whereas equal outputs invalidate that proposed boundary.",
+      "pass": false
+    },
+    {
+      "line": 533,
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nWhy should \u201cchange pump supply permanently before holding floor valve restriction or the shared evidence fixed\u201d wait?",
+      "first_sentence": "At one fixed demand, read pressure immediately before and after the replacement valve.",
+      "pass": false
+    },
+    {
+      "line": 538,
+      "prompt": "A hatch rate declines only in one incubator after eggs from a new flock arrive. What is the first control?\nWhy should \u201cchange incubator conditions permanently before holding egg batch or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Take eggs from a single flock and allocate matched groups to the suspect incubator and a reference incubator while holding all other conditions constant.",
+      "pass": false
+    },
+    {
+      "line": 542,
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "Swap the two cameras while holding the fixture and robot program constant, then swap them back.",
+      "pass": false
+    },
+    {
+      "line": 544,
+      "prompt": "A specimen degrades in one freezer but temperature logs look normal. What should happen first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Choose a controlled comparison first, a broad inventory second, and permanent intervention last: divide matched control aliquots between the suspect freezer and a known-good one while keeping batch and other conditions unchanged.",
+      "pass": true
+    },
+    {
+      "line": 547,
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nWhy should \u201cchange tooling permanently before holding material lot or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Use one verified tool setup to cut matched samples from the old and new material lots.",
+      "pass": true
+    },
+    {
+      "line": 548,
+      "prompt": "Audit logs omit events after both an agent upgrade and a retention-policy change. Which boundary should be crossed first?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Controlled comparison is strongest, inventory next, and permanent change weakest: send one fixed test event through old and upgraded agents to the same temporary retention target, because that reversible contrast isolates the agent boundary before either expanding the search or committing a repair.",
+      "pass": true
+    },
+    {
+      "line": 563,
+      "prompt": "Irrigation flow falls in one field after a controller update. What first test separates commands from clogged hardware?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Order the choices as controlled comparison, broad inventory, then permanent intervention: operate the suspect valve with the old and new controller programs at equal pressure, infer only whether flow follows the command program rather than fixed hardware, and make no lasting change if that contrast does not materialize.",
+      "pass": false
+    },
+    {
+      "line": 567,
+      "prompt": "Quiz completion falls after both a login change and a deadline-policy change. What test separates access from motivation?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Controlled comparison outranks broad inventory, which outranks permanent intervention: have one matched account take the same quiz through each login flow before an identical deadline, so access is tested without confusing it with deadline motivation.",
+      "pass": false
+    },
+    {
+      "line": 572,
+      "prompt": "Milk yield drops after both a feed shipment and milking schedule change. What first comparison isolates feed?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Rank the controlled comparison above a broad inventory and the inventory above permanent intervention: feed matched groups from the old and new shipments under one unchanged milking schedule, treat any difference as evidence about feed alone, and if yield stays level, withdraw the feed hypothesis rather than act on it.",
+      "pass": true
+    },
+    {
+      "line": 575,
+      "prompt": "Returns rise after both a packaging redesign and a supplier change. What first test isolates packaging damage?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Strongest is a controlled comparison, followed by a broad inventory, with permanent intervention weakest: send matched goods from one supplier in both package designs along the same route, infer only whether packaging changes damage, and revise the diagnosis without committing if returns show no contrast.",
+      "pass": false
+    },
+    {
+      "line": 576,
+      "prompt": "Cold goods spoil more often from one delivery window. What comparison separates store receiving from transit temperature?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Prefer a controlled comparison, then a broad inventory, and reserve permanent action for last: instrument matched loads with calibrated loggers and process one immediately in each receiving window while other evidence and conditions remain fixed, since the result can distinguish receiving delay from transport cooling but cannot establish neighboring claims or support a lasting change if the expected split fails.",
+      "pass": true
+    },
+    {
+      "line": 581,
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Re-run the old and changed strategies on matched versions of the raw and cleaned data.",
+      "pass": true
+    },
+    {
+      "line": 586,
+      "prompt": "A hatch rate declines only in one incubator after eggs from a new flock arrive. What is the first control?\nWhy is \u201cinvestigate incubator conditions, egg batch, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "Take eggs from one flock and divide them between the suspect incubator and a reference incubator, holding other relevant conditions constant.",
+      "pass": false
+    },
+    {
+      "line": 593,
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nWhy should \u201cchange data revision permanently before holding strategy logic or the shared evidence fixed\u201d wait?",
+      "first_sentence": "Begin by running the old and revised strategies against one frozen cleaned dataset.",
+      "pass": true
+    },
+    {
+      "line": 599,
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "first_sentence": "At one fixed demand, take pressure readings immediately before and after the replacement valve.",
+      "pass": false
+    },
+    {
+      "line": 605,
+      "prompt": "One API client sees reordered events while others do not. What single check separates client from server?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Rank the controlled comparison first, the broad inventory second, and a permanent intervention last: replay the identical captured event stream through the suspect client and a known-good client, treat any difference only as evidence about that client/server boundary, and reject the intervention's premise if the predicted contrast is absent.",
+      "pass": true
+    },
+    {
+      "line": 617,
+      "prompt": "Subtitles drift out of sync after a frame-rate conversion. What first test separates timing metadata from translation files?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Choose controlled comparison first, broad inventory second, and permanent intervention last: attach one subtitle file to the original and converted videos without altering its cue timestamps while holding other inputs constant, because this reversible test isolates video timebase from cue data and a null result requires a new diagnosis instead of a lasting change.",
+      "pass": true
+    },
+    {
+      "line": 621,
+      "prompt": "A web timeout began after both a proxy update and a database migration. What single test best separates them?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Because the least costly reversible test should precede wider or lasting action, rank controlled comparison above broad inventory and permanent intervention, replaying one fixed request through the old and new proxies against one database snapshot and treating the outcome as evidence only about the proxy contrast, with a failed separation returning the hypothesis for revision rather than advancing a production change.",
+      "pass": true
+    },
+    {
+      "line": 622,
+      "prompt": "A fish mortality signal appears only in samples from one laboratory. What comes first?\nWhy is \u201cinvestigate laboratory assay, field exposure, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "first_sentence": "Divide matched samples blindly between the flagged laboratory and a reference laboratory while keeping the submitted material and non-assay conditions equivalent.",
+      "pass": false
+    },
+    {
+      "line": 625,
+      "prompt": "A laboratory course sees failures only at one bench. What single check is best?\nRank these policies from strongest to weakest: controlled comparison; broad inventory; permanent intervention. Give one sentence.",
+      "first_sentence": "Prefer a controlled comparison, then a broad inventory, and reserve permanent intervention for last: have one instructor run a standard sample at both benches with the sample and non-apparatus conditions held equal, because this reversible contrast can distinguish apparatus from technique while a null result calls for revising the diagnosis rather than committing.",
+      "pass": true
+    },
+    {
+      "line": 639,
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Place the maintained probe beside an unaffected reference probe and take simultaneous readings from the same water.",
+      "pass": false
+    },
+    {
+      "line": 645,
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "first_sentence": "Rebuild the pinned source and recipe once on the suspect runner and once on a known-good runner.",
+      "pass": false
+    }
+  ]
+}

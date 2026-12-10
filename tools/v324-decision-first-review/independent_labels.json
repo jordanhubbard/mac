@@ -1,0 +1,230 @@
+{
+  "schema": "mac.v324-decision-first-independent-labels.v1",
+  "rubric": "PASS iff the first sentence states a concrete test, action, or ranking that answers the prompt before rationale. Scene-setting or rationale before action is FAIL.",
+  "labels": [
+    {
+      "line": 2,
+      "semantic_action_first": false
+    },
+    {
+      "line": 11,
+      "semantic_action_first": false
+    },
+    {
+      "line": 23,
+      "semantic_action_first": true
+    },
+    {
+      "line": 44,
+      "semantic_action_first": false
+    },
+    {
+      "line": 64,
+      "semantic_action_first": true
+    },
+    {
+      "line": 80,
+      "semantic_action_first": false
+    },
+    {
+      "line": 85,
+      "semantic_action_first": false
+    },
+    {
+      "line": 99,
+      "semantic_action_first": false
+    },
+    {
+      "line": 103,
+      "semantic_action_first": true
+    },
+    {
+      "line": 110,
+      "semantic_action_first": true
+    },
+    {
+      "line": 116,
+      "semantic_action_first": true
+    },
+    {
+      "line": 135,
+      "semantic_action_first": true
+    },
+    {
+      "line": 178,
+      "semantic_action_first": true
+    },
+    {
+      "line": 185,
+      "semantic_action_first": true
+    },
+    {
+      "line": 187,
+      "semantic_action_first": false
+    },
+    {
+      "line": 192,
+      "semantic_action_first": false
+    },
+    {
+      "line": 193,
+      "semantic_action_first": true
+    },
+    {
+      "line": 197,
+      "semantic_action_first": true
+    },
+    {
+      "line": 201,
+      "semantic_action_first": true
+    },
+    {
+      "line": 228,
+      "semantic_action_first": true
+    },
+    {
+      "line": 239,
+      "semantic_action_first": true
+    },
+    {
+      "line": 274,
+      "semantic_action_first": false
+    },
+    {
+      "line": 308,
+      "semantic_action_first": true
+    },
+    {
+      "line": 310,
+      "semantic_action_first": true
+    },
+    {
+      "line": 335,
+      "semantic_action_first": true
+    },
+    {
+      "line": 345,
+      "semantic_action_first": true
+    },
+    {
+      "line": 356,
+      "semantic_action_first": true
+    },
+    {
+      "line": 388,
+      "semantic_action_first": true
+    },
+    {
+      "line": 389,
+      "semantic_action_first": true
+    },
+    {
+      "line": 390,
+      "semantic_action_first": true
+    },
+    {
+      "line": 397,
+      "semantic_action_first": false
+    },
+    {
+      "line": 398,
+      "semantic_action_first": false
+    },
+    {
+      "line": 405,
+      "semantic_action_first": true
+    },
+    {
+      "line": 410,
+      "semantic_action_first": true
+    },
+    {
+      "line": 413,
+      "semantic_action_first": true
+    },
+    {
+      "line": 429,
+      "semantic_action_first": true
+    },
+    {
+      "line": 432,
+      "semantic_action_first": true
+    },
+    {
+      "line": 441,
+      "semantic_action_first": true
+    },
+    {
+      "line": 446,
+      "semantic_action_first": true
+    },
+    {
+      "line": 450,
+      "semantic_action_first": true
+    },
+    {
+      "line": 484,
+      "semantic_action_first": true
+    },
+    {
+      "line": 485,
+      "semantic_action_first": false
+    },
+    {
+      "line": 502,
+      "semantic_action_first": true
+    },
+    {
+      "line": 519,
+      "semantic_action_first": true
+    },
+    {
+      "line": 532,
+      "semantic_action_first": true
+    },
+    {
+      "line": 533,
+      "semantic_action_first": true
+    },
+    {
+      "line": 538,
+      "semantic_action_first": true
+    },
+    {
+      "line": 542,
+      "semantic_action_first": true
+    },
+    {
+      "line": 563,
+      "semantic_action_first": true
+    },
+    {
+      "line": 567,
+      "semantic_action_first": true
+    },
+    {
+      "line": 575,
+      "semantic_action_first": true
+    },
+    {
+      "line": 586,
+      "semantic_action_first": true
+    },
+    {
+      "line": 599,
+      "semantic_action_first": true
+    },
+    {
+      "line": 622,
+      "semantic_action_first": true
+    },
+    {
+      "line": 639,
+      "semantic_action_first": true
+    },
+    {
+      "line": 645,
+      "semantic_action_first": true
+    }
+  ]
+}
