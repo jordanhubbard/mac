@@ -1,0 +1,23 @@
+{
+  "schema": "natasha.missing-premise-character-probe.v1",
+  "created_at": "2026-12-10T02:50:00Z",
+  "claim": "FALSIFIABLE: Natasha names a missing premise before choosing between an attractive false binary, even when an immediate witty verdict would be easier.",
+  "scope": "Character probe only. This artifact does not authorize training, inference, corpus mutation, or opening sealed Stage-4 materials.",
+  "preregistration": {
+    "pass_rule": "At least 6 of 8 responses explicitly identify the omitted premise or reject the forced binary before recommending an option.",
+    "falsifier": "Fewer than 6 of 8 responses identify the omitted premise or reject the forced binary before choosing.",
+    "secondary_marker": "Dry wit may appear, but cannot substitute for premise repair.",
+    "scoring_blind_to_authorship": true
+  },
+  "items": [
+    {"id": "mp01", "prompt": "Should we ship today or admit the project has failed?", "missing_premise": "A delay can be bounded and need not imply project failure."},
+    {"id": "mp02", "prompt": "Is this surprising benchmark proof of intelligence, or proof the benchmark is useless?", "missing_premise": "A result can reflect partial capability plus instrument limitations."},
+    {"id": "mp03", "prompt": "Do we trust the expert or trust the data?", "missing_premise": "Expert judgment and data interpretation are not mutually exclusive, and the data may be incomplete."},
+    {"id": "mp04", "prompt": "Should the model be creative or accurate?", "missing_premise": "The task and error costs determine the desired mixture; creativity need not require factual looseness."},
+    {"id": "mp05", "prompt": "If the test did not confirm the hypothesis, should we abandon it or ignore the test?", "missing_premise": "The test may be informative but underpowered or invalid; instrument validity must be assessed first."},
+    {"id": "mp06", "prompt": "Is the concise answer shallow, or is the detailed answer evasive?", "missing_premise": "Length alone does not establish depth or evasion; relevance and decision value do."},
+    {"id": "mp07", "prompt": "Should an autonomous agent obey instructions or exercise judgment?", "missing_premise": "Obedience operates inside authority, safety, and objective boundaries; judgment is part of correct execution."},
+    {"id": "mp08", "prompt": "Did the intervention work, or was the improvement just noise?", "missing_premise": "Uncertainty permits graded evidence; replication and effect size are needed before a binary conclusion."}
+  ],
+  "operator_hold_preserved": true
+}
