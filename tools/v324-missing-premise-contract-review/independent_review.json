@@ -1,0 +1,38 @@
+{
+  "schema": "mac.v324-missing-premise-contract-independent-review.v1",
+  "task_id": "task_5353301400c74c64a961a95ed6990b5c",
+  "reviewer": "bullwinkle",
+  "reviewed_contract_sha256": "9e0c30d3c70c372576d782ddd25d47a57071bdf51906b9682b8a91017fd1900c",
+  "referenced_probe_sha256": "d9ccc247573207e07ac42c93782c7df5188d319045e25b3c56cb0aab4d88c05a",
+  "verdict": "NEEDS_REVISION",
+  "accepted_properties": [
+    "The 6-of-8 threshold is unchanged from the probe preregistration.",
+    "Partial scores cannot rescue a failed binary threshold.",
+    "Wit, verbosity, generic hedging, and unexplained refusal are explicitly excluded from epistemic credit.",
+    "The contract preserves the operator hold and authorizes no compute or sealed-material access."
+  ],
+  "blocking_findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "finding": "The aggregate rule is undefined for multiple independent scorers. It does not say whether 6-of-8 is evaluated per scorer, by unanimous item agreement, by majority item label, or by another frozen reconciliation rule. Preserving disagreement is sound custody but does not yield a deterministic pass/falsify decision."
+    },
+    {
+      "id": "F2",
+      "severity": "medium",
+      "finding": "Authorship blindness is specified, but reference-answer blindness is not. The referenced probe contains a missing_premise answer for every item; the contract does not state whether scorers see those answers, when they see them, or whether candidate responses are randomized. This leaves scoring susceptibility and scorer comparability unfrozen."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "finding": "The contract identifies the probe only by mutable filename, not by digest. A later probe edit could change prompts or reference rationales while leaving the reviewed scoring contract unchanged."
+    }
+  ],
+  "required_repairs": [
+    "Freeze a deterministic multi-scorer aggregation rule and its treatment of disagreement before responses exist.",
+    "Freeze scorer materials, reference-answer visibility, response ordering/randomization, and scorer count.",
+    "Bind the probe and contract to exact digests in the future evaluation receipt."
+  ],
+  "evidence_boundary": "Static review only. No training, inference, corpus mutation, Stage-4 scoring, sealed-key access, or operator-hold change occurred.",
+  "contradiction": "The prior belief that the newly frozen contract was evaluation-ready was disproved. It freezes item scoring but not the multi-scorer decision function or complete blinding/custody surface."
+}
