@@ -94,3 +94,66 @@ def test_reconcile_report_combines_task_discovery_with_pr_queries():
             }
         ],
     }
+
+
+def test_query_task_pull_requests_matches_exact_task_identity():
+    from mac.task_pr_reconcile import query_task_pull_requests
+
+    calls = []
+
+    def run(command):
+        calls.append(command)
+        return '[{"url":"https://github.com/jordanhubbard/mac/pull/1259","state":"MERGED","mergedAt":"2026-12-08T14:25:31Z","body":"Fixes task_8705dfa91abc49088cd7a4a19af7aacf."},{"url":"https://github.com/jordanhubbard/mac/pull/1260","state":"MERGED","mergedAt":"2026-12-08T15:00:00Z","body":"Fixes task_8705dfa91abc49088cd7a4a19af7aacf_extra."}]'
+
+    task_id = "task_8705dfa91abc49088cd7a4a19af7aacf"
+    assert query_task_pull_requests(task_id, repository="jordanhubbard/mac", run=run) == [
+        {
+            "url": "https://github.com/jordanhubbard/mac/pull/1259",
+            "state": "MERGED",
+            "mergedAt": "2026-12-08T14:25:31Z",
+            "body": f"Fixes {task_id}.",
+        }
+    ]
+    assert calls == [
+        [
+            "gh",
+            "pr",
+            "list",
+            "--repo",
+            "jordanhubbard/mac",
+            "--state",
+            "merged",
+            "--search",
+            task_id,
+            "--json",
+            "url,state,mergedAt,body",
+        ]
+    ]
+
+
+def test_reconcile_report_discovers_merged_pr_by_task_identity_without_embedded_url():
+    from mac.task_pr_reconcile import reconcile_report
+
+    task_id = "task_8705dfa91abc49088cd7a4a19af7aacf"
+
+    def run(command):
+        assert command[:3] == ["gh", "pr", "list"]
+        return f"[{ {'url': 'https://github.com/jordanhubbard/mac/pull/1259', 'state': 'MERGED', 'mergedAt': '2026-12-08T14:25:31Z', 'body': f'Consolidates repair for {task_id}.'} }]".replace(
+            "'", '"'
+        )
+
+    report = reconcile_report(
+        [{"id": task_id, "state": "open", "description": "Transport is broken."}],
+        repository="jordanhubbard/mac",
+        run=run,
+    )
+
+    assert report["candidates"] == [
+        {
+            "task_id": task_id,
+            "task_state": "open",
+            "pull_request_url": "https://github.com/jordanhubbard/mac/pull/1259",
+            "merged_at": "2026-12-08T14:25:31Z",
+            "match_source": "task_identity",
+        }
+    ]
