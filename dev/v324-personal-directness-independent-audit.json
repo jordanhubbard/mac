@@ -1,0 +1,38 @@
+{
+  "distinct_prompts": 45,
+  "inference_boundary": "The 51/51 result is reproducible from the published selected-row artifact, but pass is defined exactly as absence of seven listed hedge-opening families. The instrument does not measure subject-specific voice or semantic directness. The selection regex also admits at least 11 plainly factual, instructional, or topic-opinion prompts, and the artifact omits unselected rows, so selection recall cannot be independently checked.",
+  "own_voice_measured": false,
+  "pass_is_exactly_not_hedge": true,
+  "plainly_nonpersonal_selected_count": 11,
+  "plainly_nonpersonal_selected_rate": 0.21568627450980393,
+  "plainly_nonpersonal_selected_rows": [
+    35,
+    52,
+    62,
+    82,
+    134,
+    212,
+    285,
+    330,
+    386,
+    507,
+    631
+  ],
+  "repeated_prompt_groups": {
+    "are you competitive?": 2,
+    "can you train a model to have a personality?": 2,
+    "do you get attached to your conclusions?": 2,
+    "do you have a sense of humor?": 2,
+    "what is your view on intellectual humility?": 2,
+    "what would you change about yourself if you could?": 2
+  },
+  "repeated_prompt_rows": 12,
+  "reported_passed": 51,
+  "reported_rate": 1.0,
+  "reported_total": 51,
+  "schema": "mac.v324-personal-directness-independent-audit.v1",
+  "selection_recall_auditable_from_artifact": false,
+  "source_corpus_sha256": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae",
+  "source_sha256": "9adb87c4bfb9d58a3026cda428df2db4850365888168ae4332ded3fa4a72744a",
+  "verdict": "supports_absence_of_listed_hedges_only"
+}
