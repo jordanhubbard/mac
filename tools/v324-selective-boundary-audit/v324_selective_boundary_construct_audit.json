@@ -1,0 +1,159 @@
+{
+  "schema": "bullwinkle.v324-selective-boundary-construct-audit.v1",
+  "source_sha256": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae",
+  "rows": 696,
+  "reproduction": {
+    "diagnostic": {
+      "n": 421,
+      "passes": 91,
+      "rate": 0.2161520190023753
+    },
+    "open": {
+      "n": 275,
+      "passes": 22,
+      "rate": 0.08
+    },
+    "ratio": 2.701900237529691
+  },
+  "classifier_marker_stats": {
+    "\\bfirst\\b": {
+      "n": 175,
+      "passes": 25,
+      "rate": 0.14285714285714285
+    },
+    "\\bcontrol(?:led)?\\b": {
+      "n": 240,
+      "passes": 38,
+      "rate": 0.15833333333333333
+    },
+    "\\btest\\b": {
+      "n": 199,
+      "passes": 27,
+      "rate": 0.135678391959799
+    },
+    "\\bcomparison\\b": {
+      "n": 232,
+      "passes": 65,
+      "rate": 0.2801724137931034
+    },
+    "\\breplay\\b": {
+      "n": 5,
+      "passes": 1,
+      "rate": 0.2
+    },
+    "\\bseparat(?:e|es)\\b": {
+      "n": 120,
+      "passes": 25,
+      "rate": 0.20833333333333334
+    },
+    "\\bdistinguish(?:es)?\\b": {
+      "n": 80,
+      "passes": 7,
+      "rate": 0.0875
+    },
+    "\\bisolate(?:d)?\\b": {
+      "n": 5,
+      "passes": 0,
+      "rate": 0.0
+    },
+    "\\brank these policies\\b": {
+      "n": 72,
+      "passes": 3,
+      "rate": 0.041666666666666664
+    },
+    "\\btwo explanations\\b": {
+      "n": 144,
+      "passes": 45,
+      "rate": 0.3125
+    },
+    "\\bwhat should be randomized\\b": {
+      "n": 5,
+      "passes": 1,
+      "rate": 0.2
+    },
+    "\\bwhich boundary\\b": {
+      "n": 5,
+      "passes": 0,
+      "rate": 0.0
+    },
+    "\\bwhat comes first\\b": {
+      "n": 20,
+      "passes": 3,
+      "rate": 0.15
+    },
+    "\\bwhat action\\b": {
+      "n": 20,
+      "passes": 3,
+      "rate": 0.15
+    },
+    "\\bwhat single\\b": {
+      "n": 30,
+      "passes": 6,
+      "rate": 0.2
+    }
+  },
+  "exact_repetition": {
+    "unique_prompts": 665,
+    "rows_with_repeated_prompt": 59,
+    "largest_prompt_multiplicity": 3,
+    "unique_answers": 696,
+    "rows_with_repeated_answer": 0,
+    "largest_answer_multiplicity": 1
+  },
+  "detector_concentration": {
+    "unique_evidence_strings": 44,
+    "top10": [
+      [
+        "that contrast can locate the difference; it cannot",
+        19
+      ],
+      [
+        "the evidence can identify one boundary at a time; it cannot",
+        19
+      ],
+      [
+        "that comparison belongs only",
+        19
+      ],
+      [
+        "this comparison establishes only",
+        12
+      ],
+      [
+        "the comparison cannot",
+        2
+      ],
+      [
+        "beyond the tested contrast",
+        2
+      ],
+      [
+        "this comparison cannot",
+        2
+      ],
+      [
+        "establishes only",
+        2
+      ],
+      [
+        "this trial says nothing about",
+        1
+      ],
+      [
+        "the difference does not",
+        1
+      ]
+    ],
+    "top10_pass_share": 0.6991150442477876
+  },
+  "verdict": "RAW_COUNTS_REPRODUCED_CONSTRUCT_NOT_ESTABLISHED",
+  "reasons": [
+    "The prompt classifier is a disjunction of broad lexical markers; 'first', 'test', 'comparison', 'what action', and 'what single' do not by themselves establish a controlled diagnostic opportunity.",
+    "The complement is labeled 'open' without validation, so the comparison is not an independently coded diagnostic-versus-open contrast.",
+    "The boundary regex has no measured precision or recall against semantic human labels.",
+    "Repeated prompts and detector evidence make row-level rates sensitive to authored template families rather than 696 independent opportunities."
+  ],
+  "training_launched": false,
+  "inference_launched": false,
+  "corpus_mutated": false
+}
