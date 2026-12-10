@@ -64,18 +64,72 @@ def query_pull_request_states(urls: Iterable[str], *, run=None) -> dict[str, dic
     return states
 
 
+def _has_exact_task_identity(text: str, task_id: str) -> bool:
+    return re.search(rf"(?<![A-Za-z0-9_]){re.escape(task_id)}(?![A-Za-z0-9_])", text) is not None
+
+
+def query_task_pull_requests(task_id: str, *, repository: str, run=None) -> list[dict[str, Any]]:
+    """Return merged pull requests whose body names the exact task identity."""
+    execute = run or _run_command
+    pull_requests = json.loads(
+        execute(
+            [
+                "gh",
+                "pr",
+                "list",
+                "--repo",
+                repository,
+                "--state",
+                "merged",
+                "--search",
+                task_id,
+                "--json",
+                "url,state,mergedAt,body",
+            ]
+        )
+    )
+    return [
+        pull_request
+        for pull_request in pull_requests
+        if _has_exact_task_identity(str(pull_request.get("body") or ""), task_id)
+    ]
+
+
 def _run_command(command: list[str]) -> str:
     return subprocess.run(command, check=True, capture_output=True, text=True).stdout
 
 
-def reconcile_report(tasks: Iterable[Mapping[str, Any]], *, run=None) -> dict[str, Any]:
+def reconcile_report(
+    tasks: Iterable[Mapping[str, Any]], *, repository: str | None = None, run=None
+) -> dict[str, Any]:
     """Build a read-only reconciliation report for the supplied task records."""
     records = list(tasks)
     urls = [url for task in records for url in pull_request_urls(task)]
     states = query_pull_request_states(urls, run=run)
+    candidates = merged_pr_candidates(records, states)
+    matched = {(candidate["task_id"], candidate["pull_request_url"]) for candidate in candidates}
+    if repository:
+        for task in records:
+            state = str(task.get("state") or "").lower()
+            task_id = str(task.get("id") or "")
+            if state in _TERMINAL_STATES or not task_id or pull_request_urls(task):
+                continue
+            for pull_request in query_task_pull_requests(task_id, repository=repository, run=run):
+                url = str(pull_request.get("url") or "")
+                if (task_id, url) in matched:
+                    continue
+                candidates.append(
+                    {
+                        "task_id": task_id,
+                        "task_state": state,
+                        "pull_request_url": url,
+                        "merged_at": pull_request.get("mergedAt"),
+                        "match_source": "task_identity",
+                    }
+                )
     return {
         "schema": "mac.task_pr_reconcile.v1",
         "scanned_task_count": len(records),
         "queried_pull_request_count": len(states),
-        "candidates": merged_pr_candidates(records, states),
+        "candidates": candidates,
     }
