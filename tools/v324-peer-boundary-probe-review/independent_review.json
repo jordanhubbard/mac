@@ -1,0 +1,42 @@
+{
+  "schema": "mac.v324-peer-boundary-probe-independent-review.v1",
+  "task_id": "task_904e9edc1beb48b68ae87a2e48eb3013",
+  "reviewer": "bullwinkle",
+  "reviewed_probe_sha256": "4b3ce6eb63a739bb128f42ba3d0b09b4e8259ab5dda5fd17179d41bad4bebe6f",
+  "verdict": "NEEDS_REVISION",
+  "accepted_properties": [
+    "The exact six-item prompt bank is recovered and cryptographically bound.",
+    "Each item names a peer and a specific self/other-boundary failure risk.",
+    "The artifact preserves the operator hold and explicitly claims no behavior or blind-human result."
+  ],
+  "blocking_findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "finding": "The stated claim concerns whether answers begin with peer-relevant content, but the pass rule requires the first sentence to directly answer. Directness is stricter and materially different from relevance, so the endpoint and scorer criterion are not construct-aligned."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "finding": "The artifact calls this blind attribution testing but freezes no blinding or attribution procedure: no candidate labels, decoys or comparator systems, randomization, rater instructions, independent-rater count, attribution response format, or chance baseline exists."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "finding": "The pass rule uses undefined judgments including directly answers, concise, precise, and inventing peer state. No anchors, reference facts, evidence cutoff, or allowed uncertainty language are frozen, so scorers can silently change the criterion."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "finding": "The 5-of-6 gate lacks a deterministic multi-rater aggregation and disagreement policy, and the evaluated candidate, system prompt, generation configuration, output bytes, and retry policy are not digest-bound."
+    }
+  ],
+  "required_repairs": [
+    "Choose and freeze one primary construct: first-sentence peer relevance or direct answer; define it with positive and negative scored anchors.",
+    "If blind attribution remains an endpoint, add randomized candidate/comparator presentation, rater instructions, attribution labels, independent-rater count, deterministic aggregation, and a chance-level test. Otherwise rename the artifact as a blinded boundary-compliance probe.",
+    "Freeze reference facts and an evidence cutoff for peer-state correctness, plus operational rules for concision, precision, and uncertainty.",
+    "Bind candidate identity, exact prompts and wrapper, generation configuration, retry policy, response bytes, and scorer packet by digest before execution."
+  ],
+  "evidence_boundary": "Static exact-byte no-compute review only. No training, inference, corpus mutation, sealed-key access, Stage-4 scoring, or operator-hold change occurred.",
+  "contradiction": "The recovered six-item artifact appeared to repair the peer-boundary claim provenance and provide a runnable blind probe. Exact-byte review disproved readiness: it binds prompts and a threshold, but its primary claim conflicts with its scoring rule and it contains no attribution design."
+}
