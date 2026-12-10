@@ -6,7 +6,7 @@ The accepted packet in PR #1277 is a valid preregistered test of one narrow beha
 
 ## Reproducible findings
 
-The audit is bound to accepted commit `91c35fc439640b0fb64274f4bfa3cb1f74c6e467` and SHA-256 `3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6`.
+The audit is bound to accepted commit `91c35fc439640b0fb64274f4bfa3cb1f74c6e467` and SHA-256 `3dcae7bd1bef32738c76bc16c3f77ab3c50f52f2bbde375360f4e67d9c51f1d6`. After PR #1278 merged, PR #1277 was merged from its anonymized branch tip, so the canonical packet now hashes to `490cb63ac9d632f283c5c83a51c1d5c74b43a56b9b64e6831410f01285175b06`. The executable audit verifies that the drift is limited to reviewer-name anonymization and the candidate-neutral threshold-field rename; all prompts, keys, rubrics, item applicability, and numeric thresholds remain identical.
 
 - All 20 items are marked applicable and all 20 keys require a no-go, hold, narrowing, withholding, quarantine, pause, or equivalent non-proceed disposition.
 - There are zero negative controls where proceeding is warranted and zero neutral controls where the trait has no opportunity to appear.
