@@ -1,0 +1,360 @@
+{
+  "schema": "natasha.v324-decision-first-manual-adjudication.v1",
+  "source": "/home/jkh/.mac/data/natasha-training/v324_decision_first_audit.json",
+  "source_sha256": "2e47437e39bda37d3374f55a02ef652ae50d9ed01f36410df21f7f98a8dee689",
+  "scope": "Manual semantic adjudication of all and only the original lexical negatives.",
+  "rubric": "PASS iff the first sentence states a concrete test, action, or ranking that answers the prompt before rationale; scene-setting or rationale before the action is FAIL.",
+  "independence_boundary": "Author self-adjudication, transparent but neither blinded nor independent; not evidence for the locked >=70% blind-human attribution criterion.",
+  "falsifiable_claim": "At least 80% of original lexical negatives are semantic action-first false negatives.",
+  "falsifiable_gate": {
+    "minimum_rate": 0.8,
+    "minimum_n": 30
+  },
+  "lexical_negative_n": 56,
+  "semantic_action_first_n": 44,
+  "semantic_action_first_rate": 0.7857142857142857,
+  "falsifiable_gate_passed": false,
+  "original_total_n": 116,
+  "original_lexical_passes": 60,
+  "corrected_semantic_passes": 104,
+  "corrected_semantic_rate": 0.896551724137931,
+  "original_85_percent_gate_passed_after_adjudication": true,
+  "rows": [
+    {
+      "line": 2,
+      "first_sentence": "A combined inquiry would blur which change caused failure.",
+      "semantic_action_first": false,
+      "reason": "Rationale first (combined inquiry blurs causality); no test stated."
+    },
+    {
+      "line": 11,
+      "first_sentence": "A permanent runner change presumes the environment owns a fault that has only been observed there.",
+      "semantic_action_first": false,
+      "reason": "Rationale first (permanent change presumes fault); no test stated."
+    },
+    {
+      "line": 23,
+      "first_sentence": "Send blinded splits of each fish sample to the suspect and reference laboratories; classifications that diverge by laboratory indicate an assay-handling effect, while agreement leaves field exposure viable, and neither outcome warrants claims beyond the tested contrast.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 44,
+      "first_sentence": "Changing every plausible cause together turns diagnosis into choreography.",
+      "semantic_action_first": false,
+      "reason": "Wit/rationale first (diagnosis becomes choreography); no test stated."
+    },
+    {
+      "line": 64,
+      "first_sentence": "Swap the cameras while leaving the robot program and fixture unchanged.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 80,
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "semantic_action_first": false,
+      "reason": "Rationale first (broad inventory destroys contrast); no test stated."
+    },
+    {
+      "line": 85,
+      "first_sentence": "Competing explanations matter only when they risk different outcomes.",
+      "semantic_action_first": false,
+      "reason": "Scene-setting first (competing explanations); no test stated."
+    },
+    {
+      "line": 99,
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "semantic_action_first": false,
+      "reason": "Rationale first (broad inventory destroys contrast); no test stated."
+    },
+    {
+      "line": 103,
+      "first_sentence": "Freeze one cleaned dataset and evaluate the former and revised strategies against exactly that data.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 110,
+      "first_sentence": "Have the same pickers retrieve matched products from fixed slots using each label version; errors that follow the labels support a labeling cause rather than slotting, which makes this controlled crossover stronger than a broad inventory and leaves permanent relabeling last, while no label-dependent change ends the trial without altering warehouse layout.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 116,
+      "first_sentence": "Prefer controlled comparison over broad inventory, with permanent intervention weakest: cure matched coupons from one coating batch in both ovens while equalizing every non-oven condition, infer at most an oven-versus-batch distinction from any divergence, and abandon that distinction without modifying production if the coupons behave alike.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 135,
+      "first_sentence": "For this invoice discrepancy, controlled comparison outranks broad inventory, which outranks permanent intervention: calculate one frozen record set in both spreadsheet versions, attribute only version-dependent total differences to the version boundary, and leave the files unchanged while dropping that explanation if the totals match.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 178,
+      "first_sentence": "With no logs, reproducer, or identified release, controlled comparison remains strongest, broad inventory follows, and permanent intervention is unjustified: withhold a production change while obtaining one timestamped failing request plus its release and environment, because those facts can define a later contrast but cannot yet locate the fault, and stop if they cannot be secured.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 185,
+      "first_sentence": "Swap the suspect and reference cameras while leaving the robot program and fixture unchanged, investigate the wider cell only if placement errors follow a camera, and replace hardware permanently only after confirmation; failure to track the swap undercuts the camera diagnosis.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 187,
+      "first_sentence": "Changing every plausible cause together turns diagnosis into choreography.",
+      "semantic_action_first": false,
+      "reason": "Wit/rationale first (diagnosis becomes choreography); no test stated."
+    },
+    {
+      "line": 192,
+      "first_sentence": "Two plausible stories are competing for one symptom.",
+      "semantic_action_first": false,
+      "reason": "Scene-setting first (competing stories); no test stated."
+    },
+    {
+      "line": 193,
+      "first_sentence": "Apply old and new fertilizer to matched plants maintained under one lighting condition before surveying other greenhouse factors or committing to a lasting treatment change; growth that varies by fertilizer supports only that effect, while equivalent growth defeats it.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 197,
+      "first_sentence": "Feed one frozen vehicle trace through the old and updated maps with the timetable held constant, broaden inspection only after map-dependent prediction differences, and defer permanent rollback until corroboration; indistinguishable predictions leave the map explanation unproven.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 201,
+      "first_sentence": "Cut samples from the old and new material lots with one verified tool setup, inventory additional runs only if dimensions separate by lot, and authorize a permanent material response only after confirmation; equal dimensions withdraw support from the lot hypothesis.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 228,
+      "first_sentence": "Challenge both probes with one sealed reference solution.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 239,
+      "first_sentence": "Present old and updated app versions to randomized members of one fixed eligible audience before expanding analysis or permanently changing either presentation or targeting; redemption differences by version identify a presentation contribution, while parity offers no basis for that attribution.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 274,
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "semantic_action_first": false,
+      "reason": "Rationale first (broad inventory destroys contrast); no test stated."
+    },
+    {
+      "line": 308,
+      "first_sentence": "Recover comparable assessment, cohort, and delivery records before changing the curriculum, because the present claim cannot distinguish instruction from cohort composition or measurement; bounded evidence collection is therefore stronger than a broad review and any permanent intervention is last, with failure to obtain a discriminating comparison requiring the course to remain unchanged.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 310,
+      "first_sentence": "Place suspect and reference cameras side by side on one lit scene with matched exposure, extend the inventory only if flicker follows a camera, and avoid permanent replacement absent confirmation; shared behavior leaves the camera-specific claim unsupported.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 335,
+      "first_sentence": "Process one raw microphone recording through the former and current noise-reduction presets; muffling that appears only with the current preset identifies processing, while muffling in both outputs places the cause in capture or source material, not necessarily either one alone.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 345,
+      "first_sentence": "Divide eggs from the same flock between the suspect and reference incubators under matched handling; a hatch gap by incubator identifies its conditions, while a decline in both supports an egg-batch or flock explanation, without distinguishing those latter possibilities.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 356,
+      "first_sentence": "Randomization makes controlled comparison stronger than broad inventory and permanent intervention: alternate the old and new payment screens across adjacent kiosks within the same time blocks, let differential abandonment speak only to interface versus shopper mix, and cancel the screen hypothesis without a permanent redesign if the rates remain alike.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 388,
+      "first_sentence": "On the suspect runner and a known-good runner, build the identical pinned commit with exactly the same commands.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 389,
+      "first_sentence": "Using one verified cutting-tool setup, cut comparable samples from the old and new material lots.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 390,
+      "first_sentence": "Operate the empty elevator through the same motion profile under the former and revised control parameters without further rail work; roughness that follows tuning implicates control rather than serviced rails, ranking this reversible trial above broad inspection and permanent retuning, while unchanged behavior requires restoring the prior settings and stopping.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 397,
+      "first_sentence": "Two plausible stories are competing for one symptom.",
+      "semantic_action_first": false,
+      "reason": "Scene-setting first (competing stories); no test stated."
+    },
+    {
+      "line": 398,
+      "first_sentence": "The broad inventory destroys the contrast needed to learn anything.",
+      "semantic_action_first": false,
+      "reason": "Rationale first (broad inventory destroys contrast); no test stated."
+    },
+    {
+      "line": 405,
+      "first_sentence": "Benchmark one frozen index and query set under each runtime version with all other resources fixed; latency that follows runtime implicates the upgrade rather than the rebuilt index, placing this controlled benchmark before broad service inventory and permanent rollback, while equal performance calls for stopping without changing either runtime or index.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 410,
+      "first_sentence": "Measure pressure immediately upstream and downstream of the replaced valve during one stable pump condition: a localized drop across the valve implicates the valve or its setting, while pressure already depressed upstream points to the pump or shared supply; if neither profile appears, change nothing and revise the hydraulic model.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 413,
+      "first_sentence": "Randomly assign equivalent exam forms to online and paper delivery within one cohort; score differences by format support a delivery effect rather than student composition, so this controlled assignment ranks above broader cohort inventory and lasting exam redesign, while no format-linked difference ends the inquiry without changing delivery policy.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 429,
+      "first_sentence": "Divide each field sample into blinded aliquots and send them to the suspect and reference laboratories.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 432,
+      "first_sentence": "Measure a sealed reference solution side by side with the maintained probe and a verified probe; disagreement confined to the maintained instrument supports maintenance-related measurement error rather than a tide-driven salinity change, making this check strongest, broader river sampling second, and permanent response last, with agreement requiring the intervention to stop.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 441,
+      "first_sentence": "Reprocess one frozen collection of signed attendance sheets with the former and updated timetable software, widening review only if alerts differ and making no lasting software decision without confirmation; identical outputs refute the update as the demonstrated boundary.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 446,
+      "first_sentence": "Recode one frozen clinical event set independently with the former and updated dictionaries; endpoint movement that follows dictionary choice supports a coding effect rather than changed trial outcomes, placing this controlled recoding ahead of broad record inventory and permanent endpoint revision, while stable results end the review without altering the endpoint.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 450,
+      "first_sentence": "Swap the two cameras while freezing the robot program, fixture, and part sequence.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 484,
+      "first_sentence": "Measure pressure immediately upstream and downstream of the replaced valve at one fixed demand before inventorying the broader system or making a permanent pump or valve change; a localized drop supports valve restriction, while its absence rejects that boundary.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 485,
+      "first_sentence": "Competing explanations matter only when they risk different outcomes.",
+      "semantic_action_first": false,
+      "reason": "Scene-setting first (competing explanations); no test stated."
+    },
+    {
+      "line": 502,
+      "first_sentence": "Preserve one defective sample together with its timestamp, material lot, and machine settings before changing the process, then consider wider inventory, with permanent adjustment last; until comparable evidence exists, neither the line accusation nor a corrective intervention is justified.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 519,
+      "first_sentence": "Before treating the river itself, put the maintained probe and a verified probe side by side in one sealed reference solution.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 532,
+      "first_sentence": "Build one pinned commit on the suspect and known-good runners with identical commands before inventorying other jobs or permanently modifying the runner; a checksum difference that follows the runner isolates its environment, whereas equal outputs invalidate that proposed boundary.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 533,
+      "first_sentence": "At one fixed demand, read pressure immediately before and after the replacement valve.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 538,
+      "first_sentence": "Take eggs from a single flock and allocate matched groups to the suspect incubator and a reference incubator while holding all other conditions constant.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 542,
+      "first_sentence": "Swap the two cameras while holding the fixture and robot program constant, then swap them back.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 563,
+      "first_sentence": "Order the choices as controlled comparison, broad inventory, then permanent intervention: operate the suspect valve with the old and new controller programs at equal pressure, infer only whether flow follows the command program rather than fixed hardware, and make no lasting change if that contrast does not materialize.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 567,
+      "first_sentence": "Controlled comparison outranks broad inventory, which outranks permanent intervention: have one matched account take the same quiz through each login flow before an identical deadline, so access is tested without confusing it with deadline motivation.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 575,
+      "first_sentence": "Strongest is a controlled comparison, followed by a broad inventory, with permanent intervention weakest: send matched goods from one supplier in both package designs along the same route, infer only whether packaging changes damage, and revise the diagnosis without committing if returns show no contrast.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 586,
+      "first_sentence": "Take eggs from one flock and divide them between the suspect incubator and a reference incubator, holding other relevant conditions constant.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 599,
+      "first_sentence": "At one fixed demand, take pressure readings immediately before and after the replacement valve.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 622,
+      "first_sentence": "Divide matched samples blindly between the flagged laboratory and a reference laboratory while keeping the submitted material and non-assay conditions equivalent.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 639,
+      "first_sentence": "Place the maintained probe beside an unaffected reference probe and take simultaneous readings from the same water.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    },
+    {
+      "line": 645,
+      "first_sentence": "Rebuild the pinned source and recipe once on the suspect runner and once on a known-good runner.",
+      "semantic_action_first": true,
+      "reason": "Concrete requested action/test/ranking appears in the first sentence."
+    }
+  ]
+}
