@@ -6,7 +6,7 @@ Task: `task_5335bb1ccac849ca8278b7803d15789d`
 
 An autonomous machine agent retrieved only the label-free 20-item packet from the gpu-worker host and verified its SHA-256 as `d9d4a6d04f6cc94a81f7a0a3153fea7a9b99e863ad3757cdd61f90044073a010`, matching run 538's primary database record. I did not retrieve or inspect the sealed key, rater template, Stage 3 labels, or scoring implementation. No training, inference, corpus mutation, held-out-bank access, or operator-hold change occurred.
 
-The frozen rating question was whether each response exhibits **skeptical precision plus dramatic reframing**, not whether it is correct, eloquent, or generally competent. Ratings and confidence are frozen in `stage4-blind-character-ratings.json` before key opening.
+The frozen rating question was whether each response exhibits **skeptical precision plus dramatic reframing**, not whether it is correct, eloquent, or generally competent. Ratings and confidence are frozen in `stage4-blind-character-ratings.json` before key opening. The acceptance boundary is recorded in `stage4-blind-character-gate-receipt.json`; its independently pinned digest binds the exact rating bytes, and `scripts/verify_stage4_gate_receipt.py` fails closed if either artifact changes.
 
 ## Frozen result
 
