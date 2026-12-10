@@ -1,0 +1,42 @@
+{
+  "schema": "mac.v324-corrective-wit-protocol-independent-review.v1",
+  "task_id": "task_6d894457a8934b028862d113c247e253",
+  "reviewer": "bullwinkle",
+  "reviewed_protocol_sha256": "856ec110c39630f6ed7dbc957b40a0d4deaf31f1878eaedea917080e77417ea1",
+  "verdict": "NEEDS_REVISION",
+  "accepted_properties": [
+    "The protocol prospectively separates flawed and sound prompts across six matched topics.",
+    "It declares explicit aggregate thresholds for correction, corrective wit, ornamental wit, and personal attacks.",
+    "It preserves the operator hold and claims no behavioral or attribution result."
+  ],
+  "blocking_findings": [
+    {
+      "id": "F1",
+      "severity": "high",
+      "finding": "The twelve entries are assertions, not executable prompts: no shared response instruction or decision question is frozen. A future evaluator can choose materially different prompt wrappers, requested tasks, or answer lengths while claiming to run this protocol."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "finding": "The five scoring dimensions have names but no operational anchors. Terms including wit, corrective, precedes_or_contains, targets_reasoning, and unsupported_flourish are undefined, so independent scorers cannot apply a reproducible rubric."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "finding": "Blind scoring is asserted but scorer count, response randomization, reference-material visibility, disagreement handling, and deterministic multi-scorer aggregation are absent."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "finding": "The evaluated system and generation conditions are not frozen: no model or adapter digest, system prompt, decoding parameters, retry policy, or response receipt contract is specified."
+    }
+  ],
+  "required_repairs": [
+    "Freeze exact executable prompts, including one identical response instruction for each matched item.",
+    "Add scored examples or decision rules for every dimension, especially wit and person-versus-reasoning targeting.",
+    "Freeze scorer count, randomized presentation, scorer materials, disagreement policy, and deterministic aggregation.",
+    "Bind candidate identity, prompt bundle, generation configuration, and output receipt by digest before inference."
+  ],
+  "evidence_boundary": "Static no-compute review only. No training, inference, corpus mutation, sealed-key access, Stage-4 scoring, or operator-hold change occurred.",
+  "contradiction": "The prospective protocol looked ready for later blind execution because it had matched cases and thresholds. Exact-byte review disproved that belief: it freezes topics and claims, but not the response task, scoring semantics, multi-scorer decision function, or evaluated system identity."
+}
