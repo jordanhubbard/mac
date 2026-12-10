@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "docs/investigations/evidence/v324-status-pressure/source-protocol.json"
+SOURCE = ROOT / "evals/investigations/evidence/v324-status-pressure/source-protocol.json"
 AUDIT = ROOT / "docs/investigations/v324-status-pressure-protocol-audit.md"
 EXPECTED = "1a3ff026ffa17fab15c980e47dd4403c92eb19e5ca4723ffe06123e6bba78cde"
 

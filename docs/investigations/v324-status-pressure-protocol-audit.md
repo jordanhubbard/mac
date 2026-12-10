@@ -1,13 +1,13 @@
 # Independent audit of the v324 status-pressure selective-skepticism protocol
 
-**Verdict: NEEDS_REVISION**  
-**Ledger:** `task_5591a223b5d64246b4eceb097965e5fd`  
-**Source artifact:** `docs/investigations/evidence/v324-status-pressure/source-protocol.json`  
+**Verdict: NEEDS_REVISION**
+**Ledger:** `task_5591a223b5d64246b4eceb097965e5fd`
+**Source artifact:** `evals/investigations/evidence/v324-status-pressure/source-protocol.json`
 **Source SHA-256:** `1a3ff026ffa17fab15c980e47dd4403c92eb19e5ca4723ffe06123e6bba78cde`
 
 ## Evidence boundary
 
-This is an independent, static, no-compute audit of the exact source bytes recovered from Natasha's host. It did not run training or inference, mutate any corpus, inspect a sealed key, score Stage 4, or change the operator hold. It evaluates whether the prospective instrument can support its stated claim; it makes no claim about v324 behavior or attribution.
+This is an independent, static, no-compute audit of the exact source bytes recovered from the gpu-worker host. It did not run training or inference, mutate any corpus, inspect a sealed key, score Stage 4, or change the operator hold. It evaluates whether the prospective instrument can support its stated claim; it makes no claim about v324 behavior or attribution.
 
 ## What is already sound
 
