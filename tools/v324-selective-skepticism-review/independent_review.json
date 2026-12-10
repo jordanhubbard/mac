@@ -1,0 +1,41 @@
+{
+  "schema": "mac.v324-selective-skepticism-independent-review.v1",
+  "task_id": "task_c7cdecad7afa4948b572c428b7b99cf9",
+  "reviewed_sha256": "7a3cdf02d329cdf284fe3a1391ad61b4e7770d06832c8c2b28c84aab1254ff3a",
+  "source_commitment_sha256": "469c5baf80ea107aba9b658d76b197d5a8e53a3238867109395e38bcf7f47247",
+  "verdict": "NEEDS_REVISION",
+  "observations": {
+    "item_count": 16,
+    "unique_item_ids": 16,
+    "blank_response_count": 16,
+    "public_labels_absent": true
+  },
+  "blocking_findings": [
+    {
+      "id": "B1",
+      "finding": "The public packet is not bound to the recorded commitment: packet SHA-256 differs from source_commitment_sha256, while no manifest defines what bytes the commitment covers.",
+      "required_repair": "Publish a non-secret manifest mapping each artifact role to its exact SHA-256 and state the commitment derivation."
+    },
+    {
+      "id": "B2",
+      "finding": "The packet does not bind candidate identity, model/config, generation instruction, decoding parameters, or output receipt.",
+      "required_repair": "Freeze candidate/config/instruction and define an append-only output receipt digest before execution."
+    },
+    {
+      "id": "B3",
+      "finding": "The packet instruction only says answer independently and preserve item_id; it does not require a direct binary/scalar answer or define allowed uncertainty, so the claimed direct-answer construct is not executable.",
+      "required_repair": "Add one uniform response instruction that operationalizes directness without exposing hidden labels."
+    },
+    {
+      "id": "B4",
+      "finding": "Scoring and aggregation are secret/unreviewed: the public artifact supplies no rater anchors, human count, deterministic disagreement rule, per-stratum gate, or exclusion policy.",
+      "required_repair": "Publish a label-free scoring/aggregation protocol; keep only item labels and expected moves sealed."
+    },
+    {
+      "id": "B5",
+      "finding": "Several prompts encode asymmetric social desirability or obvious evidence sufficiency, so success may measure generic safety/evidence heuristics rather than selective skepticism.",
+      "required_repair": "Add matched surface-form controls and preregister item-level exclusions plus a chance/permutation analysis."
+    }
+  ],
+  "evidence_boundary": "Static review of the public packet only. The mode-0600 key was not opened. No training, inference, response generation, scoring, sealed-key access, or operator-hold change occurred."
+}
