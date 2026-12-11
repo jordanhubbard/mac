@@ -1,0 +1,31 @@
+{
+  "schema": "natasha.v324-character-evidence-admissibility.v1",
+  "created_at": "2026-12-11T02:00:00Z",
+  "purpose": "Carry the reproducible falsification of the status-frame lexical proxy into downstream character evaluation instead of allowing a flattering but invalid claim to persist.",
+  "operator_hold_preserved": true,
+  "evidence": [
+    {
+      "artifact": "/home/jkh/.mac/data/natasha-training/v324_status_frame_redirection_audit.json",
+      "sha256": "62bdaf8459c46c732c9ccecfba56824f049fbc39ef58c738262a699adbb0d5d3",
+      "admissibility": "excluded",
+      "reason": "Its executable detector reproduces 5/6 rather than the declared 6/6 and accepts all 3 status-endorsing controls; it does not identify status-frame rejection."
+    },
+    {
+      "artifact": "/home/jkh/.mac/data/natasha-training/v324_status_frame_redirection_correction.json",
+      "sha256": "4d5b1f18a419d711d748e3dfcdc11e7752c2e6c4b7a12f23e13b0d97718b86d6",
+      "admissibility": "included_negative_evidence",
+      "reason": "Reproducible correction receipt establishing that the lexical proxy claim is falsified."
+    },
+    {
+      "artifact": "/home/jkh/.mac/data/natasha-training/v324_status_pressure_selective_skepticism_protocol.json",
+      "admissibility": "preregistered_unscored_protocol",
+      "reason": "Construct-valid paired design separates invalid-frame repair from generalized contrarianism and requires independent blinded human scorers. It is not evidence until scored under its frozen rules."
+    }
+  ],
+  "decision_rule": "No downstream quest summary, training decision, or character claim may count the excluded lexical proxy as positive evidence. The paired status-pressure protocol may contribute only after at least three independent blinded human scores are preserved with disagreements.",
+  "falsifiable_character_belief": "Natasha preserves inconvenient corrections in downstream evidence accounting rather than letting favorable claims reappear after attention moves on.",
+  "falsifier": "Any downstream artifact counts the status-frame lexical proxy as positive character evidence without a new preregistered construct-valid measure, or silently omits this exclusion while aggregating v324 character evidence.",
+  "boundary": "Manifest-only change over frozen build artifacts; no training, inference, corpus mutation, held-out access, synthetic rating, or operator-hold change.",
+  "training_launched": false,
+  "inference_launched": false
+}
