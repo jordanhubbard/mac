@@ -23,6 +23,7 @@ import urllib.request
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Dict, Iterable, Iterator, Mapping, Optional, Tuple
 
 from mac.client_profiles import (
@@ -453,11 +454,15 @@ def _pid_alive(pid: int) -> bool:
         return False
 
 
-def _managed_process(state: Mapping[str, Any]) -> bool:
-    pid = int(state.get("ssh_pid") or 0)
-    target = str(state.get("ssh_target") or "")
-    if pid <= 0 or not target or not _pid_alive(pid):
-        return False
+def _process_argv(pid: int) -> list[str]:
+    """Return a process argv without interpreting shell syntax."""
+    proc_cmdline = Path("/proc") / str(pid) / "cmdline"
+    try:
+        raw = proc_cmdline.read_bytes()
+    except OSError:
+        raw = b""
+    if raw:
+        return [part.decode(errors="replace") for part in raw.split(b"\0") if part]
     try:
         result = subprocess.run(
             ["ps", "-p", str(pid), "-o", "command="],
@@ -466,9 +471,64 @@ def _managed_process(state: Mapping[str, Any]) -> bool:
             check=False,
         )
     except OSError:
+        return []
+    if result.returncode != 0 or not result.stdout.strip():
+        return []
+    try:
+        return shlex.split(result.stdout.strip())
+    except ValueError:
+        return []
+
+
+def _argv_has_forward(argv: Iterable[str], forward: str) -> bool:
+    values = list(argv)
+    return any(
+        value == forward and index > 0 and values[index - 1] == "-L" or value == "-L%s" % forward
+        for index, value in enumerate(values)
+    )
+
+
+def _matching_tunnel_pid(
+    spec: FleetSshSpec, local_port: int, remote_host: str, remote_port: int
+) -> Optional[int]:
+    """Find a same-user SSH process with the profile's exact forwarding route."""
+    forward = "127.0.0.1:%d:%s:%d" % (local_port, remote_host, remote_port)
+    try:
+        result = subprocess.run(
+            ["ps", "-ax", "-o", "uid=", "-o", "pid="],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) != 2:
+            continue
+        try:
+            uid, pid = (int(value) for value in fields)
+        except ValueError:
+            continue
+        if uid != os.getuid() or pid == os.getpid() or not _pid_alive(pid):
+            continue
+        argv = _process_argv(pid)
+        if not argv or Path(argv[0]).name != "ssh":
+            continue
+        if spec.target in argv and _argv_has_forward(argv, forward):
+            return pid
+    return None
+
+
+def _managed_process(state: Mapping[str, Any]) -> bool:
+    pid = int(state.get("ssh_pid") or 0)
+    target = str(state.get("ssh_target") or "")
+    if pid <= 0 or not target or not _pid_alive(pid):
         return False
-    command = result.stdout if result.returncode == 0 else ""
-    return bool(command and "ssh" in command and "-L" in command and target in command)
+    argv = _process_argv(pid)
+    return bool(argv and Path(argv[0]).name == "ssh" and "-L" in argv and target in argv)
 
 
 def _stop_managed_state(state: Mapping[str, Any], *, timeout: float = 3.0) -> bool:
@@ -1133,12 +1193,31 @@ def _ensure_session_unlocked(
     if state:
         _stop_managed_state(state)
         _remove_state(profile_name)
-    if _port_open(local_port):
-        raise ClientLoginError(
-            "local port %d is occupied by an unmanaged process; stop it or log in again"
-            % local_port
-        )
     spec, _created = prepare_login_spec(_spec_from_profile(profile), profile_name)
+    if _port_open(local_port):
+        adopted_pid = _matching_tunnel_pid(spec, local_port, remote_host, remote_port)
+        if adopted_pid is None:
+            raise ClientLoginError(
+                "local port %d is occupied by an unmanaged process; stop it or log in again"
+                % local_port
+            )
+        token = str((profile.get("credential") or {}).get("token") or "")
+        valid, reason = _validate_token(_api_url(local_port), token, timeout=10)
+        if not valid:
+            raise ClientLoginError("matching tunnel failed authentication (%s)" % reason)
+        _state_for(
+            profile_name,
+            spec,
+            SimpleNamespace(pid=adopted_pid),
+            local_port=local_port,
+            remote_host=remote_host,
+            remote_port=remote_port,
+        )
+        return {
+            "status": "adopted",
+            "profile": profile_name,
+            "local_port": local_port,
+        }
     process = _start_tunnel(spec, local_port, remote_host, remote_port, timeout=10)
     token = str((profile.get("credential") or {}).get("token") or "")
     valid, reason = _validate_token(_api_url(local_port), token, timeout=10)

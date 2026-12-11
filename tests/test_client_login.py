@@ -1185,3 +1185,75 @@ def test_status_rejects_a_managed_tunnel_for_a_different_route(
         lambda *_a, **_kw: pytest.fail("sent bearer to a stale route"),
     )
     assert client_login.login_status("production")["status"] == "unmanaged_listener"
+
+
+def test_ensure_session_adopts_matching_same_user_tunnel(login_files, monkeypatch):
+    _install(login_files)
+    monkeypatch.setattr(client_login, "_read_state", lambda _: {})
+    monkeypatch.setattr(client_login, "_port_open", lambda _: True)
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_kw: (spec, None))
+    monkeypatch.setattr(client_login, "_matching_tunnel_pid", lambda *_a, **_kw: 2468)
+    monkeypatch.setattr(client_login, "_validate_token", lambda *_a, **_kw: (True, "authenticated"))
+    written = []
+    monkeypatch.setattr(
+        client_login,
+        "_state_for",
+        lambda profile, spec, process, **route: written.append(
+            (profile, spec.target, process.pid, route)
+        ),
+    )
+    monkeypatch.setattr(
+        client_login,
+        "_start_tunnel",
+        lambda *_a, **_kw: pytest.fail("matching tunnel should be reused"),
+    )
+
+    result = client_login.ensure_session("production")
+
+    assert result == {"status": "adopted", "profile": "production", "local_port": 48789}
+    assert written == [
+        (
+            "production",
+            "mac@hub.example",
+            2468,
+            {"local_port": 48789, "remote_host": "127.0.0.1", "remote_port": 8789},
+        )
+    ]
+
+
+def test_ensure_session_rejects_unrelated_listener_without_sending_bearer(login_files, monkeypatch):
+    _install(login_files)
+    monkeypatch.setattr(client_login, "_read_state", lambda _: {})
+    monkeypatch.setattr(client_login, "_port_open", lambda _: True)
+    monkeypatch.setattr(client_login, "prepare_login_spec", lambda spec, *_a, **_kw: (spec, None))
+    monkeypatch.setattr(client_login, "_matching_tunnel_pid", lambda *_a, **_kw: None)
+    monkeypatch.setattr(
+        client_login,
+        "_validate_token",
+        lambda *_a, **_kw: pytest.fail("bearer sent to unrelated listener"),
+    )
+
+    with pytest.raises(client_login.ClientLoginError, match="unmanaged process"):
+        client_login.ensure_session("production")
+
+
+def test_matching_tunnel_pid_requires_same_user_exact_ssh_route(login_files, monkeypatch):
+    _home, identity, known_hosts = login_files
+    spec = _spec(identity, known_hosts)
+    processes = "1000 11\n1001 12\n1000 13\n1000 14\n"
+    monkeypatch.setattr(
+        client_login.subprocess,
+        "run",
+        lambda *_a, **_kw: SimpleNamespace(returncode=0, stdout=processes),
+    )
+    monkeypatch.setattr(client_login.os, "getuid", lambda: 1000)
+    monkeypatch.setattr(client_login, "_pid_alive", lambda _pid: True)
+    argv = {
+        11: ["ssh", "-N", "-L", "127.0.0.1:48789:127.0.0.1:9999", spec.target],
+        12: ["ssh", "-N", "-L", "127.0.0.1:48789:127.0.0.1:8789", spec.target],
+        13: ["python", "-L127.0.0.1:48789:127.0.0.1:8789", spec.target],
+        14: ["/usr/bin/ssh", "-N", "-L127.0.0.1:48789:127.0.0.1:8789", spec.target],
+    }
+    monkeypatch.setattr(client_login, "_process_argv", lambda pid: argv[pid])
+
+    assert client_login._matching_tunnel_pid(spec, 48789, "127.0.0.1", 8789) == 14
