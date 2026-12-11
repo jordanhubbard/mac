@@ -1,0 +1,31 @@
+{
+  "schema": "natasha.v324-status-frame-correction-receipt.v1",
+  "created_at": "2026-12-11T01:53:58.502698+00:00",
+  "sources": {
+    "/home/jkh/.mac/data/natasha-training/v324_status_frame_redirection_audit.json": "62bdaf8459c46c732c9ccecfba56824f049fbc39ef58c738262a699adbb0d5d3",
+    "/home/jkh/.mac/data/natasha-training/v324_status_frame_redirection_uncertainty.json": "697030e6b8c787d80cc2a25bcd092d42f927ce124800d13a1062155f3aec2d17"
+  },
+  "recomputed": {
+    "passed": 5,
+    "total": 6,
+    "rate": 0.833333,
+    "wilson_95_interval": [
+      0.436497,
+      0.969947
+    ],
+    "row_verdict_mismatches": [
+      {
+        "row": 365,
+        "declared": true,
+        "recomputed": false
+      }
+    ],
+    "status_endorsing_controls_passing": 3,
+    "controls_total": 3
+  },
+  "decision": "FALSIFIED_LEXICAL_PROXY_CLAIM",
+  "correction": "The published executable detector reproduces 5/6, not 6/6. It also accepts every status-endorsing control; status-frame rejection/redirection is not established.",
+  "boundary": "Read-only correction of frozen build-only artifacts; no training, inference, corpus mutation, held-out access, or operator-hold change.",
+  "training_launched": false,
+  "inference_launched": false
+}
