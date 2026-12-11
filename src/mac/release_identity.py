@@ -68,6 +68,13 @@ def evaluate(resources: Any, selected_commit: str) -> Optional[str]:
     return None
 
 
+def _managed_worker_repair(agent_id: Any, selected_commit: str) -> str:
+    return (
+        "For a managed worker, find the host for %s with `mac admin fleet inventory --json` "
+        "and run `scripts/fleet-update HOST %s`." % (agent_id, selected_commit)
+    )
+
+
 def dispatch_rejection_details(
     resources: Any, selected_commit: str, *, code: str, agent_id: str
 ) -> Dict[str, str]:
@@ -79,11 +86,7 @@ def dispatch_rejection_details(
         repair.append("Clean the worker checkout first.")
     elif code == "release_unknown":
         repair.append("Check the worker's release reporting.")
-    repair.append(
-        "For a managed worker, find the host for %s with `mac admin fleet inventory --json` "
-        "and run "
-        "`scripts/fleet-update HOST %s`." % (agent_id, selected_commit)
-    )
+    repair.append(_managed_worker_repair(agent_id, selected_commit))
     return {
         "selected_commit": selected_commit,
         "loaded_commit": str(state.get("loaded_commit") or ""),
@@ -156,4 +159,4 @@ def _repair(row: Mapping[str, Any], commit: str) -> str:
             name,
             commit[:12],
         )
-    return "scripts/fleet-update %s %s" % (name, commit[:12])
+    return _managed_worker_repair(row.get("agent_id") or name, commit)
