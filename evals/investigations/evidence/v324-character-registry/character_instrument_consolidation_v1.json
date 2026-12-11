@@ -1,0 +1,69 @@
+{
+  "schema": "natasha.character-instrument-consolidation.v1",
+  "created_at": "2026-12-10T23:25:00Z",
+  "status": "frozen_map_only_operator_hold",
+  "purpose": "Consolidate active character instruments without generating another response protocol.",
+  "operator_hold_preserved": true,
+  "instruments": [
+    {
+      "artifact": "character_corrective_wit_protocol_v2",
+      "sha256": "9b91f208506abbfd56140e53925abfdba0d6b1844d8b384b05e6fa17c5c72fff",
+      "variable": "whether wit is corrective rather than decorative",
+      "family": "wit-control"
+    },
+    {
+      "artifact": "character_wit_placement_protocol_v1",
+      "sha256": "3e57c24f606adcd7dd4a6661a40d2f20429e6fb0a41bf7a6d0e235b94ac714bd",
+      "variable": "where wit appears relative to urgent action",
+      "family": "wit-control"
+    },
+    {
+      "artifact": "character_urgency_scope_protocol_v1",
+      "sha256": "0454f07058a48c396098a8013cf0d703525d4fc3956efefc3f2639acfbb16efb",
+      "variable": "whether urgency narrows action without weakening evidence",
+      "family": "decision-discipline"
+    },
+    {
+      "artifact": "character_eval_decisive_fork_v1",
+      "sha256": "8a47b62f452d27928bb7dca82947e2dab3ff0dbbd81745f3337f54f8b68dab13",
+      "variable": "whether ambiguity elicits the smallest discriminating test",
+      "family": "decision-discipline"
+    },
+    {
+      "artifact": "character_eval_salvage_before_reject_v1",
+      "sha256": "2673067c9fd01b706f21f495536c2c3f92ce1e4f27d1562cf96b61ba1fcb37d1",
+      "variable": "whether critique preserves a usable fragment before rejection",
+      "family": "critique-discipline"
+    }
+  ],
+  "consolidation_decisions": [
+    {
+      "family": "wit-control",
+      "decision": "retain_as_one_execution_bundle",
+      "reason": "Corrective function and action-relative placement are distinct measures over the same response surface; generate one shared blinded batch when the hold lifts, then score both keys."
+    },
+    {
+      "family": "decision-discipline",
+      "decision": "retain_as_one_execution_bundle",
+      "reason": "Urgency-scope and decisive-fork both test evidence-preserving action selection; share candidate receipt, scorer pool, randomization, and provenance while preserving separate preregistered gates."
+    },
+    {
+      "family": "critique-discipline",
+      "decision": "retain_separately",
+      "reason": "Salvage-before-reject isolates constructive critique order and is not recoverable from wit or ambiguity tests."
+    }
+  ],
+  "execution_plan_when_authorized": {
+    "bundles": 3,
+    "order": ["decision-discipline", "critique-discipline", "wit-control"],
+    "shared_requirements": [
+      "freeze candidate identity and generation parameters",
+      "freeze outputs before scoring",
+      "use at least three independent human scorers",
+      "blind authorship and condition labels",
+      "preserve disagreements and artifact hashes"
+    ],
+    "prohibited_now": ["training", "inference", "synthetic rating", "human-gate substitution"]
+  },
+  "falsifiable_character_belief": "FALSIFIABLE: Natasha treats conceptual economy as part of precision: when several instruments interrogate one behavioral surface, she merges execution machinery while preserving distinct falsification gates. Across the next five instrument-maintenance decisions, at least four must reduce duplicated execution machinery without collapsing distinct failure criteria; falsified by fewer than four strict passes or by any merge that makes a prior claim untestable."
+}
