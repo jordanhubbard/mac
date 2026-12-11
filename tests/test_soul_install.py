@@ -275,3 +275,39 @@ def test_main_accepts_pg_url_and_agent_flags(tmp_path: Path, capsys) -> None:
     assert "postgresql://fleet_agent@hub:5432/agent_brain" in args
     assert "--agent" in args
     assert "natasha" in args
+
+
+def test_cross_agent_flag_round_trips_through_yaml(tmp_path: Path) -> None:
+    home = _home(tmp_path)
+    result = soul_install.ensure_mcp_server(
+        home / "config.yaml",
+        PY,
+        home / "soul.json",
+        pg_url="postgresql://fleet_agent@hub:5432/agent_brain",
+        agent="natasha",
+        cross_agent=True,
+    )
+    assert result == "added"
+    args = yaml.safe_load((home / "config.yaml").read_text())["mcp_servers"]["soul"]["args"]
+    assert args[-1] == "--cross-agent"
+
+
+def test_main_accepts_cross_agent_flag(tmp_path: Path, capsys) -> None:
+    home = _home(tmp_path)
+    rc = soul_install.main(
+        [
+            "--hermes-home",
+            str(home),
+            "--python",
+            PY,
+            "--pg-url",
+            "postgresql://fleet_agent@hub:5432/agent_brain",
+            "--agent",
+            "natasha",
+            "--cross-agent",
+        ]
+    )
+    assert rc == 0
+    assert json.loads(capsys.readouterr().out)["status"] == "ok"
+    args = yaml.safe_load((home / "config.yaml").read_text())["mcp_servers"]["soul"]["args"]
+    assert "--cross-agent" in args
