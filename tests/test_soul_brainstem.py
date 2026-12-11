@@ -172,6 +172,45 @@ class TestOrphanCount:
         assert _orphan_count(g) == 1
 
 
+def test_identity_prime_is_resolved_from_agent_graph_without_bullwinkle_leak():
+    g = SoulGraph(name="natasha")
+    g._agent = "natasha"
+    g.add(
+        "Natasha identity axiom.",
+        tags={"identity", "axiom", "natasha"},
+        pinned=True,
+        node_id="nat_identity_axiom_v1",
+    )
+    g.add("child", parents=["nat_identity_axiom_v1"], node_id="nat_child")
+
+    hints = _hints_for_prime({}, g)
+
+    joined = " ".join(hints)
+    assert "nat_identity_axiom_v1" in joined
+    assert "bw_identity_prime" not in joined
+    assert "Bullwinkle" not in joined
+
+
+def test_identity_link_hint_uses_resolved_agent_prime():
+    g = SoulGraph(name="natasha")
+    g._agent = "natasha"
+    g.add(
+        "Natasha identity axiom.",
+        tags={"identity", "axiom", "natasha"},
+        pinned=True,
+        node_id="nat_identity_axiom_v1",
+    )
+    for i in range(IDENTITY_PRIME_MIN_LINKS - 1):
+        g.add(f"child {i}", parents=["nat_identity_axiom_v1"], node_id=f"nat_child_{i}")
+
+    hints = _hints_for_link({"parent_id": "nat_identity_axiom_v1", "child_id": "new_child"}, g)
+
+    joined = " ".join(hints)
+    assert "Aspiration reached" in joined
+    assert "nat_identity_axiom_v1" in joined
+    assert "bw_identity_prime" not in joined
+
+
 class TestIdentityPrimeLinks:
     def test_absent_node_returns_zero(self):
         g = _graph()
