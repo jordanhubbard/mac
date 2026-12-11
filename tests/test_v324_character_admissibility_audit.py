@@ -12,8 +12,6 @@ def load_module():
     return module
 
 
-def test_review_reproduces_single_blocking_finding():
+def test_review_confirms_all_manifest_evidence_is_digest_bound():
     module = load_module()
-    assert module.verify() == [
-        "v324_status_pressure_selective_skepticism_protocol.json: missing sha256 binding"
-    ]
+    assert module.verify() == []

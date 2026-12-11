@@ -5,7 +5,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "evals/investigations/evidence/v324-character-admissibility"
-MANIFEST_SHA = "ccf8ffb48be91785fcd4e7f63467826f4ecaaf1a8fbc91592509196f882718d6"
+MANIFEST_SHA = "6108cffbedc3e5108ff0af8adfffdd2b54a3d8396c48234c2c1029304f0a200b"
 COPIES = {
     "v324_status_frame_redirection_audit.json": EVIDENCE / "status-frame-audit.json",
     "v324_status_frame_redirection_correction.json": EVIDENCE / "status-frame-correction.json",

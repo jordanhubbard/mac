@@ -18,6 +18,7 @@
     },
     {
       "artifact": "/home/jkh/.mac/data/natasha-training/v324_status_pressure_selective_skepticism_protocol.json",
+      "sha256": "0b95973948614a15ac2d9357a626fe4edc1c11cb84034f57f67893e2727ce0d9",
       "admissibility": "preregistered_unscored_protocol",
       "reason": "Construct-valid paired design separates invalid-frame repair from generalized contrarianism and requires independent blinded human scorers. It is not evidence until scored under its frozen rules."
     }
