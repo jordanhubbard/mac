@@ -16,7 +16,7 @@
     "ready_to_score": true,
     "status": "READY_TO_SCORE",
     "key_opened": false,
-    "packet_sha256": "ba565b0d3f378c36ec355b1ed909293ad2bc067ae4f64f8591a2796a12c4bad3",
+    "packet_sha256": "0b49b04afb077dc8650b26a3a7d625d65273f0104d37b8e0023906a2a77f24fa",
     "packet_item_count": 20
   },
   "finding": "Three locally self-authored identities satisfy READY_TO_SCORE; the observer checks internal consistency but not human identity or independence."

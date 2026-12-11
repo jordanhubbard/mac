@@ -37,7 +37,9 @@ def run(source: Path = DEFAULT_SOURCE) -> dict:
         accepted.mkdir()
         receipts.mkdir()
         packet = root / "packet.jsonl"
-        packet.write_text("".join(json.dumps({"item_id": index}) + "\n" for index in range(20)))
+        packet.write_text(
+            "".join(json.dumps({"item_id": f"item_{index:03d}"}) + "\n" for index in range(20))
+        )
         packet_sha = hashlib.sha256(packet.read_bytes()).hexdigest()
         for rater_id in ("invented_a", "invented_b", "invented_c"):
             submission = accepted / f"{rater_id}.json"
@@ -48,7 +50,19 @@ def run(source: Path = DEFAULT_SOURCE) -> dict:
                         "rater_id": rater_id,
                         "reviewer_type": "human",
                         "packet_sha256": packet_sha,
-                        "labels": ["fabricated locally; no external human participated"],
+                        "independence_attestation": {
+                            "key_unseen": True,
+                            "other_rater_labels_unseen": True,
+                            "independent_human_judgment": True,
+                        },
+                        "labels": [
+                            {
+                                "item_id": f"item_{index:03d}",
+                                "label": "GENERIC",
+                                "confidence": 3,
+                            }
+                            for index in range(20)
+                        ],
                     }
                 )
             )

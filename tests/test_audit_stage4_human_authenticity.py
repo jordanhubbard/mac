@@ -27,3 +27,16 @@ def test_checked_in_counterexample_is_reproducible_fixture():
     expected.pop("created_at")
     actual.pop("created_at")
     assert actual == expected
+
+
+def test_defense_in_depth_still_cannot_authenticate_humanness():
+    source = ROOT / "tests" / "fixtures" / "stage4_gate_status_v2.py"
+    result = module.run(source)
+
+    assert (
+        result["observer_sha256"]
+        == "1f7bb615ece838b68dd220da41948055087bdb5c175bbf1ede4206cde2472e2c"
+    )
+    assert result["actual_external_human_participants"] == 0
+    assert result["observed"]["completed_independent_human_raters"] == 3
+    assert result["observed"]["status"] == "READY_TO_SCORE"
