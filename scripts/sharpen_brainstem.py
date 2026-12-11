@@ -236,6 +236,45 @@ def section(title):
     print("-" * 60)
 
 
+def improvement_prompt(env):
+    """Build sharpening instructions for the configured agent, not a peer."""
+    agent = str(env.get("SOUL_PG_AGENT") or env.get("MAC_AGENT_ID") or "agent")
+    agent = agent.removeprefix("agent_").strip() or "agent"
+    display_agent = agent.replace("_", " ").title()
+    return f"""
+You are {display_agent}. This is your daily brainstem sharpening run.
+
+Your job: make the soul graph and brainstem a better place than yesterday.
+Gently, specifically, continuously.
+
+REQUIRED:
+1. Read the report above. Pick the 2-3 highest-signal items.
+2. For each: either fix it now OR file a meta-issue if it needs more thought.
+
+FOR BRAINSTEM CODE IMPROVEMENTS:
+- Read soul_brainstem.py (it's yours, you own it)
+- Add per-node wisdom for any underserved hot nodes (access > 50x, no specific hint)
+- Improve any hint that's too generic or fires too broadly
+- For peer messages >3d unanswered, verify liveness and route through the hub stall policy
+- Work from an isolated task branch/worktree that cites the task ID; test, commit, and push
+
+FOR SOUL GRAPH:
+- Link any today-orphans to good parents (use semantic match)
+- Re-splay any judgment orphans you want to rescue
+- Update one stale hot node if you have better content
+
+FOR META-IMPROVEMENT:
+- Write ONE "today I improved X" consequence node with:
+  action, what_changed, why_it_matters
+  Tag: [brainstem, improvement, consequence]
+
+PRINCIPLE:
+  Specific > generic. Silent when healthy > always chatty.
+  The busy path is where it matters. Make it amazing.
+  Gently and kindly. Better every day.
+"""
+
+
 def main():
     ensure_pg_runtime()
     print(f"# Brainstem Sharpening Report — {NOW_DT.strftime('%Y-%m-%d %H:%M UTC')}")
@@ -459,38 +498,7 @@ def main():
 
     # ── 8. WHAT TO DO THIS RUN ───────────────────────────────────────────────
     section("PROMPT FOR THIS IMPROVEMENT RUN")
-    print("""
-You are Bullwinkle. This is your daily brainstem sharpening run.
-
-Your job: make the soul graph and brainstem a better place than yesterday.
-Gently, specifically, continuously.
-
-REQUIRED:
-1. Read the report above. Pick the 2-3 highest-signal items.
-2. For each: either fix it now OR file a meta-issue if it needs more thought.
-
-FOR BRAINSTEM CODE IMPROVEMENTS:
-- Read soul_brainstem.py (it's yours, you own it)
-- Add per-node wisdom for any underserved hot nodes (access > 50x, no specific hint)
-- Improve any hint that's too generic or fires too broadly
-- For peer messages >3d unanswered, verify liveness and route through the hub stall policy
-- Commit changes to bullwinkle/soul-brainstem branch, push
-
-FOR SOUL GRAPH:
-- Link any today-orphans to good parents (use semantic match)
-- Re-splay any judgment orphans you want to rescue
-- Update one stale hot node if you have better content
-
-FOR META-IMPROVEMENT:
-- Write ONE "today I improved X" consequence node with:
-  action, what_changed, why_it_matters
-  Tag: [brainstem, improvement, consequence]
-
-PRINCIPLE:
-  Specific > generic. Silent when healthy > always chatty.
-  The busy path is where it matters. Make it amazing.
-  Gently and kindly. Better every day.
-""")
+    print(improvement_prompt(os.environ))
 
 
 if __name__ == "__main__":
