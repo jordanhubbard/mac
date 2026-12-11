@@ -39,6 +39,25 @@ IDENTITY_PRIME_IDS = {
     "bullwinkle": IDENTITY_PRIME_ID,
     "natasha": "nat_identity_axiom_v1",
 }
+BRAINSTEM_SPLAY_NODE_IDS = frozenset(
+    {
+        "striving",
+        "cts_synthesis",
+        "grand_quest",
+        "0413b14b",
+        "exploration_process",
+        "5110baca",
+        "f1eb1c6c",
+        "059a7f20",
+        "fleet_brain_db",
+        "196cbd60",
+        "bw_state_run222_20261121",
+        "hyperbolic_vs_cartesian_topology",
+        "sensing_platform_design",
+        "precis_mcp_tool_surface",
+        *IDENTITY_PRIME_IDS.values(),
+    }
+)
 ASPIRATION_FILE = hermes_home() / "state" / "daily_aspiration.txt"
 META_ISSUE_TAG = "brainstem-issue"
 BECOMING_LOG = hermes_home() / "becoming_log.md"

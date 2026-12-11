@@ -46,22 +46,13 @@ BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_bra
 BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
 NOW = time.time()
 NOW_DT = datetime.now(timezone.utc)
-BRAINSTEM_COVERED_NODE_IDS = {
-    "0d72687d",
-    "cts_synthesis",
-    "grand_quest",
-    "exploration_process",
-    "5110baca",
-    "f1eb1c6c",
-    "059a7f20",
-    "sensing_platform_design",
-    "precis_mcp_tool_surface",
-    "0413b14b",
-    "fleet_brain_db",
-    "196cbd60",
-    "bw_state_run222_20261121",
-    "hyperbolic_vs_cartesian_topology",
-}
+
+
+def brainstem_covered_node_ids():
+    """Return the runtime registry of node-specific soul_splay hints."""
+    from mac.soul_brainstem import BRAINSTEM_SPLAY_NODE_IDS
+
+    return BRAINSTEM_SPLAY_NODE_IDS
 
 
 def _pg_driver_available():
@@ -453,7 +444,7 @@ def main():
     underserved = [
         n
         for n in hot
-        if n["id"] not in BRAINSTEM_COVERED_NODE_IDS and n.get("access_count", 0) > 50
+        if n["id"] not in brainstem_covered_node_ids() and n.get("access_count", 0) > 50
     ]
     if underserved:
         print("  Nodes accessed >50x with no per-node brainstem wisdom:")
