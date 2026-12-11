@@ -22,6 +22,7 @@ Every hint has a condition. When false: nothing.
 
 from __future__ import annotations
 
+import atexit
 import json
 import math
 import os
@@ -122,6 +123,19 @@ class BrainstemTelemetry:
         self._last_flush = monotonic()
         self._lock = threading.Lock()
         self._table_ready = False
+        self._exit_flush = self.flush
+        atexit.register(self._exit_flush)
+
+    def close(self) -> None:
+        """Flush a short-lived MCP process and release its exit hook, never raising."""
+        try:
+            self.flush()
+        except Exception:
+            pass
+        try:
+            atexit.unregister(self._exit_flush)
+        except Exception:
+            pass
 
     def record(self, kind: str, *, timestamp: Optional[float] = None, **detail: Any) -> None:
         """Record O(1) in memory; persist only in bounded batches, never raising."""

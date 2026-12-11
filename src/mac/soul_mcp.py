@@ -950,50 +950,59 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
         out.write(json.dumps(obj) + "\n")
         out.flush()
 
-    for raw in inp:
-        raw = raw.strip()
-        if not raw:
-            continue
+    try:
+        for raw in inp:
+            raw = raw.strip()
+            if not raw:
+                continue
+            try:
+                req = json.loads(raw)
+            except json.JSONDecodeError:
+                send(
+                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
+                )
+                continue
+            rid = req.get("id")
+            method = req.get("method", "")
+            params = req.get("params") or {}
+            if method == "initialize":
+                send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": rid,
+                        "result": {
+                            "protocolVersion": PROTOCOL_VERSION,
+                            "serverInfo": {"name": SERVER_NAME, "version": "0.2.0"},
+                            "capabilities": {"tools": {}},
+                        },
+                    }
+                )
+            elif method == "tools/list":
+                send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
+            elif method == "tools/call":
+                name = params.get("name", "")
+                result = tools.dispatch(name, params.get("arguments") or {})
+                if name not in READ_ONLY_TOOLS and not result.get("isError"):
+                    if soul_path is not None:
+                        soul_path.parent.mkdir(parents=True, exist_ok=True)
+                    graph.save(soul_path)  # type: ignore[arg-type]
+                send({"jsonrpc": "2.0", "id": rid, "result": result})
+            elif rid is not None:
+                send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": rid,
+                        "error": {"code": -32601, "message": "Method not found: %s" % method},
+                    }
+                )
+    finally:
         try:
-            req = json.loads(raw)
-        except json.JSONDecodeError:
-            send(
-                {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
-            )
-            continue
-        rid = req.get("id")
-        method = req.get("method", "")
-        params = req.get("params") or {}
-        if method == "initialize":
-            send(
-                {
-                    "jsonrpc": "2.0",
-                    "id": rid,
-                    "result": {
-                        "protocolVersion": PROTOCOL_VERSION,
-                        "serverInfo": {"name": SERVER_NAME, "version": "0.2.0"},
-                        "capabilities": {"tools": {}},
-                    },
-                }
-            )
-        elif method == "tools/list":
-            send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
-        elif method == "tools/call":
-            name = params.get("name", "")
-            result = tools.dispatch(name, params.get("arguments") or {})
-            if name not in READ_ONLY_TOOLS and not result.get("isError"):
-                if soul_path is not None:
-                    soul_path.parent.mkdir(parents=True, exist_ok=True)
-                graph.save(soul_path)  # type: ignore[arg-type]
-            send({"jsonrpc": "2.0", "id": rid, "result": result})
-        elif rid is not None:
-            send(
-                {
-                    "jsonrpc": "2.0",
-                    "id": rid,
-                    "error": {"code": -32601, "message": "Method not found: %s" % method},
-                }
-            )
+            telemetry = getattr(tools, "telemetry", None)
+            close = getattr(telemetry, "close", None)
+            if callable(close):
+                close()
+        except Exception:
+            pass
 
 
 def serve(soul_path: Path, inp: Any = None, out: Any = None) -> None:

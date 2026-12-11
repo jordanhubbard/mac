@@ -912,6 +912,19 @@ class TestBrainstemAugmenter:
         assert graph.conn.cur.inserted[0][1] == "rocky"
         assert any("interval '7 days'" in sql for sql, _ in graph.conn.cur.executed)
 
+    def test_telemetry_close_flushes_sub_batch_events(self):
+        graph = _PGGraph()
+        telemetry = BrainstemTelemetry(graph=graph, flush_batch=16, clock=lambda: 1000.0)
+
+        telemetry.record("hint_emitted", hint_chars=12)
+        assert graph.conn.cur.inserted == []
+
+        telemetry.close()
+
+        assert len(graph.conn.cur.inserted) == 1
+        assert graph.conn.cur.inserted[0][2] == "hint_emitted"
+        assert telemetry._pending == []
+
     def test_telemetry_retries_existing_table_after_create_permission_denied(self):
         graph = _PermissionDeniedGraph()
         telemetry = BrainstemTelemetry(graph=graph, flush_batch=1, clock=lambda: 1000.0)
