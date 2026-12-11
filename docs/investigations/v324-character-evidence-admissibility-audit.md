@@ -18,3 +18,8 @@
 4. Test one valid negative-evidence aggregation and adversarial positive-count, unscored-count, omitted-exclusion, and digest-drift cases.
 
 No training, inference, corpus mutation, held-out access, synthetic rating, or operator-hold change occurred.
+
+
+## Downstream enforcement repair (2026-12-11)
+
+`PASS` for the repaired evidence boundary. The manifest now digest-binds the previously unbound status-pressure protocol. `validate_aggregation.py` requires each aggregation to bind the reviewed manifest, names every contribution by evidence ID, verifies source and contribution digests, permits the correction only with negative polarity, rejects positive use of the excluded proxy, rejects every use of the unscored protocol, and fails if either the exclusion or correction is omitted. Executable adversarial tests cover excluded-positive, unscored-use, omitted-exclusion, contribution-digest drift, and manifest-binding drift. The operator hold remains unchanged; no training, inference, scoring, corpus mutation, or held-out access occurred.
