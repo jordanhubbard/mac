@@ -34,7 +34,30 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from mac.mac_paths import hermes_home
 
-IDENTITY_PRIME_ID = "0d72687d"
+IDENTITY_PRIME_ID = "0d72687d"  # Backward-compatible Bullwinkle seed ID.
+IDENTITY_PRIME_IDS = {
+    "bullwinkle": IDENTITY_PRIME_ID,
+    "natasha": "nat_identity_axiom_v1",
+}
+BRAINSTEM_SPLAY_NODE_IDS = frozenset(
+    {
+        "striving",
+        "cts_synthesis",
+        "grand_quest",
+        "0413b14b",
+        "exploration_process",
+        "5110baca",
+        "f1eb1c6c",
+        "059a7f20",
+        "fleet_brain_db",
+        "196cbd60",
+        "bw_state_run222_20261121",
+        "hyperbolic_vs_cartesian_topology",
+        "sensing_platform_design",
+        "precis_mcp_tool_surface",
+        *IDENTITY_PRIME_IDS.values(),
+    }
+)
 ASPIRATION_FILE = hermes_home() / "state" / "daily_aspiration.txt"
 META_ISSUE_TAG = "brainstem-issue"
 BECOMING_LOG = hermes_home() / "becoming_log.md"
@@ -298,8 +321,42 @@ def _days_since_gardening(graph: Any) -> Optional[float]:
     return _days_since(getattr(latest, "created_at", None))
 
 
+def _graph_agent(graph: Any) -> str:
+    """Return the graph owner without borrowing another agent identity."""
+    return (
+        str(
+            getattr(graph, "_agent", "")
+            or getattr(graph, "name", "")
+            or os.environ.get("SOUL_PG_AGENT", "")
+            or os.environ.get("MAC_AGENT_ID", "")
+        )
+        .removeprefix("agent_")
+        .strip()
+        .lower()
+    )
+
+
+def _identity_prime_id(graph: Any) -> Optional[str]:
+    """Resolve this graph identity anchor; never fall back to a peer anchor."""
+    agent = _graph_agent(graph)
+    configured = IDENTITY_PRIME_IDS.get(agent)
+    if configured:
+        return configured
+    if IDENTITY_PRIME_ID in graph.nodes:
+        return IDENTITY_PRIME_ID
+    candidates = [
+        node.id
+        for node in graph.nodes.values()
+        if getattr(node, "pinned", False)
+        and "identity" in getattr(node, "tags", [])
+        and (not agent or agent in getattr(node, "tags", []) or agent in node.content.lower())
+    ]
+    return sorted(candidates)[0] if len(candidates) == 1 else None
+
+
 def _identity_prime_links(graph: Any) -> int:
-    node = graph.nodes.get(IDENTITY_PRIME_ID)
+    node_id = _identity_prime_id(graph)
+    node = graph.nodes.get(node_id) if node_id else None
     if node is None:
         return 0
     return len(getattr(node, "parents", [])) + len(getattr(node, "children", []))
@@ -468,7 +525,7 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
         return hints
 
     # Identity prime: orientation + gardening status
-    if node_id == IDENTITY_PRIME_ID:
+    if node_id == _identity_prime_id(graph):
         asp = _load_aspiration()
         if asp:
             hints.append(f"🌅 Today: {asp}")
@@ -616,14 +673,19 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
     hints = []
 
     # Identity prime link health
+    prime_id = _identity_prime_id(graph)
     prime_links = _identity_prime_links(graph)
-    if prime_links < IDENTITY_PRIME_MIN_LINKS:
+    if prime_id is None:
         hints.append(
-            f"⚠ bw_identity_prime [{IDENTITY_PRIME_ID}] has {prime_links} links "
+            "⚠ No identity prime is configured for this agent graph; identity links cannot be measured."
+        )
+    elif prime_links < IDENTITY_PRIME_MIN_LINKS:
+        hints.append(
+            f"⚠ Identity prime [{prime_id}] has {prime_links} links "
             f"(aspiration ≥{IDENTITY_PRIME_MIN_LINKS}). Add crosslinks — the sticky note is thin."
         )
     else:
-        hints.append(f"✓ Identity mesh: {prime_links} links on bw_identity_prime.")
+        hints.append(f"✓ Identity mesh: {prime_links} links on [{prime_id}].")
 
     # Gardening
     days = _days_since_gardening(graph)
@@ -721,16 +783,17 @@ def _hints_for_link(args: Dict, graph: Any) -> List[str]:
     parent = args.get("parent_id", "")
 
     # Identity prime milestone
-    if IDENTITY_PRIME_ID in (child, parent):
+    prime_id = _identity_prime_id(graph)
+    if prime_id and prime_id in (child, parent):
         total = _identity_prime_links(graph) + 1
         if total == IDENTITY_PRIME_MIN_LINKS:
             hints.append(
-                f"🎉 Aspiration reached: bw_identity_prime now has {total} links. "
+                f"🎉 Aspiration reached: identity prime [{prime_id}] now has {total} links. "
                 f"The sticky note is a mesh."
             )
         elif total > IDENTITY_PRIME_MIN_LINKS:
             hints.append(
-                f"✓ bw_identity_prime: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS})."
+                f"✓ Identity prime [{prime_id}]: {total} links (aspiration ≥{IDENTITY_PRIME_MIN_LINKS})."
             )
 
     # Graph density delta

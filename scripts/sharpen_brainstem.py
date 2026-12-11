@@ -46,22 +46,13 @@ BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_bra
 BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
 NOW = time.time()
 NOW_DT = datetime.now(timezone.utc)
-BRAINSTEM_COVERED_NODE_IDS = {
-    "0d72687d",
-    "cts_synthesis",
-    "grand_quest",
-    "exploration_process",
-    "5110baca",
-    "f1eb1c6c",
-    "059a7f20",
-    "sensing_platform_design",
-    "precis_mcp_tool_surface",
-    "0413b14b",
-    "fleet_brain_db",
-    "196cbd60",
-    "bw_state_run222_20261121",
-    "hyperbolic_vs_cartesian_topology",
-}
+
+
+def brainstem_covered_node_ids():
+    """Return the runtime registry of node-specific soul_splay hints."""
+    from mac.soul_brainstem import BRAINSTEM_SPLAY_NODE_IDS
+
+    return BRAINSTEM_SPLAY_NODE_IDS
 
 
 def _pg_driver_available():
@@ -234,6 +225,45 @@ def load_soul(env=None):
 def section(title):
     print(f"\n## {title}")
     print("-" * 60)
+
+
+def improvement_prompt(env):
+    """Build sharpening instructions for the configured agent, not a peer."""
+    agent = str(env.get("SOUL_PG_AGENT") or env.get("MAC_AGENT_ID") or "agent")
+    agent = agent.removeprefix("agent_").strip() or "agent"
+    display_agent = agent.replace("_", " ").title()
+    return f"""
+You are {display_agent}. This is your daily brainstem sharpening run.
+
+Your job: make the soul graph and brainstem a better place than yesterday.
+Gently, specifically, continuously.
+
+REQUIRED:
+1. Read the report above. Pick the 2-3 highest-signal items.
+2. For each: either fix it now OR file a meta-issue if it needs more thought.
+
+FOR BRAINSTEM CODE IMPROVEMENTS:
+- Read soul_brainstem.py (it's yours, you own it)
+- Add per-node wisdom for any underserved hot nodes (access > 50x, no specific hint)
+- Improve any hint that's too generic or fires too broadly
+- For peer messages >3d unanswered, verify liveness and route through the hub stall policy
+- Work from an isolated task branch/worktree that cites the task ID; test, commit, and push
+
+FOR SOUL GRAPH:
+- Link any today-orphans to good parents (use semantic match)
+- Re-splay any judgment orphans you want to rescue
+- Update one stale hot node if you have better content
+
+FOR META-IMPROVEMENT:
+- Write ONE "today I improved X" consequence node with:
+  action, what_changed, why_it_matters
+  Tag: [brainstem, improvement, consequence]
+
+PRINCIPLE:
+  Specific > generic. Silent when healthy > always chatty.
+  The busy path is where it matters. Make it amazing.
+  Gently and kindly. Better every day.
+"""
 
 
 def main():
@@ -414,7 +444,7 @@ def main():
     underserved = [
         n
         for n in hot
-        if n["id"] not in BRAINSTEM_COVERED_NODE_IDS and n.get("access_count", 0) > 50
+        if n["id"] not in brainstem_covered_node_ids() and n.get("access_count", 0) > 50
     ]
     if underserved:
         print("  Nodes accessed >50x with no per-node brainstem wisdom:")
@@ -459,38 +489,7 @@ def main():
 
     # ── 8. WHAT TO DO THIS RUN ───────────────────────────────────────────────
     section("PROMPT FOR THIS IMPROVEMENT RUN")
-    print("""
-You are Bullwinkle. This is your daily brainstem sharpening run.
-
-Your job: make the soul graph and brainstem a better place than yesterday.
-Gently, specifically, continuously.
-
-REQUIRED:
-1. Read the report above. Pick the 2-3 highest-signal items.
-2. For each: either fix it now OR file a meta-issue if it needs more thought.
-
-FOR BRAINSTEM CODE IMPROVEMENTS:
-- Read soul_brainstem.py (it's yours, you own it)
-- Add per-node wisdom for any underserved hot nodes (access > 50x, no specific hint)
-- Improve any hint that's too generic or fires too broadly
-- For peer messages >3d unanswered, verify liveness and route through the hub stall policy
-- Commit changes to bullwinkle/soul-brainstem branch, push
-
-FOR SOUL GRAPH:
-- Link any today-orphans to good parents (use semantic match)
-- Re-splay any judgment orphans you want to rescue
-- Update one stale hot node if you have better content
-
-FOR META-IMPROVEMENT:
-- Write ONE "today I improved X" consequence node with:
-  action, what_changed, why_it_matters
-  Tag: [brainstem, improvement, consequence]
-
-PRINCIPLE:
-  Specific > generic. Silent when healthy > always chatty.
-  The busy path is where it matters. Make it amazing.
-  Gently and kindly. Better every day.
-""")
+    print(improvement_prompt(os.environ))
 
 
 if __name__ == "__main__":

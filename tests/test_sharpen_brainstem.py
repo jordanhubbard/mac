@@ -44,3 +44,20 @@ def test_load_soul_raises_when_postgres_and_json_are_unavailable(tmp_path, monke
 
     with pytest.raises(RuntimeError, match="database unavailable"):
         sharpen.load_soul({"SOUL_PG_URL": "postgresql://unavailable"})
+
+
+def test_improvement_prompt_uses_runtime_agent_and_task_worktree():
+    prompt = sharpen.improvement_prompt({"SOUL_PG_AGENT": "natasha"})
+
+    assert "You are Natasha." in prompt
+    assert "Bullwinkle" not in prompt
+    assert "bullwinkle/soul-brainstem" not in prompt
+    assert "isolated task branch/worktree" in prompt
+    assert "task ID" in prompt
+
+
+def test_covered_node_inventory_comes_from_runtime_brainstem_registry():
+    from mac.soul_brainstem import BRAINSTEM_SPLAY_NODE_IDS
+
+    assert sharpen.brainstem_covered_node_ids() == BRAINSTEM_SPLAY_NODE_IDS
+    assert "exploration_process" in sharpen.brainstem_covered_node_ids()
