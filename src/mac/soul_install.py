@@ -68,6 +68,7 @@ def server_block(
     soul_file: Path,
     pg_url: Optional[str] = None,
     agent: Optional[str] = None,
+    cross_agent: bool = False,
 ) -> List[str]:
     args: List[str] = [
         "      - -m",
@@ -85,6 +86,8 @@ def server_block(
             "      - --agent",
             "      - %s" % json.dumps(agent),
         ]
+    if cross_agent:
+        args.append("      - --cross-agent")
     return (
         [
             "  %s:" % SERVER_NAME,
@@ -106,6 +109,7 @@ def ensure_mcp_server(
     soul_file: Path,
     pg_url: Optional[str] = None,
     agent: Optional[str] = None,
+    cross_agent: bool = False,
 ) -> str:
     """Add or refresh ``mcp_servers.soul`` in a Hermes config.yaml.
 
@@ -114,7 +118,7 @@ def ensure_mcp_server(
     """
     text = config.read_text(encoding="utf-8")
     lines = text.splitlines()
-    block = server_block(python, soul_file, pg_url=pg_url, agent=agent)
+    block = server_block(python, soul_file, pg_url=pg_url, agent=agent, cross_agent=cross_agent)
 
     start = next((i for i, ln in enumerate(lines) if re.match(r"^mcp_servers:\s*$", ln)), None)
     if start is None:
@@ -257,7 +261,11 @@ def ensure_skill(home: Path) -> str:
 
 
 def install(
-    home: Path, python: str, pg_url: Optional[str] = None, agent: Optional[str] = None
+    home: Path,
+    python: str,
+    pg_url: Optional[str] = None,
+    agent: Optional[str] = None,
+    cross_agent: bool = False,
 ) -> Dict[str, str]:
     config = home / "config.yaml"
     if not config.is_file():
@@ -265,7 +273,14 @@ def install(
     soul_file = home / SOUL_FILE
     return {
         "status": "ok",
-        "mcp_server": ensure_mcp_server(config, python, soul_file, pg_url=pg_url, agent=agent),
+        "mcp_server": ensure_mcp_server(
+            config,
+            python,
+            soul_file,
+            pg_url=pg_url,
+            agent=agent,
+            cross_agent=cross_agent,
+        ),
         "seed": ensure_seeded(home, soul_file),
         "skill": ensure_skill(home),
         "soul_file": str(soul_file),
@@ -292,10 +307,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=None,
         help="Agent name for PG backend (required with --pg-url; defaults to the hostname).",
     )
+    parser.add_argument(
+        "--cross-agent",
+        action="store_true",
+        help="Load peer-owned nodes for fleet-wide soul search (writes remain agent-owned).",
+    )
     args = parser.parse_args(argv)
     try:
         result = install(
-            hermes_home(args.hermes_home), args.python, pg_url=args.pg_url, agent=args.agent
+            hermes_home(args.hermes_home),
+            args.python,
+            pg_url=args.pg_url,
+            agent=args.agent,
+            cross_agent=args.cross_agent,
         )
     except Exception as exc:  # noqa: BLE001 - reported, never half-silent
         print(json.dumps({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}))
