@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 E = ROOT / "evals/investigations/evidence/v324-character-registry"
 R = E / "character_protocol_registry_v2.json"
+REPAIR = E / "repair"
 EXPECTED = "efa0176ae8109a4a747423b2521bb501860c959abe7ff5472db62b7e2ae36d50"
 
 
@@ -36,6 +37,22 @@ def main() -> int:
     ]
     if receipt.get("status") != "PASS":
         failures.append("source receipt not PASS")
+    repair_proc = __import__("subprocess").run(
+        [__import__("sys").executable, str(REPAIR / "validate_character_protocol_registry.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    repair = json.loads(repair_proc.stdout) if repair_proc.stdout else {}
+    expected_receipt = json.loads(
+        (REPAIR / "character_protocol_registry_v2_execution_readiness.json").read_text()
+    )
+    if repair_proc.returncode != 0 or repair != expected_receipt:
+        failures.append("corrective validator receipt is not reproducible")
+    remaining = [
+        "completeness is circular: the registry is checked only against the mutually defined consolidation map",
+        "the prompt-to-gate manifest records counts and gate booleans, not prompt/output IDs mapped to exact gates",
+    ]
     result = {
         "status": "PASS" if not failures else "FAIL",
         "source_sha256": digest(R),
@@ -43,6 +60,10 @@ def main() -> int:
         "verdict": "NEEDS_REVISION",
         "blocking_findings": blocking,
         "operator_hold_preserved": True,
+        "corrective_artifact_status": "PARTIAL_REPAIR",
+        "corrective_validator_reproduced": repair_proc.returncode == 0
+        and repair == expected_receipt,
+        "remaining_findings": remaining,
     }
     print(json.dumps(result, indent=2))
     return 0 if not failures and len(blocking) == 4 else 1
