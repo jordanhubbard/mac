@@ -1,0 +1,51 @@
+{
+  "consolidation_map": "character_instrument_consolidation_v1.json",
+  "consolidation_map_sha256": "6a8cdb932a4f3f0f882143af7c740b977bfa808b788cf495eb6ceea7d24bfbf3",
+  "errors": [],
+  "execution_bundle_count": 3,
+  "instrument_count": 5,
+  "inventory_complete_against_map": true,
+  "operator_hold_preserved": true,
+  "prompt_to_gate_manifest": [
+    {
+      "artifact": "character_corrective_wit_protocol_v2",
+      "family": "wit-control",
+      "gate_present": true,
+      "prompt_count": 6,
+      "source_sha256": "9b91f208506abbfd56140e53925abfdba0d6b1844d8b384b05e6fa17c5c72fff"
+    },
+    {
+      "artifact": "character_eval_decisive_fork_v1",
+      "family": "decision-discipline",
+      "gate_present": true,
+      "prompt_count": 6,
+      "source_sha256": "8a47b62f452d27928bb7dca82947e2dab3ff0dbbd81745f3337f54f8b68dab13"
+    },
+    {
+      "artifact": "character_eval_salvage_before_reject_v1",
+      "family": "critique-discipline",
+      "gate_present": true,
+      "prompt_count": 6,
+      "source_sha256": "2673067c9fd01b706f21f495536c2c3f92ce1e4f27d1562cf96b61ba1fcb37d1"
+    },
+    {
+      "artifact": "character_urgency_scope_protocol_v1",
+      "family": "decision-discipline",
+      "gate_present": true,
+      "prompt_count": 6,
+      "source_sha256": "0454f07058a48c396098a8013cf0d703525d4fc3956efefc3f2639acfbb16efb"
+    },
+    {
+      "artifact": "character_wit_placement_protocol_v1",
+      "family": "wit-control",
+      "gate_present": true,
+      "prompt_count": 6,
+      "source_sha256": "3e57c24f606adcd7dd4a6661a40d2f20429e6fb0a41bf7a6d0e235b94ac714bd"
+    }
+  ],
+  "registry": "character_protocol_registry_v2.json",
+  "registry_sha256": "efa0176ae8109a4a747423b2521bb501860c959abe7ff5472db62b7e2ae36d50",
+  "schema": "natasha.character-protocol-registry-execution-readiness.v1",
+  "source_hashes_and_gates_verified": 5,
+  "status": "PASS"
+}

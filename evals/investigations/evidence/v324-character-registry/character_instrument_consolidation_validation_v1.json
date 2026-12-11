@@ -1,0 +1,11 @@
+{
+  "schema": "natasha.character-instrument-consolidation-validation.v1",
+  "map": "character_instrument_consolidation_v1.json",
+  "instrument_count": 5,
+  "family_count": 3,
+  "hashes_verified": 5,
+  "distinct_thresholds_preserved": true,
+  "operator_hold_preserved": true,
+  "status": "PASS",
+  "errors": []
+}

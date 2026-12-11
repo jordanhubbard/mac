@@ -1,0 +1,10 @@
+{
+  "schema": "natasha.character-protocol-registry-validation.v2",
+  "registry": "character_protocol_registry_v2.json",
+  "status": "PASS",
+  "instrument_count": 5,
+  "bundle_count": 3,
+  "hashes_verified": 5,
+  "operator_hold_preserved": true,
+  "errors": []
+}
