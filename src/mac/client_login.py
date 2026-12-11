@@ -528,7 +528,8 @@ def _managed_process(state: Mapping[str, Any]) -> bool:
     if pid <= 0 or not target or not _pid_alive(pid):
         return False
     argv = _process_argv(pid)
-    return bool(argv and Path(argv[0]).name == "ssh" and "-L" in argv and target in argv)
+    has_forward = any(value == "-L" or value.startswith("-L") for value in argv[1:])
+    return bool(argv and Path(argv[0]).name == "ssh" and has_forward and target in argv)
 
 
 def _stop_managed_state(state: Mapping[str, Any], *, timeout: float = 3.0) -> bool:

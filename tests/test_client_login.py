@@ -1257,3 +1257,19 @@ def test_matching_tunnel_pid_requires_same_user_exact_ssh_route(login_files, mon
     monkeypatch.setattr(client_login, "_process_argv", lambda pid: argv[pid])
 
     assert client_login._matching_tunnel_pid(spec, 48789, "127.0.0.1", 8789) == 14
+
+
+def test_managed_process_accepts_compact_local_forward(monkeypatch):
+    monkeypatch.setattr(client_login, "_pid_alive", lambda _pid: True)
+    monkeypatch.setattr(
+        client_login,
+        "_process_argv",
+        lambda _pid: [
+            "/usr/bin/ssh",
+            "-N",
+            "-L127.0.0.1:48789:127.0.0.1:8789",
+            "mac@hub.example",
+        ],
+    )
+
+    assert client_login._managed_process({"ssh_pid": 2468, "ssh_target": "mac@hub.example"})
