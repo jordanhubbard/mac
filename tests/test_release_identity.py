@@ -185,7 +185,8 @@ def test_drift_reports_each_fact_separately_with_a_repair_plan():
     assert rows["current"]["release"] == "match"
     assert 400 <= rows["current"]["fleet_context_age_seconds"] <= 440
     assert rows["stale"]["release"] == "release_mismatch"
-    assert rows["stale"]["repair"] == "scripts/fleet-update stale %s" % A[:12]
+    assert "mac admin fleet inventory --json" in rows["stale"]["repair"]
+    assert "scripts/fleet-update HOST " + A in rows["stale"]["repair"]
     assert rows["unrestarted"]["release"] == "release_restart_pending"
     assert "restart it" in rows["unrestarted"]["repair"]
     assert rows["gone"]["live"] is False and "offline" in rows["gone"]["repair"]
@@ -210,7 +211,11 @@ def test_the_dispatcher_tick_records_drift_only_when_it_changes():
     events = [e for e in cp.list_observability(limit=200) if e.name == "fleet.release.drift"]
     assert len(events) == 1
     assert events[0].detail["drifted"] == ["stale"]
-    assert events[0].detail["repairs"] == ["scripts/fleet-update stale %s" % A[:12]]
+    assert events[0].detail["repairs"] == [
+        release_identity.dispatch_rejection_details(
+            _state(loaded=B, disk=B), A, code="release_mismatch", agent_id="agent_stale"
+        )["repair"]
+    ]
 
 
 def test_release_api_select_show_clear():
