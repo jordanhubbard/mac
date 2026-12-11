@@ -198,6 +198,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/v324-personal-directness-independent-audit.md`](../investigations/v324-personal-directness-independent-audit.md) | Independent audit of the v324 personal-directness proxy |
 | supplemental reference | [`investigations/v324-provenance-symmetry-independent-audit.md`](../investigations/v324-provenance-symmetry-independent-audit.md) | Independent audit: v324 provenance-symmetry coverage |
 | supplemental reference | [`investigations/v324-pruning-construct-independent-review.md`](../investigations/v324-pruning-construct-independent-review.md) | Independent construct review: v324 marker-free pruning challenge |
+| supplemental reference | [`investigations/v324-readiness-anchor-substitution-audit.md`](../investigations/v324-readiness-anchor-substitution-audit.md) | Independent audit: v324 readiness trust anchor |
 | supplemental reference | [`investigations/v324-selective-boundary-construct-audit.md`](../investigations/v324-selective-boundary-construct-audit.md) | Independent construct audit: v324 selective-boundary claim |
 | supplemental reference | [`investigations/v324-status-frame-independent-review.md`](../investigations/v324-status-frame-independent-review.md) | Independent review: v324 status-frame redirection proxy |
 | supplemental reference | [`investigations/v324-unprompted-boundary-independent-audit.md`](../investigations/v324-unprompted-boundary-independent-audit.md) | Independent audit of v324 unprompted-boundary falsifications |
