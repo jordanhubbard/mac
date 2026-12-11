@@ -193,6 +193,7 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/related-work-memory-bibliography.md`](../investigations/related-work-memory-bibliography.md) | Annotated bibliography: memory and knowledge flow in multi-agent AI |
 | supplemental reference | [`investigations/stageP-mode11-antipair-contamination-taxonomy.md`](../investigations/stageP-mode11-antipair-contamination-taxonomy.md) | Stage P: Mode 11 (Anti-Pair Contamination) — Cross-Agent Avoidance Training Failure Taxonomy |
 | supplemental reference | [`investigations/stageP-mode9-lsi-failure-taxonomy.md`](../investigations/stageP-mode9-lsi-failure-taxonomy.md) | Stage P: Mode 9 (LSI) — Landmark Salience Interference Failure Taxonomy |
+| supplemental reference | [`investigations/v324-character-evidence-admissibility-audit.md`](../investigations/v324-character-evidence-admissibility-audit.md) | Independent audit: v324 character-evidence admissibility |
 | supplemental reference | [`investigations/v324-decision-first-independent-review.md`](../investigations/v324-decision-first-independent-review.md) | Independent review of the v324 decision-first semantic adjudication |
 | supplemental reference | [`investigations/v324-decision-packet-design-review.md`](../investigations/v324-decision-packet-design-review.md) | Independent design audit of the v324 decision-first blind packet |
 | supplemental reference | [`investigations/v324-personal-directness-independent-audit.md`](../investigations/v324-personal-directness-independent-audit.md) | Independent audit of the v324 personal-directness proxy |
@@ -200,7 +201,6 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/v324-pruning-construct-independent-review.md`](../investigations/v324-pruning-construct-independent-review.md) | Independent construct review: v324 marker-free pruning challenge |
 | supplemental reference | [`investigations/v324-selective-boundary-construct-audit.md`](../investigations/v324-selective-boundary-construct-audit.md) | Independent construct audit: v324 selective-boundary claim |
 | supplemental reference | [`investigations/v324-status-frame-independent-review.md`](../investigations/v324-status-frame-independent-review.md) | Independent review: v324 status-frame redirection proxy |
-| supplemental reference | [`investigations/v324-character-evidence-admissibility-audit.md`](../investigations/v324-character-evidence-admissibility-audit.md) | Independent audit: v324 character-evidence admissibility |
 | supplemental reference | [`investigations/v324-unprompted-boundary-independent-audit.md`](../investigations/v324-unprompted-boundary-independent-audit.md) | Independent audit of v324 unprompted-boundary falsifications |
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
