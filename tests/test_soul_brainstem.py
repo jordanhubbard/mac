@@ -387,6 +387,21 @@ class TestHintsForSplay:
         assert any("321 accesses" in h for h in hints)
         assert any("task ledger" in h and "external outcome" in h for h in hints)
 
+    @pytest.mark.parametrize(
+        ("node_id", "expected"),
+        [
+            ("fleet_brain_db", "Historical infrastructure plan"),
+            ("bw_state_run222_20261121", "historical milestone"),
+            ("196cbd60", "founding narrative"),
+            ("hyperbolic_vs_cartesian_topology", "conceptual two-layer model"),
+        ],
+    )
+    def test_hot_historical_nodes_require_live_verification(self, node_id, expected):
+        g = _graph()
+        g.add("Historical hot node", tags={"fleet"}, node_id=node_id)
+        hints = _hints_for_splay(node_id, g)
+        assert any(expected in hint for hint in hints)
+
     @pytest.mark.parametrize("node_id", ["5110baca", "f1eb1c6c", "059a7f20"])
     def test_old_exploration_run_state_is_marked_historical(self, node_id):
         g = _graph()
