@@ -148,34 +148,50 @@ class BrainstemTelemetry:
                 with self._lock:
                     self._pending = (batch + self._pending)[-self._events.maxlen :]
                 return
-            with conn.transaction():
-                with conn.cursor() as cur:
-                    if not self._table_ready:
-                        cur.execute(self._CREATE_TABLE_SQL)
-                        cur.execute(self._CREATE_INDEX_SQL)
-                        self._table_ready = True
-                    cur.executemany(
-                        "INSERT INTO mac_brainstem_events "
-                        "(observed_at, agent, kind, hint_chars, hint_tokens_approx) "
-                        "VALUES (%s, %s, %s, %s, %s)",
-                        [
-                            (
-                                event["timestamp"],
-                                event["agent"],
-                                event["kind"],
-                                event["hint_chars"],
-                                event["hint_tokens_approx"],
-                            )
-                            for event in batch
-                        ],
-                    )
-                    cur.execute(
-                        "DELETE FROM mac_brainstem_events WHERE observed_at < now() - interval '7 days'"
-                    )
-            self._last_flush = self._monotonic()
+            self._write_batch(conn, batch, ensure_table=not self._table_ready)
         except Exception:
+            if not self._table_ready:
+                try:
+                    # Production fleet roles can write the operator-provisioned table but
+                    # cannot run CREATE TABLE. Retry DML on a fresh transaction before
+                    # treating the batch as unavailable.
+                    conn = self._connection()
+                    if conn is not None:
+                        self._write_batch(conn, batch, ensure_table=False)
+                        return
+                except Exception:
+                    pass
             with self._lock:
                 self._pending = (batch + self._pending)[-self._events.maxlen :]
+
+    def _write_batch(
+        self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool
+    ) -> None:
+        with conn.transaction():
+            with conn.cursor() as cur:
+                if ensure_table:
+                    cur.execute(self._CREATE_TABLE_SQL)
+                    cur.execute(self._CREATE_INDEX_SQL)
+                cur.executemany(
+                    "INSERT INTO mac_brainstem_events "
+                    "(observed_at, agent, kind, hint_chars, hint_tokens_approx) "
+                    "VALUES (%s, %s, %s, %s, %s)",
+                    [
+                        (
+                            event["timestamp"],
+                            event["agent"],
+                            event["kind"],
+                            event["hint_chars"],
+                            event["hint_tokens_approx"],
+                        )
+                        for event in batch
+                    ],
+                )
+                cur.execute(
+                    "DELETE FROM mac_brainstem_events WHERE observed_at < now() - interval '7 days'"
+                )
+        self._table_ready = True
+        self._last_flush = self._monotonic()
 
     @staticmethod
     def _empty_counts() -> Dict[str, int]:
