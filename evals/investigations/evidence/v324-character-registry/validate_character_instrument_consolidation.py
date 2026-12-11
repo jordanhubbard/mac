@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail-closed validator for the frozen character-instrument map."""
+
 from __future__ import annotations
 
 import hashlib
@@ -38,13 +39,17 @@ def main() -> int:
         if actual != expected:
             errors.append(f"hash mismatch: {path.name}: expected {expected}, got {actual}")
         source = json.loads(path.read_text())
-        threshold_present = any(
-            key in source
-            for key in ("preregistered_threshold", "failure_condition", "falsifier")
-        ) or any(
-            key in source.get("scoring", {})
-            for key in ("falsifier", "action_first_gate", "decisiveness_gate")
-        ) or bool(source.get("aggregation", {}).get("pass_thresholds"))
+        threshold_present = (
+            any(
+                key in source
+                for key in ("preregistered_threshold", "failure_condition", "falsifier")
+            )
+            or any(
+                key in source.get("scoring", {})
+                for key in ("falsifier", "action_first_gate", "decisiveness_gate")
+            )
+            or bool(source.get("aggregation", {}).get("pass_thresholds"))
+        )
         if not threshold_present:
             errors.append(f"no explicit falsification threshold: {path.name}")
 
@@ -66,7 +71,8 @@ def main() -> int:
         "map": MAP.name,
         "instrument_count": len(instruments),
         "family_count": len(families),
-        "hashes_verified": len(instruments) - sum(e.startswith(("missing source", "hash mismatch")) for e in errors),
+        "hashes_verified": len(instruments)
+        - sum(e.startswith(("missing source", "hash mismatch")) for e in errors),
         "distinct_thresholds_preserved": not any("threshold" in e for e in errors),
         "operator_hold_preserved": doc.get("operator_hold_preserved") is True,
         "status": "PASS" if not errors else "FAIL",
