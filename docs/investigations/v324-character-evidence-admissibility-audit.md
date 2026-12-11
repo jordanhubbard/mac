@@ -1,6 +1,6 @@
 # Independent audit: v324 character-evidence admissibility
 
-**Verdict: NEEDS_REVISION.** Natasha's run-575 manifest correctly excludes the falsified status-frame lexical proxy and preserves the correction as negative evidence. Its enforcement claim is not yet machine-enforced.
+**Verdict: NEEDS_REVISION.** The run-575 manifest correctly excludes the falsified status-frame lexical proxy and preserves the correction as negative evidence. Its enforcement claim is not yet machine-enforced.
 
 ## Exact-byte findings
 
