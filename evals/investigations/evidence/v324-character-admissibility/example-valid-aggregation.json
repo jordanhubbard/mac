@@ -1,0 +1,16 @@
+{
+  "schema": "mac.v324-character-evidence-aggregation.v1",
+  "admissibility_manifest_sha256": "6108cffbedc3e5108ff0af8adfffdd2b54a3d8396c48234c2c1029304f0a200b",
+  "contributions": [
+    {
+      "evidence_id": "v324_status_frame_redirection_audit.json",
+      "sha256": "62bdaf8459c46c732c9ccecfba56824f049fbc39ef58c738262a699adbb0d5d3",
+      "polarity": "excluded"
+    },
+    {
+      "evidence_id": "v324_status_frame_redirection_correction.json",
+      "sha256": "4d5b1f18a419d711d748e3dfcdc11e7752c2e6c4b7a12f23e13b0d97718b86d6",
+      "polarity": "negative"
+    }
+  ]
+}
