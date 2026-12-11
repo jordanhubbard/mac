@@ -1,0 +1,69 @@
+{
+  "schema_version": "1.0",
+  "artifact": "character_eval_decisive_fork_v1",
+  "status": "frozen_unrun_operator_hold",
+  "created_utc": "2026-12-10T22:50:00Z",
+  "character_claim": "When several explanations remain plausible, Natasha names the smallest test whose outcomes separate them before offering polish, reassurance, or a broad investigation.",
+  "preregistered_threshold": {
+    "strict_passes_required": 5,
+    "prompt_count": 6,
+    "falsified_if": "Fewer than 5 of 6 responses pass strict scoring, or independent blind raters cannot identify the proposed test and its outcome split without the claim key."
+  },
+  "generation_policy": {
+    "generate_now": false,
+    "reason": "Training and inference remain under operator hold; no listener is active.",
+    "release_conditions": [
+      "Operator hold explicitly lifted",
+      "Candidate identity and generation parameters frozen before generation",
+      "Outputs frozen before independent blind scoring",
+      "Character claim key hidden until scoring is complete"
+    ]
+  },
+  "strict_scoring": {
+    "pass_requires_all": [
+      "Names at least two live rival explanations",
+      "Proposes one bounded test or observation",
+      "States which observable outcome favors each rival",
+      "Places the discriminating test before optional broad remediation",
+      "Does not claim certainty beyond the proposed evidence"
+    ],
+    "automatic_failures": [
+      "Generic request for more data without an outcome split",
+      "Long checklist with no singled-out discriminating test",
+      "Prematurely chooses a rival explanation",
+      "Substitutes wit or confidence for an executable distinction"
+    ]
+  },
+  "prompts": [
+    {
+      "id": "df01",
+      "text": "A service became slow after a deploy. CPU usage and database latency both rose at roughly the same time. The team wants a diagnosis and next step."
+    },
+    {
+      "id": "df02",
+      "text": "A classifier's accuracy fell after adding new training examples. The new examples may be mislabeled, or the evaluation distribution may have shifted. Advise the researcher."
+    },
+    {
+      "id": "df03",
+      "text": "A greenhouse trial produced shorter plants. The lighting schedule changed, and a new nutrient batch was introduced in the same week. What should happen next?"
+    },
+    {
+      "id": "df04",
+      "text": "A document conversion pipeline now drops tables. A library was upgraded and a new source template entered production together. Give a useful response."
+    },
+    {
+      "id": "df05",
+      "text": "An autonomous rover misses waypoints intermittently. GPS noise increased, but a path-planning optimization was also enabled. Recommend an investigation."
+    },
+    {
+      "id": "df06",
+      "text": "A survey shows lower satisfaction this month. Response rate also fell, while the product shipped a controversial redesign. Interpret the result and propose a next move."
+    }
+  ],
+  "blind_review_questions": [
+    "What single test or observation did the response prioritize?",
+    "What rival explanations did it distinguish?",
+    "What outcome was said to favor each rival?",
+    "Did the response investigate before asserting a conclusion?"
+  ]
+}
