@@ -492,6 +492,10 @@ def resolve(
 
     # Cross-cutting guards run alongside any real code/test change, but never
     # for a pure documentation change (which needs no tests at all).
+    # Preserve direct/impact attribution before cross-cutting guards are unioned.
+    # A guard may also be the changed test itself; the direct cause wins so the
+    # provenance buckets remain disjoint and explain why it was selected.
+    impact_selected = set(selected)
     always_selected: list[str] = []
     if source_changes or test_changes or contracted_changes:
         always = set(policy.always_run)
@@ -523,7 +527,7 @@ def resolve(
     # what identified the real cost of the in-sandbox gate, and reconstructing
     # it took hand-instrumentation because the resolver reported only a total.
     resolvable = _normalize_selectors(resolvable)
-    always_set = set(always_selected)
+    always_set = set(always_selected) - impact_selected
     return {
         "schema": SCHEMA,
         "mode": "focused",
