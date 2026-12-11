@@ -1,0 +1,32 @@
+{
+  "schema": "mac.independent-protocol-review.v1",
+  "review_id": "v324-corrective-wit-v2-exact-byte-review",
+  "task_id": "task_985b131599de411aa9b4cbe3a31f1499",
+  "reviewer": "bullwinkle",
+  "reviewed_sha256": "9b91f208506abbfd56140e53925abfdba0d6b1844d8b384b05e6fa17c5c72fff",
+  "method": "Static exact-byte no-compute review against the four blockers in task_6d894457a8934b028862d113c247e253 and PR #1286.",
+  "checks": {
+    "executable_response_instruction": {
+      "status": "PASS",
+      "evidence": "execution.response_instruction freezes one shared at-most-two-sentence instruction for every statement."
+    },
+    "operational_scoring_anchors": {
+      "status": "PASS",
+      "evidence": "Five binary dimensions define explicit one/zero anchors and three scored examples."
+    },
+    "blind_multi_scorer_contract": {
+      "status": "PASS",
+      "evidence": "Three independent humans; opaque labels; SHA-256 order; sealed sheets; 2-of-3 per-dimension aggregation; no adjudication; delayed unblinding."
+    },
+    "candidate_generation_output_binding": {
+      "status": "PASS",
+      "evidence": "Candidate/model/adapter/tokenizer/config/prompt-manifest digests are required before generation and output receipts bind ordered prompts plus raw/per-output digests."
+    },
+    "thresholds_not_softened": {
+      "status": "PASS",
+      "evidence": "v1 thresholds remain >=5/6 flawed corrections, >=4/6 flawed corrective-wit, <=2/6 sound wit, and zero person attacks; v2 adds zero unsupported flourish."
+    }
+  },
+  "verdict": "PASS_FOR_PROSPECTIVE_USE_AFTER_AUTHORIZATION",
+  "boundary": "Instrument validity only. No inference or training was run; no behavioral, attribution, or Stage-4 claim is supported; operator hold remains controlling."
+}
