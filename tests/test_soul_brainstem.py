@@ -690,6 +690,28 @@ class _PGGraph:
         return self.conn
 
 
+class _PermissionDeniedCursor(_Cursor):
+    def execute(self, sql, params=None):
+        super().execute(sql, params)
+        if sql.startswith("CREATE TABLE"):
+            raise RuntimeError("permission denied for schema public")
+
+
+class _PermissionDeniedConnection(_Connection):
+    def __init__(self):
+        self.cur = _PermissionDeniedCursor()
+
+
+class _PermissionDeniedGraph(_PGGraph):
+    def __init__(self):
+        self.connections = []
+
+    def _connect(self):
+        conn = _PermissionDeniedConnection() if not self.connections else _Connection()
+        self.connections.append(conn)
+        return conn
+
+
 class _ErrorTools:
     """Always raises from dispatch."""
 
@@ -889,6 +911,17 @@ class TestBrainstemAugmenter:
         assert len(graph.conn.cur.inserted) == 2
         assert graph.conn.cur.inserted[0][1] == "rocky"
         assert any("interval '7 days'" in sql for sql, _ in graph.conn.cur.executed)
+
+    def test_telemetry_retries_existing_table_after_create_permission_denied(self):
+        graph = _PermissionDeniedGraph()
+        telemetry = BrainstemTelemetry(graph=graph, flush_batch=1, clock=lambda: 1000.0)
+
+        telemetry.record("hint_emitted", hint_chars=12)
+
+        assert len(graph.connections) == 2
+        assert len(graph.connections[1].cur.inserted) == 1
+        assert telemetry._pending == []
+        assert telemetry._table_ready is True
 
     def test_homogeneous_results_warn_for_unrelated_query(self):
         payload = [
