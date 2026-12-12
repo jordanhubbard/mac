@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import subprocess
 import sys
@@ -9,14 +10,17 @@ ROOT = Path(__file__).parents[1]
 SCRIPT = ROOT / "tools/audit_v324_trait_ablation_robustness.py"
 
 
-def test_audit_rejects_inputs_that_do_not_match_immutable_hashes(tmp_path):
-    row = {"messages": [{"role": "assistant", "content": "bounded stop evidence"}]}
-    accepted = tmp_path / "accepted.jsonl"
-    rejected = tmp_path / "rejected.jsonl"
-    accepted.write_text(json.dumps(row) + "\n")
-    rejected.write_text(json.dumps(row) + "\n")
+def write_handoff(path: Path, accepted: Path, rejected: Path) -> dict[str, str]:
+    hashes = {
+        "dataset_v324_batch18_build_only.jsonl": hashlib.sha256(accepted.read_bytes()).hexdigest(),
+        "dataset_v324_batch20_build_only.jsonl": hashlib.sha256(rejected.read_bytes()).hexdigest(),
+    }
+    path.write_text(json.dumps({"immutable_inputs": hashes}))
+    return hashes
 
-    result = subprocess.run(
+
+def run_audit(tmp_path: Path, accepted: Path, rejected: Path, handoff: Path):
+    return subprocess.run(
         [
             sys.executable,
             str(SCRIPT),
@@ -24,6 +28,8 @@ def test_audit_rejects_inputs_that_do_not_match_immutable_hashes(tmp_path):
             str(accepted),
             "--rejected",
             str(rejected),
+            "--handoff",
+            str(handoff),
             "--output",
             str(tmp_path / "report.json"),
         ],
@@ -31,6 +37,46 @@ def test_audit_rejects_inputs_that_do_not_match_immutable_hashes(tmp_path):
         capture_output=True,
         check=False,
     )
+
+
+def test_audit_accepts_inputs_named_by_handoff(tmp_path):
+    row = {"messages": [{"role": "assistant", "content": "bounded stop evidence"}]}
+    accepted = tmp_path / "accepted.jsonl"
+    rejected = tmp_path / "rejected.jsonl"
+    handoff = tmp_path / "handoff.json"
+    accepted.write_text(json.dumps(row) + "\n")
+    rejected.write_text(json.dumps(row) + "\n")
+    expected = write_handoff(handoff, accepted, rejected)
+
+    result = run_audit(tmp_path, accepted, rejected, handoff)
+
+    assert result.returncode == 0, result.stderr
+    report = json.loads((tmp_path / "report.json").read_text())
+    assert report["source_sha256"] == {
+        "accepted": expected["dataset_v324_batch18_build_only.jsonl"],
+        "rejected": expected["dataset_v324_batch20_build_only.jsonl"],
+    }
+
+
+def test_audit_rejects_inputs_that_do_not_match_handoff_hashes(tmp_path):
+    row = {"messages": [{"role": "assistant", "content": "bounded stop evidence"}]}
+    accepted = tmp_path / "accepted.jsonl"
+    rejected = tmp_path / "rejected.jsonl"
+    handoff = tmp_path / "handoff.json"
+    accepted.write_text(json.dumps(row) + "\n")
+    rejected.write_text(json.dumps(row) + "\n")
+    handoff.write_text(
+        json.dumps(
+            {
+                "immutable_inputs": {
+                    "dataset_v324_batch18_build_only.jsonl": "0" * 64,
+                    "dataset_v324_batch20_build_only.jsonl": "1" * 64,
+                }
+            }
+        )
+    )
+
+    result = run_audit(tmp_path, accepted, rejected, handoff)
 
     assert result.returncode != 0
     assert "source hash mismatch" in result.stderr
