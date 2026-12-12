@@ -195,7 +195,9 @@ def main() -> None:
         accepted = subprocess.run(command, capture_output=True, text=True)
         assert accepted.returncode == 0, accepted.stderr
         result = json.loads(output.read_text())
-        assert result["verdict"] == "PASS"
+        assert result["numerical_verdict"] == "PASS"
+        assert result["preregistered_human_gate_status"] == ("BLOCKED_NEEDS_AUTHENTICATED_HUMANS")
+        assert "verdict" not in result
         assert result["release_verification"]["status"] == "RELEASE_VERIFIED"
         # This fixture has no external human participants: both claimed raters,
         # their choices, the keys, and every signature were synthesized above.

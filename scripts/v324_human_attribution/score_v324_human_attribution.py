@@ -251,6 +251,13 @@ def main() -> None:
     if release_result.get("status") != "RELEASE_VERIFIED":
         raise ValueError("signed release verification did not pass")
     result = score(load(args.ratings), load(args.keys))
+    result["numerical_verdict"] = result.pop("verdict")
+    result["preregistered_human_gate_status"] = "BLOCKED_NEEDS_AUTHENTICATED_HUMANS"
+    result["interpretation"] = (
+        "The numerical score is reported separately from the preregistered human gate. "
+        "Signed custody and self-declared rater metadata do not establish that two "
+        "independent humans produced the ratings; external human authentication remains required."
+    )
     result["release_verification"] = release_result
     args.output.write_text(json.dumps(result, indent=2) + "\n")
     print(json.dumps(result, indent=2))
