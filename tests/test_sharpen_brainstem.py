@@ -15,9 +15,11 @@ sharpen = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(sharpen)
 
 
-def test_load_soul_falls_back_to_json_when_postgres_is_unavailable(tmp_path, monkeypatch):
+def test_load_soul_fails_closed_when_configured_postgres_is_unavailable(
+    tmp_path, monkeypatch
+):
     soul_json = tmp_path / "soul.json"
-    soul_json.write_text(json.dumps({"nodes": {"local": {"content": "survives"}}}))
+    soul_json.write_text(json.dumps({"nodes": {"local": {"content": "stale"}}}))
     monkeypatch.setattr(sharpen, "SOUL_JSON", soul_json)
 
     class UnavailableSoulGraph:
@@ -27,10 +29,8 @@ def test_load_soul_falls_back_to_json_when_postgres_is_unavailable(tmp_path, mon
 
     monkeypatch.setattr(sharpen, "_soul_graph_pg_class", lambda: UnavailableSoulGraph)
 
-    nodes, source = sharpen.load_soul({"SOUL_PG_URL": "postgresql://unavailable"})
-
-    assert nodes == {"local": {"content": "survives"}}
-    assert source == "json-fallback (postgres unavailable: RuntimeError)"
+    with pytest.raises(RuntimeError, match="database unavailable"):
+        sharpen.load_soul({"SOUL_PG_URL": "postgresql://unavailable"})
 
 
 def test_load_soul_raises_when_postgres_and_json_are_unavailable(tmp_path, monkeypatch):
