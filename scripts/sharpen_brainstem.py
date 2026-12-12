@@ -126,6 +126,11 @@ def collect_recent_efficacy(env):
             recent_rounds[0].get("claim_failure_count", 0) if recent_rounds else 0
         ),
         "claim_failure_causes": failure_causes.most_common(3),
+        "resolution_time": {
+            "count": int(throughput.get("end_to_end", {}).get("count", 0)),
+            "p50_seconds": throughput.get("end_to_end", {}).get("p50_seconds"),
+            "p95_seconds": throughput.get("end_to_end", {}).get("p95_seconds"),
+        },
     }
 
 
@@ -418,21 +423,17 @@ def main():
             print(f"    Latest claim failure causes: {causes}")
         if efficacy["critical_stranded"] or efficacy["recent_claim_failures"]:
             print("    ⚠ Fleet friction is active; prioritize dispatch/stranding causes.")
+        resolution = efficacy["resolution_time"]
+        if resolution["count"]:
+            print(
+                "    Resolution time: "
+                f"p50={resolution['p50_seconds']}s | "
+                f"p95={resolution['p95_seconds']}s | n={resolution['count']}"
+            )
+        else:
+            print("    Resolution time: n/a (no completed tasks in window)")
     except Exception as e:
         print(f"  ⚠ Could not fetch recent MAC efficacy: {type(e).__name__}: {e}")
-
-    print()
-    print("  WHAT TO MEASURE FOR REAL EFFICACY (not yet automated):")
-    print("  1. Turns-to-resolution: are tasks taking fewer cycles over time?")
-    print("     → Requires logging turn count per task; file a brainstem-issue if missing.")
-    print("  2. Cross-agent synthesis rate: do soul searches surface peer nodes used in decisions?")
-    print("     → Count soul_search results with agent != 'bullwinkle' that led to soul_link.")
-    print("  3. Context economy: how large is the average cron context window?")
-    print("     → jkh: 'context overflow is like losing consciousness. Keep carry-over small.'")
-    print("     → Proxy: count nodes loaded per cron run vs decisions made. Less is more.")
-    print()
-    print("  ACTION: Wire at least one of these into this report before next week's run.")
-    print("  File a brainstem-issue now if you won't do it this run.")
 
     # ── 7. SPECIFIC IMPROVEMENT CANDIDATES ───────────────────────────────────
     section("IMPROVEMENT CANDIDATES (specific, actionable)")

@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
@@ -61,3 +62,31 @@ def test_covered_node_inventory_comes_from_runtime_brainstem_registry():
 
     assert sharpen.brainstem_covered_node_ids() == BRAINSTEM_SPLAY_NODE_IDS
     assert "exploration_process" in sharpen.brainstem_covered_node_ids()
+
+
+def test_collect_recent_efficacy_exposes_end_to_end_resolution_time(monkeypatch):
+    report = {
+        "window": {"hours": 24},
+        "throughput": {
+            "completed_count": 2,
+            "failed_attempt_count": 0,
+            "end_to_end": {
+                "count": 2,
+                "p50_seconds": 90.0,
+                "p95_seconds": 240.0,
+            },
+        },
+    }
+    monkeypatch.setattr(
+        sharpen.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=json.dumps(report), stderr=""),
+    )
+
+    efficacy = sharpen.collect_recent_efficacy({})
+
+    assert efficacy["resolution_time"] == {
+        "count": 2,
+        "p50_seconds": 90.0,
+        "p95_seconds": 240.0,
+    }
