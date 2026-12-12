@@ -1,0 +1,26 @@
+{
+  "contradiction": "Prior run treated exact cell-set equality after int() coercion as strict schema validation. Executable malformed inputs prove it was permissive.",
+  "counterexamples": {
+    "boolean_item_id": "true coerces to 1 and PASSes",
+    "fractional_item_id": "1.9 truncates to 1 and PASSes"
+  },
+  "evidence": {
+    "expected": "baseline exits 0; boolean, fractional, and string identifiers exit nonzero",
+    "path": "tools/v324-item-consensus-input-audit/results.json",
+    "sha256": "4b1304ac98cd9b9c34d7a3f96a14007fefbfed6a8948883e1e61531123f6c7f2"
+  },
+  "finding": "The frozen validator coerces item/rater identifiers with int(). JSON true and 1.9 are silently accepted as item 1, so malformed or lossy input can pass validation. This does not change the preregistered finite-set endpoint, but falsifies the claim that the validator enforces exactly one well-typed judgment per item-rater cell.",
+  "repair": {
+    "path": "tools/v324-item-consensus-input-audit/hardened_validator.py",
+    "rule": "type(item) is int and type(rater) is int before set validation",
+    "sha256": "ab53592c1a5f4f6353ceec2a8c307df022541d46b77f4e1e110385f257ddb02f"
+  },
+  "schema": "identity-adapter.v324-validator-input-contract-audit.v1",
+  "scope": "Static synthetic interface audit only. No training, inference, human recruitment, real-rating scoring, sealed-key access, corpus mutation, or deployment.",
+  "status": "VALIDATOR_INTERFACE_FALSIFIED_AND_HARDENED_NOT_EXECUTED_ON_REAL_RATINGS",
+  "target": {
+    "path": "tools/v324-item-consensus-input-audit/frozen_validator.py",
+    "sha256": "edc83c2a836c8c1db45fd698abb827770a48338b43e349b9fb9b87f1310a8088"
+  },
+  "task_id": "task_77ac3380c9cb4a319f0aa951d55de66a"
+}
