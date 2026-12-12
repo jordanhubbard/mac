@@ -1165,13 +1165,22 @@ def cmd_task_export(args: argparse.Namespace) -> None:
 def cmd_task_reconcile_merged_prs(args: argparse.Namespace) -> None:
     from mac.task_pr_reconcile import reconcile_report
 
-    try:
-        payload = json.loads(Path(args.tasks_json).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"failed to read task JSON from {args.tasks_json}: {exc}")
-    tasks = payload.get("tasks") if isinstance(payload, dict) else payload
-    if not isinstance(tasks, list) or not all(isinstance(task, dict) for task in tasks):
-        raise SystemExit("task JSON must be a list or an object with a tasks list")
+    if args.tasks_json:
+        try:
+            payload = json.loads(Path(args.tasks_json).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"failed to read task JSON from {args.tasks_json}: {exc}")
+        tasks = payload.get("tasks") if isinstance(payload, dict) else payload
+        if not isinstance(tasks, list) or not all(isinstance(task, dict) for task in tasks):
+            raise SystemExit("task JSON must be a list or an object with a tasks list")
+    else:
+        project = _effective_read_project(args)
+        tasks = [
+            task.to_dict()
+            for task in _plane(args).list_tasks(
+                ACTIVE_TASK_STATES, project=project, limit=None, view="summary"
+            )
+        ]
     print(json.dumps(reconcile_report(tasks, repository=args.repository), indent=2, sort_keys=True))
 
 
@@ -6844,7 +6853,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     reconcile_merged_prs.add_argument(
         "tasks_json",
-        help="JSON file containing a task list or an object with a tasks list",
+        nargs="?",
+        help=(
+            "optional JSON task list or {tasks: [...]} envelope; "
+            "defaults to active tasks from the configured control plane"
+        ),
     )
     reconcile_merged_prs.add_argument(
         "--repository",
