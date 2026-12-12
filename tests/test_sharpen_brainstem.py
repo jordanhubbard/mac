@@ -15,9 +15,7 @@ sharpen = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(sharpen)
 
 
-def test_load_soul_fails_closed_when_configured_postgres_is_unavailable(
-    tmp_path, monkeypatch
-):
+def test_load_soul_fails_closed_when_configured_postgres_is_unavailable(tmp_path, monkeypatch):
     soul_json = tmp_path / "soul.json"
     soul_json.write_text(json.dumps({"nodes": {"local": {"content": "stale"}}}))
     monkeypatch.setattr(sharpen, "SOUL_JSON", soul_json)
