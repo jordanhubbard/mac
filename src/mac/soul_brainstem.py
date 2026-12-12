@@ -201,9 +201,7 @@ class BrainstemTelemetry:
             with self._lock:
                 self._pending = (batch + self._pending)[-self._events.maxlen :]
 
-    def _write_batch(
-        self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool
-    ) -> None:
+    def _write_batch(self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool) -> None:
         with conn.transaction():
             with conn.cursor() as cur:
                 if ensure_table:

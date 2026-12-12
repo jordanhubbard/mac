@@ -118,6 +118,28 @@ def test_unknown_tools_and_bad_arguments_are_tool_errors():
     assert tools.dispatch("soul_hot", {"bogus": 1}).get("isError")
 
 
+def test_brainstem_footer_uses_graph_owner_identity_anchor():
+    g = SoulGraph(name="bullwinkle")
+    g.add("Bullwinkle identity", node_id="bw_who_am_i_pg_20261202")
+    g.add("Natasha identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert footer["identity_anchor"]["id"] == "bw_who_am_i_pg_20261202"
+    assert "bw_who_am_i_pg_20261202" in footer["nudge"]
+    assert "nat_identity_axiom_v1" not in str(footer)
+
+
+def test_brainstem_footer_omits_identity_anchor_for_unknown_owner():
+    g = SoulGraph(name="shared")
+    g.add("Natasha identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert "identity_anchor" not in footer
+    assert "nudge" not in footer
+
+
 def _rpc(soul_path, *requests):
     out = io.StringIO()
     serve(soul_path, inp=io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n"), out=out)

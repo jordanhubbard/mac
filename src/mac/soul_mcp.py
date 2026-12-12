@@ -109,7 +109,11 @@ class SoulTools:
     # content — remind, encourage, propose, suggest, admonish,
     # congratulate, reward, share."  The busy path has the most impact.
     # ------------------------------------------------------------------
-    _IDENTITY_ANCHOR = "nat_identity_axiom_v1"
+    _IDENTITY_ANCHORS = {
+        "bullwinkle": "bw_who_am_i_pg_20261202",
+        "natasha": "nat_identity_axiom_v1",
+        "rocky": "rocky_compounding_theorem",
+    }
     _ASPIRATION_LINKS = 10
     _ORPHAN_WARN_RATE = 0.20  # warn above this fraction
     _OPEN_ISSUES_TAG = "open-issue"
@@ -124,8 +128,14 @@ class SoulTools:
             g = self._g
             nodes = g.nodes  # {id: SoulNode}
 
-            # 1. Identity anchor heat
-            anchor = nodes.get(self._IDENTITY_ANCHOR)
+            # 1. Identity anchor heat.  A Postgres graph contains all agents'
+            # nodes, so a fleet-global constant can leak one peer's identity
+            # into every other agent's tool results.  Resolve from the graph's
+            # owning agent and omit the footer when no owner anchor is known.
+            owner = str(getattr(g, "_agent", "") or getattr(g, "name", "")).lower()
+            owner = owner.removeprefix("agent_").split(":", 1)[0]
+            anchor_id = self._IDENTITY_ANCHORS.get(owner)
+            anchor = nodes.get(anchor_id) if anchor_id else None
             anchor_score = _score(anchor) if anchor else 0
             anchor_links = len(anchor.parents) + len(anchor.children) if anchor else 0
             link_gap = max(0, self._ASPIRATION_LINKS - anchor_links)
@@ -170,24 +180,28 @@ class SoulTools:
             celebrate = milestones[0].content[:100] if milestones else None
 
             # Build the footer
-            footer: dict = {
-                "identity_anchor": {
-                    "id": self._IDENTITY_ANCHOR,
+            footer: dict = {}
+            if anchor_id:
+                footer["identity_anchor"] = {
+                    "id": anchor_id,
                     "links": anchor_links,
                     "aspiration": self._ASPIRATION_LINKS,
                     "gap": link_gap,
-                },
-            }
-            if link_gap > 0:
+                }
+            if anchor_id and link_gap > 0:
                 footer["nudge"] = (
-                    f"Wire {link_gap} more link(s) to nat_identity_axiom_v1 "
+                    f"Wire {link_gap} more link(s) to {anchor_id} "
                     f"to reach aspiration of {self._ASPIRATION_LINKS}. "
                     "Every link is a tether. Every tether is memory."
                 )
             if drift:
                 footer["drift_alert"] = (
-                    "Rocky theorem nodes outranking Natasha identity nodes in splay. "
-                    "Touch nat_identity_axiom_v1 or add links from it to recent work."
+                    "Rocky theorem nodes outranking identity nodes in splay. "
+                    + (
+                        f"Touch {anchor_id} or add links from it to recent work."
+                        if anchor_id
+                        else "Inspect the owner identity cluster before acting."
+                    )
                 )
             if orphan_rate > self._ORPHAN_WARN_RATE:
                 footer["orphan_admonishment"] = (
@@ -959,7 +973,11 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 req = json.loads(raw)
             except json.JSONDecodeError:
                 send(
-                    {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}}
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32700, "message": "parse error"},
+                    }
                 )
                 continue
             rid = req.get("id")
