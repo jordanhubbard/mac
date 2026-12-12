@@ -1,0 +1,16 @@
+{
+  "schema": "mac.v324-human-independence-audit.v1",
+  "task_id": "task_c2916b7232304919b03a16706537f8e8",
+  "verdict": "CUSTODY_ONLY_NOT_HUMAN_INDEPENDENCE",
+  "counterexample": "The signed-release positive fixture synthesizes both claimed human raters, all choices, keys, and signing material in one process, yet returns PASS and RELEASE_VERIFIED.",
+  "scope": "Executable fixture only; no claim that a live submission was forged.",
+  "operator_hold": {
+    "training": false,
+    "inference": false,
+    "real_scoring": false,
+    "sealed_key_access": false,
+    "recruitment": false,
+    "corpus_mutation": false
+  },
+  "required_correction": "Bind independently verified enrollment/session evidence for each rater before describing a green score as satisfying the preregistered two-independent-human gate."
+}
