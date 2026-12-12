@@ -19,6 +19,10 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_ACCEPTED = ROOT / "dataset_v324_batch18_build_only.jsonl"
 DEFAULT_REJECTED = ROOT / "dataset_v324_batch20_build_only.jsonl"
 DEFAULT_OUTPUT = ROOT / "v324_trait_ablation_robustness.json"
+EXPECTED_SHA256 = {
+    "accepted": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
+    "rejected": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae",
+}
 
 GROUPS = {
     "precision": (
@@ -111,6 +115,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    actual_sha256 = {
+        "accepted": hashlib.sha256(args.accepted.read_bytes()).hexdigest(),
+        "rejected": hashlib.sha256(args.rejected.read_bytes()).hexdigest(),
+    }
+    if actual_sha256 != EXPECTED_SHA256:
+        raise SystemExit(
+            f"source hash mismatch: expected {EXPECTED_SHA256}, observed {actual_sha256}"
+        )
     accepted = load(args.accepted)
     rejected = load(args.rejected)
     if len(accepted) != len(rejected):
@@ -140,10 +152,7 @@ def main() -> int:
     report = {
         "schema": "identity-adapter.v324-trait-ablation-robustness.v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "source_sha256": {
-            "accepted": hashlib.sha256(args.accepted.read_bytes()).hexdigest(),
-            "rejected": hashlib.sha256(args.rejected.read_bytes()).hexdigest(),
-        },
+        "source_sha256": actual_sha256,
         "alignment": {
             "total_rows": len(accepted),
             "unchanged_rows": len(unchanged),
