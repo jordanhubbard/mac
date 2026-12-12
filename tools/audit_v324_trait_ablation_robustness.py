@@ -7,10 +7,10 @@ human-attribution artifacts.
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
-import argparse
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping, Sequence
@@ -19,6 +19,11 @@ ROOT = Path(__file__).resolve().parent
 DEFAULT_ACCEPTED = ROOT / "dataset_v324_batch18_build_only.jsonl"
 DEFAULT_REJECTED = ROOT / "dataset_v324_batch20_build_only.jsonl"
 DEFAULT_OUTPUT = ROOT / "v324_trait_ablation_robustness.json"
+DEFAULT_HANDOFF = ROOT.parent / "docs" / "v324-independent-validation-handoff.json"
+INPUT_NAMES = {
+    "accepted": "dataset_v324_batch18_build_only.jsonl",
+    "rejected": "dataset_v324_batch20_build_only.jsonl",
+}
 
 GROUPS = {
     "precision": (
@@ -106,11 +111,25 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--accepted", type=Path, default=DEFAULT_ACCEPTED)
     parser.add_argument("--rejected", type=Path, default=DEFAULT_REJECTED)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--handoff", type=Path, default=DEFAULT_HANDOFF)
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    handoff = json.loads(args.handoff.read_text())
+    immutable_inputs = handoff.get("immutable_inputs", {})
+    expected_sha256 = {key: immutable_inputs.get(name) for key, name in INPUT_NAMES.items()}
+    if not all(expected_sha256.values()):
+        raise SystemExit(f"handoff lacks immutable input hashes: {args.handoff}")
+    actual_sha256 = {
+        "accepted": hashlib.sha256(args.accepted.read_bytes()).hexdigest(),
+        "rejected": hashlib.sha256(args.rejected.read_bytes()).hexdigest(),
+    }
+    if actual_sha256 != expected_sha256:
+        raise SystemExit(
+            f"source hash mismatch: expected {expected_sha256}, observed {actual_sha256}"
+        )
     accepted = load(args.accepted)
     rejected = load(args.rejected)
     if len(accepted) != len(rejected):
@@ -140,10 +159,7 @@ def main() -> int:
     report = {
         "schema": "identity-adapter.v324-trait-ablation-robustness.v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "source_sha256": {
-            "accepted": hashlib.sha256(args.accepted.read_bytes()).hexdigest(),
-            "rejected": hashlib.sha256(args.rejected.read_bytes()).hexdigest(),
-        },
+        "source_sha256": actual_sha256,
         "alignment": {
             "total_rows": len(accepted),
             "unchanged_rows": len(unchanged),
