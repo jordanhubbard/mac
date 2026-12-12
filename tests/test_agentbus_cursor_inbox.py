@@ -2,7 +2,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from subprocess import CompletedProcess
-from mac.agentbus_cursor_inbox import atomic_write, check_inbox, receive_messages
+from mac.agentbus_cursor_inbox import (
+    atomic_write,
+    check_inbox,
+    default_cursor_path,
+    receive_messages,
+)
 
 
 class Runner:
@@ -107,3 +112,14 @@ def test_receive_messages_limit_does_not_advance_past_unreturned_messages(tmp_pa
     assert cursor.read_text().strip() == "c1"
     assert "--limit" in runner.commands[0]
     assert runner.commands[0][runner.commands[0].index("--limit") + 1] == "1"
+
+
+def test_default_cursor_path_is_scoped_to_selected_agent(monkeypatch, tmp_path):
+    monkeypatch.setenv("MAC_HOME", str(tmp_path))
+
+    assert default_cursor_path("agent_bullwinkle") == (
+        tmp_path / "data" / "bullwinkle-coding" / "agentbus.cursor"
+    )
+    assert default_cursor_path("natasha") == (
+        tmp_path / "data" / "natasha-coding" / "agentbus.cursor"
+    )
