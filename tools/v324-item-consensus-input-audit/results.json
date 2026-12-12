@@ -1,0 +1,26 @@
+{
+  "baseline_27_of_38": {
+    "accepted": true,
+    "exit_code": 0,
+    "stderr_last_line": "",
+    "stdout": "{\n  \"accepted_by_rater\": {\n    \"1\": 27,\n    \"2\": 27,\n    \"3\": 27\n  },\n  \"accepted_item_fraction\": 0.7105263157894737,\n  \"accepted_items\": 27,\n  \"inference\": \"none; finite 38-pair descriptive gate\",\n  \"result\": \"PASS\",\n  \"thresholds\": {\n    \"accepted_items\": 27,\n    \"accepted_per_rater\": 20\n  },\n  \"total_items\": 38\n}"
+  },
+  "boolean_item_id": {
+    "accepted": false,
+    "exit_code": 1,
+    "stderr_last_line": "ValueError: item and rater identifiers must be JSON integers",
+    "stdout": ""
+  },
+  "fractional_item_id": {
+    "accepted": false,
+    "exit_code": 1,
+    "stderr_last_line": "ValueError: item and rater identifiers must be JSON integers",
+    "stdout": ""
+  },
+  "string_rater_id": {
+    "accepted": false,
+    "exit_code": 1,
+    "stderr_last_line": "ValueError: item and rater identifiers must be JSON integers",
+    "stdout": ""
+  }
+}
