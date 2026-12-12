@@ -134,7 +134,6 @@ Other:
   reassign              re-file tasks under a person (backfills a ledger with no filers)
   export                emit one task whole (record, history, coding-CLI session) as JSON
   reconcile-merged-prs  report active tasks whose explicit or identity-linked pull request merged
-                         With no task JSON file, scans active tasks from the configured control plane.
   transcript            the coding-CLI session for a task, in order
   preflight             would a task with these requirements ever be claimed?
   say                   post to a task's board; the agent running it sees it before its next step
