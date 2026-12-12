@@ -13,14 +13,14 @@
   "repair": {
     "path": "tools/v324-item-consensus-input-audit/hardened_validator.py",
     "rule": "type(item) is int and type(rater) is int before set validation",
-    "sha256": "ab53592c1a5f4f6353ceec2a8c307df022541d46b77f4e1e110385f257ddb02f"
+    "sha256": "be09788aad905faf9acd55097a32627f4d6ec0c8b807f2e3c086888f303c16d0"
   },
   "schema": "identity-adapter.v324-validator-input-contract-audit.v1",
   "scope": "Static synthetic interface audit only. No training, inference, human recruitment, real-rating scoring, sealed-key access, corpus mutation, or deployment.",
   "status": "VALIDATOR_INTERFACE_FALSIFIED_AND_HARDENED_NOT_EXECUTED_ON_REAL_RATINGS",
   "target": {
     "path": "tools/v324-item-consensus-input-audit/frozen_validator.py",
-    "sha256": "edc83c2a836c8c1db45fd698abb827770a48338b43e349b9fb9b87f1310a8088"
+    "sha256": "602accf42dc90447ff694a5097aaeb1573ad5e0ff3499c080eae2d8c2098f6fe"
   },
   "task_id": "task_77ac3380c9cb4a319f0aa951d55de66a"
 }
