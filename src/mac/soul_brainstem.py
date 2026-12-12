@@ -1184,9 +1184,15 @@ class BrainstemAugmenter:
             payload = json.loads(result["content"][0]["text"])
         except Exception:
             pass
-        if name == "soul_summary" and isinstance(payload, dict):
+        if name == "soul_summary":
             try:
-                payload = {**payload, "brainstem_telemetry_7d": self.telemetry_summary()}
+                if isinstance(payload, dict):
+                    payload = {**payload, "brainstem_telemetry_7d": self.telemetry_summary()}
+                else:
+                    payload = {
+                        "result": payload,
+                        "brainstem_telemetry_7d": self.telemetry_summary(),
+                    }
                 result["content"][0]["text"] = json.dumps(payload)
             except Exception:
                 pass
