@@ -637,6 +637,11 @@ class _PayloadTools:
         return {"content": [{"type": "text", "text": json.dumps(self.payload)}]}
 
 
+class _SummaryStringTools(_StubTools):
+    def dispatch(self, name, args):
+        return {"content": [{"type": "text", "text": json.dumps("SoulGraph 'rocky' — 3 nodes")}]}
+
+
 class _TelemetryTools(_StubTools):
     def dispatch(self, name: str, args: dict) -> dict:
         if name == "soul_link":
@@ -867,6 +872,19 @@ class TestBrainstemAugmenter:
         assert events[0]["agent"] == "rocky"
         assert events[0]["hint_chars"] > 0
         assert events[0]["hint_tokens_approx"] == (events[0]["hint_chars"] + 3) // 4
+
+    def test_string_soul_summary_exposes_seven_day_telemetry(self):
+        g = _graph()
+        telemetry = BrainstemTelemetry(agent="rocky")
+        telemetry.record("hint_emitted", hint_chars=8)
+        aug = BrainstemAugmenter(_SummaryStringTools(), g, hint_ttl_seconds=0, telemetry=telemetry)
+
+        result = aug.dispatch("soul_summary", {})
+        payload = json.loads(result["content"][0]["text"])
+
+        assert payload["result"] == "SoulGraph 'rocky' — 3 nodes"
+        assert payload["brainstem_telemetry_7d"]["totals"]["hint_emitted"] == 1
+        assert payload["brainstem_telemetry_7d"]["totals"]["hint_tokens_approx"] == 2
 
     def test_telemetry_is_bounded_and_summary_has_exact_seven_day_window(self):
         now = 10 * 86400.0
