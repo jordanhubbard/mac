@@ -197,6 +197,15 @@ def main() -> None:
         result = json.loads(output.read_text())
         assert result["verdict"] == "PASS"
         assert result["release_verification"]["status"] == "RELEASE_VERIFIED"
+        # This fixture has no external human participants: both claimed raters,
+        # their choices, the keys, and every signature were synthesized above.
+        # A green signed-release path therefore proves artifact custody only,
+        # not the preregistered two-independent-human evidence requirement.
+        assert {row["rater_id"] for row in result["raters"]} == {
+            "human-1",
+            "human-2",
+        }
+        assert all(row["candidate_min_pass"] for row in result["raters"])
 
         unsigned = subprocess.run(
             [
