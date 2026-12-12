@@ -50,6 +50,12 @@ def summary(message: dict[str, Any]) -> str:
     return sender + ": " + text.replace("\n", " ")[:240]
 
 
+def default_cursor_path(agent_id: str) -> Path:
+    """Return an agent-scoped coding-inbox cursor path."""
+    name = agent_id.removeprefix("agent_")
+    return mac_home() / "data" / f"{name}-coding" / "agentbus.cursor"
+
+
 def receive_messages(
     agent_id: str,
     cursor_path: Path,
@@ -113,13 +119,10 @@ def check_inbox(
 def main() -> int:
     parser = argparse.ArgumentParser(description="Cursor-aware quiet AgentBus inbox check")
     parser.add_argument("--agent", default="agent_natasha")
-    parser.add_argument(
-        "--cursor-file",
-        type=Path,
-        default=mac_home() / "data" / "natasha-coding" / "agentbus.cursor",
-    )
+    parser.add_argument("--cursor-file", type=Path)
     args = parser.parse_args()
-    messages = check_inbox(args.agent, args.cursor_file)
+    cursor_file = args.cursor_file or default_cursor_path(args.agent)
+    messages = check_inbox(args.agent, cursor_file)
     for message in messages:
         print("INBOX: " + message)
     print(f"Inbox: {len(messages)} actionable new message(s).")
