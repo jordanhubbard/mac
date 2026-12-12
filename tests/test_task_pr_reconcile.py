@@ -157,3 +157,50 @@ def test_reconcile_report_discovers_merged_pr_by_task_identity_without_embedded_
             "match_source": "task_identity",
         }
     ]
+
+
+def test_task_reconcile_cli_reads_task_json_and_prints_report(tmp_path, monkeypatch, capsys):
+    from mac import cli
+
+    task_file = tmp_path / "tasks.json"
+    task_file.write_text(
+        '[{"id":"task_open","state":"open","description":"PR https://github.com/jordanhubbard/mac/pull/1256"}]'
+    )
+    monkeypatch.setattr(
+        "mac.task_pr_reconcile._run_command",
+        lambda command: '{"state":"MERGED","mergedAt":"2026-12-08T10:29:36Z"}',
+    )
+
+    cli.main(["task", "reconcile-merged-prs", str(task_file)])
+
+    report = __import__("json").loads(capsys.readouterr().out)
+    assert report["candidates"] == [
+        {
+            "task_id": "task_open",
+            "task_state": "open",
+            "pull_request_url": "https://github.com/jordanhubbard/mac/pull/1256",
+            "merged_at": "2026-12-08T10:29:36Z",
+        }
+    ]
+
+
+def test_task_reconcile_cli_accepts_task_list_envelope(tmp_path, monkeypatch, capsys):
+    from mac import cli
+
+    task_file = tmp_path / "tasks.json"
+    task_file.write_text('{"tasks": [{"id": "task_open", "state": "open"}]}')
+    monkeypatch.setattr("mac.task_pr_reconcile._run_command", lambda command: "[]")
+
+    cli.main(
+        [
+            "task",
+            "reconcile-merged-prs",
+            str(task_file),
+            "--repository",
+            "jordanhubbard/mac",
+        ]
+    )
+
+    report = __import__("json").loads(capsys.readouterr().out)
+    assert report["scanned_task_count"] == 1
+    assert report["candidates"] == []

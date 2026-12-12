@@ -1162,6 +1162,19 @@ def cmd_task_export(args: argparse.Namespace) -> None:
     _print(document)
 
 
+def cmd_task_reconcile_merged_prs(args: argparse.Namespace) -> None:
+    from mac.task_pr_reconcile import reconcile_report
+
+    try:
+        payload = json.loads(Path(args.tasks_json).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise SystemExit(f"failed to read task JSON from {args.tasks_json}: {exc}")
+    tasks = payload.get("tasks") if isinstance(payload, dict) else payload
+    if not isinstance(tasks, list) or not all(isinstance(task, dict) for task in tasks):
+        raise SystemExit("task JSON must be a list or an object with a tasks list")
+    print(json.dumps(reconcile_report(tasks, repository=args.repository), indent=2, sort_keys=True))
+
+
 def cmd_task_transcript(args: argparse.Namespace) -> None:
     """The coding-CLI session for a task, in the order it happened."""
     turns = _plane(args).task_transcript(args.task_id, limit=args.limit)
@@ -6824,6 +6837,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     export.add_argument("--output", help="write to this file instead of stdout")
     _set(cmd_task_export, export)
+
+    reconcile_merged_prs = task.add_parser(
+        "reconcile-merged-prs",
+        help="report active tasks whose explicit or identity-linked pull request merged",
+    )
+    reconcile_merged_prs.add_argument(
+        "tasks_json",
+        help="JSON file containing a task list or an object with a tasks list",
+    )
+    reconcile_merged_prs.add_argument(
+        "--repository",
+        help="GitHub OWNER/REPO used to discover merged PR bodies naming task ids",
+    )
+    _set(cmd_task_reconcile_merged_prs, reconcile_merged_prs)
 
     transcript = task.add_parser("transcript", help="the coding-CLI session for a task, in order")
     transcript.add_argument("task_id")
