@@ -92,7 +92,11 @@ def collect_recent_efficacy(env):
         ],
         capture_output=True,
         text=True,
-        timeout=10,
+        # The live ledger currently takes about 25 seconds because the report
+        # includes bounded stranding diagnostics.  Ten seconds made the daily
+        # efficacy loop fail every run, so leave a small margin without letting
+        # this cron block indefinitely.
+        timeout=30,
         env=env,
     )
     if result.returncode != 0:
@@ -198,33 +202,21 @@ def load_soul(env=None):
     pg_url = env.get("SOUL_PG_URL") or (
         SOUL_PG_URL_FILE.read_text().strip() if SOUL_PG_URL_FILE.exists() else None
     )
-    pg_error = None
     if pg_url:
         agent = env.get("SOUL_PG_AGENT") or env.get("MAC_AGENT_ID") or "bullwinkle"
         agent = agent.removeprefix("agent_")
+        graph = _soul_graph_pg_class().from_pg(pg_url, agent)
         try:
-            graph = _soul_graph_pg_class().from_pg(pg_url, agent)
-        except Exception as exc:
-            pg_error = exc
-        else:
-            try:
-                return {
-                    node_id: _node_dict(node) for node_id, node in graph.nodes.items()
-                }, "postgres"
-            finally:
-                if graph._pg_conn is not None:
-                    graph._pg_conn.close()
+            return {node_id: _node_dict(node) for node_id, node in graph.nodes.items()}, "postgres"
+        finally:
+            if graph._pg_conn is not None:
+                graph._pg_conn.close()
 
     if not SOUL_JSON.exists():
-        if pg_error is not None:
-            raise pg_error
         return {}, "missing"
     with open(SOUL_JSON) as f:
         data = json.load(f)
-    source = "json"
-    if pg_error is not None:
-        source = f"json-fallback (postgres unavailable: {type(pg_error).__name__})"
-    return data.get("nodes", {}), source
+    return data.get("nodes", {}), "json"
 
 
 def section(title):

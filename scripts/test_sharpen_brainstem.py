@@ -36,7 +36,7 @@ def test_collect_recent_efficacy_is_bounded_and_actionable(monkeypatch):
             "--refresh-limit",
             "0",
         ]
-        assert kwargs["timeout"] == 10
+        assert kwargs["timeout"] == 30
         return SimpleNamespace(returncode=0, stdout=json.dumps(payload), stderr="")
 
     monkeypatch.setattr(module.subprocess, "run", fake_run)
@@ -55,6 +55,7 @@ def test_collect_recent_efficacy_is_bounded_and_actionable(monkeypatch):
         "critical_stranded": 1,
         "recent_claim_failures": 4,
         "claim_failure_causes": [],
+        "resolution_time": {"count": 0, "p50_seconds": None, "p95_seconds": None},
     }
 
 
@@ -144,7 +145,7 @@ def test_covered_hot_nodes_match_current_per_node_hints():
         "196cbd60",
         "bw_state_run222_20261121",
         "hyperbolic_vs_cartesian_topology",
-    } <= module.BRAINSTEM_COVERED_NODE_IDS
+    } <= module.brainstem_covered_node_ids()
 
 
 def test_peer_follow_up_requires_target_and_excludes_acknowledgments():

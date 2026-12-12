@@ -201,9 +201,7 @@ class BrainstemTelemetry:
             with self._lock:
                 self._pending = (batch + self._pending)[-self._events.maxlen :]
 
-    def _write_batch(
-        self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool
-    ) -> None:
+    def _write_batch(self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool) -> None:
         with conn.transaction():
             with conn.cursor() as cur:
                 if ensure_table:
@@ -610,6 +608,35 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             f"📡 Busiest node ({ac} accesses). {n_today} nodes written last 24h. "
             "Before following its Prompt for Next Turn, verify the claimed frontier against "
             "the task ledger, recent peer nodes, and external outcome evidence."
+        )
+
+    # These frequently accessed records are valuable history, but each can
+    # mislead if interpreted as a description of the currently deployed fleet.
+    if node_id == "fleet_brain_db":
+        hints.append(
+            "🗄 Historical infrastructure plan, not a live schema inventory. "
+            "Verify the target database and current migrations before acting: soul_nodes live "
+            "in hub agent_brain, while operational fleet_brain is local to Bullwinkle."
+        )
+
+    if node_id == "bw_state_run222_20261121":
+        hints.append(
+            "📚 Run 222 is a historical milestone, not a current state pointer. "
+            "Do not continue its publication queue or reuse its paper count; consult the newest "
+            "decision/evidence nodes and verify external outcomes first."
+        )
+
+    if node_id == "196cbd60":
+        hints.append(
+            "📜 Chronicle entry 1 is a founding narrative. Separate aspiration from deployment: "
+            "verify every claimed substrate, service, and cross-agent behavior against live state."
+        )
+
+    if node_id == "hyperbolic_vs_cartesian_topology":
+        hints.append(
+            "📐 This is a conceptual two-layer model, not evidence that hyperbolic embeddings or "
+            "a physical twin join are deployed. Check current code and database rows before citing "
+            "implementation status."
         )
 
     # Old exploration run-state nodes are evidence, not current instructions.
