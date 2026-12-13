@@ -438,9 +438,9 @@ class TestHintsForSplay:
         ("node_id", "expected"),
         [
             ("fleet_brain_db", "Historical infrastructure plan"),
-            ("bw_state_run222_20261121", "historical milestone"),
+            ("bw_state_run222_20261121", "historical state pointer"),
             ("196cbd60", "founding narrative"),
-            ("hyperbolic_vs_cartesian_topology", "conceptual two-layer model"),
+            ("hyperbolic_vs_cartesian_topology", "design hypothesis"),
         ],
     )
     def test_hot_historical_nodes_require_live_verification(self, node_id, expected):
@@ -448,6 +448,21 @@ class TestHintsForSplay:
         g.add("Historical hot node", tags={"fleet"}, node_id=node_id)
         hints = _hints_for_splay(node_id, g)
         assert any(expected in hint for hint in hints)
+
+    @pytest.mark.parametrize(
+        ("node_id", "marker"),
+        [
+            ("fleet_brain_db", "🗄"),
+            ("bw_state_run222_20261121", "📚"),
+            ("196cbd60", "📜"),
+            ("hyperbolic_vs_cartesian_topology", "📐"),
+        ],
+    )
+    def test_hot_historical_nodes_emit_one_specific_hint(self, node_id, marker):
+        g = _graph()
+        g.add("Historical hot node", tags={"fleet"}, node_id=node_id)
+        hints = _hints_for_splay(node_id, g)
+        assert sum(hint.startswith(marker) for hint in hints) == 1
 
     @pytest.mark.parametrize("node_id", ["5110baca", "f1eb1c6c", "059a7f20"])
     def test_old_exploration_run_state_is_marked_historical(self, node_id):

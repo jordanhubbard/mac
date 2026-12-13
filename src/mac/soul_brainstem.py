@@ -201,9 +201,7 @@ class BrainstemTelemetry:
             with self._lock:
                 self._pending = (batch + self._pending)[-self._events.maxlen :]
 
-    def _write_batch(
-        self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool
-    ) -> None:
+    def _write_batch(self, conn: Any, batch: List[Dict[str, Any]], *, ensure_table: bool) -> None:
         with conn.transaction():
             with conn.cursor() as cur:
                 if ensure_table:
@@ -623,7 +621,7 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
 
     if node_id == "bw_state_run222_20261121":
         hints.append(
-            "📚 Run 222 is a historical milestone, not a current state pointer. "
+            "📚 Run 222 is a historical state pointer and milestone, not current state. "
             "Do not continue its publication queue or reuse its paper count; consult the newest "
             "decision/evidence nodes and verify external outcomes first."
         )
@@ -636,7 +634,7 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
 
     if node_id == "hyperbolic_vs_cartesian_topology":
         hints.append(
-            "📐 This is a conceptual two-layer model, not evidence that hyperbolic embeddings or "
+            "📐 This conceptual two-layer model is a design hypothesis, not evidence that hyperbolic embeddings or "
             "a physical twin join are deployed. Check current code and database rows before citing "
             "implementation status."
         )
@@ -648,34 +646,6 @@ def _hints_for_splay(node_id: str, graph: Any) -> List[str]:
             f"📋 Exploration {run_map[node_id]} state is historical evidence. "
             "Do not execute its next-turn prompt as current; compare it with exploration_process "
             "and live fleet state first."
-        )
-
-    # Infrastructure plan: useful orientation, but the database has evolved since this snapshot.
-    if node_id == "fleet_brain_db":
-        hints.append(
-            "🗄 Infrastructure plan, not live schema. Verify current tables, migrations, "
-            "task throughput, and release health before treating any listed target as present."
-        )
-
-    # Chronicle: preserves the thesis, not current implementation status.
-    if node_id == "196cbd60":
-        hints.append(
-            "📜 This chronicle is a design narrative. Preserve its physical/semantic bridge, "
-            "but verify every claimed component and outcome against live fleet evidence."
-        )
-
-    # Run 222 state pointer: explicitly stale operational state.
-    if node_id == "bw_state_run222_20261121":
-        hints.append(
-            "🕰 Historical state pointer from Run 222. Do not execute its weather, training, "
-            "paper-count, or next-turn claims; load current canonical state instead."
-        )
-
-    # Geometry synthesis: conceptual architecture until measured in the deployed substrate.
-    if node_id == "hyperbolic_vs_cartesian_topology":
-        hints.append(
-            "📐 Treat the two-layer geometry as a design hypothesis, not demonstrated efficacy. "
-            "Ask what deployed retrieval or physical-world measurement falsifies it."
         )
 
     # sensing_platform_design: physical world grounding
