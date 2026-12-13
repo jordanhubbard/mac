@@ -103,6 +103,8 @@ def derive_verified_rows(
         raise ValueError("custody receipts must cover exactly the authenticated raters")
 
     seen: set[tuple[str, int]] = set()
+    identity_by_rater: dict[int, str] = {}
+    rater_by_identity: dict[str, int] = {}
     derived = []
     for receipt in receipts:
         if set(receipt) != RECEIPT_FIELDS:
@@ -117,6 +119,11 @@ def derive_verified_rows(
         if choice not in CHOICES:
             raise ValueError("choice must be left, right, or tie; derived labels are forbidden")
         identity = receipt["rater_identity"]
+        if (
+            identity_by_rater.setdefault(rater, identity) != identity
+            or rater_by_identity.setdefault(identity, rater) != rater
+        ):
+            raise ValueError("each rater slot requires one distinct identity")
         if authenticated_raters.get(identity) != receipt["authentication_receipt"]:
             raise ValueError("rating receipt is not bound to authenticated rater evidence")
         if custody_receipts.get(identity) != receipt["custody_receipt"]:

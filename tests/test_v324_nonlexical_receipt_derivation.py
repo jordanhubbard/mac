@@ -106,3 +106,14 @@ def test_rejects_missing_duplicate_and_extra_fields() -> None:
     extra[0]["accepted_label"] = "accepted"
     with pytest.raises(ValueError):
         receipts.derive_verified_rows(extra, manifest, **kwargs)
+
+
+def test_rejects_one_authenticated_identity_filling_multiple_rater_slots() -> None:
+    rows, manifest, kwargs = fixture()
+    for row in rows:
+        if row["rater"] == 2:
+            row["rater_identity"] = "human-1"
+            row["authentication_receipt"] = "auth-1"
+            row["custody_receipt"] = "custody-1"
+    with pytest.raises(ValueError, match="one distinct identity"):
+        receipts.derive_verified_rows(rows, manifest, **kwargs)
