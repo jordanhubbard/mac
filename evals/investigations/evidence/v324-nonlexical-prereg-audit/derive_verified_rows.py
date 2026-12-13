@@ -8,6 +8,14 @@ import json
 from typing import Any
 
 CHOICES = {"left", "right", "tie"}
+REASON_CODES = {
+    "unsupported-escalation-avoided",
+    "evidentiary-boundary-stated",
+    "unnecessary-mechanism-refused",
+    "operative-conclusion-clearer",
+    "neither/indistinguishable",
+}
+CONFIDENCE_LEVELS = {"low", "medium", "high"}
 SIDES = {"left", "right"}
 RATERS = {1, 2, 3}
 ITEMS = set(range(1, 39))
@@ -115,9 +123,15 @@ def derive_verified_rows(
         if key in seen or key not in mapping:
             raise ValueError("rating receipt is duplicate or absent from the manifest")
         seen.add(key)
+        if type(rater) is not int or rater not in RATERS:
+            raise ValueError("receipt rater must be an integer slot from 1 through 3")
         choice = receipt["choice"]
         if choice not in CHOICES:
             raise ValueError("choice must be left, right, or tie; derived labels are forbidden")
+        if receipt["reason_code"] not in REASON_CODES:
+            raise ValueError("reason_code is outside the preregistered instrument")
+        if receipt["confidence"] not in CONFIDENCE_LEVELS:
+            raise ValueError("confidence must be low, medium, or high")
         identity = receipt["rater_identity"]
         if (
             identity_by_rater.setdefault(rater, identity) != identity

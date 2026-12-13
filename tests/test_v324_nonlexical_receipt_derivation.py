@@ -41,7 +41,7 @@ def fixture():
                 "blinded_item_id": entry["blinded_item_id"],
                 "rater": rater,
                 "choice": entry["accepted_side"],
-                "reason_code": "boundary-stated",
+                "reason_code": "evidentiary-boundary-stated",
                 "confidence": "high",
                 "rater_identity": f"human-{rater}",
                 "authentication_receipt": f"auth-{rater}",
@@ -116,4 +116,19 @@ def test_rejects_one_authenticated_identity_filling_multiple_rater_slots() -> No
             row["authentication_receipt"] = "auth-1"
             row["custody_receipt"] = "custody-1"
     with pytest.raises(ValueError, match="one distinct identity"):
+        receipts.derive_verified_rows(rows, manifest, **kwargs)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("reason_code", "author-chosen-post-hoc-reason"),
+        ("confidence", "certain"),
+        ("rater", True),
+    ],
+)
+def test_rejects_values_outside_the_preregistered_receipt_schema(field: str, value: object) -> None:
+    rows, manifest, kwargs = fixture()
+    rows[0][field] = value
+    with pytest.raises(ValueError):
         receipts.derive_verified_rows(rows, manifest, **kwargs)
