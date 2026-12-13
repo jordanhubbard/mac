@@ -852,6 +852,17 @@
   },
   {
     "default": null,
+    "description": "Core setting: contact surface holdout percent.",
+    "family": "core",
+    "name": "MAC_CONTACT_SURFACE_HOLDOUT_PERCENT",
+    "retired": false,
+    "sources": [
+      "src/mac/soul_brainstem.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
     "description": "Core setting: contract git.",
     "family": "core",
     "name": "MAC_CONTRACT_GIT",

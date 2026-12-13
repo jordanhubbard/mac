@@ -75,6 +75,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_CODING_ROUTE_MAX_AGE_SECONDS` | int | consumer-defined | coding-route | Coding Route setting: coding route max age seconds. |
 | `MAC_COMMAND_AUDIT_RETENTION_SECONDS` | int | consumer-defined | core | Core setting: command audit retention seconds. |
 | `MAC_COMMAND_ID` | str | consumer-defined | core | Core setting: command id. |
+| `MAC_CONTACT_SURFACE_HOLDOUT_PERCENT` | str | consumer-defined | core | Core setting: contact surface holdout percent. |
 | `MAC_CONTRACT_GIT` | str | consumer-defined | core | Core setting: contract git. |
 | `MAC_CONTRACT_RUNTIME_VENV` | str | consumer-defined | core | Core setting: contract runtime venv. |
 | `MAC_CONTROL_PLANE_DB_PASSWORD` | str | consumer-defined | core | Core setting: control plane db password. |
