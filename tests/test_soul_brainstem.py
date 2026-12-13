@@ -811,6 +811,21 @@ class TestBrainstemAugmenter:
         payload = json.loads(result["content"][0]["text"])
         assert payload.get("id") == "stub"
 
+    def test_brainstem_hint_error_is_counted_without_polluting_tool_result(self):
+        """Hint failures stay silent in results but remain visible in bounded diagnostics."""
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g)
+
+        with patch.object(aug, "_get_hints", side_effect=RuntimeError("hints broke")):
+            result = aug.dispatch("soul_add", {"content": "test", "parents": [], "tags": []})
+
+        payload = json.loads(result["content"][0]["text"])
+        assert "__brainstem__" not in payload
+        assert aug.diagnostics() == {
+            "schema": "mac.brainstem.diagnostics.v1",
+            "hint_generation_failures": 1,
+        }
+
     def test_splay_hints_dispatched(self):
         g = _graph_with_identity_prime()
         aug = BrainstemAugmenter(_StubTools(), g)
