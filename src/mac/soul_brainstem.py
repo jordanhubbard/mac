@@ -74,6 +74,7 @@ STREAK_NODES_PER_SESSION = 5  # congratulate after N writes this session
 SESSION_WRITES: List[str] = []  # track this-session writes in memory
 
 TELEMETRY_SCHEMA = "mac.brainstem.telemetry.v1"
+DIAGNOSTICS_SCHEMA = "mac.brainstem.diagnostics.v1"
 TELEMETRY_WINDOW_DAYS = 7
 TELEMETRY_MAX_EVENTS = 2048
 TELEMETRY_FLUSH_BATCH = 16
@@ -1122,7 +1123,15 @@ class BrainstemAugmenter:
         self._monotonic = monotonic
         self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
         self._recent_result_queries: Dict[Tuple[str, ...], str] = {}
+        self._hint_generation_failures = 0
         self.telemetry = telemetry or BrainstemTelemetry(graph=graph)
+
+    def diagnostics(self) -> Dict[str, Any]:
+        """Return bounded local counters without adding noise to normal tool results."""
+        return {
+            "schema": DIAGNOSTICS_SCHEMA,
+            "hint_generation_failures": self._hint_generation_failures,
+        }
 
     def _suppress_repeated_hints(self, hints: List[str]) -> List[str]:
         """Emit an unchanged payload once per process TTL window."""
@@ -1227,6 +1236,7 @@ class BrainstemAugmenter:
             generated = self._get_hints(name, args) + self._result_hints(name, args, payload)
             hints = self._suppress_repeated_hints(generated)
         except Exception:
+            self._hint_generation_failures += 1
             hints = []  # Never let brainstem crash the agent
         try:
             if name == "soul_link" and self._successful_link(result, payload):
