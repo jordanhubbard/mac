@@ -26,6 +26,8 @@ KEY_COMMITMENT_SCHEMA = "natasha.v324-answer-key-commitment.v1"
 ENROLLMENT_SCHEMA = "natasha.v324-custodian-enrollment.v1"
 WITNESS_SCHEMA = "natasha.v324-key-commitment-witness.v1"
 WITNESS_ENROLLMENT_SCHEMA = "natasha.v324-witness-enrollment.v1"
+TRUST_ROOTS_SCHEMA = "natasha.v324-custody-trust-roots.v1"
+TRUST_ROOTS = ROOT / "v324_custody_trust_roots.json"
 
 
 def _load_time_attestation_module():
@@ -54,6 +56,20 @@ def parse_time(value: str) -> datetime:
     if parsed.tzinfo is None:
         raise ValueError("timestamps must include a timezone")
     return parsed
+
+
+def require_pinned_enrollment(
+    role: str, identity: str, enrollment_path: Path, supplied_digest: str
+) -> None:
+    actual_digest = sha256(enrollment_path)
+    if actual_digest != supplied_digest:
+        raise ValueError(f"{role} enrollment does not match the supplied digest")
+    roots = json.loads(TRUST_ROOTS.read_text())
+    if roots.get("schema") != TRUST_ROOTS_SCHEMA:
+        raise ValueError("unsupported custody trust-roots schema")
+    pinned_digest = roots.get("enrollments", {}).get(f"{role}:{identity}")
+    if not pinned_digest or actual_digest != pinned_digest:
+        raise ValueError(f"{role} enrollment does not match the pinned trust root")
 
 
 def canonical_receipt(receipt: dict) -> bytes:
@@ -112,8 +128,6 @@ def verify(
     time_authority_enrollment_path: Path,
     expected_time_authority_enrollment_sha256: str,
 ) -> dict:
-    if sha256(enrollment_path) != expected_enrollment_sha256:
-        raise ValueError("enrollment artifact does not match the out-of-band enrolled digest")
     enrollment = json.loads(enrollment_path.read_text())
     if enrollment.get("schema") != ENROLLMENT_SCHEMA:
         raise ValueError("unsupported custodian enrollment schema")
@@ -128,6 +142,9 @@ def verify(
     not_after = parse_time(not_after_raw) if not_after_raw else None
     if sha256(public_key) != expected_public_key_sha256:
         raise ValueError("public key does not match the out-of-band enrolled fingerprint")
+    require_pinned_enrollment(
+        "custodian", expected_custodian_id, enrollment_path, expected_enrollment_sha256
+    )
     if sha256(CONTRACT) != FROZEN_CONTRACT_SHA256:
         raise ValueError("local contract does not match the externally frozen protocol digest")
     if sha256(PROMPTS) != FROZEN_PROMPTS_SHA256:
@@ -169,8 +186,6 @@ def verify(
     # enrolled witness to attest that it observed this exact commitment before
     # either rater committed. This converts caller-supplied time ordering into
     # an independently anchored latest-possible existence time.
-    if sha256(witness_enrollment_path) != expected_witness_enrollment_sha256:
-        raise ValueError("witness enrollment does not match the out-of-band enrolled digest")
     witness_enrollment = json.loads(witness_enrollment_path.read_text())
     if witness_enrollment.get("schema") != WITNESS_ENROLLMENT_SCHEMA:
         raise ValueError("unsupported witness enrollment schema")
@@ -192,6 +207,12 @@ def verify(
     witness_not_after = parse_time(witness_not_after_raw) if witness_not_after_raw else None
     if sha256(witness_public_key) != witness_key_sha256:
         raise ValueError("witness public key does not match the enrolled fingerprint")
+    require_pinned_enrollment(
+        "witness",
+        witness_id,
+        witness_enrollment_path,
+        expected_witness_enrollment_sha256,
+    )
     witness = json.loads(witness_path.read_text())
     if witness.get("schema") != WITNESS_SCHEMA or witness.get("witness_id") != witness_id:
         raise ValueError("unsupported or wrongly identified chronology witness statement")
@@ -211,6 +232,8 @@ def verify(
     # observation. Require a third, independently enrolled time authority to
     # attest the exact answer-key commitment. Re-run that verifier here rather
     # than trusting a caller-supplied "verified" JSON label.
+    time_enrollment = json.loads(time_authority_enrollment_path.read_text())
+    time_authority_id = str(time_enrollment.get("authority_id", "")).strip()
     time_module = _load_time_attestation_module()
     time_result = time_module.verify(
         time_attestation_path,
@@ -226,6 +249,12 @@ def verify(
         raise ValueError("custody receipt does not bind the verified external time attestation")
     if receipt.get("time_authority_id") != time_result["authority_id"]:
         raise ValueError("custody receipt does not bind the verified time authority identity")
+    require_pinned_enrollment(
+        "time_authority",
+        time_authority_id,
+        time_authority_enrollment_path,
+        expected_time_authority_enrollment_sha256,
+    )
     externally_observed_at = parse_time(time_result["observed_at"])
     if receipt.get("human_identity_verification_method") not in {
         "in_person",

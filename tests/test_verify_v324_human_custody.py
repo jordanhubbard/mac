@@ -208,6 +208,22 @@ def main() -> None:
             capture_output=True,
         )
 
+        trust_roots_path = tmp / "trust-roots.json"
+        trust_roots_path.write_text(
+            json.dumps(
+                {
+                    "schema": custody.TRUST_ROOTS_SCHEMA,
+                    "enrollments": {
+                        "custodian:self-test-custodian": digest(enrollment_path),
+                        "witness:independent-witness": digest(witness_enrollment_path),
+                        "time_authority:independent-time-authority": digest(time_enrollment_path),
+                    },
+                },
+                indent=2,
+            )
+            + "\n"
+        )
+        custody.TRUST_ROOTS = trust_roots_path
         strict_verify = custody.verify
         witness_args = (
             witness_path,
@@ -301,7 +317,7 @@ def main() -> None:
                 *witness_args[5:],
             )
         except ValueError as exc:
-            assert "public key independent" in str(exc)
+            assert "public key independent" in str(exc) or "pinned trust root" in str(exc)
         else:
             raise AssertionError(
                 "witness sharing the custodian key under a distinct ID was accepted"
@@ -328,7 +344,7 @@ def main() -> None:
                 digest(same_key_time_enrollment_path),
             )
         except ValueError as exc:
-            assert "public key independent" in str(exc)
+            assert "public key independent" in str(exc) or "pinned trust root" in str(exc)
         else:
             raise AssertionError(
                 "time authority sharing the custodian key under a distinct ID was accepted"
@@ -761,7 +777,7 @@ def main() -> None:
         try:
             custody.verify(*verify_args[:-1], "0" * 64)
         except ValueError as exc:
-            assert "out-of-band enrolled digest" in str(exc)
+            assert "supplied digest" in str(exc)
         else:
             raise AssertionError("unenrolled artifact was accepted")
 
