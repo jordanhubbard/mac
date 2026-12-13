@@ -1,0 +1,12 @@
+{
+  "finding": "SELF_ATTESTATION_ACCEPTED_AS_HUMAN_AUTHENTICATION",
+  "observed_completed_independent_human_raters": 3,
+  "observed_ready_to_score": true,
+  "observed_status": "READY_TO_SCORE",
+  "receipt_count": 3,
+  "schema": "mac.stage4-human-auth-self-attestation-proof.v1",
+  "scope": "Synthetic fixture only; no live rater submission, answer key, training, inference, or corpus was accessed.",
+  "synthetic_claimed_human_count": 3,
+  "synthetic_process_count": 1,
+  "task_id": "task_d5236817d67a472085a5eccf9109400a"
+}
