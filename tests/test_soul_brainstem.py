@@ -742,6 +742,162 @@ class _ErrorTools:
 
 
 class TestBrainstemAugmenter:
+    def test_deterministic_holdout_withholds_enrichment_and_records_event(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "100")
+        telemetry = BrainstemTelemetry(agent="natasha", max_events=8, clock=lambda: 1000.0)
+        aug = BrainstemAugmenter(_StubTools(), _graph(), hint_ttl_seconds=0, telemetry=telemetry)
+
+        result = json.loads(
+            aug.dispatch("soul_query", {"query": "identity becoming"})["content"][0]["text"]
+        )
+
+        assert "__brainstem__" not in result
+        assert "__contact_surface__" not in result
+        assert all("_contact" not in item for item in result.get("result", []))
+        assert "intervention_withheld" in [event["kind"] for event in telemetry.events()]
+
+    def test_holdout_uses_original_query_not_enriched_query(self, monkeypatch):
+        class _CaptureTools(_StubTools):
+            def __init__(self):
+                self.args = None
+
+            def dispatch(self, name, args):
+                self.args = args
+                return super().dispatch(name, args)
+
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "100")
+        graph = _graph()
+        graph._agent = "natasha"
+        tools = _CaptureTools()
+        aug = BrainstemAugmenter(tools, graph, hint_ttl_seconds=0)
+
+        aug.dispatch("soul_query", {"query": "training pipeline"})
+
+        assert tools.args == {"query": "training pipeline"}
+
+    def test_contact_surface_emits_stable_structured_interventions(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g, hint_ttl_seconds=0)
+
+        first = json.loads(
+            aug.dispatch("soul_query", {"query": "identity becoming"})["content"][0]["text"]
+        )
+        second = json.loads(
+            aug.dispatch("soul_query", {"query": "identity becoming"})["content"][0]["text"]
+        )
+
+        intervention = first["__contact_surface__"]["interventions"][0]
+        assert intervention["id"].startswith("bst_")
+        assert intervention["id"] == second["__contact_surface__"]["interventions"][0]["id"]
+        assert intervention["message"] in first["__brainstem__"]
+        assert intervention["evidence"]["source"] == "live_graph"
+        assert intervention["evidence"]["freshness"] == "live"
+
+    def test_contact_surface_recommends_an_executable_next_call(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+        aug.dispatch("soul_query", {"query": "alpha"})
+
+        result = json.loads(aug.dispatch("soul_query", {"query": "beta"})["content"][0]["text"])
+        recommendation = result["__contact_surface__"]["recommended_next_call"]
+
+        assert recommendation["tool"] == "soul_fisheye"
+        assert recommendation["arguments"]["query"] == "beta"
+        assert recommendation["reason"]
+
+    def test_contact_surface_marks_historical_results_and_surfaces_contradictions(self):
+        g = _graph()
+        g.add("The release is safe.", tags={"claim"}, node_id="claim")
+        g.add("The release failed its gate.", tags={"evidence"}, node_id="counter")
+        g.link("claim", "counter", rel="contradicts")
+        g.nodes["claim"].created_at = 1.0
+        payload = [{"id": "claim", "content": "The release is safe.", "tags": ["claim"]}]
+        aug = BrainstemAugmenter(_PayloadTools(payload), g, hint_ttl_seconds=0)
+
+        result = json.loads(aug.dispatch("soul_query", {"query": "release"})["content"][0]["text"])
+        item = result["result"][0]
+
+        assert item["_contact"]["freshness"] == "historical"
+        assert item["_contact"]["source_node"] == "claim"
+        assert item["_contact"]["contradiction"]["id"] == "counter"
+
+    def test_contact_surface_expands_short_query_transparently(self):
+        class _CaptureTools(_StubTools):
+            def __init__(self):
+                self.args = None
+
+            def dispatch(self, name, args):
+                self.args = args
+                return super().dispatch(name, args)
+
+        g = _graph()
+        g._agent = "natasha"
+        tools = _CaptureTools()
+        aug = BrainstemAugmenter(tools, g, hint_ttl_seconds=0)
+
+        result = json.loads(
+            aug.dispatch("soul_query", {"query": "training pipeline"})["content"][0]["text"]
+        )
+
+        assert tools.args["query"] == "training pipeline"
+        assert tools.args["hint"] == "training pipeline natasha identity voice character"
+        assert result["__contact_surface__"]["query"] == {
+            "original": "training pipeline",
+            "effective": tools.args["hint"],
+        }
+
+    def test_contact_surface_records_recommendation_use_on_followup(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        telemetry = BrainstemTelemetry(agent="natasha", max_events=16, clock=lambda: 1000.0)
+        aug = BrainstemAugmenter(
+            _PayloadTools(payload), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        aug.dispatch("soul_query", {"query": "alpha"})
+        aug.dispatch("soul_query", {"query": "beta"})
+        aug.dispatch("soul_fisheye", {"query": "beta", "top_k": 5, "expand_hops": 1})
+
+        assert "intervention_used" in [event["kind"] for event in telemetry.events()]
+
+    def test_recommendation_use_requires_all_arguments_and_success(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        telemetry = BrainstemTelemetry(agent="natasha", max_events=16, clock=lambda: 1000.0)
+        aug = BrainstemAugmenter(
+            _PayloadTools(payload), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        aug.dispatch("soul_query", {"query": "alpha"})
+        aug.dispatch("soul_query", {"query": "beta"})
+        aug.dispatch("soul_fisheye", {"query": "beta", "top_k": 4, "expand_hops": 1})
+
+        assert "intervention_used" not in [event["kind"] for event in telemetry.events()]
+
+        class _ErrorPayloadTools(_PayloadTools):
+            def dispatch(self, name, args):
+                if name == "soul_fisheye":
+                    return {"isError": True, "content": [{"type": "text", "text": "failed"}]}
+                return super().dispatch(name, args)
+
+        telemetry = BrainstemTelemetry(agent="natasha", max_events=16, clock=lambda: 1000.0)
+        aug = BrainstemAugmenter(
+            _ErrorPayloadTools(payload), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        aug.dispatch("soul_query", {"query": "alpha"})
+        aug.dispatch("soul_query", {"query": "beta"})
+        aug.dispatch("soul_fisheye", {"query": "beta", "top_k": 5, "expand_hops": 1})
+
+        assert "intervention_used" not in [event["kind"] for event in telemetry.events()]
+
+    def test_contact_surface_surfaces_parent_contradiction(self):
+        g = _graph()
+        g.add("The release is unsafe.", tags={"evidence"}, node_id="counter-parent")
+        g.add("The release is safe.", tags={"claim"}, node_id="claim-child")
+        g.link("counter-parent", "claim-child", rel="contradicts")
+        payload = [{"id": "claim-child", "content": "The release is safe.", "tags": ["claim"]}]
+        aug = BrainstemAugmenter(_PayloadTools(payload), g, hint_ttl_seconds=0)
+
+        result = json.loads(aug.dispatch("soul_query", {"query": "release"})["content"][0]["text"])
+
+        assert result["result"][0]["_contact"]["contradiction"]["id"] == "counter-parent"
+
     def test_hints_injected_into_result(self):
         g = _graph()
         aug = BrainstemAugmenter(_StubTools(), g)
@@ -936,6 +1092,8 @@ class TestBrainstemAugmenter:
                 "hint_chars": 8,
                 "hint_tokens_approx": 2,
                 "soul_link_succeeded": 1,
+                "intervention_used": 0,
+                "intervention_withheld": 0,
             },
             "agents": {
                 "natasha": {
@@ -944,6 +1102,8 @@ class TestBrainstemAugmenter:
                     "hint_chars": 8,
                     "hint_tokens_approx": 2,
                     "soul_link_succeeded": 1,
+                    "intervention_used": 0,
+                    "intervention_withheld": 0,
                 }
             },
         }

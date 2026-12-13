@@ -23,6 +23,7 @@ Every hint has a condition. When false: nothing.
 from __future__ import annotations
 
 import atexit
+import hashlib
 import json
 import math
 import os
@@ -88,7 +89,15 @@ def _iso_utc(epoch: float) -> str:
 class BrainstemTelemetry:
     """Bounded process buffer with optional batched fleet-Postgres persistence."""
 
-    _KINDS = frozenset({"hint_emitted", "hint_suppressed_duplicate", "soul_link_succeeded"})
+    _KINDS = frozenset(
+        {
+            "hint_emitted",
+            "hint_suppressed_duplicate",
+            "soul_link_succeeded",
+            "intervention_used",
+            "intervention_withheld",
+        }
+    )
     _CREATE_TABLE_SQL = """CREATE TABLE IF NOT EXISTS mac_brainstem_events (
         observed_at timestamptz NOT NULL, agent text NOT NULL,
         kind text NOT NULL, hint_chars integer NOT NULL DEFAULT 0,
@@ -237,6 +246,8 @@ class BrainstemTelemetry:
             "hint_chars": 0,
             "hint_tokens_approx": 0,
             "soul_link_succeeded": 0,
+            "intervention_used": 0,
+            "intervention_withheld": 0,
         }
 
     def summary(
@@ -1123,8 +1134,95 @@ class BrainstemAugmenter:
         self._monotonic = monotonic
         self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
         self._recent_result_queries: Dict[Tuple[str, ...], str] = {}
+        self._pending_recommendation: Optional[Dict[str, Any]] = None
         self._hint_generation_failures = 0
         self.telemetry = telemetry or BrainstemTelemetry(graph=graph)
+
+    @staticmethod
+    def _intervention_id(message: str) -> str:
+        return "bst_" + hashlib.sha256(message.encode("utf-8")).hexdigest()[:12]
+
+    @staticmethod
+    def _holdout(name: str, args: Dict[str, Any]) -> bool:
+        try:
+            percent = max(
+                0, min(100, int(os.environ.get("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")))
+            )
+        except ValueError:
+            percent = 0
+        if not percent:
+            return False
+        key = json.dumps([name, args], sort_keys=True, default=str).encode("utf-8")
+        return int(hashlib.sha256(key).hexdigest()[:8], 16) % 100 < percent
+
+    def _expand_query(
+        self, name: str, args: Dict[str, Any]
+    ) -> Tuple[Dict[str, Any], Optional[Dict]]:
+        # Preserve the caller's primary query. soul_query already has a
+        # secondary hint channel for broadening recall transparently.
+        if name != "soul_query":
+            return args, None
+        original = str(args.get("query") or "").strip()
+        if not original or len(original.split()) > 3 or args.get("hint"):
+            return args, None
+        agent = str(getattr(self._graph, "_agent", "") or "").strip().lower()
+        if not agent:
+            return args, None
+        effective = f"{original} {agent} identity voice character"
+        expanded = dict(args)
+        expanded["hint"] = effective
+        return expanded, {"original": original, "effective": effective}
+
+    def _annotate_items(self, payload: Any) -> None:
+        now = time.time()
+        for item in self._payload_items(payload):
+            node_id = str(item.get("id") or "")
+            node = getattr(self._graph, "nodes", {}).get(node_id)
+            if node is None:
+                continue
+            created = getattr(node, "created_at", now)
+            if not isinstance(created, (int, float)):
+                try:
+                    created = datetime.fromisoformat(
+                        str(created).replace("Z", "+00:00")
+                    ).timestamp()
+                except (TypeError, ValueError):
+                    created = now
+            contact: Dict[str, Any] = {
+                "source_node": node_id,
+                "freshness": "historical" if now - float(created) > 30 * 86400 else "recent",
+                "provenance": list(getattr(node, "parents", []) or []),
+            }
+            for child_id in list(getattr(node, "children", []) or []):
+                child = getattr(self._graph, "nodes", {}).get(child_id)
+                if child and child.metadata.get("parent_rels", {}).get(node_id) == "contradicts":
+                    contact["contradiction"] = {
+                        "id": child.id,
+                        "content": child.content[:240],
+                    }
+                    break
+            if "contradiction" not in contact:
+                for parent_id in list(getattr(node, "parents", []) or []):
+                    parent = getattr(self._graph, "nodes", {}).get(parent_id)
+                    relation = node.metadata.get("parent_rels", {}).get(parent_id)
+                    if parent and relation == "contradicts":
+                        contact["contradiction"] = {
+                            "id": parent.id,
+                            "content": parent.content[:240],
+                        }
+                        break
+            item["_contact"] = contact
+
+    @staticmethod
+    def _recommendation(name: str, args: Dict[str, Any], hints: List[str]) -> Optional[Dict]:
+        query = str(args.get("query") or "").strip()
+        if query and any("retrieval loop" in hint.lower() for hint in hints):
+            return {
+                "tool": "soul_fisheye",
+                "arguments": {"query": query, "top_k": 5, "expand_hops": 1},
+                "reason": "A different query returned the same ordered nodes; expand the graph neighborhood.",
+            }
+        return None
 
     def diagnostics(self) -> Dict[str, Any]:
         """Return bounded local counters without adding noise to normal tool results."""
@@ -1219,12 +1317,29 @@ class BrainstemAugmenter:
         return self.telemetry.summary(days=days, now=stable_window_end)
 
     def dispatch(self, name: str, args: Dict) -> Dict:
-        result = self._tools.dispatch(name, args)
+        original_args = dict(args)
+        holdout = self._holdout(name, original_args)
+        if holdout:
+            effective_args, query_expansion = original_args, None
+        else:
+            effective_args, query_expansion = self._expand_query(name, original_args)
+        expected = self._pending_recommendation
+        follows_recommendation = bool(
+            expected
+            and name == expected["tool"]
+            and all(original_args.get(key) == value for key, value in expected["arguments"].items())
+        )
+        result = self._tools.dispatch(name, effective_args)
         payload: Any = None
         try:
             payload = json.loads(result["content"][0]["text"])
+            if not holdout:
+                self._annotate_items(payload)
         except Exception:
             pass
+        if follows_recommendation and not result.get("isError"):
+            self.telemetry.record("intervention_used")
+            self._pending_recommendation = None
         if name == "soul_summary":
             try:
                 if isinstance(payload, dict):
@@ -1234,30 +1349,58 @@ class BrainstemAugmenter:
                         "result": payload,
                         "brainstem_telemetry_7d": self.telemetry_summary(),
                     }
-                result["content"][0]["text"] = json.dumps(payload)
             except Exception:
                 pass
         try:
-            generated = self._get_hints(name, args) + self._result_hints(name, args, payload)
+            generated = self._get_hints(name, effective_args) + self._result_hints(
+                name, original_args, payload
+            )
             hints = self._suppress_repeated_hints(generated)
         except Exception:
             self._hint_generation_failures += 1
             hints = []  # Never let brainstem crash the agent
+        if holdout:
+            self.telemetry.record(
+                "intervention_withheld", hint_chars=sum(len(hint) for hint in hints)
+            )
+            hints = []
         try:
             if name == "soul_link" and self._successful_link(result, payload):
                 self.telemetry.record("soul_link_succeeded")
         except Exception:
             pass
-        if hints and "content" in result:
-            try:
-                if isinstance(payload, dict):
-                    augmented = {**payload, "__brainstem__": hints}
-                else:
-                    augmented = {"result": payload, "__brainstem__": hints}
-                result["content"][0]["text"] = json.dumps(augmented)
+        try:
+            contact: Dict[str, Any] = {
+                "schema": "mac.contact-surface.v1",
+                "interventions": [
+                    {
+                        "id": self._intervention_id(hint),
+                        "message": hint,
+                        "evidence": {"source": "live_graph", "freshness": "live"},
+                    }
+                    for hint in hints
+                ],
+            }
+            recommendation = self._recommendation(name, original_args, hints)
+            if recommendation:
+                contact["recommended_next_call"] = recommendation
+                self._pending_recommendation = recommendation
+            if query_expansion:
+                contact["query"] = query_expansion
+            if isinstance(payload, dict):
+                augmented: Any = {**payload}
+            elif not (hints or recommendation or query_expansion):
+                augmented = payload
+            else:
+                augmented = {"result": payload}
+            if hints:
+                augmented["__brainstem__"] = hints
                 self.telemetry.record("hint_emitted", hint_chars=sum(len(hint) for hint in hints))
-            except Exception:
-                pass  # Never break a tool call
+            if hints or recommendation or query_expansion:
+                augmented["__contact_surface__"] = contact
+            result["content"][0]["text"] = json.dumps(augmented)
+        except Exception:
+            pass  # Never break a tool call
         return result
 
     def _get_hints(self, name: str, args: Dict) -> List[str]:
