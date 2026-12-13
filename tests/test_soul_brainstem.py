@@ -812,6 +812,52 @@ class TestBrainstemAugmenter:
             )
         }
 
+    def test_cross_episode_followup_cannot_credit_treatment_to_control(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "50")
+        telemetry = BrainstemTelemetry(graph=_graph())
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        wrapper = BrainstemAugmenter(
+            _PayloadTools(payload), _graph(), telemetry=telemetry, hint_ttl_seconds=0
+        )
+        wrapper.dispatch(
+            "soul_query",
+            {"query": "alpha", "__contact_surface_experiment__": {"episode_id": "episode-0"}},
+        )
+        treatment = json.loads(
+            wrapper.dispatch(
+                "soul_query",
+                {"query": "beta", "__contact_surface_experiment__": {"episode_id": "episode-0"}},
+            )["content"][0]["text"]
+        )
+        recommendation = treatment["__contact_surface__"]["recommended_next_call"]
+
+        control = json.loads(
+            wrapper.dispatch(
+                recommendation["tool"],
+                {
+                    **recommendation["arguments"],
+                    "__contact_surface_experiment__": {"episode_id": "episode-1"},
+                },
+            )["content"][0]["text"]
+        )
+
+        assert treatment["__contact_surface__"]["experiment"]["arm"] == "treatment"
+        assert control["__contact_surface__"]["experiment"]["arm"] == "control"
+        assert "outcome" not in control["__contact_surface__"]
+        assert "outcome_observed" not in [event["kind"] for event in telemetry.events()]
+
+    def test_control_list_response_exposes_assignment_metadata(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "100")
+        payload = [{"id": "n1", "content": "x", "tags": []}]
+        wrapper = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        returned = json.loads(
+            wrapper.dispatch("soul_by_tag", {"tag": "novel-tag"})["content"][0]["text"]
+        )
+
+        assert returned["result"] == payload
+        assert returned["__contact_surface__"]["experiment"]["arm"] == "control"
+
     def test_deterministic_holdout_withholds_enrichment_and_records_event(self, monkeypatch):
         monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "100")
         telemetry = BrainstemTelemetry(agent="natasha", max_events=8, clock=lambda: 1000.0)

@@ -1374,6 +1374,7 @@ class BrainstemAugmenter:
         expected = self._pending_recommendation
         follows_recommendation = bool(
             expected
+            and expected.get("_assignment_id") == experiment["assignment_id"]
             and name == expected["tool"]
             and all(original_args.get(key) == value for key, value in expected["arguments"].items())
         )
@@ -1444,21 +1445,31 @@ class BrainstemAugmenter:
                 intervention_id = self._intervention_id("\n".join(hints))
                 recommendation = {**recommendation, "intervention_id": intervention_id}
                 contact["recommended_next_call"] = recommendation
-                self._pending_recommendation = recommendation
+                self._pending_recommendation = {
+                    **recommendation,
+                    "_assignment_id": experiment["assignment_id"],
+                }
             if query_expansion:
                 contact["query"] = query_expansion
             if observed_outcome:
                 contact["outcome"] = observed_outcome
+            expose_contact = bool(
+                hints
+                or recommendation
+                or query_expansion
+                or observed_outcome
+                or self._holdout_percent()
+            )
             if isinstance(payload, dict):
                 augmented: Any = {**payload}
-            elif not (hints or recommendation or query_expansion):
+            elif not expose_contact:
                 augmented = payload
             else:
                 augmented = {"result": payload}
             if hints:
                 augmented["__brainstem__"] = hints
                 self.telemetry.record("hint_emitted", hint_chars=sum(len(hint) for hint in hints))
-            if hints or recommendation or query_expansion or self._holdout_percent():
+            if expose_contact:
                 augmented["__contact_surface__"] = contact
             result["content"][0]["text"] = json.dumps(augmented)
         except Exception:
