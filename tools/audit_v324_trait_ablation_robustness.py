@@ -186,13 +186,19 @@ def main() -> int:
                 v["delta"] > 0 for v in leave_one_out.values()
             ),
         },
+        "validation_eligibility": {
+            "eligible_for_character_validation": False,
+            "reason": "measure_features_overlap_the_corpus_construction_lexicon",
+            "required_replacement": (
+                "independently labeled held-out evidence with a preregistered "
+                "non-lexical or blinded-human measure"
+            ),
+        },
         "interpretation_boundary": "This tests robustness of a lexical corpus proxy, not recognizability or human attribution.",
         "training_launched": False,
         "inference_launched": False,
     }
-    report["verdict"] = (
-        "ROBUST_CORPUS_PROXY" if all(report["assertions"].values()) else "PROXY_SENSITIVE"
-    )
+    report["verdict"] = "LEXICAL_PROXY_INELIGIBLE"
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
     return 0
