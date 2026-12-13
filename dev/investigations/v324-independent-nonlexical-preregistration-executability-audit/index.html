@@ -1875,6 +1875,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#executable-repair-artifact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Executable repair artifact
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1954,6 +1965,15 @@ checker that requires those bytes.</p>
 rating, human recruitment, sealed-key access, corpus mutation, or deployment.
 The operator hold remains intact. The finding concerns protocol executability,
 not whether the 38 edited pairs exhibit the intended construct.</p>
+<h2 id="executable-repair-artifact">Executable repair artifact<a class="headerlink" href="#executable-repair-artifact" title="Permanent link">&para;</a></h2>
+<p><code>derive_verified_rows.py</code> implements the required fail-closed seam for synthetic
+audit. It accepts only closed-schema blind <code>left|right|tie</code> receipts, verifies
+packet and manifest digests, public beacon, distinct authenticated rater
+identities, and custody receipts, then derives <code>accepted|rejected|tie</code> from the
+pinned side mapping. Direct accepted-label input and substituted bindings are
+negative regressions. This artifact does not authenticate humans by itself; its
+<code>authenticated_raters</code> and <code>custody_receipts</code> inputs must come from an external
+trustworthy intake before any real execution.</p>
 
 
 
