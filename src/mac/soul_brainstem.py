@@ -1185,9 +1185,9 @@ class BrainstemAugmenter:
         pinned_hot = name == "soul_hot" and all(item.get("score") == "pinned" for item in items)
         if dominant and not explicit_homogeneity and not pinned_hot:
             tag, count = dominant[0]
-            request_mentions_tag = bool(request_context) and tag.replace("-", " ") in request_context.replace(
+            request_mentions_tag = bool(request_context) and tag.replace(
                 "-", " "
-            )
+            ) in request_context.replace("-", " ")
             if count == len(items) and not request_mentions_tag:
                 hints.append(
                     f"⚠ Homogeneous retrieval: all {len(items)} results share tag '{tag}', "
