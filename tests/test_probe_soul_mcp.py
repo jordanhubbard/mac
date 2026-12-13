@@ -73,3 +73,19 @@ def test_probe_reports_broken_when_transport_closes(tmp_path: Path) -> None:
     payload = json.loads(result.stdout)
     assert payload["status"] == "broken"
     assert "transport closed" in payload["error"]
+
+
+def test_probe_times_out_when_server_never_replies(tmp_path: Path) -> None:
+    server = tmp_path / "server.py"
+    server.write_text("import time\ntime.sleep(30)\n")
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--timeout", "0.1", "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert result.returncode == 1
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "broken"
+    assert "timed out" in payload["error"]
