@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULE = ROOT / "evals/investigations/evidence/v324-nonlexical-prereg-audit/derive_verified_rows.py"
+spec = importlib.util.spec_from_file_location("v324_receipts", MODULE)
+assert spec and spec.loader
+receipts = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(receipts)
+
+
+def fixture():
+    entries = [
+        {
+            "blinded_item_id": f"blind-{rater}-{item}",
+            "item": item,
+            "rater": rater,
+            "accepted_side": "left" if (item + rater) % 2 else "right",
+        }
+        for item in range(1, 39)
+        for rater in range(1, 4)
+    ]
+    manifest = {"items": entries}
+    manifest_bytes = json.dumps(manifest, sort_keys=True, separators=(",", ":")).encode()
+    packet_bytes = b"frozen synthetic packet bytes"
+    packet_sha = hashlib.sha256(packet_bytes).hexdigest()
+    manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
+    authenticated = {f"human-{r}": f"auth-{r}" for r in range(1, 4)}
+    custody = {f"human-{r}": f"custody-{r}" for r in range(1, 4)}
+    rows = []
+    for entry in entries:
+        rater = entry["rater"]
+        rows.append(
+            {
+                "blinded_item_id": entry["blinded_item_id"],
+                "rater": rater,
+                "choice": entry["accepted_side"],
+                "reason_code": "boundary-stated",
+                "confidence": "high",
+                "rater_identity": f"human-{rater}",
+                "authentication_receipt": f"auth-{rater}",
+                "packet_sha256": packet_sha,
+                "manifest_sha256": manifest_sha,
+                "beacon": "public-beacon-1",
+                "custody_receipt": f"custody-{rater}",
+            }
+        )
+    kwargs = dict(
+        packet_bytes=packet_bytes,
+        manifest_bytes=manifest_bytes,
+        expected_packet_sha256=packet_sha,
+        expected_manifest_sha256=manifest_sha,
+        expected_beacon="public-beacon-1",
+        authenticated_raters=authenticated,
+        custody_receipts=custody,
+    )
+    return rows, manifest, kwargs
+
+
+def test_derives_labels_from_blind_choices_and_pinned_side_mapping() -> None:
+    rows, manifest, kwargs = fixture()
+    result = receipts.derive_verified_rows(rows, manifest, **kwargs)
+    assert len(result) == 114
+    assert all(row["choice"] == "accepted" for row in result)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("choice", "accepted"),
+        ("beacon", "substituted"),
+        ("authentication_receipt", "self-attested"),
+        ("custody_receipt", "wrong"),
+    ],
+)
+def test_rejects_direct_labels_and_unbound_evidence(field: str, value: str) -> None:
+    rows, manifest, kwargs = fixture()
+    rows[0][field] = value
+    with pytest.raises(ValueError):
+        receipts.derive_verified_rows(rows, manifest, **kwargs)
+
+
+def test_rejects_packet_manifest_and_rater_substitution() -> None:
+    rows, manifest, kwargs = fixture()
+    for mutation in ("packet_sha256", "manifest_sha256", "rater_identity"):
+        changed = [dict(row) for row in rows]
+        changed[0][mutation] = "0" * 64 if mutation != "rater_identity" else "human-2"
+        with pytest.raises(ValueError):
+            receipts.derive_verified_rows(changed, manifest, **kwargs)
+
+
+def test_rejects_missing_duplicate_and_extra_fields() -> None:
+    rows, manifest, kwargs = fixture()
+    with pytest.raises(ValueError):
+        receipts.derive_verified_rows(rows[:-1], manifest, **kwargs)
+    duplicate = rows[:-1] + [dict(rows[0])]
+    with pytest.raises(ValueError):
+        receipts.derive_verified_rows(duplicate, manifest, **kwargs)
+    extra = [dict(row) for row in rows]
+    extra[0]["accepted_label"] = "accepted"
+    with pytest.raises(ValueError):
+        receipts.derive_verified_rows(extra, manifest, **kwargs)
