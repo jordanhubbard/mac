@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import argparse
+import json
+import selectors
+import subprocess
+import sys
+
+
+def classify(*, process_running: bool, probe_ok: bool) -> str:
+    if probe_ok:
+        return "healthy_active" if process_running else "healthy_lazy"
+    return "broken"
+
+
+def request(
+    process: subprocess.Popen[str],
+    request_id: int,
+    method: str,
+    params: dict,
+    *,
+    timeout: float,
+) -> dict:
+    assert process.stdin is not None and process.stdout is not None
+    process.stdin.write(
+        json.dumps({"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}) + "\n"
+    )
+    process.stdin.flush()
+    selector = selectors.DefaultSelector()
+    selector.register(process.stdout, selectors.EVENT_READ)
+    try:
+        if not selector.select(timeout):
+            raise RuntimeError(f"MCP request {method} timed out after {timeout:g}s")
+    finally:
+        selector.close()
+    line = process.stdout.readline()
+    if not line:
+        raise RuntimeError("MCP transport closed before replying")
+    reply = json.loads(line)
+    if "error" in reply:
+        raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
+    return reply["result"]
+
+
+def tool_text(result: dict) -> object:
+    content = result.get("content", [])
+    if not content or content[0].get("type") != "text":
+        raise RuntimeError("MCP tool returned no text content")
+    return json.loads(content[0]["text"])
+
+
+def process_running() -> bool:
+    result = subprocess.run(
+        ["pgrep", "-f", "[m]ac.soul_mcp"], capture_output=True, text=True, check=False
+    )
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def probe(command: list[str], *, timeout: float = 5.0) -> dict:
+    running = process_running()
+    process = subprocess.Popen(
+        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+    )
+    try:
+        initialized = request(process, 1, "initialize", {}, timeout=timeout)
+        if not initialized.get("protocolVersion"):
+            raise RuntimeError("initialize response omitted protocolVersion")
+        tools = request(process, 2, "tools/list", {}, timeout=timeout)
+        names = {tool.get("name") for tool in tools.get("tools", [])}
+        if "soul_summary" not in names:
+            raise RuntimeError("missing required tool: soul_summary")
+        summary = tool_text(
+            request(
+                process,
+                3,
+                "tools/call",
+                {"name": "soul_summary", "arguments": {}},
+                timeout=timeout,
+            )
+        )
+        if not isinstance(summary, dict):
+            raise RuntimeError("soul_summary returned a non-object payload")
+        return {
+            "initialize": "ok",
+            "process_running": running,
+            "status": classify(process_running=running, probe_ok=True),
+            "summary": summary,
+            "tools": "ok",
+        }
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            process.kill()
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Probe a soul MCP stdio command end to end.")
+    parser.add_argument("--timeout", type=float, default=5.0)
+    parser.add_argument("command", nargs=argparse.REMAINDER)
+    args = parser.parse_args()
+    command = args.command[1:] if args.command[:1] == ["--"] else args.command
+    if not command:
+        parser.error("a command is required after --")
+    try:
+        if args.timeout <= 0:
+            parser.error("--timeout must be positive")
+        print(json.dumps(probe(command, timeout=args.timeout), sort_keys=True))
+    except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as exc:
+        print(json.dumps({"error": str(exc), "status": "broken"}, sort_keys=True))
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
