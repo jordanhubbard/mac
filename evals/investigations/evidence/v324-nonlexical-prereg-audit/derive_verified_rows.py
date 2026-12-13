@@ -7,6 +7,9 @@ import hashlib
 import json
 from typing import Any
 
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
 CHOICES = {"left", "right", "tie"}
 REASON_CODES = {
     "unsupported-escalation-avoided",
@@ -46,6 +49,21 @@ def _require_sha(value: Any, name: str) -> str:
     except ValueError as exc:
         raise ValueError(f"{name} must be a SHA-256 hex digest") from exc
     return value.lower()
+
+
+def canonical_authentication_message(receipt: dict[str, Any]) -> bytes:
+    """Return the canonical bytes an enrolled rater must sign."""
+    signed = {key: receipt[key] for key in sorted(RECEIPT_FIELDS - {"authentication_receipt"})}
+    return json.dumps(signed, sort_keys=True, separators=(",", ":")).encode()
+
+
+def _verify_authentication_receipt(receipt: dict[str, Any], public_key_hex: str) -> None:
+    try:
+        public_key = Ed25519PublicKey.from_public_bytes(bytes.fromhex(public_key_hex))
+        signature = bytes.fromhex(receipt["authentication_receipt"])
+        public_key.verify(signature, canonical_authentication_message(receipt))
+    except (InvalidSignature, TypeError, ValueError) as exc:
+        raise ValueError("rating receipt has an invalid authentication signature") from exc
 
 
 def derive_verified_rows(
@@ -138,8 +156,10 @@ def derive_verified_rows(
             or rater_by_identity.setdefault(identity, rater) != rater
         ):
             raise ValueError("each rater slot requires one distinct identity")
-        if authenticated_raters.get(identity) != receipt["authentication_receipt"]:
-            raise ValueError("rating receipt is not bound to authenticated rater evidence")
+        public_key = authenticated_raters.get(identity)
+        if not isinstance(public_key, str):
+            raise ValueError("rating receipt is not bound to an enrolled rater public key")
+        _verify_authentication_receipt(receipt, public_key)
         if custody_receipts.get(identity) != receipt["custody_receipt"]:
             raise ValueError("rating receipt is not bound to custody evidence")
         if receipt["packet_sha256"] != packet_sha or receipt["manifest_sha256"] != manifest_sha:

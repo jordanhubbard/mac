@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULE = ROOT / "evals/investigations/evidence/v324-nonlexical-prereg-audit/derive_verified_rows.py"
@@ -31,7 +33,16 @@ def fixture():
     packet_bytes = b"frozen synthetic packet bytes"
     packet_sha = hashlib.sha256(packet_bytes).hexdigest()
     manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
-    authenticated = {f"human-{r}": f"auth-{r}" for r in range(1, 4)}
+    signing_keys = {f"human-{r}": Ed25519PrivateKey.generate() for r in range(1, 4)}
+    authenticated = {
+        identity: key.public_key()
+        .public_bytes(
+            encoding=serialization.Encoding.Raw,
+            format=serialization.PublicFormat.Raw,
+        )
+        .hex()
+        for identity, key in signing_keys.items()
+    }
     custody = {f"human-{r}": f"custody-{r}" for r in range(1, 4)}
     rows = []
     for entry in entries:
@@ -44,13 +55,15 @@ def fixture():
                 "reason_code": "evidentiary-boundary-stated",
                 "confidence": "high",
                 "rater_identity": f"human-{rater}",
-                "authentication_receipt": f"auth-{rater}",
+                "authentication_receipt": "",
                 "packet_sha256": packet_sha,
                 "manifest_sha256": manifest_sha,
                 "beacon": "public-beacon-1",
                 "custody_receipt": f"custody-{rater}",
             }
         )
+        message = receipts.canonical_authentication_message(rows[-1])
+        rows[-1]["authentication_receipt"] = signing_keys[f"human-{rater}"].sign(message).hex()
     kwargs = dict(
         packet_bytes=packet_bytes,
         manifest_bytes=manifest_bytes,
@@ -83,6 +96,20 @@ def test_rejects_direct_labels_and_unbound_evidence(field: str, value: str) -> N
     rows, manifest, kwargs = fixture()
     rows[0][field] = value
     with pytest.raises(ValueError):
+        receipts.derive_verified_rows(rows, manifest, **kwargs)
+
+
+def test_rejects_forged_signature_even_when_identity_and_public_key_are_enrolled() -> None:
+    rows, manifest, kwargs = fixture()
+    rows[0]["choice"] = "tie"
+    with pytest.raises(ValueError, match="invalid authentication signature"):
+        receipts.derive_verified_rows(rows, manifest, **kwargs)
+
+
+def test_rejects_signature_from_a_different_enrolled_rater() -> None:
+    rows, manifest, kwargs = fixture()
+    rows[0]["rater_identity"] = "human-2"
+    with pytest.raises(ValueError, match="invalid authentication signature"):
         receipts.derive_verified_rows(rows, manifest, **kwargs)
 
 

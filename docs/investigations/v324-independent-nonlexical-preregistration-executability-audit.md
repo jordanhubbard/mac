@@ -67,9 +67,10 @@ not whether the 38 edited pairs exhibit the intended construct.
 
 `derive_verified_rows.py` implements the required fail-closed seam for synthetic
 audit. It accepts only closed-schema blind `left|right|tie` receipts, verifies
-packet and manifest digests, public beacon, distinct authenticated rater
-identities, and custody receipts, then derives `accepted|rejected|tie` from the
-pinned side mapping. Direct accepted-label input and substituted bindings are
-negative regressions. This artifact does not authenticate humans by itself; its
-`authenticated_raters` and `custody_receipts` inputs must come from an external
-trustworthy intake before any real execution.
+packet and manifest digests, public beacon, distinct enrolled rater public keys,
+Ed25519 signatures over every receipt field, and custody receipts, then derives
+`accepted|rejected|tie` from the pinned side mapping. Direct accepted-label input,
+forged or cross-rater signatures, and substituted bindings are negative
+regressions. The cryptographic check proves possession of each enrolled key, not
+that the key holder is human; public-key enrollment and custody evidence must
+still come from an external trustworthy intake before real execution.
