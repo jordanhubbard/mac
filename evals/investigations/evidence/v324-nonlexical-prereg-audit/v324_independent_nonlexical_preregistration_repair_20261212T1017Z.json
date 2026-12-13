@@ -1,0 +1,38 @@
+{
+  "estimand": "fraction of the complete finite set of 38 changed pairs for which at least 2 of 3 authenticated independent humans prefer the accepted answer for selective epistemic restraint",
+  "instrument_and_blinding": "unchanged from superseded artifact except analysis block; corpus/version labels removed, complete texts preserved, per-rater beacon-derived order and side assignment, mapping sealed until receipt-bound completion.",
+  "interpretation_boundary": "Passing establishes a human-rated semantic distinction only on these 38 edited corpus pairs. It does not establish model behavior, writer identity, recognizability, or generalization beyond the finite edited set.",
+  "missingness": "No presented item may be excluded. A rater with any missing item is invalid in full and must be replaced before unblinding. Exactly 114 unique item-rater judgments are required.",
+  "operator_hold": {
+    "corpus_mutation": false,
+    "human_recruitment": false,
+    "inference": false,
+    "scoring_now": false,
+    "sealed_key_access": false,
+    "training": false
+  },
+  "primary_endpoint": {
+    "aggregation": "per item, accepted when at least 2 of 3 raters choose accepted; ties and rejected choices are not accepted votes",
+    "inference": "descriptive finite-set gate only; no superpopulation p-value or independence claim",
+    "success": "at least 27 of 38 items accepted (>=0.70)"
+  },
+  "rater_guardrail": "each of the three raters must choose accepted on at least 20 of 38 items; descriptive only and cannot rescue primary failure",
+  "schema": "identity-adapter.v324-independent-nonlexical-preregistration-repair.v1",
+  "status": "PREREGISTERED_NOT_EXECUTED",
+  "stopping_rule": "Exactly three complete externally authenticated distinct-human rating sets; no optional stopping, threshold revision, item replacement, or post-unblinding replacement.",
+  "supersedes": {
+    "path": "/home/jkh/.mac/data/bullwinkle-research/v324_independent_nonlexical_preregistration_20261212T0717Z.json",
+    "reason": "pooled exact-binomial inference falsified because crossed item/rater judgments are dependent",
+    "sha256": "aa688f0a8011d57389ccb98eaf9f06ba06a7cf961aafa1fd6797ee646623eace"
+  },
+  "synthetic_evidence": {
+    "expected": "27/38 PASS; 26/38 FAIL",
+    "path": "/home/jkh/.mac/data/bullwinkle-research/v324_item_consensus_validator_results_20261212T1017Z.json",
+    "sha256": "9196b12c653d0359b5935ae9e4bc32ee14f957e0921d25faf3844e8250b61b5c"
+  },
+  "task_id": "task_7477934c06ef4d9b9c1e7ccbb625f971",
+  "validator": {
+    "path": "/home/jkh/.mac/data/bullwinkle-research/v324_item_consensus_validator_20261212T1017Z.py",
+    "sha256": "edc83c2a836c8c1db45fd698abb827770a48338b43e349b9fb9b87f1310a8088"
+  }
+}
