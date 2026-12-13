@@ -1041,6 +1041,20 @@ class TestBrainstemAugmenter:
         assert returned == payload
         assert not any("homogeneous" in hint.lower() for hint in hints)
 
+    def test_task_hint_requesting_dominant_domain_suppresses_homogeneity_warning(self):
+        payload = [{"id": f"n{i}", "content": "x", "tags": ["hydrology"]} for i in range(3)]
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        result = aug.dispatch(
+            "soul_query",
+            {"query": "recent observations", "hint": "compare hydrology field measurements"},
+        )
+        returned = json.loads(result["content"][0]["text"])
+        hints = returned.get("__brainstem__", []) if isinstance(returned, dict) else []
+
+        assert returned == payload
+        assert not any("homogeneous" in hint.lower() for hint in hints)
+
     def test_summary_exposes_seven_day_telemetry_without_replacing_graph_stats(self):
         telemetry = BrainstemTelemetry(agent="bullwinkle", clock=lambda: 1000.0)
         telemetry.record("hint_emitted", hint_chars=4)

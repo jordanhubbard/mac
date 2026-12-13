@@ -1172,6 +1172,9 @@ class BrainstemAugmenter:
             return []
         hints: List[str] = []
         query = str(args.get("query") or "").strip().lower()
+        request_context = " ".join(
+            str(args.get(key) or "").strip().lower() for key in ("query", "hint", "tag", "seed_id")
+        ).strip()
         tags = [
             str(tag).lower()
             for item in items
@@ -1182,8 +1185,10 @@ class BrainstemAugmenter:
         pinned_hot = name == "soul_hot" and all(item.get("score") == "pinned" for item in items)
         if dominant and not explicit_homogeneity and not pinned_hot:
             tag, count = dominant[0]
-            query_requests_tag = bool(query) and tag.replace("-", " ") in query.replace("-", " ")
-            if count == len(items) and not query_requests_tag:
+            request_mentions_tag = bool(request_context) and tag.replace(
+                "-", " "
+            ) in request_context.replace("-", " ")
+            if count == len(items) and not request_mentions_tag:
                 hints.append(
                     f"⚠ Homogeneous retrieval: all {len(items)} results share tag '{tag}', "
                     "but the query did not request that domain. Broaden or contrast the search."
