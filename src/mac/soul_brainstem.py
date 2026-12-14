@@ -1148,6 +1148,7 @@ class BrainstemAugmenter:
         monotonic: Any = time.monotonic,
         telemetry: Optional[BrainstemTelemetry] = None,
         experiment_unit_id: Optional[str] = None,
+        outcome_verifier: Any = None,
     ) -> None:
         self._tools = tools
         self._graph = graph
@@ -1157,6 +1158,7 @@ class BrainstemAugmenter:
         self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
         self._recent_result_queries: Dict[Tuple[str, ...], str] = {}
         self._pending_recommendation: Optional[Dict[str, Any]] = None
+        self._outcome_verifier = outcome_verifier
         self._experiment_unit_id = str(
             experiment_unit_id
             or os.environ.get("MAC_TASK_ID")
@@ -1422,6 +1424,27 @@ class BrainstemAugmenter:
         except Exception:
             pass
         observed_outcome = self._external_outcome(external_outcome_input, experiment)
+        if observed_outcome is not None:
+            task_matches = observed_outcome["task_id"] == experiment.get("task_id")
+            intervention_matches = (
+                experiment["arm"] == "control" and observed_outcome.get("intervention_id") is None
+            ) or (
+                experiment["arm"] == "treatment"
+                and observed_outcome.get("intervention_id")
+                and any(
+                    event.get("kind") == "intervention_used"
+                    and event.get("assignment_id") == experiment["assignment_id"]
+                    and event.get("intervention_id") == observed_outcome["intervention_id"]
+                    for event in self.telemetry.events()
+                )
+            )
+            if not (task_matches and intervention_matches and callable(self._outcome_verifier)):
+                observed_outcome = None
+            else:
+                try:
+                    observed_outcome = self._outcome_verifier(observed_outcome, experiment)
+                except Exception:
+                    observed_outcome = None
         if follows_recommendation and not result.get("isError"):
             intervention_id = str(expected.get("intervention_id") or "")
             self.telemetry.record(
