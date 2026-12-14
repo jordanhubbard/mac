@@ -503,6 +503,7 @@ def test_soul_search_fallback_when_hybrid_unavailable(monkeypatch):
     monkeypatch.setitem(sys.modules, "mac.semantic_world_search", None)
 
     g = _graph()
+    g._pg_url = "postgresql://test/graph"
     tools = SoulTools(g)
     result = tools.soul_search("RAG retrieval")
     # Fallback must NOT be an isError response
@@ -523,6 +524,7 @@ def test_soul_search_fallback_touches_nodes(monkeypatch):
     monkeypatch.setitem(sys.modules, "mac.semantic_world_search", None)
 
     g = _graph()
+    g._pg_url = "postgresql://test/graph"
     tools = SoulTools(g)
     # Reset access counts
     for n in g.nodes.values():
@@ -572,6 +574,7 @@ def test_soul_search_with_hybrid_path(monkeypatch):
     fake_module = types.ModuleType("mac.semantic_world_search")
 
     def _hybrid_search(query, **kwargs):
+        assert kwargs["db_url"] == "postgresql://test/graph"
         return fake_results
 
     fake_module.hybrid_search = _hybrid_search
@@ -581,6 +584,7 @@ def test_soul_search_with_hybrid_path(monkeypatch):
     monkeypatch.setitem(sys.modules, "mac.semantic_world_search", fake_module)
 
     g = _graph()
+    g._pg_url = "postgresql://test/graph"
     tools = SoulTools(g)
     result = tools.soul_search("RAG retrieval")
     assert not result.get("isError"), result
@@ -1429,3 +1433,23 @@ def test_main_preserves_pg_backup_and_cross_agent_flags(monkeypatch, tmp_path):
             {"soul_path": backup, "cross_agent": True},
         )
     ]
+
+
+def test_soul_search_file_graph_never_queries_fleet_database(monkeypatch):
+    from unittest.mock import Mock
+    import sys
+    import types
+
+    remote_search = Mock(return_value=[])
+    module = types.ModuleType("mac.semantic_world_search")
+    module.hybrid_search = remote_search
+    monkeypatch.setitem(sys.modules, "mac.semantic_world_search", module)
+    monkeypatch.setenv("AGENT_BRAIN_URL", "postgresql://unrelated/fleet")
+    graph = _graph()
+
+    result = SoulTools(graph).dispatch("soul_search", {"query": "urllib", "limit": 1})
+
+    remote_search.assert_not_called()
+    assert [item["id"] for item in _payload(result)] == ["l1"]
+    assert graph.nodes["l1"].access_count == 1
+    assert "_hybrid_unavailable" in result
