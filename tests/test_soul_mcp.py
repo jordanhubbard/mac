@@ -165,6 +165,7 @@ def test_contact_surface_verifier_reads_authoritative_accepted_evidence():
             return json.dumps(
                 {
                     "task_id": "task-123",
+                    "state": "completed",
                     "executor_evidence_id": "ev-456",
                     "acceptance": {
                         "status": "accepted",
@@ -191,6 +192,47 @@ def test_contact_surface_verifier_reads_authoritative_accepted_evidence():
 
     assert verifier(observed, {"task_id": "task-123"}) == observed
     assert calls == [("http://hub:8789/tasks/task-123/outcome", "Bearer worker-token", 5.0)]
+
+
+def test_contact_surface_verifier_rejects_accepted_evidence_from_noncompleted_task():
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "task_id": "task-123",
+                    "state": "reviewing",
+                    "executor_evidence_id": "ev-456",
+                    "acceptance": {
+                        "status": "accepted",
+                        "evidence_id": "ev-456",
+                    },
+                }
+            ).encode()
+
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789",
+        token="worker-token",
+        opener=lambda *_args, **_kwargs: Response(),
+    )
+
+    assert (
+        verifier(
+            {
+                "metric": "accepted_task_evidence",
+                "value": True,
+                "task_id": "task-123",
+                "evidence_id": "ev-456",
+            },
+            {"task_id": "task-123"},
+        )
+        is None
+    )
 
 
 def test_contact_surface_verifier_rejects_noncanonical_evidence():
