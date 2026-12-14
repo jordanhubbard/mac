@@ -350,7 +350,8 @@
       "src/mac/openshell_collector.py",
       "src/mac/openshell_supervisor.py",
       "src/mac/router_service.py",
-      "src/mac/slack_relay.py"
+      "src/mac/slack_relay.py",
+      "src/mac/soul_mcp.py"
     ],
     "type": "str"
   },
@@ -2197,6 +2198,7 @@
       "src/mac/reasoning_atoms.py",
       "src/mac/semantic_world_search.py",
       "src/mac/slack_relay.py",
+      "src/mac/soul_mcp.py",
       "src/mac/worker.py"
     ],
     "type": "str"
@@ -6039,7 +6041,8 @@
       "src/mac/executor_hub_io.py",
       "src/mac/executor_sandbox.py",
       "src/mac/fleet_env.py",
-      "src/mac/hermes_adapter.py"
+      "src/mac/hermes_adapter.py",
+      "src/mac/soul_mcp.py"
     ],
     "type": "str"
   },
@@ -6136,6 +6139,7 @@
       "src/mac/local_console.py",
       "src/mac/mesh_bind.py",
       "src/mac/openshell_collector.py",
+      "src/mac/soul_mcp.py",
       "src/mac/worker.py"
     ],
     "type": "str"

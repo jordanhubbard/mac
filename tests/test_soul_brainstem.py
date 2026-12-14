@@ -804,7 +804,29 @@ class TestBrainstemAugmenter:
             telemetry=telemetry,
             experiment_unit_id="episode-join",
             hint_ttl_seconds=0,
+            outcome_verifier=lambda outcome, experiment: outcome,
         )
+        wrapper.dispatch(
+            "soul_summary",
+            {"__contact_surface_experiment__": {"task_id": "task-123"}},
+        )
+        assigned = next(
+            event for event in telemetry.events() if event["kind"] == "experiment_assigned"
+        )
+        assignment_detail = {
+            key: value
+            for key, value in assigned.items()
+            if key
+            not in {
+                "kind",
+                "timestamp",
+                "timestamp_epoch",
+                "agent",
+                "hint_chars",
+                "hint_tokens_approx",
+            }
+        }
+        telemetry.record("intervention_used", **assignment_detail, intervention_id="bst-observed")
         outcome_input = {
             "metric": "accepted_task_evidence",
             "value": True,
@@ -814,9 +836,13 @@ class TestBrainstemAugmenter:
         }
 
         returned = json.loads(
-            wrapper.dispatch("soul_summary", {"__contact_surface_outcome__": outcome_input})[
-                "content"
-            ][0]["text"]
+            wrapper.dispatch(
+                "soul_summary",
+                {
+                    "__contact_surface_experiment__": {"task_id": "task-123"},
+                    "__contact_surface_outcome__": outcome_input,
+                },
+            )["content"][0]["text"]
         )
 
         assigned = next(
@@ -831,6 +857,36 @@ class TestBrainstemAugmenter:
         assert outcome["value"] is True
         assert outcome["evidence_id"] == "ev-456"
         assert returned["__contact_surface__"]["outcome"]["metric"] == "accepted_task_evidence"
+
+    def test_external_outcome_requires_authoritative_evidence_verification(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")
+        telemetry = BrainstemTelemetry(graph=_graph())
+        wrapper = BrainstemAugmenter(
+            _PayloadTools({"ok": True}),
+            _graph(),
+            telemetry=telemetry,
+            experiment_unit_id="episode-join",
+            hint_ttl_seconds=0,
+            outcome_verifier=lambda outcome, experiment: None,
+        )
+
+        returned = json.loads(
+            wrapper.dispatch(
+                "soul_summary",
+                {
+                    "__contact_surface_outcome__": {
+                        "metric": "accepted_task_evidence",
+                        "value": True,
+                        "task_id": "task-fabricated",
+                        "intervention_id": "bst-foreign",
+                        "evidence_id": "ev-fabricated",
+                    }
+                },
+            )["content"][0]["text"]
+        )
+
+        assert "outcome_observed" not in [event["kind"] for event in telemetry.events()]
+        assert "outcome" not in returned["__contact_surface__"]
 
     def test_cross_episode_followup_cannot_credit_treatment_to_control(self, monkeypatch):
         monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "50")
