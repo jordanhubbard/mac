@@ -354,3 +354,31 @@ class TestModuleStructure:
 
         field_names = {f.name for f in dataclasses.fields(SearchResult)}
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
+
+
+@pytest.mark.parametrize("agent", [None, "test_agent"])
+def test_semantic_agent_filter_binds_parameters_in_sql_order(agent):
+    sws = _sws()
+    driver, connection = _make_psycopg2_mock([])
+    with (
+        patch.object(sws, "psycopg2", driver),
+        patch.object(sws, "_HAS_PSYCOPG2", True),
+        patch.object(sws, "_embed", return_value=[0.1, 0.2]),
+    ):
+        assert (
+            sws.semantic_search(
+                "retrieval",
+                agent=agent,
+                limit=3,
+                db_url="postgresql://test/db",
+                token="test_token",
+            )
+            == []
+        )
+    sql, params = connection.cursor.return_value.execute.call_args.args
+    if agent:
+        assert sql.index("AND agent = %s") < sql.index("ORDER BY embedding <=> %s::vector")
+    else:
+        assert "AND agent = %s" not in sql
+    assert params == ["[0.1,0.2]"] + ([agent] if agent else []) + ["[0.1,0.2]", 3]
+    connection.close.assert_called_once()
