@@ -742,6 +742,142 @@ class _ErrorTools:
 
 
 class TestBrainstemAugmenter:
+    def test_holdout_assignment_is_episode_stable_and_query_independent(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "50")
+        tools = _StubTools()
+        wrapper = BrainstemAugmenter(tools, _graph(), experiment_unit_id="episode-stable")
+
+        first = json.loads(
+            wrapper.dispatch("soul_search", {"query": "alpha"})["content"][0]["text"]
+        )
+        second = json.loads(
+            wrapper.dispatch("soul_related", {"query": "unrelated"})["content"][0]["text"]
+        )
+
+        first_assignment = first["__contact_surface__"]["experiment"]
+        second_assignment = second["__contact_surface__"]["experiment"]
+        assert first_assignment == second_assignment
+        assert first_assignment["episode_id"] == "episode-stable"
+        assert first_assignment["assignment_id"].startswith("csa_")
+
+    def test_holdout_assignments_are_balanced_and_replayable(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "50")
+        assignments = [BrainstemAugmenter._holdout(f"episode-{index}") for index in range(1000)]
+        replay = [BrainstemAugmenter._holdout(f"episode-{index}") for index in range(1000)]
+
+        assert assignments == replay
+        assert 450 <= sum(assignments) <= 550
+
+    def test_successful_recommended_call_is_exposure_not_external_outcome(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")
+        telemetry = BrainstemTelemetry(graph=_graph())
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        wrapper = BrainstemAugmenter(
+            _PayloadTools(payload),
+            _graph(),
+            telemetry=telemetry,
+            experiment_unit_id="episode-join",
+            hint_ttl_seconds=0,
+        )
+        wrapper.dispatch("soul_query", {"query": "identity"})
+        second = json.loads(
+            wrapper.dispatch("soul_query", {"query": "becoming"})["content"][0]["text"]
+        )
+        recommendation = second["__contact_surface__"]["recommended_next_call"]
+        followup = json.loads(
+            wrapper.dispatch(recommendation["tool"], recommendation["arguments"])["content"][0][
+                "text"
+            ]
+        )
+
+        kinds = [event["kind"] for event in telemetry.events()]
+        assert "intervention_used" in kinds
+        assert "outcome_observed" not in kinds
+        assert "outcome" not in followup["__contact_surface__"]
+
+    def test_explicit_external_outcome_shares_assignment_join_keys(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")
+        telemetry = BrainstemTelemetry(graph=_graph())
+        wrapper = BrainstemAugmenter(
+            _PayloadTools({"ok": True}),
+            _graph(),
+            telemetry=telemetry,
+            experiment_unit_id="episode-join",
+            hint_ttl_seconds=0,
+        )
+        outcome_input = {
+            "metric": "accepted_task_evidence",
+            "value": True,
+            "task_id": "task-123",
+            "intervention_id": "bst-observed",
+            "evidence_id": "ev-456",
+        }
+
+        returned = json.loads(
+            wrapper.dispatch("soul_summary", {"__contact_surface_outcome__": outcome_input})[
+                "content"
+            ][0]["text"]
+        )
+
+        assigned = next(
+            event for event in telemetry.events() if event["kind"] == "experiment_assigned"
+        )
+        outcome = next(event for event in telemetry.events() if event["kind"] == "outcome_observed")
+        assert assigned["assignment_id"] == outcome["assignment_id"]
+        assert outcome["episode_id"] == "episode-join"
+        assert outcome["task_id"] == "task-123"
+        assert outcome["intervention_id"] == "bst-observed"
+        assert outcome["metric"] == "accepted_task_evidence"
+        assert outcome["value"] is True
+        assert outcome["evidence_id"] == "ev-456"
+        assert returned["__contact_surface__"]["outcome"]["metric"] == "accepted_task_evidence"
+
+    def test_cross_episode_followup_cannot_credit_treatment_to_control(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "50")
+        telemetry = BrainstemTelemetry(graph=_graph())
+        payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
+        wrapper = BrainstemAugmenter(
+            _PayloadTools(payload), _graph(), telemetry=telemetry, hint_ttl_seconds=0
+        )
+        wrapper.dispatch(
+            "soul_query",
+            {"query": "alpha", "__contact_surface_experiment__": {"episode_id": "episode-0"}},
+        )
+        treatment = json.loads(
+            wrapper.dispatch(
+                "soul_query",
+                {"query": "beta", "__contact_surface_experiment__": {"episode_id": "episode-0"}},
+            )["content"][0]["text"]
+        )
+        recommendation = treatment["__contact_surface__"]["recommended_next_call"]
+
+        control = json.loads(
+            wrapper.dispatch(
+                recommendation["tool"],
+                {
+                    **recommendation["arguments"],
+                    "__contact_surface_experiment__": {"episode_id": "episode-1"},
+                },
+            )["content"][0]["text"]
+        )
+
+        assert treatment["__contact_surface__"]["experiment"]["arm"] == "treatment"
+        assert control["__contact_surface__"]["experiment"]["arm"] == "control"
+        assert "outcome" not in control["__contact_surface__"]
+        assert "outcome_observed" not in [event["kind"] for event in telemetry.events()]
+
+    def test_control_list_response_exposes_assignment_metadata(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "100")
+        payload = [{"id": "n1", "content": "x", "tags": []}]
+        wrapper = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        returned = json.loads(
+            wrapper.dispatch("soul_by_tag", {"tag": "novel-tag"})["content"][0]["text"]
+        )
+
+        assert returned["result"] == payload
+        assert returned["__contact_surface__"]["experiment"]["arm"] == "control"
+
     def test_deterministic_holdout_withholds_enrichment_and_records_event(self, monkeypatch):
         monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "100")
         telemetry = BrainstemTelemetry(agent="natasha", max_events=8, clock=lambda: 1000.0)
@@ -752,7 +888,7 @@ class TestBrainstemAugmenter:
         )
 
         assert "__brainstem__" not in result
-        assert "__contact_surface__" not in result
+        assert result["__contact_surface__"]["experiment"]["arm"] == "control"
         assert all("_contact" not in item for item in result.get("result", []))
         assert "intervention_withheld" in [event["kind"] for event in telemetry.events()]
 
@@ -1050,13 +1186,17 @@ class TestBrainstemAugmenter:
         aug.dispatch("soul_link", {"parent_id": "a1", "child_id": "i1"})
 
         events = telemetry.events()
-        assert [event["kind"] for event in events] == [
+        behavior_events = [
+            event["kind"] for event in events if event["kind"] != "experiment_assigned"
+        ]
+        assert behavior_events == [
             "hint_emitted",
             "hint_suppressed_duplicate",
             "soul_link_succeeded",
         ]
-        assert events[0]["agent"] == "rocky"
-        assert events[0]["hint_chars"] > 0
+        emitted = next(event for event in events if event["kind"] == "hint_emitted")
+        assert emitted["agent"] == "rocky"
+        assert emitted["hint_chars"] > 0
         assert events[0]["hint_tokens_approx"] == (events[0]["hint_chars"] + 3) // 4
 
     def test_string_soul_summary_exposes_seven_day_telemetry(self):

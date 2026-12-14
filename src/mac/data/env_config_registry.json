@@ -5495,6 +5495,7 @@
       "src/mac/executor_sandbox.py",
       "src/mac/prompt_master.py",
       "src/mac/router_app.py",
+      "src/mac/soul_brainstem.py",
       "src/mac/worker_subprocess.py"
     ],
     "type": "str"

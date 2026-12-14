@@ -96,6 +96,8 @@ class BrainstemTelemetry:
             "soul_link_succeeded",
             "intervention_used",
             "intervention_withheld",
+            "experiment_assigned",
+            "outcome_observed",
         }
     )
     _CREATE_TABLE_SQL = """CREATE TABLE IF NOT EXISTS mac_brainstem_events (
@@ -161,6 +163,25 @@ class BrainstemTelemetry:
                 "kind": kind,
                 "hint_chars": chars,
                 "hint_tokens_approx": (chars + 3) // 4,
+                **{
+                    key: value
+                    for key, value in detail.items()
+                    if key != "hint_chars"
+                    and key
+                    in {
+                        "schema",
+                        "assignment_id",
+                        "episode_id",
+                        "task_id",
+                        "arm",
+                        "assigned",
+                        "intervention_id",
+                        "outcome",
+                        "metric",
+                        "value",
+                        "evidence_id",
+                    }
+                },
             }
             with self._lock:
                 self._events.append(event)
@@ -1126,6 +1147,7 @@ class BrainstemAugmenter:
         hint_ttl_seconds: float = 300.0,
         monotonic: Any = time.monotonic,
         telemetry: Optional[BrainstemTelemetry] = None,
+        experiment_unit_id: Optional[str] = None,
     ) -> None:
         self._tools = tools
         self._graph = graph
@@ -1135,6 +1157,12 @@ class BrainstemAugmenter:
         self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
         self._recent_result_queries: Dict[Tuple[str, ...], str] = {}
         self._pending_recommendation: Optional[Dict[str, Any]] = None
+        self._experiment_unit_id = str(
+            experiment_unit_id
+            or os.environ.get("MAC_TASK_ID")
+            or os.environ.get("HERMES_SESSION_ID")
+            or f"process-{os.getpid()}"
+        )
         self._hint_generation_failures = 0
         self.telemetry = telemetry or BrainstemTelemetry(graph=graph)
 
@@ -1143,17 +1171,37 @@ class BrainstemAugmenter:
         return "bst_" + hashlib.sha256(message.encode("utf-8")).hexdigest()[:12]
 
     @staticmethod
-    def _holdout(name: str, args: Dict[str, Any]) -> bool:
+    def _holdout_percent() -> int:
         try:
-            percent = max(
-                0, min(100, int(os.environ.get("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")))
-            )
+            return max(0, min(100, int(os.environ.get("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0"))))
         except ValueError:
-            percent = 0
+            return 0
+
+    @classmethod
+    def _holdout(cls, experiment_unit_id: str) -> bool:
+        """Assign one replayable arm per episode, independent of tool or query content."""
+        percent = cls._holdout_percent()
         if not percent:
             return False
-        key = json.dumps([name, args], sort_keys=True, default=str).encode("utf-8")
-        return int(hashlib.sha256(key).hexdigest()[:8], 16) % 100 < percent
+        digest = hashlib.sha256(f"contact-surface-v1:{experiment_unit_id}".encode()).digest()
+        return int.from_bytes(digest[:8], "big") % 100 < percent
+
+    def _experiment(self, context: Any = None) -> Dict[str, Any]:
+        supplied = context if isinstance(context, dict) else {}
+        episode_id = str(supplied.get("episode_id") or self._experiment_unit_id)
+        task_id = str(supplied.get("task_id") or os.environ.get("MAC_TASK_ID") or "")
+        holdout = self._holdout(episode_id)
+        assignment_id = (
+            "csa_" + hashlib.sha256(f"contact-surface-v1:{episode_id}".encode()).hexdigest()[:12]
+        )
+        return {
+            "schema": "mac.contact-surface-experiment.v1",
+            "assignment_id": assignment_id,
+            "episode_id": episode_id,
+            "task_id": task_id or None,
+            "arm": "control" if holdout else "treatment",
+            "assigned": True,
+        }
 
     def _expand_query(
         self, name: str, args: Dict[str, Any]
@@ -1316,9 +1364,44 @@ class BrainstemAugmenter:
         stable_window_end = now - (now % 86400) + 86400
         return self.telemetry.summary(days=days, now=stable_window_end)
 
+    @staticmethod
+    def _external_outcome(value: Any, experiment: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Validate a caller-observed result; tool success alone is never efficacy."""
+        if not isinstance(value, dict):
+            return None
+        metric = value.get("metric")
+        task_id = value.get("task_id")
+        evidence_id = value.get("evidence_id")
+        if metric not in {
+            "accepted_task_evidence",
+            "turns_to_resolution",
+            "retrieval_to_decision",
+        }:
+            return None
+        if not all(isinstance(item, str) and item.strip() for item in (task_id, evidence_id)):
+            return None
+        observed = value.get("value")
+        if isinstance(observed, (dict, list)) or observed is None:
+            return None
+        intervention_id = value.get("intervention_id")
+        if intervention_id is not None and not isinstance(intervention_id, str):
+            return None
+        return {
+            **experiment,
+            "task_id": task_id.strip(),
+            "intervention_id": intervention_id.strip() if intervention_id else None,
+            "metric": metric,
+            "value": observed,
+            "evidence_id": evidence_id.strip(),
+        }
+
     def dispatch(self, name: str, args: Dict) -> Dict:
         original_args = dict(args)
-        holdout = self._holdout(name, original_args)
+        experiment_context = original_args.pop("__contact_surface_experiment__", None)
+        external_outcome_input = original_args.pop("__contact_surface_outcome__", None)
+        experiment = self._experiment(experiment_context)
+        holdout = experiment["arm"] == "control"
+        self.telemetry.record("experiment_assigned", **experiment)
         if holdout:
             effective_args, query_expansion = original_args, None
         else:
@@ -1326,6 +1409,7 @@ class BrainstemAugmenter:
         expected = self._pending_recommendation
         follows_recommendation = bool(
             expected
+            and expected.get("_assignment_id") == experiment["assignment_id"]
             and name == expected["tool"]
             and all(original_args.get(key) == value for key, value in expected["arguments"].items())
         )
@@ -1337,9 +1421,17 @@ class BrainstemAugmenter:
                 self._annotate_items(payload)
         except Exception:
             pass
+        observed_outcome = self._external_outcome(external_outcome_input, experiment)
         if follows_recommendation and not result.get("isError"):
-            self.telemetry.record("intervention_used")
+            intervention_id = str(expected.get("intervention_id") or "")
+            self.telemetry.record(
+                "intervention_used",
+                **experiment,
+                intervention_id=intervention_id or None,
+            )
             self._pending_recommendation = None
+        if observed_outcome is not None:
+            self.telemetry.record("outcome_observed", **observed_outcome)
         if name == "soul_summary":
             try:
                 if isinstance(payload, dict):
@@ -1372,6 +1464,7 @@ class BrainstemAugmenter:
         try:
             contact: Dict[str, Any] = {
                 "schema": "mac.contact-surface.v1",
+                "experiment": experiment,
                 "interventions": [
                     {
                         "id": self._intervention_id(hint),
@@ -1383,20 +1476,34 @@ class BrainstemAugmenter:
             }
             recommendation = self._recommendation(name, original_args, hints)
             if recommendation:
+                intervention_id = self._intervention_id("\n".join(hints))
+                recommendation = {**recommendation, "intervention_id": intervention_id}
                 contact["recommended_next_call"] = recommendation
-                self._pending_recommendation = recommendation
+                self._pending_recommendation = {
+                    **recommendation,
+                    "_assignment_id": experiment["assignment_id"],
+                }
             if query_expansion:
                 contact["query"] = query_expansion
+            if observed_outcome:
+                contact["outcome"] = observed_outcome
+            expose_contact = bool(
+                hints
+                or recommendation
+                or query_expansion
+                or observed_outcome
+                or self._holdout_percent()
+            )
             if isinstance(payload, dict):
                 augmented: Any = {**payload}
-            elif not (hints or recommendation or query_expansion):
+            elif not expose_contact:
                 augmented = payload
             else:
                 augmented = {"result": payload}
             if hints:
                 augmented["__brainstem__"] = hints
                 self.telemetry.record("hint_emitted", hint_chars=sum(len(hint) for hint in hints))
-            if hints or recommendation or query_expansion:
+            if expose_contact:
                 augmented["__contact_surface__"] = contact
             result["content"][0]["text"] = json.dumps(augmented)
         except Exception:
