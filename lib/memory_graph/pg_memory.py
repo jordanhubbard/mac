@@ -31,6 +31,7 @@ password-less auth.  No connection defaults are compiled in.
 import os
 import json
 import logging
+from contextlib import closing, contextmanager
 from datetime import datetime, timezone
 
 log = logging.getLogger(__name__)
@@ -81,18 +82,30 @@ def _get_conn():
     return _conn
 
 
-def _exec(sql: str, params: tuple = ()):
-    """Execute SQL against PG; returns cursor. Caller must commit."""
+@contextmanager
+def _read_cursor():
+    """Finish each read transaction and release its cursor before caching."""
+    global _conn
     conn = _get_conn()
-    cur = conn.cursor()
-    cur.execute(sql, params)
-    return cur
+    try:
+        with conn, closing(conn.cursor()) as cur:
+            yield cur
+    except Exception:
+        # A failed probe must not leave an aborted cached transaction, even
+        # when rollback itself fails because the connection was lost.
+        _conn = None
+        try:
+            conn.close()
+        except Exception:
+            pass
+        raise
 
 
 def available() -> bool:
     """True if PG is reachable right now."""
     try:
-        _exec("SELECT 1")
+        with _read_cursor() as cur:
+            cur.execute("SELECT 1")
         return True
     except Exception:
         return False
@@ -223,32 +236,31 @@ def fleet_search(query: str, limit: int = 10, agent_filter: str = None) -> list:
     Skips visibility:private nodes (they were never written here).
     """
     try:
-        conn = _get_conn()
-        cur = conn.cursor()
-        base = """
-            SELECT id, content, agent, score, pinned, tags
-            FROM soul_nodes
-            WHERE search_vec @@ plainto_tsquery('english', %s)
-        """
-        params = [query]
-        if agent_filter:
-            base += " AND agent = %s"
-            params.append(agent_filter)
-        base += " ORDER BY score DESC, ts_rank(search_vec, plainto_tsquery('english', %s)) DESC LIMIT %s"
-        params += [query, limit]
-        cur.execute(base, params)
-        rows = cur.fetchall()
-        return [
-            {
-                "id": r[0],
-                "content": r[1],
-                "agent": r[2],
-                "score": r[3],
-                "pinned": r[4],
-                "tags": r[5] or [],
-            }
-            for r in rows
-        ]
+        with _read_cursor() as cur:
+            base = """
+                SELECT id, content, agent, score, pinned, tags
+                FROM soul_nodes
+                WHERE search_vec @@ plainto_tsquery('english', %s)
+            """
+            params = [query]
+            if agent_filter:
+                base += " AND agent = %s"
+                params.append(agent_filter)
+            base += " ORDER BY score DESC, ts_rank(search_vec, plainto_tsquery('english', %s)) DESC LIMIT %s"
+            params += [query, limit]
+            cur.execute(base, params)
+            rows = cur.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "content": r[1],
+                    "agent": r[2],
+                    "score": r[3],
+                    "pinned": r[4],
+                    "tags": r[5] or [],
+                }
+                for r in rows
+            ]
     except Exception as e:
         log.warning("pg_memory fleet_search failed: %s", e)
         global _conn
@@ -259,28 +271,27 @@ def fleet_search(query: str, limit: int = 10, agent_filter: str = None) -> list:
 def fleet_top(limit: int = 20, agent_filter: str = None) -> list:
     """Top-N nodes by score across the whole fleet."""
     try:
-        conn = _get_conn()
-        cur = conn.cursor()
-        sql = "SELECT id, content, agent, score, pinned, tags FROM soul_nodes"
-        params = []
-        if agent_filter:
-            sql += " WHERE agent = %s"
-            params.append(agent_filter)
-        sql += " ORDER BY score DESC LIMIT %s"
-        params.append(limit)
-        cur.execute(sql, params)
-        rows = cur.fetchall()
-        return [
-            {
-                "id": r[0],
-                "summary": r[1][:100],
-                "agent": r[2],
-                "score": r[3],
-                "pinned": r[4],
-                "tags": r[5] or [],
-            }
-            for r in rows
-        ]
+        with _read_cursor() as cur:
+            sql = "SELECT id, content, agent, score, pinned, tags FROM soul_nodes"
+            params = []
+            if agent_filter:
+                sql += " WHERE agent = %s"
+                params.append(agent_filter)
+            sql += " ORDER BY score DESC LIMIT %s"
+            params.append(limit)
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+            return [
+                {
+                    "id": r[0],
+                    "summary": r[1][:100],
+                    "agent": r[2],
+                    "score": r[3],
+                    "pinned": r[4],
+                    "tags": r[5] or [],
+                }
+                for r in rows
+            ]
     except Exception as e:
         log.warning("pg_memory fleet_top failed: %s", e)
         global _conn
@@ -291,16 +302,15 @@ def fleet_top(limit: int = 20, agent_filter: str = None) -> list:
 def fleet_stats() -> dict:
     """Node and edge counts per agent."""
     try:
-        conn = _get_conn()
-        cur = conn.cursor()
-        cur.execute("""
-            SELECT agent, COUNT(*) as nodes
-            FROM soul_nodes GROUP BY agent ORDER BY nodes DESC
-        """)
-        nodes = {r[0]: r[1] for r in cur.fetchall()}
-        cur.execute("SELECT COUNT(*) FROM soul_edges")
-        edges = cur.fetchone()[0]
-        return {"agents": nodes, "total_edges": edges, "total_nodes": sum(nodes.values())}
+        with _read_cursor() as cur:
+            cur.execute("""
+                SELECT agent, COUNT(*) as nodes
+                FROM soul_nodes GROUP BY agent ORDER BY nodes DESC
+            """)
+            nodes = {r[0]: r[1] for r in cur.fetchall()}
+            cur.execute("SELECT COUNT(*) FROM soul_edges")
+            edges = cur.fetchone()[0]
+            return {"agents": nodes, "total_edges": edges, "total_nodes": sum(nodes.values())}
     except Exception as e:
         log.warning("pg_memory fleet_stats failed: %s", e)
         global _conn
