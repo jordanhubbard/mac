@@ -1453,3 +1453,56 @@ def test_soul_search_file_graph_never_queries_fleet_database(monkeypatch):
     assert [item["id"] for item in _payload(result)] == ["l1"]
     assert graph.nodes["l1"].access_count == 1
     assert "_hybrid_unavailable" in result
+
+
+def test_file_search_over_real_stdio_stays_local_and_persists_touch(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "soul_search", "arguments": {"query": "urllib", "limit": 1}},
+        },
+    ]
+    # A real backend invocation raises before connecting. The sentinel makes
+    # remote routing distinguishable from an unavailable-module fallback.
+    script = """
+import runpy
+import sys
+import types
+
+module = types.ModuleType("mac.semantic_world_search")
+
+def forbidden(*args, **kwargs):
+    raise AssertionError("REMOTE_BACKEND_CALLED")
+
+module.hybrid_search = forbidden
+sys.modules[module.__name__] = module
+runpy.run_module("mac.soul_mcp", run_name="__main__")
+"""
+    env = dict(os.environ, AGENT_BRAIN_URL="postgresql://unrelated/fleet")
+    completed = subprocess.run(
+        [sys.executable, "-u", "-c", script, "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2]
+    result = replies[1]["result"]
+    assert "REMOTE_BACKEND_CALLED" not in json.dumps(result)
+    payload = _payload(result)
+    if isinstance(payload, dict):
+        payload = payload["result"]  # Optional brainstem contact envelope.
+    assert [item["id"] for item in payload] == ["l1"]
+    assert SoulGraph.load(path).nodes["l1"].access_count == 1
