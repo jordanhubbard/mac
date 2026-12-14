@@ -8,19 +8,18 @@ from __future__ import annotations
 
 import json
 import sys
-import types
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 
 # ---------------------------------------------------------------------------
-# Helpers to build a fake psycopg2 environment
+# Helpers to build a fake psycopg environment
 # ---------------------------------------------------------------------------
 
 
-def _make_psycopg2_mock(rows: list[dict]) -> tuple[MagicMock, MagicMock]:
-    """Return a (psycopg2_mod, conn_mock) pair that returns *rows* from fetchall."""
+def _make_psycopg_mock(rows: list[dict]) -> tuple[MagicMock, MagicMock]:
+    """Return a (psycopg_mod, conn_mock) pair that returns *rows* from fetchall."""
     cur = MagicMock()
     cur.__enter__ = lambda s: s
     cur.__exit__ = MagicMock(return_value=False)
@@ -31,13 +30,10 @@ def _make_psycopg2_mock(rows: list[dict]) -> tuple[MagicMock, MagicMock]:
     conn.__exit__ = MagicMock(return_value=False)
     conn.cursor.return_value = cur
 
-    extras_mod = types.SimpleNamespace(RealDictCursor=dict)
+    psycopg_mod = MagicMock()
+    psycopg_mod.connect.return_value = conn
 
-    psycopg2_mod = MagicMock()
-    psycopg2_mod.connect.return_value = conn
-    psycopg2_mod.extras = extras_mod
-
-    return psycopg2_mod, conn
+    return psycopg_mod, conn
 
 
 def _sws():
@@ -116,18 +112,14 @@ class TestFtsSearch:
                 "rank_score": 0.4,
             },
         ]
-        psycopg2_mock, _ = _make_psycopg2_mock(rows)
+        psycopg_mock, _ = _make_psycopg_mock(rows)
 
-        with patch.dict(
-            sys.modules, {"psycopg2": psycopg2_mock, "psycopg2.extras": psycopg2_mock.extras}
+        sws = _sws()
+        with (
+            patch.object(sws, "psycopg", psycopg_mock),
+            patch.object(sws, "_HAS_PSYCOPG", True),
         ):
-            sws = _sws()
-            # Patch the module-level psycopg2 reference
-            with (
-                patch.object(sws, "psycopg2", psycopg2_mock),
-                patch.object(sws, "_HAS_PSYCOPG2", True),
-            ):
-                results = sws.fts_search("soul graph", db_url="postgresql://test/db")
+            results = sws.fts_search("soul graph", db_url="postgresql://test/db")
 
         assert len(results) == 2
         assert results[0].id == "node1"
@@ -138,20 +130,20 @@ class TestFtsSearch:
 
     def test_empty_tags_normalized(self):
         rows = [{"id": "n", "agent": "a", "content": "c", "tags": None, "rank_score": 0.1}]
-        psycopg2_mock, _ = _make_psycopg2_mock(rows)
+        psycopg_mock, _ = _make_psycopg_mock(rows)
 
         with (
-            patch.object(_sws(), "psycopg2", psycopg2_mock),
-            patch.object(_sws(), "_HAS_PSYCOPG2", True),
+            patch.object(_sws(), "psycopg", psycopg_mock),
+            patch.object(_sws(), "_HAS_PSYCOPG", True),
         ):
             results = _sws().fts_search("anything", db_url="postgresql://test/db")
 
         assert results[0].tags == []
 
-    def test_raises_when_psycopg2_unavailable(self):
+    def test_raises_when_psycopg_unavailable(self):
         sws = _sws()
-        with patch.object(sws, "_HAS_PSYCOPG2", False):
-            with pytest.raises(RuntimeError, match="psycopg2 not available"):
+        with patch.object(sws, "_HAS_PSYCOPG", False):
+            with pytest.raises(RuntimeError, match="psycopg not available"):
                 sws.fts_search("query", db_url="postgresql://test/db")
 
     def test_agent_filter_applied(self):
@@ -162,12 +154,11 @@ class TestFtsSearch:
         cur.fetchall.return_value = []
         conn = MagicMock()
         conn.cursor.return_value = cur
-        psycopg2_mock = MagicMock()
-        psycopg2_mock.connect.return_value = conn
-        psycopg2_mock.extras = types.SimpleNamespace(RealDictCursor=dict)
+        psycopg_mock = MagicMock()
+        psycopg_mock.connect.return_value = conn
 
         sws = _sws()
-        with patch.object(sws, "psycopg2", psycopg2_mock), patch.object(sws, "_HAS_PSYCOPG2", True):
+        with patch.object(sws, "psycopg", psycopg_mock), patch.object(sws, "_HAS_PSYCOPG", True):
             sws.fts_search("query", db_url="postgresql://test/db", agent="bullwinkle")
 
         # Should have been called with agent in params
@@ -230,12 +221,12 @@ class TestHybridSearchFallback:
                 "rank_score": 0.9,
             },
         ]
-        psycopg2_mock, _ = _make_psycopg2_mock(fts_rows)
+        psycopg_mock, _ = _make_psycopg_mock(fts_rows)
 
         sws = _sws()
         with (
-            patch.object(sws, "psycopg2", psycopg2_mock),
-            patch.object(sws, "_HAS_PSYCOPG2", True),
+            patch.object(sws, "psycopg", psycopg_mock),
+            patch.object(sws, "_HAS_PSYCOPG", True),
             patch.object(sws, "semantic_search", side_effect=RuntimeError("No token")),
         ):
             results = sws.hybrid_search("soul graph", db_url="postgresql://test/db", limit=5)
@@ -354,3 +345,52 @@ class TestModuleStructure:
 
         field_names = {f.name for f in dataclasses.fields(SearchResult)}
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
+
+
+def test_search_works_without_undeclared_legacy_driver():
+    """FTS supports psycopg3 without importing the legacy psycopg2 driver."""
+    import subprocess
+
+    script = r"""
+import importlib.abc
+import sys
+from unittest.mock import MagicMock, patch
+
+import psycopg
+from psycopg.rows import dict_row
+
+class BlockLegacyDriver(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'psycopg2' or fullname.startswith('psycopg2.'):
+            raise ModuleNotFoundError(fullname)
+
+sys.meta_path.insert(0, BlockLegacyDriver())
+from mac.semantic_world_search import fts_search, semantic_search
+
+conn = MagicMock()
+conn.cursor.return_value.__enter__.return_value.fetchall.return_value = [
+    {'id': 'n1', 'agent': 'a', 'content': 'fleet memory', 'tags': [], 'rank_score': 0.7}
+]
+with patch.object(psycopg, 'connect', return_value=conn) as connect:
+    results = fts_search('fleet', db_url='postgresql://test/db')
+    assert [r.id for r in results] == ['n1']
+    connect.assert_called_once_with('postgresql://test/db', row_factory=dict_row)
+conn.close.assert_called_once_with()
+
+conn.reset_mock()
+conn.cursor.return_value.__enter__.return_value.fetchall.return_value = [
+    {'id': 'n2', 'agent': 'a', 'content': 'vector hit', 'tags': None, 'similarity': 0.9}
+]
+with patch.object(psycopg, 'connect', return_value=conn) as connect:
+    with patch('mac.semantic_world_search._embed', return_value=[0.1]):
+        results = semantic_search('fleet', db_url='postgresql://test/db', token='test')
+    assert [r.id for r in results] == ['n2']
+    assert results[0].tags == []
+    assert results[0].method == 'semantic'
+    connect.assert_called_once_with('postgresql://test/db', row_factory=dict_row)
+conn.close.assert_called_once_with()
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=10
+    )
+    assert completed.returncode == 0, completed.stderr
