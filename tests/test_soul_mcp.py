@@ -1506,3 +1506,29 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         payload = payload["result"]  # Optional brainstem contact envelope.
     assert [item["id"] for item in payload] == ["l1"]
     assert SoulGraph.load(path).nodes["l1"].access_count == 1
+
+
+def test_soul_search_preserves_successful_empty_database_result(monkeypatch):
+    import sys
+    import types
+
+    graph = _graph()
+    graph._pg_url = "postgresql://test/authoritative"
+    calls = []
+
+    def empty_search(query, **kwargs):
+        calls.append((query, kwargs))
+        return []
+
+    module = types.ModuleType("mac.semantic_world_search")
+    module.hybrid_search = empty_search
+    monkeypatch.setitem(sys.modules, module.__name__, module)
+    before = graph.nodes["l1"].access_count
+    result = SoulTools(graph).dispatch("soul_search", {"query": "urllib", "limit": 1})
+
+    assert _payload(result) == []
+    assert "_hybrid_unavailable" not in result
+    assert graph.nodes["l1"].access_count == before
+    assert calls[0][0] == "urllib"
+    assert calls[0][1]["db_url"] == graph._pg_url
+    assert calls[0][1]["limit"] == 1
