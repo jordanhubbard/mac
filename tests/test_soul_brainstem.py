@@ -768,7 +768,7 @@ class TestBrainstemAugmenter:
         assert assignments == replay
         assert 450 <= sum(assignments) <= 550
 
-    def test_assignment_and_outcome_share_join_keys(self, monkeypatch):
+    def test_successful_recommended_call_is_exposure_not_external_outcome(self, monkeypatch):
         monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")
         telemetry = BrainstemTelemetry(graph=_graph())
         payload = [{"id": f"n{i}", "content": "x", "tags": [f"tag-{i}"]} for i in range(3)]
@@ -790,27 +790,47 @@ class TestBrainstemAugmenter:
             ]
         )
 
+        kinds = [event["kind"] for event in telemetry.events()]
+        assert "intervention_used" in kinds
+        assert "outcome_observed" not in kinds
+        assert "outcome" not in followup["__contact_surface__"]
+
+    def test_explicit_external_outcome_shares_assignment_join_keys(self, monkeypatch):
+        monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "0")
+        telemetry = BrainstemTelemetry(graph=_graph())
+        wrapper = BrainstemAugmenter(
+            _PayloadTools({"ok": True}),
+            _graph(),
+            telemetry=telemetry,
+            experiment_unit_id="episode-join",
+            hint_ttl_seconds=0,
+        )
+        outcome_input = {
+            "metric": "accepted_task_evidence",
+            "value": True,
+            "task_id": "task-123",
+            "intervention_id": "bst-observed",
+            "evidence_id": "ev-456",
+        }
+
+        returned = json.loads(
+            wrapper.dispatch("soul_summary", {"__contact_surface_outcome__": outcome_input})[
+                "content"
+            ][0]["text"]
+        )
+
         assigned = next(
             event for event in telemetry.events() if event["kind"] == "experiment_assigned"
         )
         outcome = next(event for event in telemetry.events() if event["kind"] == "outcome_observed")
         assert assigned["assignment_id"] == outcome["assignment_id"]
-        assert assigned["episode_id"] == outcome["episode_id"] == "episode-join"
-        assert outcome["intervention_id"] == recommendation["intervention_id"]
-        assert outcome["outcome"] == "recommended_call_succeeded"
-        assert followup["__contact_surface__"]["outcome"] == {
-            key: outcome[key]
-            for key in (
-                "schema",
-                "assignment_id",
-                "episode_id",
-                "task_id",
-                "arm",
-                "assigned",
-                "intervention_id",
-                "outcome",
-            )
-        }
+        assert outcome["episode_id"] == "episode-join"
+        assert outcome["task_id"] == "task-123"
+        assert outcome["intervention_id"] == "bst-observed"
+        assert outcome["metric"] == "accepted_task_evidence"
+        assert outcome["value"] is True
+        assert outcome["evidence_id"] == "ev-456"
+        assert returned["__contact_surface__"]["outcome"]["metric"] == "accepted_task_evidence"
 
     def test_cross_episode_followup_cannot_credit_treatment_to_control(self, monkeypatch):
         monkeypatch.setenv("MAC_CONTACT_SURFACE_HOLDOUT_PERCENT", "50")

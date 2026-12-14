@@ -177,6 +177,9 @@ class BrainstemTelemetry:
                         "assigned",
                         "intervention_id",
                         "outcome",
+                        "metric",
+                        "value",
+                        "evidence_id",
                     }
                 },
             }
@@ -1361,9 +1364,41 @@ class BrainstemAugmenter:
         stable_window_end = now - (now % 86400) + 86400
         return self.telemetry.summary(days=days, now=stable_window_end)
 
+    @staticmethod
+    def _external_outcome(value: Any, experiment: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Validate a caller-observed result; tool success alone is never efficacy."""
+        if not isinstance(value, dict):
+            return None
+        metric = value.get("metric")
+        task_id = value.get("task_id")
+        evidence_id = value.get("evidence_id")
+        if metric not in {
+            "accepted_task_evidence",
+            "turns_to_resolution",
+            "retrieval_to_decision",
+        }:
+            return None
+        if not all(isinstance(item, str) and item.strip() for item in (task_id, evidence_id)):
+            return None
+        observed = value.get("value")
+        if isinstance(observed, (dict, list)) or observed is None:
+            return None
+        intervention_id = value.get("intervention_id")
+        if intervention_id is not None and not isinstance(intervention_id, str):
+            return None
+        return {
+            **experiment,
+            "task_id": task_id.strip(),
+            "intervention_id": intervention_id.strip() if intervention_id else None,
+            "metric": metric,
+            "value": observed,
+            "evidence_id": evidence_id.strip(),
+        }
+
     def dispatch(self, name: str, args: Dict) -> Dict:
         original_args = dict(args)
         experiment_context = original_args.pop("__contact_surface_experiment__", None)
+        external_outcome_input = original_args.pop("__contact_surface_outcome__", None)
         experiment = self._experiment(experiment_context)
         holdout = experiment["arm"] == "control"
         self.telemetry.record("experiment_assigned", **experiment)
@@ -1386,18 +1421,17 @@ class BrainstemAugmenter:
                 self._annotate_items(payload)
         except Exception:
             pass
-        observed_outcome: Optional[Dict[str, Any]] = None
+        observed_outcome = self._external_outcome(external_outcome_input, experiment)
         if follows_recommendation and not result.get("isError"):
             intervention_id = str(expected.get("intervention_id") or "")
-            outcome = {
+            self.telemetry.record(
+                "intervention_used",
                 **experiment,
-                "intervention_id": intervention_id or None,
-                "outcome": "recommended_call_succeeded",
-            }
-            self.telemetry.record("intervention_used", **outcome)
-            self.telemetry.record("outcome_observed", **outcome)
-            observed_outcome = outcome
+                intervention_id=intervention_id or None,
+            )
             self._pending_recommendation = None
+        if observed_outcome is not None:
+            self.telemetry.record("outcome_observed", **observed_outcome)
         if name == "soul_summary":
             try:
                 if isinstance(payload, dict):
