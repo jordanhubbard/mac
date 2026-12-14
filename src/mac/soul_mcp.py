@@ -331,16 +331,18 @@ class SoulTools:
             token: Optional MAC_WORKER_TOKEN for the vector search path.
                    Falls back to the ``MAC_WORKER_TOKEN`` env var when omitted.
         """
+        pg_url = getattr(self._g, "_pg_url", None) or getattr(self._g, "pg_url", None)
+        if not pg_url:
+            fallback = self.soul_query(query, top_k=limit)
+            fallback["_hybrid_unavailable"] = "Graph has no Postgres backend; searched locally"
+            return fallback
+
         try:
             from mac.semantic_world_search import hybrid_search  # type: ignore[import]
             import os
 
             tok = token or os.environ.get("MAC_WORKER_TOKEN", "")
-            # Resolve PG URL from the graph if it exposes one, else use default.
-            pg_url = getattr(self._g, "_pg_url", None) or getattr(self._g, "pg_url", None)
-            kwargs: dict = {"limit": limit}
-            if pg_url:
-                kwargs["db_url"] = pg_url
+            kwargs: dict = {"limit": limit, "db_url": pg_url}
             if tok:
                 kwargs["token"] = tok
             results = hybrid_search(query, **kwargs)
