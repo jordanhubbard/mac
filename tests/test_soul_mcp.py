@@ -10,7 +10,12 @@ import io
 import json
 
 from mac.soul_graph import SoulGraph
-from mac.soul_mcp import SoulTools, default_soul_path, serve
+from mac.soul_mcp import (
+    SoulTools,
+    contact_surface_outcome_verifier,
+    default_soul_path,
+    serve,
+)
 
 
 def _graph() -> SoulGraph:
@@ -144,6 +149,111 @@ def _rpc(soul_path, *requests):
     out = io.StringIO()
     serve(soul_path, inp=io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n"), out=out)
     return [json.loads(line) for line in out.getvalue().splitlines()]
+
+
+def test_contact_surface_verifier_reads_authoritative_accepted_evidence():
+    calls = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "task_id": "task-123",
+                    "executor_evidence_id": "ev-456",
+                    "acceptance": {
+                        "status": "accepted",
+                        "evidence_id": "ev-456",
+                    },
+                }
+            ).encode()
+
+    def opener(request, timeout):
+        calls.append((request.full_url, request.get_header("Authorization"), timeout))
+        return Response()
+
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789", token="worker-token", opener=opener
+    )
+    observed = {
+        "metric": "accepted_task_evidence",
+        "value": True,
+        "task_id": "task-123",
+        "evidence_id": "ev-456",
+        "intervention_id": "bst-observed",
+        "assignment_id": "assignment-1",
+    }
+
+    assert verifier(observed, {"task_id": "task-123"}) == observed
+    assert calls == [("http://hub:8789/tasks/task-123/outcome", "Bearer worker-token", 5.0)]
+
+
+def test_contact_surface_verifier_rejects_noncanonical_evidence():
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "task_id": "task-123",
+                    "executor_evidence_id": "ev-authoritative",
+                    "acceptance": {
+                        "status": "accepted",
+                        "evidence_id": "ev-authoritative",
+                    },
+                }
+            ).encode()
+
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789",
+        token="worker-token",
+        opener=lambda *_args, **_kwargs: Response(),
+    )
+
+    assert (
+        verifier(
+            {
+                "metric": "accepted_task_evidence",
+                "value": True,
+                "task_id": "task-123",
+                "evidence_id": "ev-fabricated",
+            },
+            {"task_id": "task-123"},
+        )
+        is None
+    )
+
+
+def test_contact_surface_verifier_rejects_task_mismatch_without_request():
+    calls = []
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789",
+        token="worker-token",
+        opener=lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+
+    assert (
+        verifier(
+            {
+                "metric": "accepted_task_evidence",
+                "value": True,
+                "task_id": "task-foreign",
+                "evidence_id": "ev-456",
+            },
+            {"task_id": "task-123"},
+        )
+        is None
+    )
+    assert calls == []
 
 
 def test_stdio_server_speaks_mcp_and_saves_only_after_writes(tmp_path):

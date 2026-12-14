@@ -38,10 +38,14 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from mac.fleet_env import resolve_first
 from mac.mac_paths import hermes_home
 from mac.soul_graph import SoulGraph, SoulNode, default_soul_path
 
@@ -74,6 +78,60 @@ def _brief(node: SoulNode) -> JsonDict:
     if title:
         result["title"] = title
     return result
+
+
+def contact_surface_outcome_verifier(
+    *,
+    base_url: Optional[str] = None,
+    token: Optional[str] = None,
+    opener: Any = urllib.request.urlopen,
+    timeout: float = 5.0,
+) -> Any:
+    """Build a fail-closed verifier against the authoritative MAC task outcome API."""
+    resolved_url = str(
+        base_url
+        or os.environ.get("MAC_URL")
+        or os.environ.get("MAC_HUB_URL")
+        or "http://127.0.0.1:8789"
+    ).rstrip("/")
+    resolved_token = str(
+        token or resolve_first(["MAC_TOKEN", "MAC_WORKER_TOKEN", "MAC_API_TOKEN"]) or ""
+    ).strip()
+
+    def verify(outcome: JsonDict, experiment: JsonDict) -> Optional[JsonDict]:
+        task_id = str(outcome.get("task_id") or "").strip()
+        evidence_id = str(outcome.get("evidence_id") or "").strip()
+        if (
+            outcome.get("metric") != "accepted_task_evidence"
+            or outcome.get("value") is not True
+            or not task_id
+            or not evidence_id
+            or task_id != str(experiment.get("task_id") or "").strip()
+            or not resolved_token
+        ):
+            return None
+        request = urllib.request.Request(
+            resolved_url + "/tasks/" + urllib.parse.quote(task_id, safe="") + "/outcome",
+            headers={"Authorization": "Bearer " + resolved_token, "Accept": "application/json"},
+            method="GET",
+        )
+        try:
+            with opener(request, timeout=timeout) as response:
+                authoritative = json.loads(response.read())
+        except Exception:
+            return None
+        acceptance = authoritative.get("acceptance")
+        if (
+            authoritative.get("task_id") != task_id
+            or authoritative.get("executor_evidence_id") != evidence_id
+            or not isinstance(acceptance, dict)
+            or acceptance.get("status") != "accepted"
+            or acceptance.get("evidence_id") != evidence_id
+        ):
+            return None
+        return outcome
+
+    return verify
 
 
 class SoulTools:
@@ -956,7 +1014,9 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
     try:
         from mac.soul_brainstem import BrainstemAugmenter  # type: ignore[import]
 
-        tools: Any = BrainstemAugmenter(base_tools, graph)
+        tools: Any = BrainstemAugmenter(
+            base_tools, graph, outcome_verifier=contact_surface_outcome_verifier()
+        )
     except Exception:
         tools = base_tools  # brainstem unavailable — degrade silently
 
