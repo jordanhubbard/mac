@@ -123,6 +123,7 @@ def contact_surface_outcome_verifier(
         acceptance = authoritative.get("acceptance")
         if (
             authoritative.get("task_id") != task_id
+            or authoritative.get("state") != "completed"
             or authoritative.get("executor_evidence_id") != evidence_id
             or not isinstance(acceptance, dict)
             or acceptance.get("status") != "accepted"
