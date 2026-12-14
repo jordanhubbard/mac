@@ -23,6 +23,8 @@ Every hint has a condition. When false: nothing.
 from __future__ import annotations
 
 import atexit
+import copy
+import hashlib
 import json
 import math
 import os
@@ -75,6 +77,7 @@ SESSION_WRITES: List[str] = []  # track this-session writes in memory
 
 TELEMETRY_SCHEMA = "mac.brainstem.telemetry.v1"
 DIAGNOSTICS_SCHEMA = "mac.brainstem.diagnostics.v1"
+CONTACT_SCHEMA = "mac.brainstem.contact.v1"
 TELEMETRY_WINDOW_DAYS = 7
 TELEMETRY_MAX_EVENTS = 2048
 TELEMETRY_FLUSH_BATCH = 16
@@ -88,7 +91,14 @@ def _iso_utc(epoch: float) -> str:
 class BrainstemTelemetry:
     """Bounded process buffer with optional batched fleet-Postgres persistence."""
 
-    _KINDS = frozenset({"hint_emitted", "hint_suppressed_duplicate", "soul_link_succeeded"})
+    _KINDS = frozenset(
+        {
+            "hint_emitted",
+            "hint_suppressed_duplicate",
+            "soul_link_succeeded",
+            "contact_recommendation_used",
+        }
+    )
     _CREATE_TABLE_SQL = """CREATE TABLE IF NOT EXISTS mac_brainstem_events (
         observed_at timestamptz NOT NULL, agent text NOT NULL,
         kind text NOT NULL, hint_chars integer NOT NULL DEFAULT 0,
@@ -237,6 +247,7 @@ class BrainstemTelemetry:
             "hint_chars": 0,
             "hint_tokens_approx": 0,
             "soul_link_succeeded": 0,
+            "contact_recommendation_used": 0,
         }
 
     def summary(
@@ -897,8 +908,8 @@ def _hints_for_summary(graph: Any) -> List[str]:
 def _hints_for_discover(args: Dict, graph: Any) -> List[str]:
     """soul_discover: walk DAG children — hint if node is a leaf or depth is very shallow."""
     hints = []
-    node_id = args.get("node_id", "")
-    depth = int(args.get("depth", 2))
+    node_id = args.get("seed_id", "")
+    depth = int(args.get("hops", 2))
     if node_id and node_id in graph.nodes:
         node = graph.nodes[node_id]
         child_count = len(getattr(node, "children", []))
@@ -1118,11 +1129,22 @@ class BrainstemAugmenter:
     ) -> None:
         self._tools = tools
         self._graph = graph
-        self.TOOL_SPECS = getattr(tools, "TOOL_SPECS", [])
+        self.TOOL_SPECS = copy.deepcopy(getattr(tools, "TOOL_SPECS", []))
+        for spec in self.TOOL_SPECS:
+            schema = spec.setdefault("inputSchema", {"type": "object"})
+            properties = schema.setdefault("properties", {})
+            properties["brainstem_contact_id"] = {
+                "type": "string",
+                "description": "Optional receipt ID when following a brainstem recommendation.",
+            }
         self._hint_ttl_seconds = max(0.0, float(hint_ttl_seconds))
         self._monotonic = monotonic
         self._recent_hint_payloads: Dict[Tuple[str, ...], float] = {}
         self._recent_result_queries: Dict[Tuple[str, ...], str] = {}
+        self._issued_contacts: Dict[str, List[Dict[str, Any]]] = {}
+        # Fixed-memory replay tombstone. False positives only suppress telemetry;
+        # they can never cause extra credit or affect tool execution.
+        self._consumed_contact_bits = bytearray(8192)
         self._hint_generation_failures = 0
         self.telemetry = telemetry or BrainstemTelemetry(graph=graph)
 
@@ -1132,6 +1154,20 @@ class BrainstemAugmenter:
             "schema": DIAGNOSTICS_SCHEMA,
             "hint_generation_failures": self._hint_generation_failures,
         }
+
+    def _contact_consumed(self, contact_id: str) -> bool:
+        digest = hashlib.sha256(contact_id.encode("utf-8")).digest()
+        positions = [int.from_bytes(digest[i : i + 2], "big") for i in (0, 2, 4)]
+        return all(
+            self._consumed_contact_bits[position >> 3] & (1 << (position & 7))
+            for position in positions
+        )
+
+    def _mark_contact_consumed(self, contact_id: str) -> None:
+        digest = hashlib.sha256(contact_id.encode("utf-8")).digest()
+        for offset in (0, 2, 4):
+            position = int.from_bytes(digest[offset : offset + 2], "big")
+            self._consumed_contact_bits[position >> 3] |= 1 << (position & 7)
 
     def _suppress_repeated_hints(self, hints: List[str]) -> List[str]:
         """Emit an unchanged payload once per process TTL window."""
@@ -1207,6 +1243,119 @@ class BrainstemAugmenter:
         return hints
 
     @staticmethod
+    def _contact_outcome(name: str, result: Dict, payload: Any) -> str:
+        if result.get("isError"):
+            return "error"
+        if isinstance(payload, dict) and payload.get("deduped"):
+            return "deduped"
+        if payload == []:
+            return "empty"
+        empty_key_by_tool = {
+            "soul_query": "results",
+            "soul_search": "results",
+            "soul_related": "results",
+            "soul_fisheye": "expanded",
+            "soul_discover": "discovered",
+            "soul_ancestors": "ancestors",
+            "soul_path": "path",
+            "soul_by_tag": "nodes",
+            "soul_hot": "results",
+        }
+        if isinstance(payload, dict):
+            key = empty_key_by_tool.get(name)
+            if key and payload.get(key) == []:
+                return "empty"
+        return "success"
+
+    def _recommendations(
+        self, name: str, args: Dict, payload: Any, outcome: str
+    ) -> List[Dict[str, Any]]:
+        """Return at most two directly executable, high-confidence next contacts."""
+        if outcome == "error":
+            return []
+        if outcome == "deduped" and isinstance(payload, dict):
+            existing = str(payload.get("existing_node") or "")
+            if existing:
+                return [
+                    {
+                        "reason": "The write reused a canonical node; inspect it before adding an edge.",
+                        "tool": "soul_splay",
+                        "arguments": {"node_id": existing},
+                        "confidence": 0.98,
+                    }
+                ]
+        if outcome == "empty" and name in ("soul_query", "soul_search", "soul_related"):
+            query = str(args.get("query") or "").strip()
+            if query:
+                next_tool = "soul_fisheye" if name == "soul_related" else "soul_related"
+                return [
+                    {
+                        "reason": "No results; broaden from keyword retrieval to semantic and graph context.",
+                        "tool": next_tool,
+                        "arguments": {"query": query},
+                        "confidence": 0.9,
+                    }
+                ]
+        if name == "soul_discover":
+            seed_id = str(
+                (payload.get("seed") if isinstance(payload, dict) else "")
+                or args.get("seed_id")
+                or ""
+            )
+            node = self._graph.nodes.get(seed_id)
+            if node is not None and not getattr(node, "children", []):
+                return [
+                    {
+                        "reason": "The discovery seed is a leaf; walk upward to recover provenance.",
+                        "tool": "soul_ancestors",
+                        "arguments": {"node_id": seed_id},
+                        "confidence": 0.95,
+                    }
+                ]
+        return []
+
+    @staticmethod
+    def _contact_id(
+        name: str, args: Dict, outcome: str, recommendations: List[Dict], payload: Any
+    ) -> str:
+        material = json.dumps(
+            {
+                "tool": name,
+                "arguments": args,
+                "outcome": outcome,
+                "recommendations": recommendations,
+                "payload": payload,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+            default=str,
+        )
+        return "contact_" + hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
+
+    def _contact_receipt(self, name: str, args: Dict, result: Dict, payload: Any) -> Dict:
+        outcome = self._contact_outcome(name, result, payload)
+        recommendations = self._recommendations(name, args, payload, outcome)[:2]
+        contact_id = self._contact_id(name, args, outcome, recommendations, payload)
+        if contact_id not in self._issued_contacts and not self._contact_consumed(contact_id):
+            self._issued_contacts[contact_id] = [
+                {
+                    "tool": str(item.get("tool") or ""),
+                    "arguments": dict(item.get("arguments") or {}),
+                    "used": False,
+                }
+                for item in recommendations
+            ]
+        if len(self._issued_contacts) > 128:
+            self._issued_contacts = dict(list(self._issued_contacts.items())[-128:])
+        return {
+            "schema": CONTACT_SCHEMA,
+            "contact_id": contact_id,
+            "tool": name,
+            "outcome": outcome,
+            "recommendations": recommendations,
+        }
+
+    @staticmethod
     def _successful_link(result: Dict, payload: Any) -> bool:
         if result.get("isError"):
             return False
@@ -1219,6 +1368,9 @@ class BrainstemAugmenter:
         return self.telemetry.summary(days=days, now=stable_window_end)
 
     def dispatch(self, name: str, args: Dict) -> Dict:
+        source_contact_id = str(args.get("brainstem_contact_id") or "").strip()
+        if "brainstem_contact_id" in args:
+            args = {key: value for key, value in args.items() if key != "brainstem_contact_id"}
         result = self._tools.dispatch(name, args)
         payload: Any = None
         try:
@@ -1237,8 +1389,13 @@ class BrainstemAugmenter:
                 result["content"][0]["text"] = json.dumps(payload)
             except Exception:
                 pass
+        outcome = self._contact_outcome(name, result, payload)
         try:
-            generated = self._get_hints(name, args) + self._result_hints(name, args, payload)
+            generated = (
+                []
+                if outcome == "error"
+                else self._get_hints(name, args) + self._result_hints(name, args, payload)
+            )
             hints = self._suppress_repeated_hints(generated)
         except Exception:
             self._hint_generation_failures += 1
@@ -1246,16 +1403,40 @@ class BrainstemAugmenter:
         try:
             if name == "soul_link" and self._successful_link(result, payload):
                 self.telemetry.record("soul_link_succeeded")
+            issued = self._issued_contacts.get(source_contact_id, [])
+            for recommendation in issued:
+                if (
+                    not recommendation["used"]
+                    and name == recommendation["tool"]
+                    and args == recommendation["arguments"]
+                    and not result.get("isError")
+                ):
+                    recommendation["used"] = True
+                    self._mark_contact_consumed(source_contact_id)
+                    self.telemetry.record("contact_recommendation_used")
+                    break
         except Exception:
             pass
-        if hints and "content" in result:
+        if "content" in result:
             try:
+                receipt = self._contact_receipt(name, args, result, payload)
+                if result.get("isError") and payload is None:
+                    result["content"].append(
+                        {"type": "text", "text": json.dumps({"__brainstem_contact__": receipt})}
+                    )
+                    return result
                 if isinstance(payload, dict):
-                    augmented = {**payload, "__brainstem__": hints}
+                    augmented = {**payload}
                 else:
-                    augmented = {"result": payload, "__brainstem__": hints}
+                    augmented = {"result": payload}
+                augmented["__brainstem_contact__"] = receipt
+                if hints:
+                    augmented["__brainstem__"] = hints
                 result["content"][0]["text"] = json.dumps(augmented)
-                self.telemetry.record("hint_emitted", hint_chars=sum(len(hint) for hint in hints))
+                if hints:
+                    self.telemetry.record(
+                        "hint_emitted", hint_chars=sum(len(hint) for hint in hints)
+                    )
             except Exception:
                 pass  # Never break a tool call
         return result

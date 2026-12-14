@@ -996,7 +996,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
             elif method == "tools/list":
-                send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
+                send({"jsonrpc": "2.0", "id": rid, "result": {"tools": tools.TOOL_SPECS}})
             elif method == "tools/call":
                 name = params.get("name", "")
                 result = tools.dispatch(name, params.get("arguments") or {})

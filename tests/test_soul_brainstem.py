@@ -636,7 +636,12 @@ class TestFileMetaIssue:
 class _StubTools:
     """Minimal stub for SoulTools — returns a canned result for every dispatch."""
 
-    TOOL_SPECS = [{"name": "soul_splay"}]
+    TOOL_SPECS = [
+        {
+            "name": "soul_splay",
+            "inputSchema": {"type": "object", "properties": {"node_id": {"type": "string"}}},
+        }
+    ]
 
     def dispatch(self, name: str, args: dict) -> dict:
         return {"content": [{"type": "text", "text": json.dumps({"id": "stub", "result": "ok"})}]}
@@ -742,6 +747,210 @@ class _ErrorTools:
 
 
 class TestBrainstemAugmenter:
+    def test_wrapped_tool_specs_advertise_contact_feedback_argument(self):
+        aug = BrainstemAugmenter(_StubTools(), _graph())
+        properties = aug.TOOL_SPECS[0]["inputSchema"]["properties"]
+        assert properties["brainstem_contact_id"]["type"] == "string"
+
+    def test_every_contact_has_a_stable_bounded_receipt(self):
+        g = _graph()
+        aug = BrainstemAugmenter(_StubTools(), g, hint_ttl_seconds=0)
+
+        first = aug.dispatch("soul_query", {"query": "identity"})
+        second = aug.dispatch("soul_query", {"query": "identity"})
+        first_contact = json.loads(first["content"][0]["text"])["__brainstem_contact__"]
+        second_contact = json.loads(second["content"][0]["text"])["__brainstem_contact__"]
+
+        assert first_contact["schema"] == "mac.brainstem.contact.v1"
+        assert first_contact["contact_id"] == second_contact["contact_id"]
+        assert first_contact["tool"] == "soul_query"
+        assert first_contact["outcome"] == "success"
+        assert len(first_contact["recommendations"]) <= 2
+
+    def test_contact_id_changes_when_result_payload_changes(self):
+        tools = _PayloadTools([{"id": "first"}])
+        aug = BrainstemAugmenter(tools, _graph(), hint_ttl_seconds=0)
+        first = aug.dispatch("soul_query", {"query": "identity"})
+        tools.payload = [{"id": "second"}]
+        second = aug.dispatch("soul_query", {"query": "identity"})
+        first_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+        second_id = json.loads(second["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+        assert first_id != second_id
+
+    def test_empty_search_returns_executable_broadening_recommendation(self):
+        aug = BrainstemAugmenter(_PayloadTools([]), _graph(), hint_ttl_seconds=0)
+
+        result = aug.dispatch("soul_query", {"query": "unfindable phrase"})
+        contact = json.loads(result["content"][0]["text"])["__brainstem_contact__"]
+
+        assert contact["outcome"] == "empty"
+        assert contact["recommendations"] == [
+            {
+                "reason": "No results; broaden from keyword retrieval to semantic and graph context.",
+                "tool": "soul_related",
+                "arguments": {"query": "unfindable phrase"},
+                "confidence": 0.9,
+            }
+        ]
+
+    def test_deduplicated_add_returns_executable_canonical_followup(self):
+        payload = {"deduped": True, "existing_node": "canonical-1"}
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+
+        result = aug.dispatch("soul_add", {"content": "same idea"})
+        contact = json.loads(result["content"][0]["text"])["__brainstem_contact__"]
+
+        assert contact["outcome"] == "deduped"
+        assert contact["recommendations"][0]["tool"] == "soul_splay"
+        assert contact["recommendations"][0]["arguments"] == {"node_id": "canonical-1"}
+
+    def test_tool_error_does_not_emit_success_advice(self):
+        result = {"isError": True, "content": [{"type": "text", "text": "bad arguments"}]}
+
+        class ErrorResultTools:
+            TOOL_SPECS = []
+
+            def dispatch(self, name, args):
+                return result
+
+        aug = BrainstemAugmenter(ErrorResultTools(), _graph(), hint_ttl_seconds=0)
+        returned = aug.dispatch("soul_add", {"content": "x"})
+        assert returned["content"][0]["text"] == "bad arguments"
+        contact = json.loads(returned["content"][1]["text"])["__brainstem_contact__"]
+        assert contact["outcome"] == "error"
+        assert contact["recommendations"] == []
+
+    def test_contact_receipt_can_be_reported_as_used_on_next_call(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        aug = BrainstemAugmenter(
+            _PayloadTools([]), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        first = aug.dispatch("soul_query", {"query": "missing"})
+        contact_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+
+        aug.dispatch("soul_related", {"query": "missing", "brainstem_contact_id": contact_id})
+
+        assert "contact_recommendation_used" in [event["kind"] for event in telemetry.events()]
+
+    def test_unknown_contact_id_is_not_counted_as_recommendation_use(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        aug = BrainstemAugmenter(
+            _PayloadTools([]), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+
+        aug.dispatch(
+            "soul_related", {"query": "missing", "brainstem_contact_id": "contact_fabricated"}
+        )
+
+        assert "contact_recommendation_used" not in [event["kind"] for event in telemetry.events()]
+
+    def test_wrong_followup_tool_is_not_counted_as_recommendation_use(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        aug = BrainstemAugmenter(
+            _PayloadTools([]), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        first = aug.dispatch("soul_query", {"query": "missing"})
+        contact_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+
+        aug.dispatch("soul_hot", {"n": 3, "brainstem_contact_id": contact_id})
+
+        assert "contact_recommendation_used" not in [event["kind"] for event in telemetry.events()]
+
+    def test_wrong_followup_arguments_are_not_counted_as_recommendation_use(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        aug = BrainstemAugmenter(
+            _PayloadTools([]), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        first = aug.dispatch("soul_query", {"query": "missing"})
+        contact_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+        aug.dispatch("soul_related", {"query": "different", "brainstem_contact_id": contact_id})
+        assert "contact_recommendation_used" not in [event["kind"] for event in telemetry.events()]
+
+    def test_recommendation_use_is_counted_once(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        aug = BrainstemAugmenter(
+            _PayloadTools([]), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        first = aug.dispatch("soul_query", {"query": "missing"})
+        contact_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+        followup = {"query": "missing", "brainstem_contact_id": contact_id}
+        aug.dispatch("soul_related", followup)
+        aug.dispatch("soul_related", followup)
+        kinds = [event["kind"] for event in telemetry.events()]
+        assert kinds.count("contact_recommendation_used") == 1
+
+    def test_reissuing_same_origin_does_not_reset_consumed_recommendation(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        aug = BrainstemAugmenter(
+            _PayloadTools([]), _graph(), hint_ttl_seconds=0, telemetry=telemetry
+        )
+        first = aug.dispatch("soul_query", {"query": "missing"})
+        contact_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+        followup = {"query": "missing", "brainstem_contact_id": contact_id}
+        aug.dispatch("soul_related", followup)
+        aug.dispatch("soul_query", {"query": "missing"})
+        aug.dispatch("soul_related", followup)
+        kinds = [event["kind"] for event in telemetry.events()]
+        assert kinds.count("contact_recommendation_used") == 1
+
+    def test_consumed_receipt_remains_spent_after_active_cache_eviction(self):
+        telemetry = BrainstemTelemetry(agent="bullwinkle")
+        tools = _PayloadTools([])
+        aug = BrainstemAugmenter(tools, _graph(), hint_ttl_seconds=0, telemetry=telemetry)
+        first = aug.dispatch("soul_query", {"query": "missing"})
+        contact_id = json.loads(first["content"][0]["text"])["__brainstem_contact__"]["contact_id"]
+        followup = {"query": "missing", "brainstem_contact_id": contact_id}
+        aug.dispatch("soul_related", followup)
+        for index in range(129):
+            tools.payload = [{"id": f"different-{index}"}]
+            aug.dispatch("soul_query", {"query": f"query-{index}"})
+        tools.payload = []
+        aug.dispatch("soul_query", {"query": "missing"})
+        aug.dispatch("soul_related", followup)
+        kinds = [event["kind"] for event in telemetry.events()]
+        assert kinds.count("contact_recommendation_used") == 1
+
+    def test_prime_with_hot_results_is_not_empty_when_discovery_is_empty(self):
+        payload = {"hot": [{"id": "hot-1"}], "seed": "hot-1", "discovered": []}
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+        result = aug.dispatch("soul_prime", {})
+        contact = json.loads(result["content"][0]["text"])["__brainstem_contact__"]
+        assert contact["outcome"] == "success"
+
+    def test_empty_feedback_id_is_stripped_before_base_dispatch(self):
+        class CapturingTools(_StubTools):
+            def __init__(self):
+                self.args = None
+
+            def dispatch(self, name, args):
+                self.args = args
+                return super().dispatch(name, args)
+
+        tools = CapturingTools()
+        aug = BrainstemAugmenter(tools, _graph(), hint_ttl_seconds=0)
+        aug.dispatch("soul_splay", {"node_id": "a1", "brainstem_contact_id": ""})
+        assert tools.args == {"node_id": "a1"}
+
+    def test_empty_related_recommends_different_fisheye_contact(self):
+        aug = BrainstemAugmenter(_PayloadTools([]), _graph(), hint_ttl_seconds=0)
+        result = aug.dispatch("soul_related", {"query": "missing"})
+        contact = json.loads(result["content"][0]["text"])["__brainstem_contact__"]
+        assert contact["recommendations"][0]["tool"] == "soul_fisheye"
+
+    def test_empty_fisheye_expansion_is_classified_empty(self):
+        payload = {"query": "missing", "expanded": [], "boundary_counts": {}}
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+        result = aug.dispatch("soul_fisheye", {"query": "missing"})
+        contact = json.loads(result["content"][0]["text"])["__brainstem_contact__"]
+        assert contact["outcome"] == "empty"
+
+    def test_text_resolved_leaf_discovery_uses_payload_seed(self):
+        payload = {"seed": "i2", "hops": 2, "discovered": []}
+        aug = BrainstemAugmenter(_PayloadTools(payload), _graph(), hint_ttl_seconds=0)
+        result = aug.dispatch("soul_discover", {"seed_id": "leaf search text", "hops": 2})
+        contact = json.loads(result["content"][0]["text"])["__brainstem_contact__"]
+        assert contact["recommendations"][0]["arguments"] == {"node_id": "i2"}
+
     def test_hints_injected_into_result(self):
         g = _graph()
         aug = BrainstemAugmenter(_StubTools(), g)
@@ -799,7 +1008,9 @@ class TestBrainstemAugmenter:
         g = _graph()
         stub = _StubTools()
         aug = BrainstemAugmenter(stub, g)
-        assert aug.TOOL_SPECS is stub.TOOL_SPECS
+        assert aug.TOOL_SPECS is not stub.TOOL_SPECS
+        assert aug.TOOL_SPECS[0]["name"] == stub.TOOL_SPECS[0]["name"]
+        assert "brainstem_contact_id" not in stub.TOOL_SPECS[0]["inputSchema"]["properties"]
 
     def test_brainstem_hint_error_swallowed(self):
         """If _get_hints raises, the result is returned unmodified."""
@@ -936,6 +1147,7 @@ class TestBrainstemAugmenter:
                 "hint_chars": 8,
                 "hint_tokens_approx": 2,
                 "soul_link_succeeded": 1,
+                "contact_recommendation_used": 0,
             },
             "agents": {
                 "natasha": {
@@ -944,6 +1156,7 @@ class TestBrainstemAugmenter:
                     "hint_chars": 8,
                     "hint_tokens_approx": 2,
                     "soul_link_succeeded": 1,
+                    "contact_recommendation_used": 0,
                 }
             },
         }
@@ -1003,7 +1216,7 @@ class TestBrainstemAugmenter:
         returned = json.loads(result["content"][0]["text"])
         hints = returned.get("__brainstem__", []) if isinstance(returned, dict) else []
 
-        assert returned == payload
+        assert returned["result"] == payload
         assert not any("homogeneous" in hint.lower() for hint in hints)
 
     def test_hot_pinned_axioms_suppress_homogeneity_and_loop_warnings(self):
@@ -1038,7 +1251,7 @@ class TestBrainstemAugmenter:
         returned = json.loads(result["content"][0]["text"])
         hints = returned.get("__brainstem__", []) if isinstance(returned, dict) else []
 
-        assert returned == payload
+        assert returned["result"] == payload
         assert not any("homogeneous" in hint.lower() for hint in hints)
 
     def test_task_hint_requesting_dominant_domain_suppresses_homogeneity_warning(self):
@@ -1052,7 +1265,7 @@ class TestBrainstemAugmenter:
         returned = json.loads(result["content"][0]["text"])
         hints = returned.get("__brainstem__", []) if isinstance(returned, dict) else []
 
-        assert returned == payload
+        assert returned["result"] == payload
         assert not any("homogeneous" in hint.lower() for hint in hints)
 
     def test_summary_exposes_seven_day_telemetry_without_replacing_graph_stats(self):
@@ -1075,16 +1288,19 @@ class TestNewHintFunctions:
         g = _graph()
         # i2 is a known leaf in _graph() (child of i1, no children of its own)
         aug = BrainstemAugmenter(_StubTools(), g)
-        result = aug.dispatch("soul_discover", {"node_id": "i2", "depth": 2})
+        result = aug.dispatch("soul_discover", {"seed_id": "i2", "hops": 2})
         payload = json.loads(result["content"][0]["text"])
         hints = payload.get("__brainstem__", [])
         # Leaf node should trigger a hint
         assert any("leaf" in h.lower() or "no children" in h.lower() for h in hints)
+        recommendation = payload["__brainstem_contact__"]["recommendations"][0]
+        assert recommendation["tool"] == "soul_ancestors"
+        assert recommendation["arguments"] == {"node_id": "i2"}
 
     def test_discover_unknown_node_no_crash(self):
         g = _graph()
         aug = BrainstemAugmenter(_StubTools(), g)
-        result = aug.dispatch("soul_discover", {"node_id": "doesnotexist", "depth": 2})
+        result = aug.dispatch("soul_discover", {"seed_id": "doesnotexist", "hops": 2})
         payload = json.loads(result["content"][0]["text"])
         # Should not crash — hints may be empty
         assert isinstance(payload.get("__brainstem__", []), list)
