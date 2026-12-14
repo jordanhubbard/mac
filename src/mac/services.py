@@ -3392,7 +3392,7 @@ class ControlPlane:
         visible_tasks = [
             task
             for task in all_tenant_tasks
-            if include_completed or task.state not in TERMINAL_TASK_STATES
+            if include_completed or self._hermes_task_actionability(task)["actionable"]
         ]
         limit = min(max(1, int(task_limit)), 500)
         limited_tasks = visible_tasks[:limit]
@@ -3572,7 +3572,9 @@ class ControlPlane:
         tenant_id = instance.get("tenant_id") if isinstance(instance, dict) else None
         live_tenant_tasks = self.list_tasks(tenant_id=tenant_id)
         live_visible_tasks = [
-            task for task in live_tenant_tasks if task.state not in TERMINAL_TASK_STATES
+            task
+            for task in live_tenant_tasks
+            if self._hermes_task_actionability(task)["actionable"]
         ]
         live_task_contexts = [
             self._hermes_task_context(task)
@@ -4266,6 +4268,14 @@ class ControlPlane:
         # after force-unregister detached their tasks.
         return project or "unassigned"
 
+    @staticmethod
+    def _hermes_task_actionability(task: Task) -> JsonDict:
+        # This is an execution-view classification, not dispatch authorization.
+        reasons = [flag for flag in ("record_only", "no_dispatch") if task.metadata.get(flag)]
+        if task.state in TERMINAL_TASK_STATES:
+            reasons.append("terminal")
+        return {"actionable": not reasons, "non_actionable_reasons": reasons}
+
     def _hermes_task_context(self, task: Task) -> JsonDict:
         origin = task.metadata.get("origin")
         memory_boundary = task.metadata.get("memory_boundary")
@@ -4274,6 +4284,7 @@ class ControlPlane:
             "title": task.title,
             "project": self._hermes_task_project_key(task),
             "declared_project": task.project,
+            **self._hermes_task_actionability(task),
             "state": task.state,
             "priority": task.priority,
             "owner_agent_id": task.owner_agent_id,

@@ -1342,7 +1342,11 @@ def build_parser() -> argparse.ArgumentParser:
         "work-context", help="fetch MAC's task/project/agent context for this Hermes instance"
     )
     work_context.add_argument("hermes_instance_id")
-    work_context.add_argument("--active-only", action="store_true")
+    work_context.add_argument(
+        "--active-only",
+        action="store_true",
+        help="exclude terminal tasks and record-only/no-dispatch intents (not claim authorization)",
+    )
     work_context.add_argument("--task-limit", type=int, default=100)
     work_context.set_defaults(func=_cmd_work_context)
 
