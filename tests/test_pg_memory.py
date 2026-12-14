@@ -413,3 +413,69 @@ def test_conn_reconnects_after_reset(fresh_pg_memory):
 
     assert result == []
     sys.modules["psycopg2"].connect.assert_called_once()
+
+
+@pytest.mark.parametrize(
+    "method,args",
+    [("available", ()), ("fleet_search", ("query",)), ("fleet_top", ()), ("fleet_stats", ())],
+)
+def test_reads_finish_transaction_and_close_cursor(fresh_pg_memory, method, args):
+    pg = fresh_pg_memory
+    conn, cur = _mock_conn(pg)
+    cur.fetchone.return_value = (0,)
+
+    getattr(pg, method)(*args)
+
+    conn.__enter__.assert_called_once_with()
+    conn.__exit__.assert_called_once_with(None, None, None)
+    cur.close.assert_called_once_with()
+    conn.close.assert_not_called()
+    assert pg._conn is conn
+
+
+@pytest.mark.parametrize(
+    "method,args",
+    [("available", ()), ("fleet_search", ("query",)), ("fleet_top", ()), ("fleet_stats", ())],
+)
+def test_failed_reads_discard_connection(fresh_pg_memory, method, args):
+    pg = fresh_pg_memory
+    conn, cur = _mock_conn(pg)
+    cur.execute.side_effect = RuntimeError("query failed")
+
+    getattr(pg, method)(*args)
+
+    cur.close.assert_called_once_with()
+    assert conn.__exit__.call_args.args[0] is RuntimeError
+    conn.close.assert_called_once_with()
+    assert pg._conn is None
+
+
+def test_failed_probe_can_reconnect(fresh_pg_memory):
+    pg = fresh_pg_memory
+    conn, cur = _mock_conn(pg)
+    cur.execute.side_effect = RuntimeError("query failed")
+    conn.close.side_effect = RuntimeError("connection lost")
+    assert pg.available() is False
+    assert pg._conn is None
+
+    replacement = MagicMock()
+    replacement.closed = False
+    sys.modules["psycopg2"].connect.return_value = replacement
+    assert pg.available() is True
+    assert pg._conn is replacement
+    replacement.__exit__.assert_called_once_with(None, None, None)
+
+
+@pytest.mark.parametrize("failure_point", ["fetchall", "commit"])
+def test_read_fetch_or_commit_failure_is_not_reported_as_success(fresh_pg_memory, failure_point):
+    pg = fresh_pg_memory
+    conn, cur = _mock_conn(pg)
+    if failure_point == "fetchall":
+        cur.fetchall.side_effect = RuntimeError("fetch failed")
+    else:
+        conn.__exit__.side_effect = RuntimeError("commit failed")
+
+    assert pg.fleet_search("query") == []
+    cur.close.assert_called_once_with()
+    conn.close.assert_called_once_with()
+    assert pg._conn is None
