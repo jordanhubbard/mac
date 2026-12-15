@@ -1506,3 +1506,38 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         payload = payload["result"]  # Optional brainstem contact envelope.
     assert [item["id"] for item in payload] == ["l1"]
     assert SoulGraph.load(path).nodes["l1"].access_count == 1
+
+
+def test_soul_add_does_not_confuse_retrieval_rank_with_similarity():
+    g = _cross_agent_graph()
+    content = (
+        "Verified canonical memory retrieval after PostgreSQL query parameter repair. "
+        "The regression preserves filtered vector neighbors and validates ranking."
+    )
+    hit, rank = g.semantic_search(content, top_k=1)[0]
+    assert hit.id == "rocky_ax1"
+    assert rank > SoulTools._DEDUP_THRESHOLD
+    before = hit.access_count
+    result = _payload(SoulTools(g).soul_add(content, id="coding_evidence"))
+    assert "deduped" not in result
+    assert g.nodes["coding_evidence"].content == content
+    assert hit.access_count == before
+
+
+def test_soul_add_reports_bounded_content_similarity_despite_recency():
+    from mac.soul_graph import tokens
+
+    g = _cross_agent_graph()
+    content = "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID on every mention."
+    for i in range(30):
+        g.add(f"Background observation number {i}", node_id=f"noise_{i}")
+    for _ in range(20):
+        g.touch("rocky_ax1")
+    expected = len(tokens(content) & tokens(g.nodes["rocky_ax1"].content)) / len(
+        tokens(content) | tokens(g.nodes["rocky_ax1"].content)
+    )
+    result = _payload(SoulTools(g).soul_add(content, pinned=True))
+    assert result["deduped"] is True
+    assert result["existing_node"] == "rocky_ax1"
+    assert result["similarity"] == round(expected, 4)
+    assert 0.7 <= result["similarity"] <= 1.0
