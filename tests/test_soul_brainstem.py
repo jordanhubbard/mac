@@ -1304,6 +1304,38 @@ class TestBrainstemAugmenter:
             },
         }
 
+    @pytest.mark.parametrize("persisted", [False, True])
+    def test_summary_context_cost_excludes_suppressed_hints(self, persisted, monkeypatch):
+        graph = _PGGraph() if persisted else None
+        telemetry = BrainstemTelemetry(agent="rocky", graph=graph, clock=lambda: 1000.0)
+        telemetry.record("hint_emitted", hint_chars=12)
+        telemetry.record("hint_suppressed_duplicate", hint_chars=108)
+        telemetry.record("soul_link_succeeded")
+        if persisted:
+            assert graph is not None
+            monkeypatch.setattr(
+                graph.conn.cur,
+                "fetchall",
+                lambda: [
+                    ("rocky", "hint_emitted", 1, 12, 3),
+                    ("rocky", "hint_suppressed_duplicate", 1, 108, 27),
+                    ("rocky", "soul_link_succeeded", 1, 0, 0),
+                ],
+                raising=False,
+            )
+
+        summary = telemetry.summary(now=1000.0)
+
+        assert summary["totals"]["hint_chars"] == 12
+        assert summary["totals"]["hint_tokens_approx"] == 3
+        assert summary["agents"]["rocky"]["hint_chars"] == 12
+        assert summary["agents"]["rocky"]["hint_tokens_approx"] == 3
+        assert summary["totals"]["hint_suppressed_duplicate"] == 1
+        assert summary["totals"]["soul_link_succeeded"] == 1
+        # Keep the avoided payload size in raw events for separate savings analysis.
+        assert telemetry.events()[1]["hint_chars"] == 108
+        telemetry.close()
+
     def test_telemetry_batches_fleet_persistence_instead_of_writing_each_call(self):
         graph = _PGGraph()
         telemetry = BrainstemTelemetry(graph=graph, flush_batch=2, clock=lambda: 1000.0)

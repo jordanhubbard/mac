@@ -300,8 +300,9 @@ class BrainstemTelemetry:
             for event in self.events():
                 if start <= event["timestamp_epoch"] <= end:
                     counts[(event["agent"], event["kind"])] += 1
-                    counts[(event["agent"], "hint_chars")] += event["hint_chars"]
-                    counts[(event["agent"], "hint_tokens_approx")] += event["hint_tokens_approx"]
+                    if event["kind"] == "hint_emitted":
+                        counts[(event["agent"], "hint_chars")] += event["hint_chars"]
+                        counts[(event["agent"], "hint_tokens_approx")] += event["hint_tokens_approx"]
             agents = sorted({key[0] for key in counts})
             by_agent = {
                 agent: {key: int(counts[(agent, key)]) for key in self._empty_counts()}
@@ -312,8 +313,10 @@ class BrainstemTelemetry:
             for agent, kind, count, chars, tokens in rows:
                 target = by_agent.setdefault(str(agent), self._empty_counts())
                 target[str(kind)] += int(count)
-                target["hint_chars"] += int(chars)
-                target["hint_tokens_approx"] += int(tokens)
+                # Suppressed payload sizes are avoided cost, not emitted context.
+                if kind == "hint_emitted":
+                    target["hint_chars"] += int(chars)
+                    target["hint_tokens_approx"] += int(tokens)
             by_agent = {agent: by_agent[agent] for agent in sorted(by_agent)}
         totals = self._empty_counts()
         for values in by_agent.values():
