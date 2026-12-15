@@ -1532,3 +1532,54 @@ def test_soul_search_preserves_successful_empty_database_result(monkeypatch):
     assert calls[0][0] == "urllib"
     assert calls[0][1]["db_url"] == graph._pg_url
     assert calls[0][1]["limit"] == 1
+
+
+def test_soul_search_real_postgres_empty_result_ignores_stale_local_hit(monkeypatch):
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac import semantic_world_search
+    from mac.test_support import test_dsn
+
+    schema = "empty_search_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES (%s, %s, %s, %s, to_tsvector(%s))"
+                ).format(sql.Identifier(schema)),
+                ("remote", "test_agent", "remote retrieval", [], "remote retrieval"),
+            )
+            graph = _graph()
+            graph._pg_url = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+
+            def offline_embedding(*args, **kwargs):
+                raise RuntimeError("test embedding service unavailable")
+
+            monkeypatch.setattr(semantic_world_search, "_embed", offline_embedding)
+            before = graph.nodes["l1"].access_count
+            tools = SoulTools(graph)
+            # Prove the scoped database is reachable and really drives results.
+            found = tools.dispatch(
+                "soul_search", {"query": "retrieval", "limit": 1, "token": "test"}
+            )
+            assert [row["id"] for row in _payload(found)] == ["remote"]
+            assert "_hybrid_unavailable" not in found
+            # urllib matches the stale graph but not the authoritative database.
+            result = tools.dispatch("soul_search", {"query": "urllib", "limit": 1, "token": "test"})
+            assert _payload(result) == []
+            assert "_hybrid_unavailable" not in result
+            assert graph.nodes["l1"].access_count == before
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
