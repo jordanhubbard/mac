@@ -1,7 +1,7 @@
 """Unit tests for mac.semantic_world_search.
 
-All database and HTTP calls are mocked — these tests run without
-a Postgres connection or a live hub endpoint.
+Unit tests mock database and HTTP calls. The FTS integration test uses
+the configured test PostgreSQL with an isolated, automatically removed schema.
 """
 
 from __future__ import annotations
@@ -394,3 +394,69 @@ conn.close.assert_called_once_with()
         [sys.executable, "-c", script], capture_output=True, text=True, timeout=10
     )
     assert completed.returncode == 0, completed.stderr
+
+
+@pytest.mark.parametrize("agent", [None, "target_agent"])
+def test_psycopg3_fts_retrieves_real_postgres_rows(agent):
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "fts_driver_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES "
+                    "(%s, %s, %s, %s, to_tsvector(%s)), "
+                    "(%s, %s, %s, %s, to_tsvector(%s)), "
+                    "(%s, %s, %s, %s, to_tsvector(%s))"
+                ).format(sql.Identifier(schema)),
+                (
+                    "other",
+                    "other_agent",
+                    "fleet memory",
+                    [],
+                    "fleet memory",
+                    "target",
+                    "target_agent",
+                    "fleet retrieval",
+                    ["retrieval"],
+                    "fleet retrieval",
+                    "null_tags",
+                    "target_agent",
+                    "fleet operations",
+                    None,
+                    "fleet operations",
+                ),
+            )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            results = _sws().fts_search("fleet", agent=agent, limit=5, db_url=scoped_dsn)
+            assert {r.id for r in results} == (
+                {"target", "null_tags"} if agent else {"other", "target", "null_tags"}
+            )
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "fts" and r.score > 0 for r in results)
+            if agent:
+                assert all(r.agent == agent for r in results)
+            assert next(r for r in results if r.id == "null_tags").tags == []
+            limited = _sws().fts_search("retrieval", agent=agent, limit=1, db_url=scoped_dsn)
+            assert len(limited) == 1 and limited[0].id == "target"
+            assert limited[0].content == "fleet retrieval"
+            assert limited[0].tags == ["retrieval"]
+            assert _sws().fts_search("nonexistentlexeme", db_url=scoped_dsn) == []
+            assert [r.score for r in results] == sorted((r.score for r in results), reverse=True)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
