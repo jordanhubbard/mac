@@ -1506,3 +1506,29 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         payload = payload["result"]  # Optional brainstem contact envelope.
     assert [item["id"] for item in payload] == ["l1"]
     assert SoulGraph.load(path).nodes["l1"].access_count == 1
+
+
+def test_soul_search_rejects_invalid_limits_before_retrieval(monkeypatch):
+    import sys
+    import types
+
+    calls = []
+    fake = types.ModuleType("mac.semantic_world_search")
+    fake.hybrid_search = lambda *args, **kwargs: calls.append((args, kwargs)) or []
+    monkeypatch.setitem(sys.modules, "mac.semantic_world_search", fake)
+    for pg_url in (None, "postgresql://unused/test"):
+        for limit in (0, -1, True, False, 1.5, "2", None):
+            graph = _graph()
+            if pg_url:
+                graph._pg_url = pg_url
+            before = {nid: n.access_count for nid, n in graph.nodes.items()}
+            result = SoulTools(graph).soul_search("fleet", limit=limit)
+            assert result.get("isError") is True, (pg_url, limit, result)
+            assert result["content"][0]["text"] == "limit must be a positive integer"
+            assert {nid: n.access_count for nid, n in graph.nodes.items()} == before
+    assert calls == []
+
+
+def test_soul_search_schema_requires_positive_limit():
+    spec = next(item for item in SoulTools.TOOL_SPECS if item["name"] == "soul_search")
+    assert spec["inputSchema"]["properties"]["limit"]["minimum"] == 1

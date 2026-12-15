@@ -331,6 +331,9 @@ class SoulTools:
             token: Optional MAC_WORKER_TOKEN for the vector search path.
                    Falls back to the ``MAC_WORKER_TOKEN`` env var when omitted.
         """
+        if type(limit) is not int or limit < 1:
+            return _error("limit must be a positive integer")
+
         pg_url = getattr(self._g, "_pg_url", None) or getattr(self._g, "pg_url", None)
         if not pg_url:
             fallback = self.soul_query(query, top_k=limit)
@@ -811,7 +814,7 @@ class SoulTools:
                 "type": "object",
                 "properties": {
                     "query": {"type": "string"},
-                    "limit": {"type": "integer", "default": 10},
+                    "limit": {"type": "integer", "default": 10, "minimum": 1},
                     "token": {
                         "type": "string",
                         "description": "Optional MAC_WORKER_TOKEN for vector path",
