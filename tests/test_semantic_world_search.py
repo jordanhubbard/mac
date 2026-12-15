@@ -852,3 +852,30 @@ def test_psycopg3_search_closes_connection_after_query_error(search_name):
             getattr(sws, search_name)("fleet", **kwargs)
     assert caught.value is failure
     conn.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("failure_stage", ["fetchall", "cursor"])
+@pytest.mark.parametrize("search_name", ["fts_search", "semantic_search"])
+def test_psycopg3_search_closes_connection_after_cursor_failure(search_name, failure_stage):
+    """Failed SQL must not leak a database connection or hide the cause."""
+    import psycopg
+
+    sws = _sws()
+    driver, conn = _make_psycopg_mock([])
+    failure = psycopg.OperationalError("query failed")
+    if failure_stage == "cursor":
+        conn.cursor.side_effect = failure
+    else:
+        getattr(conn.cursor.return_value, failure_stage).side_effect = failure
+    with (
+        patch.object(sws, "psycopg", driver),
+        patch.object(sws, "_HAS_PSYCOPG", True),
+        patch.object(sws, "_embed", return_value=[1.0]),
+    ):
+        kwargs = {"db_url": "postgresql://test/db"}
+        if search_name == "semantic_search":
+            kwargs["token"] = "test-token"
+        with pytest.raises(psycopg.OperationalError) as caught:
+            getattr(sws, search_name)("fleet", **kwargs)
+    assert caught.value is failure
+    conn.close.assert_called_once_with()
