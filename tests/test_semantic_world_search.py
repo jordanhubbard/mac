@@ -1,7 +1,7 @@
 """Unit tests for mac.semantic_world_search.
 
-All database and HTTP calls are mocked — these tests run without
-a Postgres connection or a live hub endpoint.
+Most database and HTTP calls are mocked. The pgvector neighbor regression
+uses the configured test PostgreSQL when the vector extension is available.
 """
 
 from __future__ import annotations
@@ -382,3 +382,72 @@ def test_semantic_agent_filter_binds_parameters_in_sql_order(agent):
         assert "AND agent = %s" not in sql
     assert params == ["[0.1,0.2]"] + ([agent] if agent else []) + ["[0.1,0.2]", 3]
     connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("agent", [None, "target_agent"])
+def test_semantic_agent_filter_returns_real_pgvector_neighbors(agent):
+    """Execute real vector SQL: filtering must precede similarity ordering."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+    from mac.test_support import test_dsn
+
+    schema = "search_neighbors_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        available = conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone()
+        if not available:
+            pytest.skip("test PostgreSQL does not provide the pgvector extension")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes "
+                    "(id text, agent text, content text, tags text[], embedding public.vector(2))"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES "
+                    "(%s, %s, %s, %s, %s), "
+                    "(%s, %s, %s, %s, %s), "
+                    "(%s, %s, %s, %s, %s)"
+                ).format(sql.Identifier(schema)),
+                (
+                    "other",
+                    "other_agent",
+                    "other exact match",
+                    [],
+                    "[1,0]",
+                    "near",
+                    "target_agent",
+                    "near target",
+                    ["retrieval"],
+                    "[1,0.1]",
+                    "far",
+                    "target_agent",
+                    "far target",
+                    [],
+                    "[0,1]",
+                ),
+            )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with patch.object(_sws(), "_embed", return_value=[1.0, 0.0]):
+                results = _sws().semantic_search(
+                    "neighbors", agent=agent, limit=3, db_url=scoped_dsn, token="test"
+                )
+            assert [r.id for r in results] == (
+                ["near", "far"] if agent else ["other", "near", "far"]
+            )
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "semantic" for r in results)
+            assert results[-1].score == pytest.approx(0.0)
+            if agent:
+                assert all(r.agent == agent for r in results)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
