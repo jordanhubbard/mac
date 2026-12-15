@@ -6635,7 +6635,11 @@ def build_parser() -> argparse.ArgumentParser:
     _set(cmd_hermes_context, hermes_context)
     hermes_work_context = hermes.add_parser("work-context")
     hermes_work_context.add_argument("instance_id")
-    hermes_work_context.add_argument("--active-only", action="store_true")
+    hermes_work_context.add_argument(
+        "--active-only",
+        action="store_true",
+        help="exclude terminal tasks and record-only/no-dispatch intents (not claim authorization)",
+    )
     hermes_work_context.add_argument("--task-limit", type=int, default=100)
     _set(cmd_hermes_work_context, hermes_work_context)
     hermes_runtime_proof = hermes.add_parser("runtime-proof")
