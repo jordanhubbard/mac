@@ -1620,3 +1620,40 @@ def test_canonical_dedup_over_stdio_preserves_distinct_evidence_after_reload(tmp
     assert restored.nodes["coding_evidence"].parents == ["rocky_i1"]
     assert "coding_evidence" in restored.nodes["rocky_i1"].children
     assert restored.nodes["rocky_ax1"].access_count == 1
+
+
+def test_canonical_dedup_decides_at_exact_similarity_boundary():
+    """Seven of ten shared tokens dedup; six of ten remain distinct."""
+    vocabulary = [
+        "amber",
+        "birch",
+        "cedar",
+        "delta",
+        "ember",
+        "fjord",
+        "granite",
+        "hazel",
+        "indigo",
+        "juniper",
+    ]
+    for shared in (6, 7, 8):
+        graph = SoulGraph(name="boundary")
+        canonical = graph.add(
+            " ".join(vocabulary),
+            tags={"visibility:fleet-canonical"},
+            pinned=True,
+            node_id="canonical",
+        )
+        # Repetition and case do not increase set overlap.
+        content = " ".join(word.upper() + "! " + word for word in vocabulary[:shared])
+        result = _payload(SoulTools(graph).soul_add(content, id="candidate"))
+        if shared < 7:
+            assert "deduped" not in result
+            assert graph.nodes["candidate"].content == content
+            assert canonical.access_count == 0
+        else:
+            assert result["deduped"] is True
+            assert result["existing_node"] == "canonical"
+            assert result["similarity"] == shared / 10
+            assert "candidate" not in graph.nodes
+            assert canonical.access_count == 1
