@@ -451,3 +451,85 @@ def test_semantic_agent_filter_returns_real_pgvector_neighbors(agent):
                 assert all(r.agent == agent for r in results)
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_filtered_hybrid_keeps_vector_matches_and_excludes_other_agents(limit):
+    """Filtered vector errors must not silently degrade hybrid results to FTS."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "filtered_hybrid_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            query_vec = [1.0] + [0.0] * 1535
+            overlap_vec = [1.0, 0.1] + [0.0] * 1534
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s), %s)"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "overlap",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                            json.dumps(overlap_vec),
+                        ),
+                        (
+                            "semantic_only",
+                            "test_agent",
+                            "paraphrase",
+                            None,
+                            "paraphrase",
+                            json.dumps(query_vec),
+                        ),
+                        ("fts_only", "test_agent", "fleet", [], "fleet", None),
+                        (
+                            "distractor",
+                            "other_agent",
+                            "fleet fleet fleet fleet",
+                            [],
+                            "fleet fleet fleet fleet",
+                            json.dumps(query_vec),
+                        ),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with patch.object(_sws(), "_embed", return_value=query_vec):
+                results = _sws().hybrid_search(
+                    "fleet", agent="test_agent", limit=limit, db_url=scoped_dsn, token="test"
+                )
+            assert [r.id for r in results] == ["overlap", "semantic_only", "fts_only"][:limit]
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "hybrid" and r.agent == "test_agent" for r in results)
+            assert results[0].score == pytest.approx(0.4 / 61 + 0.6 / 62)
+            assert results[0].content == "fleet fleet fleet"
+            assert results[0].tags == ["retrieval"]
+            if limit > 1:
+                assert results[1].score == pytest.approx(0.6 / 61)
+                assert results[1].tags == []
+                assert results[2].score == pytest.approx(0.4 / 62)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
