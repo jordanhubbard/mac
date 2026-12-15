@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "madmax",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "f4286f2d7cff927484458fa3ed11b367a756554a3abf21568d9e2ba7e6384824",
+  "contexts": [
+    {
+      "identity": "ecaa5c8abc78",
+      "head": "3480c4381344a5e2b8c96b083f3e34f5913809f7",
+      "index_sha256": "9f6062092c0756b3e173091a87989e19b580468fd812d00724fe706d00952aea",
+      "index_tree": "8780b949ee27bed54248ed42fe91f92c06ed35ff",
+      "working_tree": "8780b949ee27bed54248ed42fe91f92c06ed35ff",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "3480c4381344a5e2b8c96b083f3e34f5913809f7",
+      "working_public_commit": "3480c4381344a5e2b8c96b083f3e34f5913809f7",
+      "files": [],
+      "deleted": [],
+      "local_refs": [
+        {
+          "ref": "refs/heads/main",
+          "oid": "3480c4381344a5e2b8c96b083f3e34f5913809f7",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/operator-qualification-f2df-20261201",
+          "oid": "f2dfcab4f77a823c8c07554bc9cd466bfa01d807",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/madmax/ecaa5c8abc78/local/83d1ee08d4b16ea2"
+        }
+      ]
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/madmax/ecaa5c8abc78/local/83d1ee08d4b16ea2"
+  ]
+}
