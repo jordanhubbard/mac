@@ -1,0 +1,164 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "puck",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "7645aab1dc156f9ecaf9e4b0500b5abe0e05e568b4f9f86ff0b58d5420917fc3",
+  "contexts": [
+    {
+      "identity": "bc4cc7596bbe",
+      "head": "bbf5653c104d6732276a090841705b96a6f0d1fc",
+      "index_sha256": "1795b85d92e514ca184f70ebcd8433dd9664a900bccbdb943ea89c1a7a2a6fe0",
+      "index_tree": "bbad00ee26c3c5f9a5a72dbe4870bfc35a582f7b",
+      "working_tree": "b50554c55da134c594ecf44ceb61899761f5d6d1",
+      "status_z": " M src/mac/soul_brainstem.py\u0000 M src/mac/soul_graph_pg.py\u0000 M src/mac/soul_mcp.py\u0000 M tests/test_soul_brainstem.py\u0000 M tests/test_soul_graph_pg.py\u0000 M tests/test_soul_mcp.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "bbf5653c104d6732276a090841705b96a6f0d1fc",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "src/mac/soul_brainstem.py",
+          "mode": "100644",
+          "blob": "ebf95cfbc442755239ca4905f189f6c5567c95d0",
+          "sha256": "db108b890d1171aa1d5e41b2c3fe3b84017e14e061b337d18f01327344638b0c",
+          "size": 52860
+        },
+        {
+          "path": "src/mac/soul_graph_pg.py",
+          "mode": "100644",
+          "blob": "2238992d5cd5f1ed5e3978676bf0f0d5dbdd8de1",
+          "sha256": "9cbf63fc6c43272b0634c61ae2aa87027a9ce2e704d8d91d906ff9937f20692d",
+          "size": 14791
+        },
+        {
+          "path": "src/mac/soul_mcp.py",
+          "mode": "100644",
+          "blob": "d88cbbaa1c072026b81d0bf7a91ec6f1d25bb51a",
+          "sha256": "1bcebf3784339345dbe436387f2780f49252d8247d9064aeef2134c04eb1a0cd",
+          "size": 39868
+        },
+        {
+          "path": "tests/test_soul_brainstem.py",
+          "mode": "100644",
+          "blob": "b05f1294c953d1b8ffa08f72057f219308f2eb6b",
+          "sha256": "320353d5e59c8bc611a65db85e37a874f23a7bfe6cb12678b4520f34daf40ad3",
+          "size": 46509
+        },
+        {
+          "path": "tests/test_soul_graph_pg.py",
+          "mode": "100644",
+          "blob": "4474d1a5a15e1af57d999523de6925d46cee2348",
+          "sha256": "44cb58d4b8ad7c5073d75dd2767c077483a31e54f8c7c8f2e7e09b1cd6e2612f",
+          "size": 6389
+        },
+        {
+          "path": "tests/test_soul_mcp.py",
+          "mode": "100644",
+          "blob": "2a0c67c6d6de4e1e1a4742db45610363fdf8a70d",
+          "sha256": "a1b9e286532f5cdf1249558ca014dda1796138991a559af4ac439873a87e96be",
+          "size": 47054
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "42205fa1399955518ff925e7fa9dd7c78e475f5f",
+      "local_refs": [
+        {
+          "ref": "refs/heads/auto/release-658",
+          "oid": "e8040fec1cda998fa0ef19eb3cec9a516537b247",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/claude/slack-relay",
+          "oid": "05c06561d12d58b1ab32c8b840ecc13752e46d6a",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/puck/bc4cc7596bbe/local/c2d23058dcb6a8cd"
+        },
+        {
+          "ref": "refs/heads/codex/hermes-supervisord-runtime",
+          "oid": "777e7012b3ee92463f074fb005802029692f22d9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/makefile-simplification-20261129",
+          "oid": "54896b0648523d5edcc9c3ba3b52d6a67bb4d0f7",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pr1051-release-repair",
+          "oid": "4b128bcd40f7521675c090b6617e1fb85fb7162d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pr1165-release-repair",
+          "oid": "d8a59d0602fd041209f7782e116035b5dcbfc838",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pr1175-release-repair",
+          "oid": "d6c95c1438e2ab71caa0e02433900540ef9573b1",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/release-format-baseline-20261130",
+          "oid": "b907532ab69899a117a75e649f08760a523d2810",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/world4d-fleet",
+          "oid": "61c7d356d4841fd22282ef2cf33a46d6161ef110",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/puck/bc4cc7596bbe/local/569e33f54b3924ab"
+        },
+        {
+          "ref": "refs/heads/codex/world4d-presence",
+          "oid": "d2e4dce550eb4c9d223d54d06fb6470b3334f1b6",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/world4d-services",
+          "oid": "f64c7382e72b6330772663bfa29021ed157e2912",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/feat/brainstem-fleet-telemetry",
+          "oid": "31b0d13f8a8e7d34549a3c0ec7b16a55d367e937",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix/brainstem-telemetry-existing-table",
+          "oid": "bbf5653c104d6732276a090841705b96a6f0d1fc",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix/openshell-firewall-absent-bridge-20261203",
+          "oid": "0a877916b791d12ed74a79b07aa2b476d397778d",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/puck/bc4cc7596bbe/local/0028e9bd2445504c"
+        },
+        {
+          "ref": "refs/heads/main",
+          "oid": "e2fd4409a9a745f5ce7d2694c4e3c1e3f93ea043",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/review/common-session-contract-20261129",
+          "oid": "d428959dbc66393b965bfe1d6e033f35154948ca",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/puck/bc4cc7596bbe/local/a609be2cd233d88b"
+        },
+        {
+          "ref": "refs/heads/rocky/add-judgement-skill",
+          "oid": "02c1ca32f399dafcf63d733618774acc77115a87",
+          "publicly_retained": true
+        }
+      ]
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/puck/bc4cc7596bbe/working",
+    "refs/recovery/puck/bc4cc7596bbe/local/c2d23058dcb6a8cd",
+    "refs/recovery/puck/bc4cc7596bbe/local/569e33f54b3924ab",
+    "refs/recovery/puck/bc4cc7596bbe/local/0028e9bd2445504c",
+    "refs/recovery/puck/bc4cc7596bbe/local/a609be2cd233d88b"
+  ]
+}
