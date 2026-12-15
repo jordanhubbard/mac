@@ -1,0 +1,142 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "madmax",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "bbfb8329037d3a26c0b30ec6f0134079ec107622d0981e538a5a2c37b9c66661",
+  "contexts": [
+    {
+      "identity": "903482d18b83",
+      "head": "c074351c5ddabab3a6b429f17dc8fb3eabdae282",
+      "index_sha256": "686fbd1debc6929ea551c54d24b31f4207718522f080fee5e3daa57b26216c8f",
+      "index_tree": "dba756be329a6ca148a70274490346baca5a2c0a",
+      "working_tree": "dba756be329a6ca148a70274490346baca5a2c0a",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "6c685a2ed442d0825e971d80394a15e2e9bea196",
+      "working_recovery_commit": "6c685a2ed442d0825e971d80394a15e2e9bea196"
+    },
+    {
+      "identity": "031ec679f49b",
+      "head": "d428959dbc66393b965bfe1d6e033f35154948ca",
+      "index_sha256": "516e55e0fb5cf083b0f47a4ba44b56da8a90989f0f284ac6f00aef6e0abdeccc",
+      "index_tree": "8ef8a3cdcdac6317d3bd157fbfc91ccd4d01d69a",
+      "working_tree": "8ef8a3cdcdac6317d3bd157fbfc91ccd4d01d69a",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "12742f438f59dbf93c0b7cc2279215933b1fef9e",
+      "working_recovery_commit": "12742f438f59dbf93c0b7cc2279215933b1fef9e"
+    },
+    {
+      "identity": "333aacd570df",
+      "head": "61c7d356d4841fd22282ef2cf33a46d6161ef110",
+      "index_sha256": "010fb6a89ba5c73d9d31a56fe4be466b55b9a91d903e635d1664f9f1f13c9b14",
+      "index_tree": "695a330701bff0ddb063022148522755e123bcae",
+      "working_tree": "695a330701bff0ddb063022148522755e123bcae",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": "1412e102661536f855a639ec140fe71c9bab9475",
+      "working_public_commit": "1412e102661536f855a639ec140fe71c9bab9475",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "d4285b236503",
+      "head": "d2e4dce550eb4c9d223d54d06fb6470b3334f1b6",
+      "index_sha256": "44700cbe7954857854699a1a341bcabc9891758030457c1df3684e9213b68e94",
+      "index_tree": "875a7508a0e08bc0e0656827c5bd240f76fbdda4",
+      "working_tree": "875a7508a0e08bc0e0656827c5bd240f76fbdda4",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "f39a7e569bd838ede6f7404729a648e587ccb53e",
+      "working_public_commit": "f39a7e569bd838ede6f7404729a648e587ccb53e",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "b8b09cc33aaf",
+      "head": "f64c7382e72b6330772663bfa29021ed157e2912",
+      "index_sha256": "326e7b6fd49cb284254c937c823b60aadf772472a3bb53977ca52b8228dc6bfb",
+      "index_tree": "5cabe5851c46bff42abe5d378c8fa1a042e587df",
+      "working_tree": "5cabe5851c46bff42abe5d378c8fa1a042e587df",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "8a6533dc89e7f73723872197025fa0874c4b0d73",
+      "working_public_commit": "8a6533dc89e7f73723872197025fa0874c4b0d73",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "579313a86d61",
+      "head": "30a99f591b6a60bfdb637d29be7a4b6c49a86bde",
+      "index_sha256": "249ba3f1fcc4febeff9202cc03a407f5a3cabf7b7b0cceb60880352dd6757ef3",
+      "index_tree": "9d142c92b92e35631a27dd91f9ca280424d7acd8",
+      "working_tree": "9cc5c8b5c7eb9652f2b6d46fc2c6e598fd6f3ad8",
+      "status_z": " M src/mac/soul_install.py\u0000 M src/mac/soul_mcp.py\u0000 M tests/test_soul_graph_pg.py\u0000 M tests/test_soul_install.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "30a99f591b6a60bfdb637d29be7a4b6c49a86bde",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "src/mac/soul_install.py",
+          "mode": "100644",
+          "blob": "f443cf40ca805685370e9dd7197fb1e42107d6d7",
+          "sha256": "dea1c90aa6ebe1a99d7c7fd459ac2a2832b95de5804708b624f89888285e9be5",
+          "size": 12543
+        },
+        {
+          "path": "src/mac/soul_mcp.py",
+          "mode": "100644",
+          "blob": "60e5796165d10a030850559f64d9204bb2ca6611",
+          "sha256": "4b58e2c83f1140e2980ce46c1c30bb3db014569435e5f9983ce8a7610bdb984b",
+          "size": 42328
+        },
+        {
+          "path": "tests/test_soul_graph_pg.py",
+          "mode": "100644",
+          "blob": "53760a6465df1d87ab315788e2cffa4b4390fae9",
+          "sha256": "6d78d0a5634fcb2e62368c7e7008b953b179d4728b9cc2e2c1f688ebf0622f69",
+          "size": 5879
+        },
+        {
+          "path": "tests/test_soul_install.py",
+          "mode": "100644",
+          "blob": "dd8b2e6e71994407815491ffc67aa3585d5b195f",
+          "sha256": "31e36d605d5f1446be7a35df6eff3cf1ffcda6fe4675d79b9a1de055d0bbc7a6",
+          "size": 8033
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "e47803110ad12ac1247f92f4f16fb82db98d5612"
+    },
+    {
+      "identity": "68b4c5e829bc",
+      "head": "5afb94d674540959065c7b2f632407861074da20",
+      "index_sha256": "38180b92ec44062f1051b55966a0f7c456e800d537179332005cac63bc1d747d",
+      "index_tree": "7ebc0d49a545f54c4fafa438aa83302a408fc3ba",
+      "working_tree": "7ebc0d49a545f54c4fafa438aa83302a408fc3ba",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "5afb94d674540959065c7b2f632407861074da20",
+      "working_public_commit": "5afb94d674540959065c7b2f632407861074da20",
+      "files": [],
+      "deleted": []
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/madmax/903482d18b83/original-head",
+    "refs/recovery/madmax/903482d18b83/index",
+    "refs/recovery/madmax/031ec679f49b/original-head",
+    "refs/recovery/madmax/031ec679f49b/index",
+    "refs/recovery/madmax/333aacd570df/original-head",
+    "refs/recovery/madmax/579313a86d61/working"
+  ]
+}
