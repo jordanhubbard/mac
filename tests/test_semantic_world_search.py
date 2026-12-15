@@ -879,3 +879,46 @@ def test_psycopg3_search_closes_connection_after_cursor_failure(search_name, fai
             getattr(sws, search_name)("fleet", **kwargs)
     assert caught.value is failure
     conn.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("search_name", ["fts_search", "semantic_search"])
+def test_search_closes_real_postgres_connection_after_sql_error(search_name):
+    """A real missing-table error escapes unchanged without an open connection."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "search_error_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    connections = []
+    connect = psycopg.connect
+
+    def track_connection(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connections.append(connection)
+        return connection
+
+    with connect(base_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema}")
+            with (
+                patch.object(_sws().psycopg, "connect", side_effect=track_connection),
+                patch.object(_sws(), "_embed", return_value=[1.0]),
+            ):
+                kwargs = {"db_url": scoped_dsn}
+                if search_name == "semantic_search":
+                    kwargs["token"] = "test-token"
+                with pytest.raises(psycopg.errors.UndefinedTable) as caught:
+                    getattr(_sws(), search_name)("fleet", **kwargs)
+            assert caught.value.sqlstate == "42P01"
+            assert len(connections) == 1
+            assert connections[0].closed
+        finally:
+            for connection in connections:
+                connection.close()
+            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
