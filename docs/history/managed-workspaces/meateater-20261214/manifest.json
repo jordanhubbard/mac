@@ -1,0 +1,627 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "meateater",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "314a28abd1fabe66ea615737740fe7de5e41cd26ac7858f7cc24c0d327c533e1",
+  "contexts": [
+    {
+      "identity": "63b124e09240",
+      "head": "0e0c1e123789067268ced5cc6c5d3aad61f176de",
+      "index_sha256": "16cd75dd8e7ee1a40068f13bdc09a3b8ccd16e6a437ead1d17598c1c07ed5336",
+      "index_tree": "0041f8185f3f833df3b618c131058081654f8b98",
+      "working_tree": "0041f8185f3f833df3b618c131058081654f8b98",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "0e0c1e123789067268ced5cc6c5d3aad61f176de",
+      "working_public_commit": "0e0c1e123789067268ced5cc6c5d3aad61f176de",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "c271550282b2",
+      "head": "8f0aace0ae09b60a728fc60324add961bfb2f4e9",
+      "index_sha256": "8aa89391026b8899455cdda71cc9849dba8a30ff70684eae3ede922de00cec24",
+      "index_tree": "0041f8185f3f833df3b618c131058081654f8b98",
+      "working_tree": "0041f8185f3f833df3b618c131058081654f8b98",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "0e0c1e123789067268ced5cc6c5d3aad61f176de",
+      "working_public_commit": "0e0c1e123789067268ced5cc6c5d3aad61f176de",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "9fa6df0ddc68",
+      "head": "74da1452ac7f0d1b3d7f48050dbc5e97b2fceda1",
+      "index_sha256": "60704a39c855eb423b72fbf8306b7419f29bf50d14a34e25523c07e83aa5459a",
+      "index_tree": "eee4f4054c7b35e05324f129467ed773c06ce9af",
+      "working_tree": "c3527f86a89de87019557859fe3af84dfdba1375",
+      "status_z": " M AGENTS.md\u0000 M docs/authority-boundary.md\u0000 M docs/book/15-sandboxed-runtimes.md\u0000 M docs/break-glass-host-recovery.md\u0000 M docs/guide/01-architecture.md\u0000 M docs/reference/cli.md\u0000 M docs/reference/documentation-inventory.md\u0000 M docs/reference/openapi.md\u0000 M skills/mac-cli/SKILL.md\u0000 M src/mac/api.py\u0000 M src/mac/cli.py\u0000 M src/mac/services.py\u0000 M tests/cli/test_cli_agent_dispatch_hold.py\u0000 M tests/test_agent_dispatch_hold.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "74da1452ac7f0d1b3d7f48050dbc5e97b2fceda1",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "mode": "100644",
+          "blob": "7ec9093db9cd2bafbffda6839fe6722084774e4a",
+          "sha256": "700bca26b654bd60bf74e457ea01ebdb421bb42059b2070f2c6bbf197b1f2df5",
+          "size": 13233
+        },
+        {
+          "path": "docs/authority-boundary.md",
+          "mode": "100644",
+          "blob": "b249b7c7a9ac2cf7621deec680d30c5f536e6878",
+          "sha256": "6fbcad1058d115cba29cf2e027aa5502a8c86ee8a56de9e077a6821855e23d02",
+          "size": 8203
+        },
+        {
+          "path": "docs/book/15-sandboxed-runtimes.md",
+          "mode": "100644",
+          "blob": "3bb408316e37aa16431a1ee931753e83dd7d4dd4",
+          "sha256": "10e012120763b20510355450666122aeef00643e5690e0da7287a5e93e904052",
+          "size": 1469
+        },
+        {
+          "path": "docs/break-glass-host-recovery.md",
+          "mode": "100644",
+          "blob": "56272f8df88bc8cb78ce96663418b3fb78136f5f",
+          "sha256": "1582ffdacd6efd72b51f961edf28b18320835ecf7c890cf05ed34dd799747812",
+          "size": 1482
+        },
+        {
+          "path": "docs/guide/01-architecture.md",
+          "mode": "100644",
+          "blob": "95724072597277570580a87a51eb9853fb1b8a54",
+          "sha256": "548758044c134f6cffcc694632917ff5b4153fd397bc9414ba0f187111052e02",
+          "size": 8815
+        },
+        {
+          "path": "docs/reference/cli.md",
+          "mode": "100644",
+          "blob": "c5a20ef6f7f4d55d29d0fc4c9ace7a84a62c01cc",
+          "sha256": "a9575e5f0ae487df26d576a8c01916b57cef2f4013caa762e79ce51359d12e7d",
+          "size": 14306
+        },
+        {
+          "path": "docs/reference/documentation-inventory.md",
+          "mode": "100644",
+          "blob": "b26683e2852e4db7c924b5e50d335d662383bc07",
+          "sha256": "d4f389c2a9feb81f4954c475a40b1bfd7289b23a3f160a8e430250fb7d872471",
+          "size": 39507
+        },
+        {
+          "path": "docs/reference/openapi.md",
+          "mode": "100644",
+          "blob": "a8fdbe65cbec54ea2f6b2d4e0a7b88d51c1eb8bd",
+          "sha256": "6ae764ebfebae3288dc23dd98a61828e3d3401f07e9b1e14a007f2db58f71009",
+          "size": 21314
+        },
+        {
+          "path": "skills/mac-cli/SKILL.md",
+          "mode": "100644",
+          "blob": "72ab26fe20ee922ac1d4dd6e15d8648853a8f50a",
+          "sha256": "c5199342a51671cac8375c14ca09fc43afd171e61f1fcbc0c997d269d89e9bb7",
+          "size": 19373
+        },
+        {
+          "path": "src/mac/api.py",
+          "mode": "100644",
+          "blob": "2a2fd0d3cc092cacf98e065a9031dc76117c324e",
+          "sha256": "9522f5024e66e6b6df870745fbc65400ad29cd63bdcce730b4b4b0cde23490d8",
+          "size": 348108
+        },
+        {
+          "path": "src/mac/cli.py",
+          "mode": "100644",
+          "blob": "ee535616038463cf013a5e69e7ad8460ed1b6284",
+          "sha256": "d1c48fc2d093b189594b4e9864033c15783f4a474de416e723d258a14e71991a",
+          "size": 388881
+        },
+        {
+          "path": "src/mac/services.py",
+          "mode": "100644",
+          "blob": "0f73cf52db77cfa2419f4018e5f28e03503a4a35",
+          "sha256": "08ee4c90a014fefed611257dee0f5e9179d66e2802adabc4a7439d10282c01e3",
+          "size": 1222878
+        },
+        {
+          "path": "tests/cli/test_cli_agent_dispatch_hold.py",
+          "mode": "100644",
+          "blob": "8cf5a7df716f91705d8b70ade26527a192e4f292",
+          "sha256": "fda9e33a0c91870ba46e273f971b217a9540b47b7d6dd378121877c0733341bb",
+          "size": 6935
+        },
+        {
+          "path": "tests/test_agent_dispatch_hold.py",
+          "mode": "100644",
+          "blob": "c0ca80f63e1fa3d6c529cd1be907c34fc9d460db",
+          "sha256": "87ba0ea422767779a86c60426f3640f3282cbe74380662bc25732d34165c0d66",
+          "size": 26671
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "c5ee82e9d825c5f34e7e7f12a2491b8dc3670788"
+    },
+    {
+      "identity": "20375561b194",
+      "head": "a8b709b697826095763d4cee939a2e5e4eb03975",
+      "index_sha256": "703339798d4db4c7b139031780f99288818cb2a7fb7815b9cef0825e468ffe05",
+      "index_tree": "6795b64865a4cb8815b044348b335cea32820bb8",
+      "working_tree": "6795b64865a4cb8815b044348b335cea32820bb8",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "a8b709b697826095763d4cee939a2e5e4eb03975",
+      "working_public_commit": "a8b709b697826095763d4cee939a2e5e4eb03975",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "f81ff351a192",
+      "head": "0df1886b1c96ab8a1da66b693b83e2be0f0cf62d",
+      "index_sha256": "b636f33bc141db023a709c4f7228e91c9c16523487fc056ca315a5cc37e5d1de",
+      "index_tree": "d9d5c5ec9e74371ed0c5678d7965c784f0546498",
+      "working_tree": "e8893e397b20a37a49f166bb94ecbed430b9b1bc",
+      "status_z": " M src/mac/task_batch.py\u0000 M tests/test_task_batch.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "0df1886b1c96ab8a1da66b693b83e2be0f0cf62d",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "src/mac/task_batch.py",
+          "mode": "100644",
+          "blob": "872e859330e5db9367ca2c4ad328c0f0018e755c",
+          "sha256": "94eccd26db7bd7eccc68c4bcb06e61a17dbb385ef444cf5c474b28ac905a1322",
+          "size": 38924
+        },
+        {
+          "path": "tests/test_task_batch.py",
+          "mode": "100644",
+          "blob": "60a66aa1816892482e1aa8611b5ade19b8a07387",
+          "sha256": "68b105ce009b9b6db19ced4d8213ca13a613582f7a42ceb3d9acaa720fbe0176",
+          "size": 22020
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "228ca47adb7a2378a4cd38647cc01026912a896d"
+    },
+    {
+      "identity": "aa12867c7477",
+      "head": "626819122e8d7b4190f6fda3c868422f217249ad",
+      "index_sha256": "cd5b835dc4efe8790e776595b30efc882107b351ac8ea040022b8da2c4faa2e5",
+      "index_tree": "261699cf8593f0dcccaf29f4e179ab3f3ab483fd",
+      "working_tree": "261699cf8593f0dcccaf29f4e179ab3f3ab483fd",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "992017ba1eff1f57e7d082ffc85c92b476facab8",
+      "working_recovery_commit": "992017ba1eff1f57e7d082ffc85c92b476facab8"
+    },
+    {
+      "identity": "5a1f7463cf7f",
+      "head": "77f4a58f4822f0d5bb27c054d4267fba45a1140b",
+      "index_sha256": "fb00d0c28499d75e8a7f1b0b8e67417d3dd690dd0ed686115eabdde79a39c66d",
+      "index_tree": "b107dcd3f7a97171baeb85582d7c61959ca41cee",
+      "working_tree": "b107dcd3f7a97171baeb85582d7c61959ca41cee",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "77f4a58f4822f0d5bb27c054d4267fba45a1140b",
+      "working_public_commit": "77f4a58f4822f0d5bb27c054d4267fba45a1140b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "aa410828beed",
+      "head": "0df1886b1c96ab8a1da66b693b83e2be0f0cf62d",
+      "index_sha256": "053363838005f61c9f932850d7401078f7804d627ef9fcb5c5d3a3df922a3759",
+      "index_tree": "d9d5c5ec9e74371ed0c5678d7965c784f0546498",
+      "working_tree": "5eca10774f4c2def9cdfe941ff5d7cb4ab012a74",
+      "status_z": " M docs/adr/0034-project-mission-control.md\u0000 M docs/book/02-local-start.md\u0000 M docs/book/04-machines-and-agents.md\u0000 M docs/book/06-hermes-and-ide.md\u0000 M docs/book/08-plans-and-dags.md\u0000 M docs/book/10-identity-and-secrets.md\u0000 M docs/book/15-sandboxed-runtimes.md\u0000 M docs/book/17-learning-evals-scaling.md\u0000 M docs/book/18-capstone.md\u0000 M docs/fleet-directives.md\u0000 M src/mac/models.py\u0000 M src/mac/secrets_service.py\u0000 M src/mac/services.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "0df1886b1c96ab8a1da66b693b83e2be0f0cf62d",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "docs/adr/0034-project-mission-control.md",
+          "mode": "100644",
+          "blob": "40d619b6aee5d792cb912cbdf68f2647ee713552",
+          "sha256": "e69ee9487ecc6c858b4773a8e309ded8258c331b2bf512836553e0f9592aa9e4",
+          "size": 2741
+        },
+        {
+          "path": "docs/book/02-local-start.md",
+          "mode": "100644",
+          "blob": "4a13c294b88b4a793cd0302b24a1e0a4ca5abde5",
+          "sha256": "4df3b8cf26ab129d5b12f6f2d4910872f6258ad2d98984a5359c74caa7d09ca5",
+          "size": 1531
+        },
+        {
+          "path": "docs/book/04-machines-and-agents.md",
+          "mode": "100644",
+          "blob": "a43fd286b6df9df4a28d6921c57298cd7882f36f",
+          "sha256": "438b3184de7814fd993b189a037d1c1c419c53159ec887f28c5c912107ab3c99",
+          "size": 3142
+        },
+        {
+          "path": "docs/book/06-hermes-and-ide.md",
+          "mode": "100644",
+          "blob": "08e3923af9a9069391c1e60bb6acd5284fb1b12f",
+          "sha256": "dbce9ec6234bae077bd29b2969323b3a7c320c70a59c2803469f360b1b389044",
+          "size": 2248
+        },
+        {
+          "path": "docs/book/08-plans-and-dags.md",
+          "mode": "100644",
+          "blob": "1aed680b305cf9d7f0d4fa4fced8141866098ad6",
+          "sha256": "c3ecd9a079f053fc20853eea97a763ff6a4170037dc5197b59515386019ee00b",
+          "size": 1660
+        },
+        {
+          "path": "docs/book/10-identity-and-secrets.md",
+          "mode": "100644",
+          "blob": "048dd51f7314f48d39705a3ad0afe2e50a8dadfb",
+          "sha256": "a7e90b3fca4efcc3505e75ad00940fa2fb69bea4036f0c92a4daaf586df6d3c8",
+          "size": 1658
+        },
+        {
+          "path": "docs/book/15-sandboxed-runtimes.md",
+          "mode": "100644",
+          "blob": "60b3deb009f62e756f0b1e48ebd5702f2257cfa0",
+          "sha256": "a8c2a1663d3d784a9568e954c99f2ad0e503ad7050bf56ba1d4ac73e44fcf10c",
+          "size": 2087
+        },
+        {
+          "path": "docs/book/17-learning-evals-scaling.md",
+          "mode": "100644",
+          "blob": "714a67df572f5cf8396fdfc8574f4f18cac8391f",
+          "sha256": "c9eaaea3cb29dada7c522db11e424e7548adc8cf8d847c64bab54b5370d258ed",
+          "size": 4075
+        },
+        {
+          "path": "docs/book/18-capstone.md",
+          "mode": "100644",
+          "blob": "866944dd1e55ad38db7b52e6cdf25a6d1aa87f99",
+          "sha256": "36aaa991d356a5329b3de9ce220ff6eb1b2e1d40700aa6c38358dd8725a9bdb2",
+          "size": 6293
+        },
+        {
+          "path": "docs/fleet-directives.md",
+          "mode": "100644",
+          "blob": "9ef5759eb768d1ab113638fdf57a83cb038ff262",
+          "sha256": "5df776a09da5db44be99c31d55ca55efaab458661b9282d82c2a82af87eda00f",
+          "size": 7109
+        },
+        {
+          "path": "src/mac/models.py",
+          "mode": "100644",
+          "blob": "ced1eab10c02bcec7f68ec3495cc3b7251aafa26",
+          "sha256": "9f8011afb95f3f1b95ee3f666b4493131129f9b1dacd7b6ca831c7dd2150da02",
+          "size": 87233
+        },
+        {
+          "path": "src/mac/secrets_service.py",
+          "mode": "100644",
+          "blob": "8377c43345248935bfd8a59514691d3b2db50970",
+          "sha256": "fbedf035d4f649c1533a51367ebfe56e17357a062d36716325ef26c5a9f992c2",
+          "size": 13543
+        },
+        {
+          "path": "src/mac/services.py",
+          "mode": "100644",
+          "blob": "5ed02581370b22bdb4bc4daf4cf954abdb3fb639",
+          "sha256": "87f6dcb29c73eae740256fc91b563704902c04bdfb281e38740e5be8937f29cf",
+          "size": 1228418
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "7e96c2072aec15ad79794094d555c503a2af5a6c"
+    },
+    {
+      "identity": "27e5175755db",
+      "head": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "index_sha256": "64b0afc8faaa91c194b4e13df8a5316550c7c920ed8ddee209f7a4622d7e99b9",
+      "index_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "working_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "working_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "d84641eed69f",
+      "head": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "index_sha256": "36462b7d4933609dd5218549aca1a606ae63ce236a72b6644e2db598a537e347",
+      "index_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "working_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "working_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "bd700afc8693",
+      "head": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "index_sha256": "3f7580055fdd3fcb8c7b32e85c8a1deb320b68d5b55faacf1fd8d4be2d122698",
+      "index_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "working_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "working_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "5cd58676ed0f",
+      "head": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "index_sha256": "81132e2ceaad69636272b848f4449f5c27a8b55987811d7b73b811a129f4ef31",
+      "index_tree": "867ebc1784bb64bac4c7b32adb6221821dd05897",
+      "working_tree": "867ebc1784bb64bac4c7b32adb6221821dd05897",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "working_public_commit": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "85d7bac44bdd",
+      "head": "cf5fbbfbee527679ecd3b1af5b2e1bc227c6f309",
+      "index_sha256": "03c90c62db069dffb901a9249740ce97574da1c93967f0ae078e71f3c2af396f",
+      "index_tree": "539f49a82e6ca2ce018f1882e0cd170919a8826a",
+      "working_tree": "cd608d0f4006a03a4fd47a9f0b06d1063aac9d66",
+      "status_z": " M deploy/openshell/prepare-runtime-image-assets.sh\u0000 M tests/test_openshell_bootstrap_contract.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "cf5fbbfbee527679ecd3b1af5b2e1bc227c6f309",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "deploy/openshell/prepare-runtime-image-assets.sh",
+          "mode": "100755",
+          "blob": "40c34f274e271888af6e3eda4517997ff0d2e4cb",
+          "sha256": "cfffc4851c5cdaee87d468b86e8645c1800ca70b4877c8200db7b1276df9024d",
+          "size": 5086
+        },
+        {
+          "path": "tests/test_openshell_bootstrap_contract.py",
+          "mode": "100644",
+          "blob": "097ce02ff0a76a301b16ce41d04eadd6626bba45",
+          "sha256": "b45e68c235a543b799a4185d32540c3a5c63017c138975affc18c89a87e93e30",
+          "size": 77836
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "11df0d4729837e3e8a7330f916e4aa086407eaee"
+    },
+    {
+      "identity": "167d2d23f1b8",
+      "head": "9cc61ec814404d7bd42d0e8ba021936cbbff651b",
+      "index_sha256": "2e798e3f94d019c9fd5a2b0897f14c5c8ddacb0cb4bf463346dab296b6523883",
+      "index_tree": "82c0d7a3b965a8428a41ef571c755ddae834f904",
+      "working_tree": "82c0d7a3b965a8428a41ef571c755ddae834f904",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "9cc61ec814404d7bd42d0e8ba021936cbbff651b",
+      "working_public_commit": "9cc61ec814404d7bd42d0e8ba021936cbbff651b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "fb046bbc5490",
+      "head": "ec67b048e765e4240c3e3cc81c62115a22a2a5ba",
+      "index_sha256": "17847e995b0155129c73c18766dd2a06ba4e3c1cd291c2e664935e0ecd8e020d",
+      "index_tree": "d9d5c5ec9e74371ed0c5678d7965c784f0546498",
+      "working_tree": "d9d5c5ec9e74371ed0c5678d7965c784f0546498",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "0df1886b1c96ab8a1da66b693b83e2be0f0cf62d",
+      "working_public_commit": "0df1886b1c96ab8a1da66b693b83e2be0f0cf62d",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "b05368887a8b",
+      "head": "081fed454b6ee870213629ba5e7d12e480b072f4",
+      "index_sha256": "06c1f0360094e35d48723098df3c17b93a2ac6621db0d26a5648428b6fbb88a4",
+      "index_tree": "9902c9713c41b8d9d2d4ab6025d4c09304d495c0",
+      "working_tree": "9902c9713c41b8d9d2d4ab6025d4c09304d495c0",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "081fed454b6ee870213629ba5e7d12e480b072f4",
+      "working_public_commit": "081fed454b6ee870213629ba5e7d12e480b072f4",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "5f8cb51a9213",
+      "head": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "index_sha256": "90f7b48dd3a40368912dc5dc184e1570d39c76629353f6121b590f57ba7f907b",
+      "index_tree": "867ebc1784bb64bac4c7b32adb6221821dd05897",
+      "working_tree": "a12fc2e4c6728008f5608fe404805df01487876e",
+      "status_z": " M docs/reference/openapi.md\u0000 M src/mac/api.py\u0000 M src/mac/dispatch.py\u0000 M tests/api/test_api_route_coverage.py\u0000 M tests/test_dispatch.py\u0000 M tests/test_task_stop_start.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "docs/reference/openapi.md",
+          "mode": "100644",
+          "blob": "8fc0fa54e51e96a492b0a8a1db3eccecd160000a",
+          "sha256": "0cf7eb25e55d5530b820c784e308a05cc66985cb1a5a433a7642d47ec8accd2f",
+          "size": 21381
+        },
+        {
+          "path": "src/mac/api.py",
+          "mode": "100644",
+          "blob": "179dc23ca568c05599f21cc41d73199b5700194d",
+          "sha256": "77b5b4c4eabfe2304766fb84d107c9c6e4894044a6701de4b36fbe1fd5589942",
+          "size": 348686
+        },
+        {
+          "path": "src/mac/dispatch.py",
+          "mode": "100644",
+          "blob": "c266ba1021df7e096500a2d7b7dba3d6b892388b",
+          "sha256": "5d7287c292a92a42b830175f5b1887c321b85ba8ff8ab2246dd664871a8e4fab",
+          "size": 98136
+        },
+        {
+          "path": "tests/api/test_api_route_coverage.py",
+          "mode": "100644",
+          "blob": "f99799156fd5a8a29305031f25ed36d225bfa913",
+          "sha256": "c3baf2bda536ec028b440c340c54e3e22ecfe126db4e698071304a226f61ffaf",
+          "size": 97068
+        },
+        {
+          "path": "tests/test_dispatch.py",
+          "mode": "100644",
+          "blob": "03b39aa288012e77d305cbe4b616055347e4155a",
+          "sha256": "f02d051203dba90a6150380e80e3cb0d43ce26fea4007363ec378d48e943efe5",
+          "size": 44908
+        },
+        {
+          "path": "tests/test_task_stop_start.py",
+          "mode": "100644",
+          "blob": "d42cac8c3d8ee1e044471446b3de89e7f9a27728",
+          "sha256": "e91e93a0cfde526dc5e914a0d7a71624bcc75b34654755a3b1c6e0ef33468bde",
+          "size": 22865
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "a51427f5f8e115c854ba59cfa16ec0869e6afc07"
+    },
+    {
+      "identity": "6a113e244074",
+      "head": "cd02a239aec424423e46167f81b3d5e16b068f99",
+      "index_sha256": "0e5dcaa8db31393435f4e82b80504fcacc269988efc3672abafd0c2ae69a74b4",
+      "index_tree": "ce6eee59074538e0c7b1ea6f06c8ea555cd88459",
+      "working_tree": "ce6eee59074538e0c7b1ea6f06c8ea555cd88459",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": "8f1bd15965f387af7f59040398aff5709f4efdbf",
+      "working_public_commit": "8f1bd15965f387af7f59040398aff5709f4efdbf",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "64e8ec2feea1",
+      "head": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "index_sha256": "c1320fcbab50dcc330cbcfc70c2a9ee469e7621aeb84d314d6c21fa88d6b8454",
+      "index_tree": "867ebc1784bb64bac4c7b32adb6221821dd05897",
+      "working_tree": "4d6bf5d391d4487af9489fc702dd021e01c69018",
+      "status_z": " M src/mac/api.py\u0000 M src/mac/dispatch.py\u0000 M tests/api/test_api_route_coverage.py\u0000 M tests/test_dispatch.py\u0000 M tests/test_task_stop_start.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "898544cad50f448d786f19301d5c270a9d8ad3a2",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "src/mac/api.py",
+          "mode": "100644",
+          "blob": "179dc23ca568c05599f21cc41d73199b5700194d",
+          "sha256": "77b5b4c4eabfe2304766fb84d107c9c6e4894044a6701de4b36fbe1fd5589942",
+          "size": 348686
+        },
+        {
+          "path": "src/mac/dispatch.py",
+          "mode": "100644",
+          "blob": "c266ba1021df7e096500a2d7b7dba3d6b892388b",
+          "sha256": "5d7287c292a92a42b830175f5b1887c321b85ba8ff8ab2246dd664871a8e4fab",
+          "size": 98136
+        },
+        {
+          "path": "tests/api/test_api_route_coverage.py",
+          "mode": "100644",
+          "blob": "f99799156fd5a8a29305031f25ed36d225bfa913",
+          "sha256": "c3baf2bda536ec028b440c340c54e3e22ecfe126db4e698071304a226f61ffaf",
+          "size": 97068
+        },
+        {
+          "path": "tests/test_dispatch.py",
+          "mode": "100644",
+          "blob": "03b39aa288012e77d305cbe4b616055347e4155a",
+          "sha256": "f02d051203dba90a6150380e80e3cb0d43ce26fea4007363ec378d48e943efe5",
+          "size": 44908
+        },
+        {
+          "path": "tests/test_task_stop_start.py",
+          "mode": "100644",
+          "blob": "d42cac8c3d8ee1e044471446b3de89e7f9a27728",
+          "sha256": "e91e93a0cfde526dc5e914a0d7a71624bcc75b34654755a3b1c6e0ef33468bde",
+          "size": 22865
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "370357837af25ee41f6e2974894679ab1c139b0c"
+    },
+    {
+      "identity": "b5e6f32536d0",
+      "head": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "index_sha256": "bf1130bd10dbfffa028914c7656fb3302ec81290b5a7d03526375737fae6645f",
+      "index_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "working_tree": "87eb7f21695b3833ab62aef05dfb3a4d9a151f94",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "working_public_commit": "3e1edf8b94f1245a6800e4a1aa68a1ecc8b0028b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "3dbb56ab7331",
+      "head": "a272d789e3be2e51de836537a7ab31b873890f8d",
+      "index_sha256": "a74ede3c4bebf42cafabb3845c859fe4df5faac2b4831a97b6ba7064b76c62e7",
+      "index_tree": "48bba7443df36699bf79b7dd4402541a34a1b856",
+      "working_tree": "48bba7443df36699bf79b7dd4402541a34a1b856",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "00ead267e446f7a96512fb4a7af4423c8b313355",
+      "working_public_commit": "00ead267e446f7a96512fb4a7af4423c8b313355",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "fc205b7ad046",
+      "head": "f46d640ee984e8737db3f6ca19bc1e9c7b06d828",
+      "index_sha256": "8251c1c0b7c1c92e6dc1374063de822e5a817d0cd8c6459f22a7a925e8ef91e9",
+      "index_tree": "48bba7443df36699bf79b7dd4402541a34a1b856",
+      "working_tree": "48bba7443df36699bf79b7dd4402541a34a1b856",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "00ead267e446f7a96512fb4a7af4423c8b313355",
+      "working_public_commit": "00ead267e446f7a96512fb4a7af4423c8b313355",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "f82536f82e55",
+      "head": "3e71c037783303a0134b8ffc2871161578d64252",
+      "index_sha256": "a40171206def8e724739299fe68cd4943f09e9eba61029c4e7e0b1dac1cd4001",
+      "index_tree": "7ef7be38c4e0abe8ebb1c1c914ee011ca44daade",
+      "working_tree": "7ef7be38c4e0abe8ebb1c1c914ee011ca44daade",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "3e71c037783303a0134b8ffc2871161578d64252",
+      "working_public_commit": "3e71c037783303a0134b8ffc2871161578d64252",
+      "files": [],
+      "deleted": []
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/meateater/9fa6df0ddc68/working",
+    "refs/recovery/meateater/f81ff351a192/working",
+    "refs/recovery/meateater/aa12867c7477/original-head",
+    "refs/recovery/meateater/aa12867c7477/index",
+    "refs/recovery/meateater/aa410828beed/working",
+    "refs/recovery/meateater/85d7bac44bdd/working",
+    "refs/recovery/meateater/5f8cb51a9213/working",
+    "refs/recovery/meateater/6a113e244074/original-head",
+    "refs/recovery/meateater/64e8ec2feea1/working"
+  ]
+}
