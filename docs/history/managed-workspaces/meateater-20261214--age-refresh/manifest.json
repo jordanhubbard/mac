@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "meateater",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "aac0a788766cb453b2b6dcc7dedc33c5ed5ef771b377639a20ae271e409e90dc",
+  "contexts": [
+    {
+      "identity": "4bfa27b9ae56",
+      "head": "75ad4dfc84ef56ef34bfeee138a002927558d9f7",
+      "index_sha256": "1e5c5df97452cb32d72db634f682d710204ad225a38eaf1b254f646fc3f5327b",
+      "index_tree": "71883c93d08570df3106798ae3ee8ea1aedda3f9",
+      "working_tree": "71883c93d08570df3106798ae3ee8ea1aedda3f9",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "5c056d7379a813f6860db35d7fe7d7ee05cfd1a6",
+      "working_recovery_commit": "5c056d7379a813f6860db35d7fe7d7ee05cfd1a6"
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/meateater/4bfa27b9ae56/original-head",
+    "refs/recovery/meateater/4bfa27b9ae56/index"
+  ]
+}
