@@ -829,3 +829,26 @@ def test_search_cli_fuses_real_http_embeddings_and_postgres(limit):
             ]
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("search_name", ["fts_search", "semantic_search"])
+def test_psycopg3_search_closes_connection_after_query_error(search_name):
+    """Failed SQL must not leak a database connection or hide the cause."""
+    import psycopg
+
+    sws = _sws()
+    driver, conn = _make_psycopg_mock([])
+    failure = psycopg.OperationalError("query failed")
+    conn.cursor.return_value.execute.side_effect = failure
+    with (
+        patch.object(sws, "psycopg", driver),
+        patch.object(sws, "_HAS_PSYCOPG", True),
+        patch.object(sws, "_embed", return_value=[1.0]),
+    ):
+        kwargs = {"db_url": "postgresql://test/db"}
+        if search_name == "semantic_search":
+            kwargs["token"] = "test-token"
+        with pytest.raises(psycopg.OperationalError) as caught:
+            getattr(sws, search_name)("fleet", **kwargs)
+    assert caught.value is failure
+    conn.close.assert_called_once_with()
