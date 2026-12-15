@@ -112,12 +112,13 @@ def reconcile_report(
         for task in records:
             state = str(task.get("state") or "").lower()
             task_id = str(task.get("id") or "")
-            if state in _TERMINAL_STATES or not task_id or pull_request_urls(task):
+            if state in _TERMINAL_STATES or not task_id:
                 continue
             for pull_request in query_task_pull_requests(task_id, repository=repository, run=run):
                 url = str(pull_request.get("url") or "")
                 if (task_id, url) in matched:
                     continue
+                matched.add((task_id, url))
                 candidates.append(
                     {
                         "task_id": task_id,
