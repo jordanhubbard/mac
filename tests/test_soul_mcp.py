@@ -1541,3 +1541,82 @@ def test_soul_add_reports_bounded_content_similarity_despite_recency():
     assert result["existing_node"] == "rocky_ax1"
     assert result["similarity"] == round(expected, 4)
     assert 0.7 <= result["similarity"] <= 1.0
+
+
+def test_canonical_dedup_over_stdio_preserves_distinct_evidence_after_reload(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    graph = _cross_agent_graph()
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    evidence = (
+        "Verified canonical memory retrieval after PostgreSQL query parameter repair. "
+        "The regression preserves filtered vector neighbors and validates ranking."
+    )
+    near_duplicate = (
+        "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID "
+        "on every mention."
+    )
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "soul_add",
+                "arguments": {
+                    "content": evidence,
+                    "id": "coding_evidence",
+                    "parents": ["rocky_i1"],
+                    "tags": ["verification_result"],
+                },
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "soul_add",
+                "arguments": {
+                    "content": near_duplicate,
+                    "pinned": True,
+                },
+            },
+        },
+    ]
+    env = dict(os.environ)
+    for key in ("SOUL_PG_URL", "SOUL_PG_AGENT", "MAC_AGENT_ID"):
+        env.pop(key, None)
+    env["HERMES_HOME"] = str(tmp_path / "hermes")
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2, 3]
+    minted = _payload(replies[1]["result"])
+    if isinstance(minted, dict) and "result" in minted:
+        minted = minted["result"]
+    assert "deduped" not in minted
+    assert minted["id"] == "coding_evidence"
+    duplicate = _payload(replies[2]["result"])
+    if isinstance(duplicate, dict) and "result" in duplicate:
+        duplicate = duplicate["result"]
+    assert duplicate["deduped"] is True
+    assert duplicate["existing_node"] == "rocky_ax1"
+    assert 0.7 <= duplicate["similarity"] <= 1.0
+    restored = SoulGraph.load(path)
+    assert set(restored.nodes) == {"rocky_ax1", "rocky_i1", "coding_evidence"}
+    assert restored.nodes["coding_evidence"].content == evidence
+    assert restored.nodes["coding_evidence"].parents == ["rocky_i1"]
+    assert "coding_evidence" in restored.nodes["rocky_i1"].children
+    assert restored.nodes["rocky_ax1"].access_count == 1
