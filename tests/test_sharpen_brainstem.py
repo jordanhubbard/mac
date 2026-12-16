@@ -55,6 +55,28 @@ def test_improvement_prompt_uses_runtime_agent_and_task_worktree():
     assert "task ID" in prompt
 
 
+def test_inspection_resolves_source_from_its_worktree():
+    assert sharpen.MAC_REPO_SRC == SCRIPT.parents[1] / "src"
+    assert sharpen.BRAINSTEM_SRC == SCRIPT.parents[1] / "src/mac/soul_brainstem.py"
+
+
+def test_degraded_report_requires_canonical_verification(monkeypatch, capsys):
+    node = {"id": "snapshot", "content": "Historical snapshot", "tags": [], "access_count": 0}
+    monkeypatch.setattr(sharpen, "ensure_pg_runtime", lambda: None)
+    monkeypatch.setattr(
+        sharpen,
+        "load_soul",
+        lambda: ({"snapshot": node}, "json-fallback (postgres unavailable: OperationalError)"),
+    )
+    monkeypatch.setattr(sharpen, "collect_recent_efficacy", lambda env: {})
+
+    sharpen.main()
+
+    report = capsys.readouterr().out
+    assert "OBSERVATION ONLY: degraded snapshot" in report
+    assert "Verify canonical nodes before linking, retiring, or correcting" in report
+
+
 def test_covered_node_inventory_comes_from_runtime_brainstem_registry():
     from mac.soul_brainstem import BRAINSTEM_SPLAY_NODE_IDS
 
