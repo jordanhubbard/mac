@@ -60,21 +60,21 @@ def test_inspection_resolves_source_from_its_worktree():
     assert sharpen.BRAINSTEM_SRC == SCRIPT.parents[1] / "src/mac/soul_brainstem.py"
 
 
-def test_degraded_report_requires_canonical_verification(monkeypatch, capsys):
-    node = {"id": "snapshot", "content": "Historical snapshot", "tags": [], "access_count": 0}
-    monkeypatch.setattr(sharpen, "ensure_pg_runtime", lambda: None)
-    monkeypatch.setattr(
-        sharpen,
-        "load_soul",
-        lambda: ({"snapshot": node}, "json-fallback (postgres unavailable: OperationalError)"),
-    )
-    monkeypatch.setattr(sharpen, "collect_recent_efficacy", lambda env: {})
+def test_installed_inspection_uses_canonical_source(tmp_path, monkeypatch):
+    import runpy
 
-    sharpen.main()
+    home = tmp_path / "home"
+    installed = home / ".hermes/scripts/sharpen_brainstem.py"
+    installed.parent.mkdir(parents=True)
+    installed.write_text(SCRIPT.read_text())
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.syspath_prepend(str(SCRIPT.parents[1] / "src"))
 
-    report = capsys.readouterr().out
-    assert "OBSERVATION ONLY: degraded snapshot" in report
-    assert "Verify canonical nodes before linking, retiring, or correcting" in report
+    result = runpy.run_path(str(installed), run_name="installed_inspection_test")
+
+    expected = home / ".mac/src/mac/src"
+    assert result["MAC_REPO_SRC"] == expected
+    assert result["BRAINSTEM_SRC"] == expected / "mac/soul_brainstem.py"
 
 
 def test_covered_node_inventory_comes_from_runtime_brainstem_registry():

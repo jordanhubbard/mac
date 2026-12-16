@@ -278,10 +278,6 @@ def main():
         print("⚠ Soul graph not found or empty. Cannot proceed.")
         return
     print(f"Soul source: {soul_source}")
-    if soul_source.startswith("json-fallback"):
-        print("⚠ OBSERVATION ONLY: degraded snapshot; graph counts may be stale.")
-        print("  Verify canonical nodes before linking, retiring, or correcting graph content.")
-        print("  Prioritize backend recovery and independently verified external evidence.")
 
     total = len(nodes)
     all_tags = {}
