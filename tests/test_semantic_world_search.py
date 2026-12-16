@@ -742,3 +742,90 @@ def test_real_http_valid_embedding_reaches_vector_query(entrypoint, component, c
                 "content": "paraphrase",
             }
         ]
+
+
+@pytest.mark.parametrize("component", [0.125, 1e-50, -1e-50])
+def test_real_http_embedding_validation_with_real_pgvector(component, capsys):
+    # Exercise storage rounding and fallback without mocking HTTP or SQL.
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    sws = _sws()
+    vector = [component] * sws.EMBEDDING_DIMS
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    schema = "embedding_validation_" + uuid.uuid4().hex
+    with psycopg.connect(test_dsn(), autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES (%s, %s, %s, %s, to_tsvector(%s), %s)"
+                ).format(sql.Identifier(schema)),
+                ("hit", "fixture", "fleet", ["retrieval"], "fleet", json.dumps([0.125] * 1536)),
+            )
+            dsn = make_conninfo(test_dsn(), options=f"-csearch_path={schema},public")
+            with HTTPServer(("127.0.0.1", 0), Handler) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    results = sws.hybrid_search(
+                        "fleet",
+                        limit=1,
+                        db_url=dsn,
+                        hub_url=f"http://127.0.0.1:{server.server_port}",
+                        token="fixture-token",
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert requests == [
+                {"model": sws.EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536}
+            ]
+            assert [(r.id, r.rank, r.content, r.tags) for r in results] == [
+                ("hit", 1, "fleet", ["retrieval"])
+            ]
+            captured = capsys.readouterr()
+            assert captured.out == ""
+            if component == 0.125:
+                assert results[0].method == "hybrid"
+                assert results[0].score == pytest.approx(1 / 61)
+                assert captured.err == ""
+            else:
+                assert results[0].method == "fts"
+                assert results[0].score > 0
+                assert "Invalid embedding vector" in captured.err
+                assert "semantic path unavailable" in captured.err
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
