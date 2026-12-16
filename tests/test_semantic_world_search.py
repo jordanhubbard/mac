@@ -239,6 +239,39 @@ class TestEmbed:
             with pytest.raises(ValueError, match="Invalid embedding vector"):
                 _sws()._embed("query", "http://hub:8789", "test-token")
 
+    @pytest.mark.parametrize(
+        "body",
+        [
+            None,
+            [],
+            {},
+            {"data": None},
+            {"data": []},
+            {"data": [None]},
+            {"data": [{}]},
+            {"data": {"0": {}}},
+        ],
+        ids=[
+            "null",
+            "list",
+            "missing-data",
+            "null-data",
+            "empty-data",
+            "null-entry",
+            "missing-vector",
+            "object-data",
+        ],
+    )
+    def test_rejects_malformed_embedding_envelope(self, body):
+        import urllib.request
+
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps(body).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            with pytest.raises(ValueError, match="Invalid embedding response"):
+                _sws()._embed("query", "http://hub:8789", "test-token")
+
     def test_accepts_finite_integer_components(self):
         import urllib.request
 

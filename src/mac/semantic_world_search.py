@@ -94,6 +94,14 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
+            if (
+                not isinstance(body, dict)
+                or not isinstance(body.get("data"), list)
+                or not body["data"]
+                or not isinstance(body["data"][0], dict)
+                or "embedding" not in body["data"][0]
+            ):
+                raise ValueError("Invalid embedding response: expected data[0].embedding")
             vector = body["data"][0]["embedding"]
             valid = isinstance(vector, list) and len(vector) == EMBEDDING_DIMS
             if valid:
