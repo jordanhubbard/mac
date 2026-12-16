@@ -547,3 +547,70 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(body, dia
     assert captured.out == ""
     assert "semantic path unavailable" in captured.err
     assert diagnostic in captured.err
+
+
+def test_real_http_valid_embedding_reaches_vector_query():
+    import threading
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    sws = _sws()
+    vector = [0.125] * sws.EMBEDDING_DIMS
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    driver, connection = _make_psycopg2_mock(
+        [
+            {
+                "id": "vector-hit",
+                "agent": "worker",
+                "content": "paraphrase",
+                "tags": ["retrieval"],
+                "similarity": 0.875,
+            }
+        ]
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with (
+                patch.object(urllib.request, "urlopen", side_effect=opener.open),
+                patch.object(sws, "psycopg2", driver),
+                patch.object(sws, "_HAS_PSYCOPG2", True),
+            ):
+                results = sws.semantic_search(
+                    "paraphrase",
+                    limit=3,
+                    db_url="postgresql://fixture/db",
+                    hub_url=f"http://127.0.0.1:{server.server_port}",
+                    token="fixture-token",
+                )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+        assert not thread.is_alive()
+    assert received == [
+        {"model": sws.EMBEDDING_MODEL, "input": "paraphrase", "dimensions": sws.EMBEDDING_DIMS}
+    ]
+    driver.connect.assert_called_once_with("postgresql://fixture/db")
+    sql, parameters = connection.cursor.return_value.execute.call_args.args
+    assert "%s::vector" in sql
+    expected_literal = "[" + ",".join(str(value) for value in vector) + "]"
+    assert parameters == [expected_literal, expected_literal, 3]
+    connection.close.assert_called_once_with()
+    assert [(r.id, r.score, r.rank, r.method) for r in results] == [
+        ("vector-hit", 0.875, 1, "semantic")
+    ]
