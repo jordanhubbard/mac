@@ -463,9 +463,23 @@ class TestModuleStructure:
 
 
 @pytest.mark.parametrize(
-    "vector", [[], [True] * 1536, [1e309] * 1536], ids=["dimension", "boolean", "nonfinite"]
+    ("body", "diagnostic"),
+    [
+        pytest.param({"data": [{"embedding": []}]}, "Invalid embedding vector", id="dimension"),
+        pytest.param(
+            {"data": [{"embedding": [True] * 1536}]}, "Invalid embedding vector", id="boolean"
+        ),
+        pytest.param(
+            {"data": [{"embedding": [1e309] * 1536}]}, "Invalid embedding vector", id="nonfinite"
+        ),
+        pytest.param(None, "Invalid embedding response", id="null-envelope"),
+        pytest.param({}, "Invalid embedding response", id="missing-data"),
+        pytest.param({"data": []}, "Invalid embedding response", id="empty-data"),
+        pytest.param({"data": [None]}, "Invalid embedding response", id="null-entry"),
+        pytest.param({"data": [{}]}, "Invalid embedding response", id="missing-vector"),
+    ],
 )
-def test_real_http_invalid_embedding_falls_back_before_vector_database(vector, capsys):
+def test_real_http_invalid_embedding_falls_back_before_vector_database(body, diagnostic, capsys):
     # An HTTP 200 must not make an invalid embedding eligible for vector SQL.
     import threading
     import urllib.request
@@ -483,7 +497,7 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(vector, c
                     json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
                 )
             )
-            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            payload = json.dumps(body).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(payload)))
@@ -532,4 +546,4 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(vector, c
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "semantic path unavailable" in captured.err
-    assert "Invalid embedding vector" in captured.err
+    assert diagnostic in captured.err
