@@ -54,6 +54,8 @@ DEFAULT_HUB_URL = "http://100.72.16.110:8789"
 # 1536-dim to match the soul_nodes.embedding column
 EMBEDDING_MODEL = "azure/openai/text-embedding-3-small"
 EMBEDDING_DIMS = 1536
+# Largest finite single-precision component accepted by pgvector.
+_FLOAT32_MAX = float.fromhex("0x1.fffffep+127")
 
 # ── result type ──────────────────────────────────────────────────────────────
 
@@ -107,10 +109,14 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
             if valid:
                 try:
                     valid = all(
-                        type(value) in (int, float) and math.isfinite(value) for value in vector
+                        type(value) in (int, float)
+                        and math.isfinite(value)
+                        and abs(value) <= _FLOAT32_MAX
+                        for value in vector
                     )
                 except OverflowError:
                     valid = False
+            # pgvector stores finite float32 components, not Python float64.
             # Cosine distance is undefined for a zero-norm embedding.
             valid = valid and any(value != 0 for value in vector)
             if not valid:

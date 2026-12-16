@@ -214,6 +214,8 @@ class TestEmbed:
             [float("inf")] * 1536,
             [float("-inf")] * 1536,
             [10**400] * 1536,
+            [1e39] * 1536,
+            [-1e39] * 1536,
         ],
         ids=[
             "empty",
@@ -229,6 +231,8 @@ class TestEmbed:
             "inf",
             "negative-inf",
             "overflow",
+            "float32-overflow",
+            "negative-float32-overflow",
         ],
     )
     def test_rejects_invalid_embedding_vector(self, vector):
@@ -278,6 +282,19 @@ class TestEmbed:
         import urllib.request
 
         vector = [0, 1, -1] * 512
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            assert _sws()._embed("query", "http://hub:8789", "test-token") == vector
+
+    @pytest.mark.parametrize(
+        "component", [float.fromhex("0x1.fffffep+127"), -float.fromhex("0x1.fffffep+127")]
+    )
+    def test_accepts_finite_float32_boundary_components(self, component):
+        import urllib.request
+
+        vector = [component] + [0.0] * 1535
         response = MagicMock()
         response.__enter__.return_value = response
         response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
@@ -476,6 +493,16 @@ class TestModuleStructure:
         ),
         pytest.param(
             {"data": [{"embedding": [-0.0] * 1536}]}, "Invalid embedding vector", id="zero-vector"
+        ),
+        pytest.param(
+            {"data": [{"embedding": [1e39] * 1536}]},
+            "Invalid embedding vector",
+            id="float32-overflow",
+        ),
+        pytest.param(
+            {"data": [{"embedding": [-1e39] * 1536}]},
+            "Invalid embedding vector",
+            id="negative-float32-overflow",
         ),
         pytest.param(None, "Invalid embedding response", id="null-envelope"),
         pytest.param({}, "Invalid embedding response", id="missing-data"),
