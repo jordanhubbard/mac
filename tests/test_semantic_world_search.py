@@ -587,13 +587,20 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(
 
 
 @pytest.mark.parametrize("entrypoint", ["api", "cli"])
-def test_real_http_valid_embedding_reaches_vector_query(entrypoint, capsys):
+@pytest.mark.parametrize(
+    "component", [0.125, 1, -1], ids=["dense", "sparse-positive", "sparse-negative"]
+)
+def test_real_http_valid_embedding_reaches_vector_query(entrypoint, component, capsys):
     import threading
     import urllib.request
     from http.server import BaseHTTPRequestHandler, HTTPServer
 
     sws = _sws()
-    vector = [0.125] * sws.EMBEDDING_DIMS
+    vector = (
+        [component] * sws.EMBEDDING_DIMS
+        if component == 0.125
+        else [0.0, -0.0] * (sws.EMBEDDING_DIMS // 2 - 1) + [0, component]
+    )
     received = []
 
     class Handler(BaseHTTPRequestHandler):
