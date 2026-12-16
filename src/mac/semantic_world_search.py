@@ -30,6 +30,7 @@ Environment variables (all optional when db_url / hub_url are passed explicitly)
 from __future__ import annotations
 
 import json
+import math
 import os
 import sys
 import urllib.request
@@ -93,7 +94,20 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
-            return body["data"][0]["embedding"]
+            vector = body["data"][0]["embedding"]
+            valid = isinstance(vector, list) and len(vector) == EMBEDDING_DIMS
+            if valid:
+                try:
+                    valid = all(
+                        type(value) in (int, float) and math.isfinite(value) for value in vector
+                    )
+                except OverflowError:
+                    valid = False
+            if not valid:
+                raise ValueError(
+                    f"Invalid embedding vector: expected {EMBEDDING_DIMS} finite numbers"
+                )
+            return vector
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")
         raise RuntimeError(f"Embedding request failed {e.code}: {body}") from e

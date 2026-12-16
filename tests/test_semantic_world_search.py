@@ -198,6 +198,79 @@ class TestEmbed:
         assert len(vec) == 1536
         assert vec[0] == pytest.approx(0.1)
 
+    @pytest.mark.parametrize(
+        "vector",
+        [
+            [],
+            [0.1] * 1535,
+            [0.1] * 1537,
+            "not-a-vector",
+            None,
+            [True] * 1536,
+            ["0.1"] * 1536,
+            [None] * 1536,
+            [float("nan")] * 1536,
+            [float("inf")] * 1536,
+            [float("-inf")] * 1536,
+            [10**400] * 1536,
+        ],
+        ids=[
+            "empty",
+            "short",
+            "long",
+            "string",
+            "null",
+            "bool",
+            "numeric-string",
+            "null-element",
+            "nan",
+            "inf",
+            "negative-inf",
+            "overflow",
+        ],
+    )
+    def test_rejects_invalid_embedding_vector(self, vector):
+        import urllib.request
+
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            with pytest.raises(ValueError, match="Invalid embedding vector"):
+                _sws()._embed("query", "http://hub:8789", "test-token")
+
+    def test_accepts_finite_integer_components(self):
+        import urllib.request
+
+        vector = [0, 1, -1] * 512
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            assert _sws()._embed("query", "http://hub:8789", "test-token") == vector
+
+    def test_malformed_http_vector_preserves_hybrid_fts_without_vector_sql(self, capsys):
+        import urllib.request
+        from mac.semantic_world_search import SearchResult
+
+        sws = _sws()
+        expected = SearchResult("fts-hit", "worker", "match", [], 0.4, "fts", rank=1)
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": []}]}).encode()
+        driver = MagicMock()
+        with (
+            patch.object(urllib.request, "urlopen", return_value=response),
+            patch.object(sws, "fts_search", return_value=[expected]),
+            patch.object(sws, "psycopg2", driver),
+            patch.object(sws, "_HAS_PSYCOPG2", True),
+        ):
+            results = sws.hybrid_search("query", token="test-token")
+        assert [result.id for result in results] == ["fts-hit"]
+        assert results[0].method == "fts"
+        driver.connect.assert_not_called()
+        assert "Invalid embedding vector" in capsys.readouterr().err
+
     def test_raises_on_http_error(self):
         import urllib.error
         import urllib.request
