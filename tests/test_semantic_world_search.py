@@ -216,6 +216,8 @@ class TestEmbed:
             [10**400] * 1536,
             [1e39] * 1536,
             [-1e39] * 1536,
+            [1e-50] * 1536,
+            [-1e-50] * 1536,
         ],
         ids=[
             "empty",
@@ -233,6 +235,8 @@ class TestEmbed:
             "overflow",
             "float32-overflow",
             "negative-float32-overflow",
+            "float32-underflow",
+            "negative-float32-underflow",
         ],
     )
     def test_rejects_invalid_embedding_vector(self, vector):
@@ -289,7 +293,8 @@ class TestEmbed:
             assert _sws()._embed("query", "http://hub:8789", "test-token") == vector
 
     @pytest.mark.parametrize(
-        "component", [float.fromhex("0x1.fffffep+127"), -float.fromhex("0x1.fffffep+127")]
+        "component",
+        [float.fromhex("0x1.fffffep+127"), -float.fromhex("0x1.fffffep+127"), 1e-45, -1e-45],
     )
     def test_accepts_finite_float32_boundary_components(self, component):
         import urllib.request
@@ -504,6 +509,16 @@ class TestModuleStructure:
             "Invalid embedding vector",
             id="negative-float32-overflow",
         ),
+        pytest.param(
+            {"data": [{"embedding": [1e-50] * 1536}]},
+            "Invalid embedding vector",
+            id="float32-underflow",
+        ),
+        pytest.param(
+            {"data": [{"embedding": [-1e-50] * 1536}]},
+            "Invalid embedding vector",
+            id="negative-float32-underflow",
+        ),
         pytest.param(None, "Invalid embedding response", id="null-envelope"),
         pytest.param({}, "Invalid embedding response", id="missing-data"),
         pytest.param({"data": []}, "Invalid embedding response", id="empty-data"),
@@ -615,7 +630,9 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(
 
 @pytest.mark.parametrize("entrypoint", ["api", "cli"])
 @pytest.mark.parametrize(
-    "component", [0.125, 1, -1], ids=["dense", "sparse-positive", "sparse-negative"]
+    "component",
+    [0.125, 1, -1, 1e-45, -1e-45],
+    ids=["dense", "sparse-positive", "sparse-negative", "positive-subnormal", "negative-subnormal"],
 )
 def test_real_http_valid_embedding_reaches_vector_query(entrypoint, component, capsys):
     import threading

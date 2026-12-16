@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import struct
 import sys
 import urllib.request
 import urllib.error
@@ -117,8 +118,11 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
                 except OverflowError:
                     valid = False
             # pgvector stores finite float32 components, not Python float64.
-            # Cosine distance is undefined for a zero-norm embedding.
-            valid = valid and any(value != 0 for value in vector)
+            # Check cosine nonzero after storage rounding: tiny float64 values
+            # can all become signed zero in pgvector.
+            valid = valid and any(
+                struct.unpack("f", struct.pack("f", value))[0] != 0 for value in vector
+            )
             if not valid:
                 raise ValueError(
                     f"Invalid embedding vector: expected {EMBEDDING_DIMS} finite numbers with a nonzero component"
