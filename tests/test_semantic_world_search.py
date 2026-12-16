@@ -581,7 +581,8 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(
     assert diagnostic in captured.err
 
 
-def test_real_http_valid_embedding_reaches_vector_query():
+@pytest.mark.parametrize("entrypoint", ["api", "cli"])
+def test_real_http_valid_embedding_reaches_vector_query(entrypoint, capsys):
     import threading
     import urllib.request
     from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -623,13 +624,36 @@ def test_real_http_valid_embedding_reaches_vector_query():
                 patch.object(sws, "psycopg2", driver),
                 patch.object(sws, "_HAS_PSYCOPG2", True),
             ):
-                results = sws.semantic_search(
-                    "paraphrase",
-                    limit=3,
-                    db_url="postgresql://fixture/db",
-                    hub_url=f"http://127.0.0.1:{server.server_port}",
-                    token="fixture-token",
-                )
+                hub_url = f"http://127.0.0.1:{server.server_port}"
+                if entrypoint == "api":
+                    results = sws.semantic_search(
+                        "paraphrase",
+                        limit=3,
+                        db_url="postgresql://fixture/db",
+                        hub_url=hub_url,
+                        token="fixture-token",
+                    )
+                else:
+                    with patch.object(
+                        sys,
+                        "argv",
+                        [
+                            "semantic_world_search",
+                            "paraphrase",
+                            "--mode",
+                            "semantic",
+                            "--limit",
+                            "3",
+                            "--db-url",
+                            "postgresql://fixture/db",
+                            "--hub-url",
+                            hub_url,
+                            "--token",
+                            "fixture-token",
+                            "--json",
+                        ],
+                    ):
+                        sws._cli()
         finally:
             server.shutdown()
             thread.join(timeout=5)
@@ -643,6 +667,22 @@ def test_real_http_valid_embedding_reaches_vector_query():
     expected_literal = "[" + ",".join(str(value) for value in vector) + "]"
     assert parameters == [expected_literal, expected_literal, 3]
     connection.close.assert_called_once_with()
-    assert [(r.id, r.score, r.rank, r.method) for r in results] == [
-        ("vector-hit", 0.875, 1, "semantic")
-    ]
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    if entrypoint == "api":
+        assert captured.out == ""
+        assert [(r.id, r.score, r.rank, r.method) for r in results] == [
+            ("vector-hit", 0.875, 1, "semantic")
+        ]
+    else:
+        assert json.loads(captured.out) == [
+            {
+                "rank": 1,
+                "id": "vector-hit",
+                "agent": "worker",
+                "tags": ["retrieval"],
+                "score": 0.875,
+                "method": "semantic",
+                "content": "paraphrase",
+            }
+        ]
