@@ -104,15 +104,18 @@ def reconcile_report(
 ) -> dict[str, Any]:
     """Build a read-only reconciliation report for the supplied task records."""
     records = list(tasks)
-    urls = [url for task in records for url in pull_request_urls(task)]
+    active_records = [
+        task for task in records if str(task.get("state") or "").lower() not in _TERMINAL_STATES
+    ]
+    urls = [url for task in active_records for url in pull_request_urls(task)]
     states = query_pull_request_states(urls, run=run)
-    candidates = merged_pr_candidates(records, states)
+    candidates = merged_pr_candidates(active_records, states)
     matched = {(candidate["task_id"], candidate["pull_request_url"]) for candidate in candidates}
     if repository:
-        for task in records:
+        for task in active_records:
             state = str(task.get("state") or "").lower()
             task_id = str(task.get("id") or "")
-            if state in _TERMINAL_STATES or not task_id:
+            if not task_id:
                 continue
             for pull_request in query_task_pull_requests(task_id, repository=repository, run=run):
                 url = str(pull_request.get("url") or "")
