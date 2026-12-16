@@ -111,9 +111,11 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
                     )
                 except OverflowError:
                     valid = False
+            # Cosine distance is undefined for a zero-norm embedding.
+            valid = valid and any(value != 0 for value in vector)
             if not valid:
                 raise ValueError(
-                    f"Invalid embedding vector: expected {EMBEDDING_DIMS} finite numbers"
+                    f"Invalid embedding vector: expected {EMBEDDING_DIMS} finite numbers with a nonzero component"
                 )
             return vector
     except urllib.error.HTTPError as e:

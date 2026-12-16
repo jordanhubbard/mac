@@ -202,6 +202,7 @@ class TestEmbed:
         "vector",
         [
             [],
+            [0.0] * 1536,
             [0.1] * 1535,
             [0.1] * 1537,
             "not-a-vector",
@@ -216,6 +217,7 @@ class TestEmbed:
         ],
         ids=[
             "empty",
+            "zero-vector",
             "short",
             "long",
             "string",
@@ -471,6 +473,9 @@ class TestModuleStructure:
         ),
         pytest.param(
             {"data": [{"embedding": [1e309] * 1536}]}, "Invalid embedding vector", id="nonfinite"
+        ),
+        pytest.param(
+            {"data": [{"embedding": [-0.0] * 1536}]}, "Invalid embedding vector", id="zero-vector"
         ),
         pytest.param(None, "Invalid embedding response", id="null-envelope"),
         pytest.param({}, "Invalid embedding response", id="missing-data"),
