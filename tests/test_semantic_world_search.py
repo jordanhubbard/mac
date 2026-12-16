@@ -1,7 +1,7 @@
 """Unit tests for mac.semantic_world_search.
 
-All database and HTTP calls are mocked — these tests run without
-a Postgres connection or a live hub endpoint.
+Database calls are mocked; HTTP boundary tests use a bounded loopback server.
+No production database or live hub endpoint is contacted.
 """
 
 from __future__ import annotations
@@ -427,3 +427,76 @@ class TestModuleStructure:
 
         field_names = {f.name for f in dataclasses.fields(SearchResult)}
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
+
+
+@pytest.mark.parametrize(
+    "vector", [[], [True] * 1536, [1e309] * 1536], ids=["dimension", "boolean", "nonfinite"]
+)
+def test_real_http_invalid_embedding_falls_back_before_vector_database(vector, capsys):
+    # An HTTP 200 must not make an invalid embedding eligible for vector SQL.
+    import threading
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    sws = _sws()
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    hit = sws.SearchResult("fts-hit", "worker", "fleet match", ["retrieval"], 0.4, "fts", rank=1)
+    driver = MagicMock()
+    # Explicitly disable proxy routing for this loopback-only HTTP fixture.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with (
+                patch.object(urllib.request, "urlopen", side_effect=opener.open),
+                patch.object(sws, "fts_search", return_value=[hit]),
+                patch.object(sws, "psycopg2", driver),
+                patch.object(sws, "_HAS_PSYCOPG2", True),
+            ):
+                results = sws.hybrid_search(
+                    "fleet",
+                    limit=1,
+                    hub_url=f"http://127.0.0.1:{server.server_port}",
+                    token="fixture-token",
+                )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+        assert not thread.is_alive()
+    assert results == [hit]
+    assert results[0].method == "fts"
+    assert results[0].rank == 1
+    assert results[0].score == 0.4
+    driver.connect.assert_not_called()
+    assert requests == [
+        (
+            "/v1/embeddings",
+            "Bearer fixture-token",
+            {"model": sws.EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+        )
+    ]
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "semantic path unavailable" in captured.err
+    assert "Invalid embedding vector" in captured.err
