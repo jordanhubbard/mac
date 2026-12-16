@@ -922,3 +922,119 @@ def test_search_closes_real_postgres_connection_after_sql_error(search_name):
             for connection in connections:
                 connection.close()
             admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_search_cli_http_outage_preserves_fts_json(limit):
+    # CLI stdout remains valid FTS JSON while HTTP diagnostics go to stderr.
+    import os
+    import subprocess
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    requests = []
+
+    class UnavailableEmbedding(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            self.send_response(503)
+            self.end_headers()
+            self.wfile.write(b"embedding maintenance")
+
+        def log_message(self, *args):
+            pass
+
+    schema = "hybrid_outage_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s))"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "strong",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                        ),
+                        ("weak", "test_agent", "fleet", None, "fleet"),
+                        ("miss", "test_agent", "unrelated", [], "unrelated"),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with HTTPServer(("127.0.0.1", 0), UnavailableEmbedding) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    completed = subprocess.run(
+                        [
+                            sys.executable,
+                            "-m",
+                            "mac.semantic_world_search",
+                            "fleet",
+                            "--json",
+                            "--limit",
+                            str(limit),
+                            "--db-url",
+                            scoped_dsn,
+                            "--hub-url",
+                            f"http://127.0.0.1:{server.server_port}",
+                            "--token",
+                            "outage-test-token",
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                        env={**os.environ, "NO_PROXY": "127.0.0.1"},
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert completed.returncode == 0, completed.stderr
+            results = json.loads(completed.stdout)
+            assert [r["id"] for r in results] == ["strong", "weak"][:limit]
+            assert [r["rank"] for r in results] == list(range(1, len(results) + 1))
+            assert all(r["method"] == "fts" and r["score"] > 0 for r in results)
+            assert results[0]["content"] == "fleet fleet fleet"
+            assert results[0]["tags"] == ["retrieval"]
+            if limit > 1:
+                assert results[1]["tags"] == []
+                assert results[0]["score"] > results[1]["score"]
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer outage-test-token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+            stderr = completed.stderr
+            assert "semantic path unavailable" in stderr
+            assert "503" in stderr and "embedding maintenance" in stderr
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
