@@ -1279,6 +1279,7 @@ class TestBrainstemAugmenter:
         assert len(telemetry.events()) == 3
         assert telemetry.summary(days=7, now=now) == {
             "schema": "mac.brainstem.telemetry.v1",
+            "source": "process_buffer",
             "window_days": 7,
             "window_end": "1970-01-11T00:00:00Z",
             "window_start": "1970-01-04T00:00:00Z",
