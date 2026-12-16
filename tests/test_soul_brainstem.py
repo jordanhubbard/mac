@@ -1290,6 +1290,8 @@ class TestBrainstemAugmenter:
                 "soul_link_succeeded": 1,
                 "intervention_used": 0,
                 "intervention_withheld": 0,
+                "experiment_assigned": 0,
+                "outcome_observed": 0,
             },
             "agents": {
                 "natasha": {
@@ -1300,6 +1302,8 @@ class TestBrainstemAugmenter:
                     "soul_link_succeeded": 1,
                     "intervention_used": 0,
                     "intervention_withheld": 0,
+                    "experiment_assigned": 0,
+                    "outcome_observed": 0,
                 }
             },
         }
