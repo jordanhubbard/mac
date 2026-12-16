@@ -479,7 +479,10 @@ class TestModuleStructure:
         pytest.param({"data": [{}]}, "Invalid embedding response", id="missing-vector"),
     ],
 )
-def test_real_http_invalid_embedding_falls_back_before_vector_database(body, diagnostic, capsys):
+@pytest.mark.parametrize("entrypoint", ["api", "cli"])
+def test_real_http_invalid_embedding_falls_back_before_vector_database(
+    body, diagnostic, entrypoint, capsys
+):
     # An HTTP 200 must not make an invalid embedding eligible for vector SQL.
     import threading
     import urllib.request
@@ -521,20 +524,36 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(body, dia
                 patch.object(sws, "psycopg2", driver),
                 patch.object(sws, "_HAS_PSYCOPG2", True),
             ):
-                results = sws.hybrid_search(
-                    "fleet",
-                    limit=1,
-                    hub_url=f"http://127.0.0.1:{server.server_port}",
-                    token="fixture-token",
-                )
+                hub_url = f"http://127.0.0.1:{server.server_port}"
+                if entrypoint == "api":
+                    results = sws.hybrid_search(
+                        "fleet", limit=1, hub_url=hub_url, token="fixture-token"
+                    )
+                    assert results == [hit]
+                else:
+                    with patch.object(
+                        sys,
+                        "argv",
+                        [
+                            "semantic_world_search",
+                            "fleet",
+                            "--limit",
+                            "1",
+                            "--hub-url",
+                            hub_url,
+                            "--token",
+                            "fixture-token",
+                            "--json",
+                        ],
+                    ):
+                        sws._cli()
         finally:
             server.shutdown()
             thread.join(timeout=5)
         assert not thread.is_alive()
-    assert results == [hit]
-    assert results[0].method == "fts"
-    assert results[0].rank == 1
-    assert results[0].score == 0.4
+    assert hit.method == "fts"
+    assert hit.rank == 1
+    assert hit.score == 0.4
     driver.connect.assert_not_called()
     assert requests == [
         (
@@ -544,7 +563,20 @@ def test_real_http_invalid_embedding_falls_back_before_vector_database(body, dia
         )
     ]
     captured = capsys.readouterr()
-    assert captured.out == ""
+    if entrypoint == "cli":
+        assert json.loads(captured.out) == [
+            {
+                "rank": 1,
+                "id": "fts-hit",
+                "agent": "worker",
+                "tags": ["retrieval"],
+                "score": 0.4,
+                "method": "fts",
+                "content": "fleet match",
+            }
+        ]
+    else:
+        assert captured.out == ""
     assert "semantic path unavailable" in captured.err
     assert diagnostic in captured.err
 
