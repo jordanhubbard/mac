@@ -9,6 +9,8 @@ from __future__ import annotations
 import io
 import json
 
+import pytest
+
 from mac.soul_graph import SoulGraph
 from mac.soul_mcp import (
     SoulTools,
@@ -1508,7 +1510,20 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
     assert SoulGraph.load(path).nodes["l1"].access_count == 1
 
 
-def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(tmp_path):
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+@pytest.mark.parametrize(
+    ("tool_name", "arguments"),
+    [
+        ("soul_splay", {"node_id": "missing"}),
+        ("soul_splay", {}),
+        ("soul_splay", {"node_id": "l1", "unexpected": True}),
+        ("soul_unknown_tool", {}),
+    ],
+    ids=["missing-node", "missing-argument", "unexpected-argument", "unknown-tool"],
+)
+def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(
+    tmp_path, holdout_percent, tool_name, arguments
+):
     import os
     from pathlib import Path
     import subprocess
@@ -1524,7 +1539,7 @@ def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(tm
             "jsonrpc": "2.0",
             "id": 2,
             "method": "tools/call",
-            "params": {"name": "soul_splay", "arguments": {"node_id": "missing"}},
+            "params": {"name": tool_name, "arguments": arguments},
         },
         {
             "jsonrpc": "2.0",
@@ -1539,6 +1554,7 @@ def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(tm
         if not key.startswith(("SOUL_", "MAC_", "HERMES_"))
     }
     env.update(
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
         HOME=str(tmp_path),
         XDG_CONFIG_HOME=str(tmp_path / ".config"),
         PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
@@ -1554,7 +1570,9 @@ def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(tm
     )
     replies = [json.loads(line) for line in completed.stdout.splitlines()]
     assert [reply["id"] for reply in replies] == [1, 2, 3]
-    assert replies[1]["result"] == SoulTools(graph).dispatch("soul_splay", {"node_id": "missing"})
+    expected_error = SoulTools(graph).dispatch(tool_name, arguments)
+    assert expected_error["isError"] is True
+    assert replies[1]["result"] == expected_error
     payload = _payload(replies[2]["result"])
     assert payload["id"] == "l1"
     after = {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()}
