@@ -216,6 +216,13 @@ def hybrid_search(
 
     Falls back to FTS-only if the embedding call fails (no token, model error).
     """
+    if (
+        isinstance(semantic_weight, bool)
+        or not isinstance(semantic_weight, (int, float))
+        or not 0 <= semantic_weight <= 1
+    ):
+        raise ValueError("semantic_weight must be a finite number between 0 and 1")
+
     fts_results = fts_search(query, limit=limit * 2, agent=agent, db_url=db_url)
 
     try:
