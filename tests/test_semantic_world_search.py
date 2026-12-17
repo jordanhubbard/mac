@@ -744,8 +744,9 @@ def test_real_http_valid_embedding_reaches_vector_query(entrypoint, component, c
         ]
 
 
+@pytest.mark.parametrize("entrypoint", ["api", "cli"])
 @pytest.mark.parametrize("component", [0.125, 1e-50, -1e-50])
-def test_real_http_embedding_validation_with_real_pgvector(component, capsys):
+def test_real_http_embedding_validation_with_real_pgvector(component, entrypoint, capsys):
     # Exercise storage rounding and fallback without mocking HTTP or SQL.
     import threading
     import uuid
@@ -799,13 +800,33 @@ def test_real_http_embedding_validation_with_real_pgvector(component, capsys):
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    results = sws.hybrid_search(
-                        "fleet",
-                        limit=1,
-                        db_url=dsn,
-                        hub_url=f"http://127.0.0.1:{server.server_port}",
-                        token="fixture-token",
-                    )
+                    if entrypoint == "api":
+                        results = sws.hybrid_search(
+                            "fleet",
+                            limit=1,
+                            db_url=dsn,
+                            hub_url=f"http://127.0.0.1:{server.server_port}",
+                            token="fixture-token",
+                        )
+                    else:
+                        with patch.object(
+                            sys,
+                            "argv",
+                            [
+                                "semantic_world_search",
+                                "fleet",
+                                "--limit",
+                                "1",
+                                "--db-url",
+                                dsn,
+                                "--hub-url",
+                                f"http://127.0.0.1:{server.server_port}",
+                                "--token",
+                                "fixture-token",
+                                "--json",
+                            ],
+                        ):
+                            sws._cli()
                 finally:
                     server.shutdown()
                     thread.join(timeout=5)
@@ -813,18 +834,28 @@ def test_real_http_embedding_validation_with_real_pgvector(component, capsys):
             assert requests == [
                 {"model": sws.EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536}
             ]
-            assert [(r.id, r.rank, r.content, r.tags) for r in results] == [
-                ("hit", 1, "fleet", ["retrieval"])
-            ]
             captured = capsys.readouterr()
-            assert captured.out == ""
+            if entrypoint == "api":
+                assert captured.out == ""
+                output = [vars(result) for result in results]
+            else:
+                output = json.loads(captured.out)
+            assert len(output) == 1
+            hit = output[0]
+            assert (hit["id"], hit["rank"], hit["content"], hit["tags"], hit["agent"]) == (
+                "hit",
+                1,
+                "fleet",
+                ["retrieval"],
+                "fixture",
+            )
             if component == 0.125:
-                assert results[0].method == "hybrid"
-                assert results[0].score == pytest.approx(1 / 61)
+                assert hit["method"] == "hybrid"
+                assert hit["score"] == pytest.approx(1 / 61)
                 assert captured.err == ""
             else:
-                assert results[0].method == "fts"
-                assert results[0].score > 0
+                assert hit["method"] == "fts"
+                assert hit["score"] > 0
                 assert "Invalid embedding vector" in captured.err
                 assert "semantic path unavailable" in captured.err
         finally:
