@@ -2722,7 +2722,7 @@ truthful.</p>
 <tr>
 <td><code>MAC_OPENSHELL_KEEP</code></td>
 <td><em>(off)</em></td>
-<td>truthy → <code>--keep</code> (don't tear down; debug)</td>
+<td>preserve the workspace for debugging; stop the sandbox after harvest</td>
 </tr>
 <tr>
 <td><code>MAC_OPENSHELL_GC</code></td>
@@ -2767,6 +2767,16 @@ truthful.</p>
 </tbody>
 </table>
 <h2 id="one-sandbox-image-pin">One sandbox-image pin<a class="headerlink" href="#one-sandbox-image-pin" title="Permanent link">&para;</a></h2>
+<p>Task teardown deletes sandboxes after harvesting results and preserving any
+repository WIP. If WIP preservation fails, debugging retention is enabled, or
+deletion fails, MAC stops the sandbox instead of leaving its shell, supervisor,
+and health checks running. <code>openshell-salvage.json</code> records both <code>deleted</code> and
+<code>stopped</code>; a failed stop is logged explicitly. Recover retained work with
+<code>openshell sandbox start &lt;name&gt;</code> before connecting or downloading it.</p>
+<p>The lease-authority reconciliation before executor work also stops retained
+MAC task sandboxes when the ledger proves their task is terminal or their
+lease has ended. It preserves their files, leaves live or unresolved leases
+alone, and does not infer task inactivity from age or CPU usage.</p>
 <p>A worker pins its sandbox image once, in <code>~/.mac/openshell/runtime-image-ref</code>.
 <code>bootstrap-openshell.sh</code> and <code>python -m mac.openshell_image_pin</code> write it.
 Coding sandboxes use <code>MAC_OPENSHELL_CREATE_ARGS --from</code>, which is derived from
