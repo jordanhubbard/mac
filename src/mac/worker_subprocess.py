@@ -178,17 +178,21 @@ def _terminate_process_tree(process: subprocess.Popen[Any], *, grace_seconds: fl
 
 
 def _cleanup_task_sandbox_after_timeout(name: str, task_dir: Path) -> Dict[str, Any]:
-    """Harvest and delete the exact OpenShell sandbox after its CLI is killed."""
+    """Harvest and retire the exact sandbox after its executor CLI is killed.
+
+    Failed harvest/deletion retains the workspace with its runtime stopped.
+    """
     outcome: Dict[str, Any] = {
         "sandbox": name,
         "harvested": False,
         "deleted": False,
+        "stopped": False,
     }
     if not name:
         return outcome
-    try:
-        from mac import executor_sandbox
+    from mac import executor_sandbox
 
+    try:
         outcome["harvested"] = executor_sandbox._sandbox_download(name, task_dir.name, task_dir)
         if not outcome["harvested"]:
             outcome["error"] = "sandbox harvest did not complete; retained for recovery"
@@ -196,6 +200,9 @@ def _cleanup_task_sandbox_after_timeout(name: str, task_dir: Path) -> Dict[str, 
         outcome["deleted"] = executor_sandbox._sandbox_delete(name)
     except Exception as exc:  # noqa: BLE001 - report cleanup failure truthfully.
         outcome["error"] = str(exc)
+    finally:
+        if not outcome["deleted"]:
+            outcome["stopped"] = executor_sandbox._sandbox_stop(name)
     return outcome
 
 
@@ -421,7 +428,7 @@ class SubprocessExecutor:
                                 task_sandbox_name, task_dir
                             )
                             process_tree_terminated = process_tree_terminated and bool(
-                                sandbox_cleanup.get("deleted")
+                                sandbox_cleanup.get("deleted") or sandbox_cleanup.get("stopped")
                             )
                     finally:
                         # A successful command may still have background
@@ -430,6 +437,17 @@ class SubprocessExecutor:
                         with self._process_lock:
                             cancel_reason = self._cancel_reason
                             self._active_process = None
+                    # Cancellation and fatal signals bypass the executor's own
+                    # finally block just as a timeout does. Retire the runtime
+                    # from the surviving worker before releasing this task.
+                    if (
+                        task_sandbox_name
+                        and not timed_out
+                        and (cancel_reason or process.returncode < 0)
+                    ):
+                        sandbox_cleanup = _cleanup_task_sandbox_after_timeout(
+                            task_sandbox_name, task_dir
+                        )
                     stdout_file.seek(0)
                     stderr_file.seek(0)
                     stdout = stdout_file.read()
@@ -511,6 +529,7 @@ class SubprocessExecutor:
                 "metadata": {
                     **base_record["metadata"],
                     **({"cancel_reason": cancel_reason} if cancelled else {}),
+                    **({"sandbox_cleanup": sandbox_cleanup} if sandbox_cleanup else {}),
                 },
             }
         )
@@ -522,6 +541,7 @@ class SubprocessExecutor:
             metadata={
                 "executor": _audit_safe_argv(self.argv),
                 "executor_argv_sha256": base_record["metadata"]["argv_sha256"],
+                **({"sandbox_cleanup": sandbox_cleanup} if sandbox_cleanup else {}),
             },
         )
 

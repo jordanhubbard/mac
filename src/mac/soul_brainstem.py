@@ -103,7 +103,8 @@ class BrainstemTelemetry:
     _CREATE_TABLE_SQL = """CREATE TABLE IF NOT EXISTS mac_brainstem_events (
         observed_at timestamptz NOT NULL, agent text NOT NULL,
         kind text NOT NULL, hint_chars integer NOT NULL DEFAULT 0,
-        hint_tokens_approx integer NOT NULL DEFAULT 0)"""
+        hint_tokens_approx integer NOT NULL DEFAULT 0,
+        payload jsonb NOT NULL DEFAULT '{}'::jsonb)"""
     _CREATE_INDEX_SQL = (
         "CREATE INDEX IF NOT EXISTS idx_mac_brainstem_events_observed "
         "ON mac_brainstem_events (observed_at, agent)"
@@ -237,11 +238,15 @@ class BrainstemTelemetry:
             with conn.cursor() as cur:
                 if ensure_table:
                     cur.execute(self._CREATE_TABLE_SQL)
+                    cur.execute(
+                        "ALTER TABLE mac_brainstem_events ADD COLUMN IF NOT EXISTS "
+                        "payload jsonb NOT NULL DEFAULT '{}'::jsonb"
+                    )
                     cur.execute(self._CREATE_INDEX_SQL)
                 cur.executemany(
                     "INSERT INTO mac_brainstem_events "
-                    "(observed_at, agent, kind, hint_chars, hint_tokens_approx) "
-                    "VALUES (%s, %s, %s, %s, %s)",
+                    "(observed_at, agent, kind, hint_chars, hint_tokens_approx, payload) "
+                    "VALUES (%s, %s, %s, %s, %s, %s::jsonb)",
                     [
                         (
                             event["timestamp"],
@@ -249,6 +254,7 @@ class BrainstemTelemetry:
                             event["kind"],
                             event["hint_chars"],
                             event["hint_tokens_approx"],
+                            json.dumps(event),
                         )
                         for event in batch
                     ],
@@ -269,6 +275,8 @@ class BrainstemTelemetry:
             "soul_link_succeeded": 0,
             "intervention_used": 0,
             "intervention_withheld": 0,
+            "experiment_assigned": 0,
+            "outcome_observed": 0,
         }
 
     def summary(
@@ -282,7 +290,7 @@ class BrainstemTelemetry:
         rows: List[Tuple[Any, ...]] = []
         try:
             conn = self._connection()
-            if conn is not None and self._table_ready:
+            if conn is not None:
                 with conn.transaction():
                     with conn.cursor() as cur:
                         cur.execute(
@@ -311,7 +319,7 @@ class BrainstemTelemetry:
             by_agent: Dict[str, Dict[str, int]] = {}
             for agent, kind, count, chars, tokens in rows:
                 target = by_agent.setdefault(str(agent), self._empty_counts())
-                target[str(kind)] += int(count)
+                target[str(kind)] = target.get(str(kind), 0) + int(count)
                 target["hint_chars"] += int(chars)
                 target["hint_tokens_approx"] += int(tokens)
             by_agent = {agent: by_agent[agent] for agent in sorted(by_agent)}

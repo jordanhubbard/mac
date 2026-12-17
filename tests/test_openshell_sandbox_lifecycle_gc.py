@@ -14,6 +14,7 @@ from mac.openshell_sandbox_gc import (
     reconcile_leftover_task_sandboxes,
     reconcile_task_sandbox_lifecycle,
     sandbox_inventory_summary,
+    stop_named_sandbox,
 )
 
 
@@ -197,14 +198,118 @@ def test_candidates_ignore_invalid_rows_and_normalize_naive_now():
     assert candidates[0]["age_seconds"] is None
 
 
-def test_keep_true_is_preserved():
+def test_keep_true_workspace_is_preserved_but_terminal_runtime_is_stopped():
     record = classify_lifecycle_orphan_sandbox(
         _sandbox(keep="true"),
         _task(state="completed", lease_id=""),
         trigger="finalization",
         now=NOW,
     )
-    assert record["action"] == "keep"
+    assert record["action"] == "stop"
+    assert record["ownership"] == "lease-not-live"
+    assert record["keep"] == "true"
+
+
+@pytest.mark.parametrize(
+    "task",
+    [
+        _task(state="failed"),
+        _task(state="cancelled"),
+        _task(lease_id=""),
+        _task(lease_id="replacement"),
+        _task(leased_until="2026-07-27 12:00:00"),
+    ],
+)
+def test_orphaned_retained_workspaces_are_stopped_without_deletion(task):
+    record = classify_lifecycle_orphan_sandbox(
+        _sandbox(keep="true"), task, trigger="periodic", now=NOW
+    )
+    assert record["action"] == "stop"
+
+
+@pytest.mark.parametrize(
+    "sandbox,task",
+    [
+        (_sandbox(keep="true"), _task()),
+        (_sandbox(keep="true"), None),
+        (_sandbox(keep="true", task_id=None), _task(state="failed")),
+        (_sandbox(keep="true", owner="someone-else"), _task(state="failed")),
+        (_sandbox(keep="true", kind="debug"), _task(state="failed")),
+        (_sandbox(keep="true", name="personal"), _task(state="failed")),
+        (_sandbox(keep="true", phase="Stopped"), _task(state="failed")),
+    ],
+)
+def test_retained_active_unknown_foreign_and_stopped_sandboxes_are_untouched(sandbox, task):
+    assert (
+        lifecycle_orphan_task_sandbox_candidates(
+            [sandbox], lambda _tid: task, trigger="periodic", now=NOW
+        )
+        == []
+    )
+
+
+@pytest.mark.parametrize("apply", [True, False])
+@pytest.mark.parametrize("stop_succeeds", [True, False])
+def test_reconcile_retained_orphan_stops_without_ever_deleting(monkeypatch, apply, stop_succeeds):
+    import subprocess
+
+    monkeypatch.setattr(subprocess, "run", _fake_lister([_sandbox(keep="true")]))
+    stopped = []
+
+    def stop(name):
+        stopped.append(name)
+        return {"stopped": stop_succeeds, "error": "" if stop_succeeds else "stop refused"}
+
+    def forbidden_delete(name):
+        pytest.fail("retained workspace must never be deleted")
+
+    report = reconcile_task_sandbox_lifecycle(
+        lambda _tid: _task(state="failed"),
+        apply=apply,
+        now=NOW,
+        stop_sandbox=stop,
+        delete_sandbox=forbidden_delete,
+    )
+
+    assert stopped == (["mac-task-worker6"] if apply else [])
+    assert report["deleted"] == []
+    assert report["stopped"] == (["mac-task-worker6"] if apply and stop_succeeds else [])
+    assert bool(report["failures"]) is (apply and not stop_succeeds)
+    expected = ("stopped" if stop_succeeds else "stop-failed") if apply else "dry-run"
+    assert report["candidates"][0]["outcome"] == expected
+
+
+@pytest.mark.parametrize(
+    "returncode,detail,expected",
+    [(0, "", True), (1, "current phase: Stopped", True), (1, "gateway unavailable", False)],
+)
+def test_stop_named_sandbox_only_stops_and_reports_failure(returncode, detail, expected):
+    import subprocess
+
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        assert kwargs["timeout"] == 120
+        return subprocess.CompletedProcess(argv, returncode, "", detail)
+
+    result = stop_named_sandbox("mac-task-worker6", openshell_bin="/fake/openshell", runner=run)
+
+    assert calls == [["/fake/openshell", "sandbox", "stop", "mac-task-worker6"]]
+    assert result["stopped"] is expected
+    assert bool(result["error"]) is (not expected)
+
+
+def test_stop_named_sandbox_reports_timeout_without_deleting():
+    import subprocess
+
+    def timeout(argv, **kwargs):
+        assert argv[2] == "stop"
+        raise subprocess.TimeoutExpired(argv, 120)
+
+    result = stop_named_sandbox("mac-task-worker6", runner=timeout)
+    assert result["stopped"] is False
+    assert "timed out" in result["error"]
 
 
 # --- candidate set is deterministic and idempotent ---------------------------
