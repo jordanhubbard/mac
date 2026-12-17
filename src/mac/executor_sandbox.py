@@ -473,7 +473,7 @@ def _write_agent_command_bundle(
 #                                 policy.yaml -> bundled fail-closed default
 #                                 (src/mac/openshell/default-policy.yaml).
 #   MAC_OPENSHELL_SANDBOX_NAME    fixed sandbox name (debug; default: ephemeral)
-#   MAC_OPENSHELL_KEEP            truthy -> --keep (debug; default one-shot teardown)
+#   MAC_OPENSHELL_KEEP            preserve stopped workspace for debugging
 #   MAC_OPENSHELL_GC              truthy -> delete old orphaned MAC sandboxes
 #                                 before creating a new task sandbox
 #   MAC_OPENSHELL_STALE_AFTER_SECONDS minimum age for automatic GC (default 86400)
@@ -1409,7 +1409,8 @@ def _reconcile_task_sandboxes_from_lease_authority_best_effort(
     ``mac.task.id`` maps to a terminal, unleased, lease-expired, or
     lease-superseded task is reaped even when its recorded creator PID cannot be
     proven dead. Sandboxes without identity labels, with an unresolvable task,
-    with ``mac.keep=true``, or with a live matching lease are always preserved.
+    or with a live matching lease are always preserved. Protected WIP with
+    ``mac.keep=true`` is stopped once its lease ends, without deleting data.
 
     Best-effort: requires hub access (``MAC_HUB_URL``/``MAC_URL`` + token) to
     resolve tasks; a missing hub, lookup failures, and delete failures are logged
@@ -1459,6 +1460,7 @@ def _reconcile_task_sandboxes_from_lease_authority_best_effort(
             scanned=report["scanned"],
             protected=report["protected"],
             reaped=len(report["deleted"]),
+            stopped=len(report.get("stopped", [])),
             failed=len(report["failures"]),
             names=[str(row["name"]) for row in report["candidates"]],
         )
@@ -1466,6 +1468,11 @@ def _reconcile_task_sandboxes_from_lease_authority_best_effort(
         sys.stderr.write(
             "[executor] reconciled %d orphaned OpenShell task sandbox(es) from lease authority\n"
             % len(report["deleted"])
+        )
+    if report.get("stopped"):
+        sys.stderr.write(
+            "[executor] stopped %d retained OpenShell task sandbox(es) with ended leases\n"
+            % len(report["stopped"])
         )
     if report["failures"]:
         sys.stderr.write(
@@ -4771,6 +4778,18 @@ def _sandbox_delete(name: str) -> bool:
     return ok
 
 
+def _sandbox_stop(name: str) -> bool:
+    from .openshell_sandbox_gc import stop_named_sandbox
+
+    result = stop_named_sandbox(name, openshell_bin=_openshell_bin())
+    if not result["stopped"]:
+        sys.stderr.write(
+            "[executor] WARNING: retained sandbox stop failed (possible running leak): %s\n"
+            % result["error"]
+        )
+    return bool(result["stopped"])
+
+
 def _sandbox_progress_interval() -> float:
     raw = env_str("MAC_OPENSHELL_PROGRESS_INTERVAL") or "5"
     try:
@@ -4989,7 +5008,8 @@ def _run_sandboxed(
     runs confined. Harvest is attempted before teardown on every exit path,
     including runner exceptions and cancellation. Repository failures are
     deleted only after WIP is durably bundled; preservation failure retains the
-    GC-protected sandbox instead of destroying the only remaining copy."""
+    GC-protected sandbox in a stopped state instead of destroying the only
+    remaining copy or leaving idle runtime processes and health checks running."""
     _force_child_yolo_env()  # truly silent agent; OpenShell is the guardrail
     _ensure_landlock_or_fail()
     _sandbox_gc_best_effort()
@@ -5340,15 +5360,6 @@ def _run_sandboxed(
             "soul_graph_pg_failure_artifact": _soul_graph_pg_failure_artifact(workspace),
             "at": utcnow(),
         }
-        try:
-            (workspace / "openshell-salvage.json").write_text(
-                json.dumps(salvage, indent=2, sort_keys=True) + "\n",
-                encoding="utf-8",
-            )
-        except OSError as exc:
-            sys.stderr.write(
-                "[executor] WARNING: could not write sandbox salvage record: %s\n" % exc
-            )
         emit_telemetry(
             "sandbox_harvested",
             task_id=str(audit_id) if audit_id else None,
@@ -5366,6 +5377,27 @@ def _run_sandboxed(
                 level="info" if deleted else "warning",
                 sandbox=name,
                 deleted=deleted,
+            )
+        stopped = False
+        if not deleted:
+            stopped = _sandbox_stop(name)
+            emit_telemetry(
+                "sandbox_stopped",
+                task_id=str(audit_id) if audit_id else None,
+                level="info" if stopped else "warning",
+                sandbox=name,
+                stopped=stopped,
+                retained=kept,
+            )
+        salvage.update(deleted=deleted, stopped=stopped)
+        try:
+            (workspace / "openshell-salvage.json").write_text(
+                json.dumps(salvage, indent=2, sort_keys=True) + "\n",
+                encoding="utf-8",
+            )
+        except OSError as exc:
+            sys.stderr.write(
+                "[executor] WARNING: could not write sandbox salvage record: %s\n" % exc
             )
         if read_only_report and runner_completed and result is not None:
             lifecycle_problems: List[str] = []
