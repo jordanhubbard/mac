@@ -36,7 +36,7 @@ import struct
 import sys
 import urllib.request
 import urllib.error
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 try:
@@ -259,10 +259,7 @@ def hybrid_search(
     except Exception as exc:
         # Graceful degradation: semantic unavailable, return FTS only
         sys.stderr.write(f"[semantic_world_search] semantic path unavailable: {exc}\n")
-        for i, r in enumerate(fts_results[:limit]):
-            r.rank = i + 1
-            r.method = "fts"
-        return fts_results[:limit]
+        return [replace(r, rank=i + 1, method="fts") for i, r in enumerate(fts_results[:limit])]
 
     # Reciprocal rank fusion: score = Σ weight / (k + rank)
     k = 60
@@ -281,11 +278,7 @@ def hybrid_search(
     ranked = sorted(scores.items(), key=lambda x: x[1], reverse=True)[:limit]
     results = []
     for i, (node_id, fused_score) in enumerate(ranked):
-        r = by_id[node_id]
-        r.score = fused_score
-        r.rank = i + 1
-        r.method = "hybrid"
-        results.append(r)
+        results.append(replace(by_id[node_id], score=fused_score, rank=i + 1, method="hybrid"))
 
     return results
 
