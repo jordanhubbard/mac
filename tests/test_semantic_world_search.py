@@ -354,3 +354,71 @@ class TestModuleStructure:
 
         field_names = {f.name for f in dataclasses.fields(SearchResult)}
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
+
+
+def test_hybrid_fusion_preserves_backend_results():
+    from dataclasses import asdict
+    from mac.semantic_world_search import SearchResult
+
+    fts = SearchResult(
+        id="shared",
+        agent="a",
+        content="original",
+        tags=["fleet"],
+        score=0.8,
+        method="fts",
+        rank=1,
+    )
+    semantic = SearchResult(
+        id="shared",
+        agent="a",
+        content="original",
+        tags=["fleet"],
+        score=0.9,
+        method="semantic",
+        rank=2,
+    )
+    before = [asdict(fts), asdict(semantic)]
+    sws = _sws()
+    with (
+        patch.object(sws, "fts_search", return_value=[fts]),
+        patch.object(sws, "semantic_search", return_value=[semantic]),
+    ):
+        first = sws.hybrid_search("query")
+        second = sws.hybrid_search("query")
+
+    assert [asdict(fts), asdict(semantic)] == before
+    assert first[0] is not fts
+    assert second[0] is not first[0]
+    assert first[0].score == pytest.approx(0.4 / 61 + 0.6 / 62)
+    assert first[0].method == "hybrid"
+    assert first[0].rank == 1
+    assert asdict(first[0]) == asdict(second[0])
+
+
+def test_hybrid_fallback_preserves_backend_results():
+    from dataclasses import asdict
+    from mac.semantic_world_search import SearchResult
+
+    original = SearchResult(
+        id="fts",
+        agent="a",
+        content="original",
+        tags=[],
+        score=0.8,
+        method="fts",
+        rank=7,
+    )
+    before = asdict(original)
+    sws = _sws()
+    with (
+        patch.object(sws, "fts_search", return_value=[original]),
+        patch.object(sws, "semantic_search", side_effect=RuntimeError("offline")),
+    ):
+        results = sws.hybrid_search("query")
+
+    assert asdict(original) == before
+    assert results[0] is not original
+    assert results[0].rank == 1
+    assert results[0].score == 0.8
+    assert results[0].method == "fts"
