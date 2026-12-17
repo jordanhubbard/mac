@@ -744,7 +744,7 @@ def test_real_http_valid_embedding_reaches_vector_query(entrypoint, component, c
         ]
 
 
-@pytest.mark.parametrize("entrypoint", ["api", "cli"])
+@pytest.mark.parametrize("entrypoint", ["api", "cli", "subprocess"])
 @pytest.mark.parametrize("component", [0.125, 1e-50, -1e-50])
 def test_real_http_embedding_validation_with_real_pgvector(component, entrypoint, capsys):
     # Exercise storage rounding and fallback without mocking HTTP or SQL.
@@ -808,6 +808,36 @@ def test_real_http_embedding_validation_with_real_pgvector(component, entrypoint
                             hub_url=f"http://127.0.0.1:{server.server_port}",
                             token="fixture-token",
                         )
+                    elif entrypoint == "subprocess":
+                        import os
+                        import subprocess
+                        from pathlib import Path
+
+                        env = os.environ.copy()
+                        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+                        env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1"
+                        completed = subprocess.run(
+                            [
+                                sys.executable,
+                                "-m",
+                                "mac.semantic_world_search",
+                                "fleet",
+                                "--limit",
+                                "1",
+                                "--db-url",
+                                dsn,
+                                "--hub-url",
+                                f"http://127.0.0.1:{server.server_port}",
+                                "--token",
+                                "fixture-token",
+                                "--json",
+                            ],
+                            env=env,
+                            capture_output=True,
+                            text=True,
+                            timeout=20,
+                            check=True,
+                        )
                     else:
                         with patch.object(
                             sys,
@@ -835,6 +865,9 @@ def test_real_http_embedding_validation_with_real_pgvector(component, entrypoint
                 {"model": sws.EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536}
             ]
             captured = capsys.readouterr()
+            if entrypoint == "subprocess":
+                assert captured.out == captured.err == ""
+                captured = types.SimpleNamespace(out=completed.stdout, err=completed.stderr)
             if entrypoint == "api":
                 assert captured.out == ""
                 output = [vars(result) for result in results]
