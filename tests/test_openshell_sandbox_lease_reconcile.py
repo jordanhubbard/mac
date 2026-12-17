@@ -216,6 +216,28 @@ def test_reconcile_dry_run_reports_without_delete(monkeypatch):
     assert len(calls) == 1  # list only
 
 
+def test_executor_lease_sweep_stops_retained_orphans_without_deleting(monkeypatch):
+    row = _sandbox("mac-task-retained", task_id="task_done", keep="true")
+    actions = []
+
+    def fake_run(argv, **kwargs):
+        if argv[2] == "list":
+            return SimpleNamespace(returncode=0, stdout=json.dumps([row]), stderr="")
+        actions.append(argv[2:])
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    monkeypatch.setattr("mac.openshell_sandbox_gc.subprocess.run", fake_run)
+    report = reconcile_task_sandboxes_from_lease_authority(
+        lambda _tid: _task(state="failed"), apply=True, now=NOW
+    )
+
+    assert actions == [["stop", "mac-task-retained"]]
+    assert report["deleted"] == []
+    assert report["stopped"] == ["mac-task-retained"]
+    assert report["candidates"][0]["name"] == "mac-task-retained"
+    assert report["candidates"][0]["action"] == "stop"
+
+
 def test_reconcile_apply_reports_delete_failures(monkeypatch):
     rows = [
         _sandbox("mac-task-ok", task_id="task_a"),
