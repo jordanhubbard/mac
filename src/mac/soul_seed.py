@@ -15,6 +15,7 @@ Solution: a cheap, context-shaped seed that:
 Token budget target: < 200 tokens at startup. The rest loads on demand
 via soul_touch() as the session actually uses nodes.
 """
+
 from __future__ import annotations
 
 import re
@@ -25,14 +26,54 @@ from typing import Optional
 from mac.soul_graph import SoulGraph, default_soul_path
 
 # Words that carry no signal — filtered before seed extraction
-_STOP = frozenset({
-    "the", "a", "an", "is", "are", "was", "be", "to", "of", "and",
-    "or", "in", "on", "at", "for", "with", "this", "that", "it",
-    "i", "you", "we", "they", "he", "she", "can", "will", "how",
-    "what", "when", "where", "why", "do", "did", "have", "has",
-    "please", "just", "get", "let", "me", "my", "your", "so",
-})
-
+_STOP = frozenset(
+    {
+        "the",
+        "a",
+        "an",
+        "is",
+        "are",
+        "was",
+        "be",
+        "to",
+        "of",
+        "and",
+        "or",
+        "in",
+        "on",
+        "at",
+        "for",
+        "with",
+        "this",
+        "that",
+        "it",
+        "i",
+        "you",
+        "we",
+        "they",
+        "he",
+        "she",
+        "can",
+        "will",
+        "how",
+        "what",
+        "when",
+        "where",
+        "why",
+        "do",
+        "did",
+        "have",
+        "has",
+        "please",
+        "just",
+        "get",
+        "let",
+        "me",
+        "my",
+        "your",
+        "so",
+    }
+)
 
 
 def _extract_signal(text: str, n: int = 5) -> list[str]:

@@ -696,6 +696,61 @@ def test_repository_failure_preserves_wip_before_delete(monkeypatch, tmp_path):
     assert salvage["kept"] is False
 
 
+def test_failed_verifier_diagnostic_survives_harvest_and_teardown(monkeypatch, tmp_path):
+    workspace = tmp_path / "task-diagnostic"
+    repo = workspace / "repo"
+    repo.mkdir(parents=True)
+    payload = b'{"assertion":{"observed":["idle",null,"2026-11-30T11:59:24Z"]}}\n'
+    monkeypatch.setenv("MAC_TASK_REPO_WORKTREE", str(repo))
+    monkeypatch.setattr(te, "_resolve_openshell_policy", lambda: "/policy.yaml")
+    monkeypatch.setattr(te, "_sandbox_name", lambda: "sb-diagnostic")
+    monkeypatch.setattr(te, "_sandbox_gc_best_effort", lambda: None)
+    monkeypatch.setattr(te, "_reap_orphaned_task_sandboxes_best_effort", lambda *_: None)
+    monkeypatch.setattr(
+        te, "_reconcile_task_sandboxes_from_lease_authority_best_effort", lambda *_: None
+    )
+
+    def harvest(*_args):
+        (workspace / "soul-graph-pg-failure.json").write_bytes(payload)
+        return True
+
+    monkeypatch.setattr(te, "_sandbox_download", harvest)
+    monkeypatch.setattr(te, "_sandbox_delete", lambda _name: True)
+    monkeypatch.setattr(
+        te,
+        "preserve_repository_wip_bundle",
+        lambda *_: {"schema": te.REPOSITORY_WIP_BUNDLE_SCHEMA, "status": "no_changes"},
+    )
+    task = {
+        "id": "task-diagnostic",
+        "metadata": {"execution_contract": {"type": "repository"}},
+    }
+
+    result = te._run_sandboxed(FakeRunner(rc=68), _ARGV, workspace, task["id"], {"task": task})
+
+    assert result.returncode == 68
+    assert (workspace / "soul-graph-pg-failure.json").read_bytes() == payload
+    salvage = json.loads((workspace / "openshell-salvage.json").read_text())
+    assert salvage["soul_graph_pg_failure_artifact"] == {
+        "name": "soul-graph-pg-failure.json",
+        "size_bytes": len(payload),
+        "sha256": "sha256:" + hashlib.sha256(payload).hexdigest(),
+    }
+
+
+def test_passing_sandbox_has_no_soul_graph_failure_artifact(monkeypatch, tmp_path):
+    monkeypatch.setenv("MAC_OPENSHELL_SANDBOX", "1")
+    monkeypatch.setenv("MAC_OPENSHELL_SANDBOX_NAME", "sb-passing-control")
+    monkeypatch.setattr(te, "_sandbox_step", lambda _args, *, timeout: (True, ""))
+    workspace = tmp_path / "task-passing"
+    workspace.mkdir()
+
+    assert te._invoke_agent(FakeRunner(), "do it", workspace, "tid", {}).returncode == 0
+    salvage = json.loads((workspace / "openshell-salvage.json").read_text())
+    assert salvage["soul_graph_pg_failure_artifact"] is None
+    assert not (workspace / "soul-graph-pg-failure.json").exists()
+
+
 def test_repository_failure_retains_sandbox_when_wip_preservation_fails(monkeypatch, tmp_path):
     workspace = tmp_path / "task-7"
     repo = workspace / "repo"

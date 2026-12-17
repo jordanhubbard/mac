@@ -55,9 +55,9 @@ The objects mac models. Start here:
 Everything else:
   admin  fleet, runtime and control-plane administration
 
-47 administrative commands live under `mac admin` (`mac admin help` lists them).
-They moved: `mac fleet ...` is now `mac admin fleet ...`, and the old spelling says so.
+48 administrative commands live under `mac admin` (`mac admin help` lists them).
 
+An old spelling reports its replacement under `mac admin`.
 Run `mac help --all` to see every command in one list.
 ```
 
@@ -113,7 +113,7 @@ Recovery:
   recover-stalled-finalizer  resume a deterministic finalizer that stalled (timeout/cancel/crash) after harvesting verified work
 
 Break-glass:
-  break-glass         admin-only: authorize an exact task/agent pair for single-use direct host execution
+  break-glass         retired: new host execution authorizations are refused (sandbox-only)
   break-glass-list    list durable break-glass authorizations for a task
   break-glass-revoke  admin-only: revoke an unclaimed host authorization
 
@@ -130,19 +130,20 @@ Migration:
   convert-ticketing  one-way convert a detected foreign source (e.g. beads) into MAC ledger tasks plus optional local compatibility files (run after the user agrees)
 
 Other:
-  wait        wait for a project's tasks to finish, streaming each transition
-  reassign    re-file tasks under a person (backfills a ledger with no filers)
-  export      emit one task whole (record, history, coding-CLI session) as JSON
-  transcript  the coding-CLI session for a task, in order
-  preflight   would a task with these requirements ever be claimed?
-  say         post to a task's board; the agent running it sees it before its next step
-  messages    show a task's board: what the agent and people have said, oldest first
-  edit        answer a parked task in $EDITOR; saving submits it back to the queue
-  select      preview the group of tasks a selector expression names
-  batch       apply one operation to every task a selector names (dry by default)
-  group       named, saved task groups
-  stop        abort in-flight work and hold the task (STOPPED); pairs with `start`
-  egress      declare which hosts a task's sandbox may reach
+  wait                  wait for a project's tasks to finish, streaming each transition
+  reassign              re-file tasks under a person (backfills a ledger with no filers)
+  export                emit one task whole (record, history, coding-CLI session) as JSON
+  reconcile-merged-prs  report active tasks whose explicit or identity-linked pull request merged
+  transcript            the coding-CLI session for a task, in order
+  preflight             would a task with these requirements ever be claimed?
+  say                   post to a task's board; the agent running it sees it before its next step
+  messages              show a task's board: what the agent and people have said, oldest first
+  edit                  answer a parked task in $EDITOR; saving submits it back to the queue
+  select                preview the group of tasks a selector expression names
+  batch                 apply one operation to every task a selector names (dry by default)
+  group                 named, saved task groups
+  stop                  abort in-flight work and hold the task (STOPPED); pairs with `start`
+  egress                declare which hosts a task's sandbox may reach
 
 Run `mac task help <subcommand>` for the arguments one takes.
 ```
@@ -256,6 +257,7 @@ Fleet and machines:
   cli-session    auto-join this CLI session to the AgentBus (ADR 0032 auto-trigger)
   sandbox-image  the sandbox IMAGE: its bill of materials
   runtime        runtime images and environment definitions
+  worker-slot    FIFO admission to shared heavy-worker capacity
   secret         secret storage, rotation and access audit
   database       control-plane database maintenance
   migrate        schema and data migrations

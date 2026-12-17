@@ -28,16 +28,16 @@ From the repository root:
 
 ```bash
 make ide-install
-mac login
+mac admin login
 make ide-run
 # open http://127.0.0.1:5273; the active CLI profile connects automatically
 ```
 
-`make ide-run` reuses the active scoped client profile created by `mac login`,
+`make ide-run` reuses the active scoped client profile created by `mac admin login`,
 ensures its SSH tunnel is running, and prompts for the target hub host or IP
 before it starts Vite. Press Enter to keep the profile's local SSH tunnel, or
 enter a hostname/IP for a direct connection. Direct connections automatically
-use the remote hub API port recorded by `mac login` (normally `8789`); the
+use the remote hub API port recorded by `mac admin login` (normally `8789`); the
 tunnel's ephemeral loopback port is never reused on the remote host. An
 explicit `host:port` or complete `http://`/`https://` URL remains supported.
 The credential stays inside the local Vite proxy; it is not printed, placed in

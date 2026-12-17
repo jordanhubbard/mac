@@ -304,18 +304,33 @@ def _score(agg: Dict[str, float], ranked: List[str], truth: List[str], seconds: 
 
 
 def _table(report: dict) -> str:
-    lines = ["tasks=%(tasks)d edges=%(edges)d queries=%(queries)d ingest=%(ingest_seconds)ss" % report]
+    lines = [
+        "tasks=%(tasks)d edges=%(edges)d queries=%(queries)d ingest=%(ingest_seconds)ss" % report
+    ]
     for split, by_method in report["splits"].items():
-        label = split if split.endswith("/all") else "%s (truth >= %gh old)" % (split, report["gap_hours"])
+        label = (
+            split
+            if split.endswith("/all")
+            else "%s (truth >= %gh old)" % (split, report["gap_hours"])
+        )
         lines += [
             "",
             label,
-            "%-12s %8s %9s %10s %7s %7s %9s" % ("method", "queries", "recall@5", "recall@10", "hit@10", "mrr", "mean_ms"),
+            "%-12s %8s %9s %10s %7s %7s %9s"
+            % ("method", "queries", "recall@5", "recall@10", "hit@10", "mrr", "mean_ms"),
         ]
         for name, m in by_method.items():
             lines.append(
                 "%-12s %8d %9.3f %10.3f %7.3f %7.3f %9.3f"
-                % (name, m["queries"], m["recall@5"], m["recall@10"], m["hit@10"], m["mrr"], m["mean_ms"])
+                % (
+                    name,
+                    m["queries"],
+                    m["recall@5"],
+                    m["recall@10"],
+                    m["hit@10"],
+                    m["mrr"],
+                    m["mean_ms"],
+                )
             )
     return "\n".join(lines)
 
@@ -328,7 +343,9 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--gap-hours", type=float, default=6.0)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    report = run(load_tasks(args.tasks, project=args.project, limit=args.limit), gap_hours=args.gap_hours)
+    report = run(
+        load_tasks(args.tasks, project=args.project, limit=args.limit), gap_hours=args.gap_hours
+    )
     print(json.dumps(report, indent=2) if args.json else _table(report))
     return 0
 

@@ -252,9 +252,10 @@ def mount_anthropic_messages(
             "duration_ms": round((time.monotonic() - started) * 1000.0, 3),
         }
         agent_id = str(getattr(principal, "agent_id", None) or "").strip()
-        task_id = str(getattr(principal, "task_id", None) or "").strip() or str(
-            request.headers.get("X-MAC-Task-ID") or ""
-        ).strip()
+        task_id = (
+            str(getattr(principal, "task_id", None) or "").strip()
+            or str(request.headers.get("X-MAC-Task-ID") or "").strip()
+        )
         if agent_id:
             detail["agent_id"] = agent_id[:256]
         if task_id:

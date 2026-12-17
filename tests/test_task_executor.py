@@ -3776,7 +3776,10 @@ def test_agent_argv_sandboxed_repo_task_cannot_opt_into_fallback_when_no_coding_
     argv = te._agent_argv("do it", tmp_path, confined=True, task=task)
     joined = " ".join(argv)
     assert "hermes_cli.main" not in joined
-    assert "no coding CLI on the list (none) is configured and verified inside the task sandbox" in joined
+    assert (
+        "no coding CLI on the list (none) is configured and verified inside the task sandbox"
+        in joined
+    )
 
 
 def test_agent_argv_sandboxed_repo_task_default_on_fails_closed_when_no_coding_agent(
@@ -3793,7 +3796,10 @@ def test_agent_argv_sandboxed_repo_task_default_on_fails_closed_when_no_coding_a
     argv = te._agent_argv("do it", tmp_path, confined=True, task=task)
     joined = " ".join(argv)
     assert "hermes_cli.main" not in joined
-    assert "no coding CLI on the list (none) is configured and verified inside the task sandbox" in joined
+    assert (
+        "no coding CLI on the list (none) is configured and verified inside the task sandbox"
+        in joined
+    )
 
 
 def test_agent_argv_sandboxed_repo_task_default_on_fails_closed_when_not_verified(
@@ -3880,7 +3886,10 @@ def test_agent_argv_sandboxed_repo_task_strict_mode_fails_closed_when_no_coding_
     argv = te._agent_argv("do it", tmp_path, confined=True, task=task)
     joined = " ".join(argv)
     assert "hermes_cli.main" not in joined
-    assert "no coding CLI on the list (none) is configured and verified inside the task sandbox" in joined
+    assert (
+        "no coding CLI on the list (none) is configured and verified inside the task sandbox"
+        in joined
+    )
 
 
 def test_sandbox_mode_off_never_probes(monkeypatch):
@@ -5339,10 +5348,26 @@ def test_git_finalizer_emits_all_phase_lifecycle_events(tmp_path, monkeypatch):
         "emit_telemetry",
         lambda event, **detail: events.append((event, detail)) or True,
     )
+    publication_targets = []
+    real_resolve = finalizer.resolve_canonical_publication_target
+
+    def record_publication_target(**kwargs):
+        publication_targets.append(dict(kwargs))
+        return real_resolve(**kwargs)
+
+    monkeypatch.setattr(
+        finalizer, "resolve_canonical_publication_target", record_publication_target
+    )
     task = {
         "id": "task_phase_lifecycle",
         "metadata": {
             "publication_target": "git://main",
+            "runtime": {
+                "repository_continuation": {
+                    "status": "continued",
+                    "head_branch": "task/original-publication-head",
+                }
+            },
             "origin": {
                 "repository_contract": {
                     "canonical_remote_url": canonical.as_uri(),
@@ -5371,6 +5396,13 @@ def test_git_finalizer_emits_all_phase_lifecycle_events(tmp_path, monkeypatch):
     assert any(event == "finalizer_completed" for event, _ in events)
     manifest = json.loads((ws / "mac-evidence.json").read_text(encoding="utf-8"))
     assert manifest["repo"]["pushed"] is True
+    assert publication_targets[0]["destination_branch"] == "task/original-publication-head"
+    assert _git(
+        tmp_path,
+        "ls-remote",
+        canonical.as_uri(),
+        "refs/heads/task/original-publication-head",
+    ).stdout.strip()
 
 
 # ---------------------------------------------------------------------------

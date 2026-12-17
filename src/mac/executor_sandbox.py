@@ -432,10 +432,9 @@ def _write_agent_command_bundle(
     )
     prompt_file.chmod(0o600)
     command_file.chmod(0o600)
-    policy_file.write_text(
-        (Path(__file__).resolve().parent / "executor-policy.txt").read_text(encoding="utf-8"),
-        encoding="utf-8",
-    )
+    from mac.executor_contract import policy_text
+
+    policy_file.write_text(policy_text(), encoding="utf-8")
     policy_file.chmod(0o600)
     return _AgentCommandBundle(
         workspace=workspace,
@@ -665,10 +664,11 @@ _TASK_INFERENCE_TOKEN: Dict[str, str] = {}
 def _uses_router_opencode(choice: Any) -> bool:
     """Whether the route authenticates to the hub router with a task token.
 
-    Both coding CLIs do: opencode through /v1/chat/completions and Claude
-    Code through /v1/messages. (The name predates Claude Code.)
+    Every coding CLI does: opencode through /v1/chat/completions, Claude Code
+    through /v1/messages and Codex through /v1/responses. (The name predates
+    the others.)
     """
-    return getattr(choice, "agent", "") in ("opencode", "claude") and (
+    return getattr(choice, "agent", "") in ("opencode", "claude", "codex") and (
         getattr(choice, "provider", "") == "mac-router"
     )
 
@@ -701,7 +701,9 @@ def _write_claude_agent_files(
     (agent_dir / "state").mkdir(parents=True, exist_ok=True)
     (agent_dir / "claude").mkdir(parents=True, exist_ok=True)
     hooks_source = Path(__file__).resolve().parent / "claude_hooks.py"
-    (agent_dir / "claude_hooks.py").write_text(hooks_source.read_text(encoding="utf-8"), encoding="utf-8")
+    (agent_dir / "claude_hooks.py").write_text(
+        hooks_source.read_text(encoding="utf-8"), encoding="utf-8"
+    )
     board = agent_dir / "board"
     board.write_text(
         "#!/bin/sh\n"
@@ -725,7 +727,9 @@ def _write_claude_agent_files(
         }
     }
     settings_path = directory / _ca.CLAUDE_SETTINGS_FILE
-    settings_path.write_text(json.dumps(settings, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    settings_path.write_text(
+        json.dumps(settings, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
     settings_path.chmod(0o600)
     sandbox_agent_dir = "%s/%s" % (config_directory.rstrip("/"), _ca.CLAUDE_AGENT_DIR)
     overlay = {
@@ -747,6 +751,28 @@ def _write_claude_agent_files(
     return overlay
 
 
+def _write_codex_agent_files(
+    directory: Path, config_directory: str, env_values: Mapping[str, str]
+) -> Dict[str, str]:
+    """Write Codex's ``config.toml`` and return the env overlay that finds it.
+
+    ``directory`` is where the home is written; ``config_directory`` is the same
+    directory as the CLI will see it (the sandbox path when uploaded). Nothing
+    is written without an inference token and a hub URL. The file holds no
+    secret: the key is read from ``MAC_INFERENCE_TOKEN`` by name.
+    """
+    from . import coding_agent as _ca
+
+    if not env_values.get(_INFERENCE_TOKEN_ENV) or not _ca.router_hub_url(env_values):
+        return {}
+    home = directory / _ca.CODEX_HOME_DIR
+    home.mkdir(parents=True, exist_ok=True)
+    config = home / "config.toml"
+    config.write_text(_ca.codex_config_toml(env_values), encoding="utf-8")
+    config.chmod(0o600)
+    return {"CODEX_HOME": "%s/%s" % (config_directory.rstrip("/"), _ca.CODEX_HOME_DIR)}
+
+
 def _write_coding_agent_config(
     directory: Path,
     config_directory: str,
@@ -761,7 +787,10 @@ def _write_coding_agent_config(
     """
     from . import coding_agent as _ca
 
-    if (agent or _ca.selected_agent()) == _ca.CLAUDE_AGENT:
+    chosen = agent or _ca.selected_agent()
+    if chosen == _ca.CODEX_AGENT:
+        return _write_codex_agent_files(directory, config_directory, env_values)
+    if chosen == _ca.CLAUDE_AGENT:
         return _write_claude_agent_files(directory, config_directory, env_values, python=python)
     return _write_opencode_router_config(directory, config_directory, env_values)
 
@@ -3437,7 +3466,26 @@ _SANDBOX_DOWNLOAD_REGULAR_OUTPUT_NAMES = {
     # The agent's "act, then tell" reports (mac.human_reports), filed by the
     # worker after the run.
     "human-reports.jsonl",
+    "soul-graph-pg-failure.json",
 }
+
+
+def _soul_graph_pg_failure_artifact(workspace: Path) -> Optional[Dict[str, Any]]:
+    """Identify the bounded failure diagnostic harvested from the verifier."""
+
+    path = workspace / "soul-graph-pg-failure.json"
+    try:
+        info = path.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size > 64 * 1024:
+            return None
+        content = path.read_bytes()
+    except OSError:
+        return None
+    return {
+        "name": path.name,
+        "size_bytes": len(content),
+        "sha256": "sha256:" + hashlib.sha256(content).hexdigest(),
+    }
 
 
 def _sandbox_download_path_in_repository(rel_path: Path, repository_roots: set[Path]) -> bool:
@@ -5289,6 +5337,7 @@ def _run_sandboxed(
             "error": str(active_error) if active_error is not None else "",
             "progress": progress_evidence,
             "wip_preservation": wip_preservation,
+            "soul_graph_pg_failure_artifact": _soul_graph_pg_failure_artifact(workspace),
             "at": utcnow(),
         }
         try:
@@ -5576,7 +5625,7 @@ def _coding_agent_binary_status(verified: bool, failure_class: str) -> str:
     return "unverified"
 
 
-_SANDBOX_CODING_AGENT_BINARIES = frozenset({"opencode", "claude"})
+_SANDBOX_CODING_AGENT_BINARIES = frozenset({"opencode", "claude", "codex"})
 
 
 def coding_agent_sandbox_which(name: str) -> Optional[str]:
@@ -5976,8 +6025,6 @@ def _agent_argv(
         (agent_dir / "session-id").write_text(session_id + "\n", encoding="utf-8")
         return _ca.coding_agent_argv(argv_choice, prompt, session_id=session_id)
     return _ca.coding_agent_argv(argv_choice, prompt)
-
-
 
 
 def _opts_with_route(opts: dict, route: Dict[str, str]) -> dict:
@@ -6450,12 +6497,18 @@ _CODING_AGENT_RUNS: List[Dict[str, Any]] = []
 
 #: Router HTTP statuses that mean the route itself is unavailable, and the
 #: failure class each one maps to. Anything else is the task's own outcome.
-_ROUTE_FAILURE_STATUSES = {401: "route_auth_failed", 403: "route_auth_failed", 429: "route_rate_limited"}
+_ROUTE_FAILURE_STATUSES = {
+    401: "route_auth_failed",
+    403: "route_auth_failed",
+    429: "route_rate_limited",
+}
 
 
 def _route_paths(agent: str) -> Tuple[str, ...]:
     from . import coding_agent as _ca
 
+    if agent == _ca.CODEX_AGENT:
+        return ("/v1/responses",)
     if agent == _ca.CLAUDE_AGENT:
         return ("/v1/messages",)
     return ("/chat/completions",)
@@ -6501,7 +6554,9 @@ def _route_failure_since(task_id: str, agent: str, since: str) -> Optional[Dict[
         if not isinstance(detail, dict):
             continue
         if any(path in str(detail.get("path") or "") for path in paths):
-            calls.append((str(event.get("created_at") or ""), int(event.get("sequence") or 0), detail))
+            calls.append(
+                (str(event.get("created_at") or ""), int(event.get("sequence") or 0), detail)
+            )
     if not calls:
         return None
     _created, _sequence, last = max(calls, key=lambda item: (item[0], item[1]))
@@ -6691,12 +6746,14 @@ def _write_needs_input_marker(workspace: Path, question: Mapping[str, Any]) -> N
     marker = {
         "questions": [item],
         "why": "the agent asked on the task board (message #%s) and cannot continue without "
-        "an answer; reply with `mac task say <task> --answer %s \"...\"`"
+        'an answer; reply with `mac task say <task> --answer %s "..."`'
         % (question.get("id"), question.get("id")),
         "board_message_id": question.get("id"),
     }
     try:
-        (workspace / _NEEDS_INPUT_MARKER).write_text(json.dumps(marker, sort_keys=True), encoding="utf-8")
+        (workspace / _NEEDS_INPUT_MARKER).write_text(
+            json.dumps(marker, sort_keys=True), encoding="utf-8"
+        )
     except OSError as exc:
         sys.stderr.write("[executor] could not record the blocking question: %s\n" % exc)
 
@@ -6747,7 +6804,7 @@ def _judge_task_change(task: Any, workspace: Path, messages: List[Dict[str, Any]
 
 _CONTINUE_FOOTER = (
     "\n\nContinue in this session; your earlier work is all still here. When it is "
-    "done, post `.mac-agent/board done \"...\"` again and stop."
+    'done, post `.mac-agent/board done "..."` again and stop.'
 )
 
 
@@ -6768,7 +6825,9 @@ def _report_judge_unavailable(task_id: str, verdict: Any) -> None:
             },
         )
     except Exception as exc:  # noqa: BLE001 - reporting must never fail the task
-        sys.stderr.write("[executor] WARNING: judge-unavailable report not filed: %s\n" % type(exc).__name__)
+        sys.stderr.write(
+            "[executor] WARNING: judge-unavailable report not filed: %s\n" % type(exc).__name__
+        )
 
 
 def _continue_claude_session(
@@ -6792,7 +6851,9 @@ def _continue_claude_session(
     if _LAST_CODING_ROUTE.get("agent") != _ca.CLAUDE_AGENT:
         return result
     try:
-        session_id = (workspace / _ca.CLAUDE_AGENT_DIR / "session-id").read_text(encoding="utf-8").strip()
+        session_id = (
+            (workspace / _ca.CLAUDE_AGENT_DIR / "session-id").read_text(encoding="utf-8").strip()
+        )
     except OSError:
         return result
     if not session_id:
@@ -6813,14 +6874,23 @@ def _continue_claude_session(
                 "The repository's own test gate failed on your change:\n%s\n\nFix the change so "
                 "the gate passes." % str(gate_failure.get("detail") or "")[-6000:]
             )
-            _post_board_as_hub(task_id, "verdict", "repository gate failed; sent back to the agent", gate="failed")
+            _post_board_as_hub(
+                task_id, "verdict", "repository gate failed; sent back to the agent", gate="failed"
+            )
         else:
             verdict = _judge_task_change(task, workspace, messages)
             _LAST_JUDGE_VERDICT.clear()
             _LAST_JUDGE_VERDICT.update({**verdict.to_dict(), "round": round_number})
-            emit_telemetry("judge_verdict", task_id=task_id, round=round_number, verdict=verdict.verdict)
+            emit_telemetry(
+                "judge_verdict", task_id=task_id, round=round_number, verdict=verdict.verdict
+            )
             if verdict.verdict == "unavailable":
-                _post_board_as_hub(task_id, "verdict", "judge unavailable: %s" % verdict.reason, verdict="unavailable")
+                _post_board_as_hub(
+                    task_id,
+                    "verdict",
+                    "judge unavailable: %s" % verdict.reason,
+                    verdict="unavailable",
+                )
                 _report_judge_unavailable(task_id, verdict)
                 return result
             _post_board_as_hub(
@@ -6830,7 +6900,9 @@ def _continue_claude_session(
                 % (
                     verdict.verdict,
                     verdict.reason,
-                    ("\nNext: " + verdict.next_steps) if verdict.next_steps and not verdict.met else "",
+                    ("\nNext: " + verdict.next_steps)
+                    if verdict.next_steps and not verdict.met
+                    else "",
                 ),
                 verdict=verdict.verdict,
                 model=verdict.model,

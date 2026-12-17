@@ -255,6 +255,51 @@ def test_native_build_go_mod(tmp_path: Path):
     assert any("go.mod" in s for s in c["native_build"]["signals"])
 
 
+def test_nested_web_application_manifests_drive_runtime_admission(tmp_path: Path):
+    webmux = tmp_path / "webmux"
+    server = webmux / "server"
+    server.mkdir(parents=True)
+    (webmux / "package.json").write_text(
+        '{"engines":{"node":">=24.22.3"},"packageManager":"pnpm@11.19.1"}',
+        encoding="utf-8",
+    )
+    (server / "go.mod").write_text(
+        "module example.invalid/webmux/server\n\ngo 1.27.4\n", encoding="utf-8"
+    )
+
+    contract = derive_environment_contract(tmp_path)
+
+    assert contract["runtime_versions"] == {
+        "node_min": "24.22.3",
+        "go_min": "1.27.4",
+        "python_min": None,
+        "pnpm_min": "11.19.1",
+    }
+    assert contract["native_build"]["required"] is True
+    assert "webmux/server/go.mod found (Go build required)" in contract["native_build"]["signals"]
+
+
+def test_nested_runtime_preflight_fails_before_work_when_tools_are_too_old(tmp_path: Path):
+    app = tmp_path / "webmux"
+    server = app / "server"
+    server.mkdir(parents=True)
+    (app / "package.json").write_text('{"engines":{"node":">=24.22.3"}}', encoding="utf-8")
+    (server / "go.mod").write_text("module example.invalid/app\n\ngo 1.27.4\n", encoding="utf-8")
+
+    contract = validate_environment_contract(
+        derive_environment_contract(tmp_path),
+        node_version="22.23.1",
+        go_version="1.26.0",
+        has_c_compiler=True,
+    )
+
+    assert contract["preflight"]["status"] == "fail"
+    failures = {
+        check["name"] for check in contract["preflight"]["checks"] if check["status"] == "fail"
+    }
+    assert failures == {"node", "go"}
+
+
 def test_native_build_cmake(tmp_path: Path):
     (tmp_path / "CMakeLists.txt").write_text("cmake_minimum_required(VERSION 3.10)\n")
     c = derive_environment_contract(tmp_path)

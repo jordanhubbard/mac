@@ -126,3 +126,18 @@ def test_registry_with_broad_permissions_fails_closed(tmp_path):
 
     assert ClientPrincipalProvider(store.path).tokens() == {}
     assert issued.token not in json.dumps(ClientPrincipalProvider(store.path).tokens())
+
+
+def test_renewal_preserves_the_registered_human_binding(tmp_path):
+    from mac.client_principals import ClientPrincipalStore
+
+    registry = ClientPrincipalStore(tmp_path / "principals.json")
+    original = registry.enroll(
+        "bound-client",
+        display_name="Bound client",
+        scopes=["read", "write"],
+        human_id="human_operator",
+    )
+    renewed = registry.renew("bound-client")
+    assert original.record["human_id"] == renewed.record["human_id"] == "human_operator"
+    assert renewed.record["scopes"] == original.record["scopes"]

@@ -93,6 +93,23 @@ def test_stale_agents_check():
     assert a.id in stale_ids
     assert "lagging-agent" in stale_names
 
+    # Offline and tombstoned rows are historical, not actionable stale agents.
+    cp.heartbeat_agent(a.id, status="offline", renew_last_seen=False)
+    findings = diagnostics.run_diagnostics(cp, names=["stale-agents"])
+    assert findings[0].severity == "ok"
+
+    active = cp.register_agent(m.id, "departed-agent", capabilities=[])
+    cp.store.execute(
+        "UPDATE agents SET last_seen_at=?, deleted_at=? WHERE id=?",
+        (
+            "2000-01-01T00:00:00.000000+00:00",
+            "2000-01-02T00:00:00.000000+00:00",
+            active.id,
+        ),
+    )
+    findings = diagnostics.run_diagnostics(cp, names=["stale-agents"])
+    assert findings[0].severity == "ok"
+
 
 def test_expired_active_leases_check():
     cp = ControlPlane.in_memory()

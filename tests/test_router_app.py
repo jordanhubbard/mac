@@ -1524,4 +1524,7 @@ def test_build_proxy_from_env_enables_the_ride_out(monkeypatch):
     env = {"MAC_ROUTER_PROVIDERS": "p=http://p/v1", "MAC_ROUTER_OUTAGE_WAIT_SECONDS": "90"}
     proxy = build_proxy_from_env(env)
     assert proxy._outage_wait_seconds == 90.0
-    assert build_proxy_from_env({"MAC_ROUTER_PROVIDERS": "p=http://p/v1"})._outage_wait_seconds == 120.0
+    assert (
+        build_proxy_from_env({"MAC_ROUTER_PROVIDERS": "p=http://p/v1"})._outage_wait_seconds
+        == 120.0
+    )

@@ -1,0 +1,12 @@
+{
+  "schema": "mac.instruction_eval.raw_evidence.v1",
+  "archive": "mac-instruction-eval-evidence-20261205.tar.gz",
+  "sha256": "767c5b7d5c1f79afac6e1ec635416fa62278a4f43970b6da015069ee16bbded2",
+  "bytes": 15949163,
+  "members": 281,
+  "excluded": [
+    "trial homes and credentials",
+    "trial repositories",
+    "condition repositories"
+  ]
+}

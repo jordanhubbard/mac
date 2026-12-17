@@ -7,8 +7,6 @@ refactor cannot silently reintroduce the same stall. They make NO behavioral
 change; where a test asserts a defect (C1, C2) it asserts the *current* code
 shape and is annotated with the sibling concern that will change it.
 
-Companion document: docs/review-tick-stall-diagnosis.md.
-
 The merge-gate regression runs against Postgres. Other assertions use source introspection of the
 real functions (`inspect.getsource`) or exercises a DB-free helper
 (`ReconciliationCoordinator` against a fake store, `resolve_hub_agent`,

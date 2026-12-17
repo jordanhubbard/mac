@@ -23,6 +23,7 @@ import urllib.request
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Dict, Iterable, Iterator, Mapping, Optional, Tuple
 
 from mac.client_profiles import (
@@ -453,11 +454,15 @@ def _pid_alive(pid: int) -> bool:
         return False
 
 
-def _managed_process(state: Mapping[str, Any]) -> bool:
-    pid = int(state.get("ssh_pid") or 0)
-    target = str(state.get("ssh_target") or "")
-    if pid <= 0 or not target or not _pid_alive(pid):
-        return False
+def _process_argv(pid: int) -> list[str]:
+    """Return a process argv without interpreting shell syntax."""
+    proc_cmdline = Path("/proc") / str(pid) / "cmdline"
+    try:
+        raw = proc_cmdline.read_bytes()
+    except OSError:
+        raw = b""
+    if raw:
+        return [part.decode(errors="replace") for part in raw.split(b"\0") if part]
     try:
         result = subprocess.run(
             ["ps", "-p", str(pid), "-o", "command="],
@@ -466,9 +471,65 @@ def _managed_process(state: Mapping[str, Any]) -> bool:
             check=False,
         )
     except OSError:
+        return []
+    if result.returncode != 0 or not result.stdout.strip():
+        return []
+    try:
+        return shlex.split(result.stdout.strip())
+    except ValueError:
+        return []
+
+
+def _argv_has_forward(argv: Iterable[str], forward: str) -> bool:
+    values = list(argv)
+    return any(
+        value == forward and index > 0 and values[index - 1] == "-L" or value == "-L%s" % forward
+        for index, value in enumerate(values)
+    )
+
+
+def _matching_tunnel_pid(
+    spec: FleetSshSpec, local_port: int, remote_host: str, remote_port: int
+) -> Optional[int]:
+    """Find a same-user SSH process with the profile's exact forwarding route."""
+    forward = "127.0.0.1:%d:%s:%d" % (local_port, remote_host, remote_port)
+    try:
+        result = subprocess.run(
+            ["ps", "-ax", "-o", "uid=", "-o", "pid="],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    for line in result.stdout.splitlines():
+        fields = line.split()
+        if len(fields) != 2:
+            continue
+        try:
+            uid, pid = (int(value) for value in fields)
+        except ValueError:
+            continue
+        if uid != os.getuid() or pid == os.getpid() or not _pid_alive(pid):
+            continue
+        argv = _process_argv(pid)
+        if not argv or Path(argv[0]).name != "ssh":
+            continue
+        if spec.target in argv and _argv_has_forward(argv, forward):
+            return pid
+    return None
+
+
+def _managed_process(state: Mapping[str, Any]) -> bool:
+    pid = int(state.get("ssh_pid") or 0)
+    target = str(state.get("ssh_target") or "")
+    if pid <= 0 or not target or not _pid_alive(pid):
         return False
-    command = result.stdout if result.returncode == 0 else ""
-    return bool(command and "ssh" in command and "-L" in command and target in command)
+    argv = _process_argv(pid)
+    has_forward = any(value == "-L" or value.startswith("-L") for value in argv[1:])
+    return bool(argv and Path(argv[0]).name == "ssh" and has_forward and target in argv)
 
 
 def _stop_managed_state(state: Mapping[str, Any], *, timeout: float = 3.0) -> bool:
@@ -514,7 +575,7 @@ def _validate_token(api_url: str, token: str, *, timeout: int) -> Tuple[bool, st
 # scripts actually land before falling back to the shell's own ``command -v``.
 # Output is sentinel-tagged so any profile banner noise is trivially ignored.
 _REMOTE_MAC_PROBE = (
-    'for c in "$HOME/.local/bin/mac" "$HOME/.venv/bin/mac" '
+    'for c in "$HOME/.mac/venv/bin/mac" "$HOME/.local/bin/mac" "$HOME/.venv/bin/mac" '
     '"/usr/local/bin/mac" "/opt/homebrew/bin/mac" "/usr/bin/mac"; do '
     'if [ -x "$c" ]; then printf "MAC_BIN=%s\\n" "$c"; exit 0; fi; done; '
     'p="$(command -v mac 2>/dev/null || true)"; '
@@ -731,17 +792,28 @@ def login(
     connect_timeout: int = 10,
 ) -> Dict[str, Any]:
     """Log in through the resolved SSH spec and persist the client profile."""
+    from mac.credential_renewal import _principal_lock
+
     profile = _name(profile)
+    scopes = list(scopes)
     created_pin: Optional[Path] = None
     process = None
     issued = False
-    with _session_lock(profile):
+    with (
+        _principal_lock(
+            fleet=spec.fleet_name or spec.fleet,
+            client_id=client_id,
+            scopes=scopes if rotate else None,
+        ),
+        _session_lock(profile),
+    ):
         exists = any(item.get("profile") == profile for item in list_profiles())
         if exists and not rotate:
             raise ClientLoginError(
                 "client profile %r already exists; use `mac admin login renew` or --rotate"
                 % profile
             )
+        expected = load_profile(profile) if exists else None
         previous_state = _read_state(profile)
         if previous_state:
             _stop_managed_state(previous_state)
@@ -797,6 +869,14 @@ def login(
                 command.append("--rotate")
             remote_manifest = _run_remote_json(prepared, command, timeout=connect_timeout)
             issued = True
+            if remote_manifest.get("client_id") != client_id or remote_manifest.get("fleet") != (
+                prepared.fleet_name or prepared.fleet
+            ):
+                raise ClientLoginError("enrollment changed requested client or fleet identity")
+            if rotate and set((remote_manifest.get("credential") or {}).get("scopes") or []) != set(
+                scopes
+            ):
+                raise ClientLoginError("rotation changed requested scopes")
             manifest = _profile_manifest(
                 remote_manifest,
                 prepared,
@@ -819,7 +899,14 @@ def login(
                 remote_host=remote_host,
                 remote_port=remote_port,
             )
-            result = install_enrollment_manifest(manifest, profile_override=profile, activate=True)
+            result = install_enrollment_manifest(
+                manifest,
+                profile_override=profile,
+                activate=True,
+                synchronize_aliases=rotate,
+                _expected_profile=expected,
+                _expected_absent=not exists,
+            )
             return {
                 "status": "logged_in",
                 "profile": profile,
@@ -834,7 +921,7 @@ def login(
         except Exception as exc:
             _remove_state(profile)
             _terminate_process(process)
-            if issued:
+            if issued and not rotate:
                 try:
                     _run_remote_action(
                         prepared,
@@ -878,6 +965,7 @@ def local_console_login(
 ) -> Dict[str, Any]:
     """Enroll through the API service's kernel-authenticated Unix socket."""
     from mac.client_principals import ELEVATED_SCOPES
+    from mac.credential_renewal import _principal_lock
     from mac.local_console import (
         DEFAULT_SCOPES as LOCAL_DEFAULT_SCOPES,
         LocalConsoleError,
@@ -897,10 +985,16 @@ def local_console_login(
         raise ClientLoginError("elevated scopes require explicit --allow-elevated")
     resolved_api_url = (api_url or default_api_url()).rstrip("/")
     issued = False
-    with _session_lock(profile):
+    with (
+        _principal_lock(
+            fleet=fleet, client_id=client_id, scopes=normalized_scopes if rotate else None
+        ),
+        _session_lock(profile),
+    ):
         exists = any(item.get("profile") == profile for item in list_profiles())
         if exists and not rotate:
             raise ClientLoginError("client profile %r already exists; use --rotate" % profile)
+        expected = load_profile(profile) if exists else None
         request = {
             "action": "enroll",
             "client_id": client_id,
@@ -920,6 +1014,12 @@ def local_console_login(
             )
             issued = True
             validate_enrollment_manifest(manifest, profile_override=profile)
+            if manifest.get("client_id") != client_id or manifest.get("fleet") != fleet:
+                raise ClientLoginError("local-console enrollment changed client or fleet identity")
+            if rotate and set((manifest.get("credential") or {}).get("scopes") or []) != set(
+                normalized_scopes
+            ):
+                raise ClientLoginError("local-console rotation changed requested scopes")
             manifest_api_url = str((manifest.get("connection") or {}).get("api_url") or "").rstrip(
                 "/"
             )
@@ -929,7 +1029,14 @@ def local_console_login(
             valid, reason = _validate_token(resolved_api_url, token, timeout=connect_timeout)
             if not valid:
                 raise ClientLoginError("hub rejected the local-console credential (%s)" % reason)
-            result = install_enrollment_manifest(manifest, profile_override=profile, activate=True)
+            result = install_enrollment_manifest(
+                manifest,
+                profile_override=profile,
+                activate=True,
+                synchronize_aliases=rotate,
+                _expected_profile=expected,
+                _expected_absent=not exists,
+            )
             return {
                 "status": "logged_in",
                 "profile": profile,
@@ -942,7 +1049,7 @@ def local_console_login(
                 "changed": bool(result.get("changed")),
             }
         except Exception as exc:
-            if issued:
+            if issued and not rotate:
                 try:
                     request_local_console(
                         {"action": "revoke", "client_id": client_id},
@@ -967,13 +1074,15 @@ def renew_local_console_login(
     connect_timeout: int = 10,
 ) -> Dict[str, Any]:
     """Rotate a direct login through the kernel-authenticated Unix socket."""
-    from mac.local_console import LocalConsoleError, request_local_console
+    from mac.local_console import request_local_console
 
     selected = _name(profile) if profile else active_profile_name()
     if not selected:
         raise ClientLoginError("no active login profile")
-    with _session_lock(selected):
-        current = load_profile(selected, include_token=True)
+    from mac.credential_renewal import _profile_lock
+
+    with _profile_lock(selected), _session_lock(selected):
+        current = load_profile(selected, include_token=False)
         connection = dict(current.get("connection") or {})
         if connection.get("mode") != "direct":
             raise ClientLoginError(
@@ -994,11 +1103,7 @@ def renew_local_console_login(
         api_url = str(connection.get("api_url") or "").rstrip("/")
         if int(expires_in) < 60:
             raise ClientLoginError("expires-in must be at least 60 seconds")
-        renew_attempted = False
-        issued = False
-        install_started = False
         try:
-            renew_attempted = True
             manifest = request_local_console(
                 {
                     "action": "renew",
@@ -1009,21 +1114,36 @@ def renew_local_console_login(
                 socket_path=socket_path,
                 timeout=connect_timeout,
             )
-            issued = True
             validate_enrollment_manifest(manifest, profile_override=selected)
+            if (
+                manifest.get("client_id") != client_id
+                or manifest.get("fleet") != current.get("fleet")
+                or set((manifest.get("credential") or {}).get("scopes") or [])
+                != set(credential.get("scopes") or [])
+            ):
+                raise ClientLoginError(
+                    "local-console renewal changed client identity, fleet or scopes"
+                )
             manifest_api_url = str((manifest.get("connection") or {}).get("api_url") or "").rstrip(
                 "/"
             )
             if manifest_api_url != api_url:
                 raise ClientLoginError("local-console renewal changed the profile API authority")
+            manifest["connection"] = current["connection"]
+            manifest["ssh"] = current.get("ssh") or {}
             token = str((manifest.get("credential") or {}).get("token") or "")
             valid, reason = _validate_token(api_url, token, timeout=connect_timeout)
             if not valid:
                 raise ClientLoginError(
                     "renewed local-console credential failed validation (%s)" % reason
                 )
-            install_started = True
-            result = install_enrollment_manifest(manifest, profile_override=selected, activate=True)
+            result = install_enrollment_manifest(
+                manifest,
+                profile_override=selected,
+                activate=False,
+                synchronize_aliases=True,
+                _expected_profile=current,
+            )
             return {
                 "status": "renewed",
                 "profile": selected,
@@ -1034,44 +1154,30 @@ def renew_local_console_login(
                 "changed": bool(result.get("changed")),
             }
         except Exception as exc:
-            if renew_attempted:
-                try:
-                    request_local_console(
-                        {"action": "revoke", "client_id": client_id},
-                        socket_path=socket_path,
-                        timeout=connect_timeout,
-                    )
-                except Exception as rollback_exc:
-                    if install_started:
-                        raise ClientLoginError(
-                            "local-console renewal failed and rollback revocation "
-                            "could not be confirmed; local profile state should be "
-                            "inspected"
-                        ) from rollback_exc
-                    raise ClientLoginError(
-                        "local-console renewal outcome and rollback revocation "
-                        "could not be confirmed; the local profile was not "
-                        "replaced and its credential validity is unknown"
-                    ) from rollback_exc
-                if install_started:
-                    raise ClientLoginError(
-                        "%s; the new credential was revoked, but profile "
-                        "installation failed and local state should be inspected" % exc
-                    ) from exc
-                credential = "new credential" if issued else "hub credential"
-                raise ClientLoginError(
-                    "%s; the %s was revoked and the local profile was not "
-                    "replaced; its old credential is no longer valid" % (exc, credential)
-                ) from exc
-            if isinstance(exc, (ClientLoginError, ClientProfileError, LocalConsoleError)):
-                raise ClientLoginError(str(exc)) from exc
             raise ClientLoginError(
-                "local-console renewal failed before a credential was issued"
+                "local-console renewal failed; retry through the authenticated console (%s)" % exc
             ) from exc
 
 
-def _ensure_session_unlocked(profile_name: str) -> Dict[str, Any]:
-    profile = load_profile(profile_name, include_token=True)
+def _session_route_matches(state: Mapping[str, Any], profile: Mapping[str, Any]) -> bool:
+    connection = dict(profile.get("connection") or {})
+    expected = {
+        "local_port": int(connection.get("local_port") or 0),
+        "ssh_target": str((profile.get("ssh") or {}).get("target") or ""),
+        "remote_host": str(connection.get("remote_host") or "127.0.0.1"),
+        "remote_port": int(connection.get("remote_port") or 8789),
+    }
+    return all(state.get(key) == value for key, value in expected.items())
+
+
+def _ensure_session_unlocked(
+    profile_name: str, *, profile_value: Optional[Mapping[str, Any]] = None
+) -> Dict[str, Any]:
+    profile = (
+        profile_value
+        if profile_value is not None
+        else load_profile(profile_name, include_token=True)
+    )
     connection = dict(profile.get("connection") or {})
     if connection.get("mode") != "ssh-tunnel":
         return {"status": "direct", "profile": profile_name}
@@ -1079,17 +1185,40 @@ def _ensure_session_unlocked(profile_name: str) -> Dict[str, Any]:
     remote_host = str(connection.get("remote_host") or "127.0.0.1")
     remote_port = int(connection.get("remote_port") or 8789)
     state = _read_state(profile_name)
-    if state.get("local_port") == local_port and _managed_process(state) and _port_open(local_port):
+    if (
+        _session_route_matches(state, profile)
+        and _managed_process(state)
+        and _port_open(local_port)
+    ):
         return {"status": "running", "profile": profile_name, "local_port": local_port}
     if state:
         _stop_managed_state(state)
         _remove_state(profile_name)
-    if _port_open(local_port):
-        raise ClientLoginError(
-            "local port %d is occupied by an unmanaged process; stop it or log in again"
-            % local_port
-        )
     spec, _created = prepare_login_spec(_spec_from_profile(profile), profile_name)
+    if _port_open(local_port):
+        adopted_pid = _matching_tunnel_pid(spec, local_port, remote_host, remote_port)
+        if adopted_pid is None:
+            raise ClientLoginError(
+                "local port %d is occupied by an unmanaged process; stop it or log in again"
+                % local_port
+            )
+        token = str((profile.get("credential") or {}).get("token") or "")
+        valid, reason = _validate_token(_api_url(local_port), token, timeout=10)
+        if not valid:
+            raise ClientLoginError("matching tunnel failed authentication (%s)" % reason)
+        _state_for(
+            profile_name,
+            spec,
+            SimpleNamespace(pid=adopted_pid),
+            local_port=local_port,
+            remote_host=remote_host,
+            remote_port=remote_port,
+        )
+        return {
+            "status": "adopted",
+            "profile": profile_name,
+            "local_port": local_port,
+        }
     process = _start_tunnel(spec, local_port, remote_host, remote_port, timeout=10)
     token = str((profile.get("credential") or {}).get("token") or "")
     valid, reason = _validate_token(_api_url(local_port), token, timeout=10)
@@ -1125,18 +1254,26 @@ def login_status(profile: Optional[str] = None) -> Dict[str, Any]:
     mode = str(connection.get("mode") or "direct")
     state = _read_state(selected) if mode == "ssh-tunnel" else {}
     local_port = int(connection.get("local_port") or 0)
-    managed = bool(state and _managed_process(state))
+    managed = bool(state and _session_route_matches(state, value) and _managed_process(state))
     reachable = _port_open(local_port) if local_port else mode == "direct"
     authenticated = False
     reason = "not_connected"
-    if reachable:
+    if reachable and mode == "ssh-tunnel" and not managed:
+        reason = "unmanaged_listener"
+    elif reachable:
         authenticated, reason = _validate_token(
             str(connection.get("api_url") or ""),
             str(credential.get("token") or ""),
             timeout=3,
         )
     status = (
-        "connected" if authenticated else ("stopped" if not reachable else "credential_rejected")
+        "connected"
+        if authenticated
+        else (
+            "stopped"
+            if not reachable
+            else ("unmanaged_listener" if reason == "unmanaged_listener" else "credential_rejected")
+        )
     )
     return {
         "status": status,
@@ -1160,17 +1297,22 @@ def renew_login(
     expires_in: int = 30 * 24 * 60 * 60,
     remote_mac: str = "mac",
     connect_timeout: int = 10,
+    _credential_locked: bool = False,
 ) -> Dict[str, Any]:
     """Renew the credential for the named (or active) login profile."""
     selected = _name(profile) if profile else active_profile_name()
     if not selected:
         raise ClientLoginError("no active login profile")
-    with _session_lock(selected):
-        current = load_profile(selected, include_token=True)
-        _ensure_session_unlocked(selected)
+    from mac.credential_renewal import _profile_lock
+
+    lock = contextlib.nullcontext() if _credential_locked else _profile_lock(selected)
+    with lock, _session_lock(selected):
+        current = load_profile(selected, include_token=False)
         spec, _created = prepare_login_spec(
             _spec_from_profile(current), selected, connect_timeout=connect_timeout
         )
+        if remote_mac == "mac":
+            remote_mac = _resolve_remote_mac(spec, timeout=connect_timeout) or remote_mac
         client_id = str(current.get("client_id") or "")
         manifest = _run_remote_json(
             spec,
@@ -1188,6 +1330,8 @@ def renew_login(
             ],
             timeout=connect_timeout,
         )
+        if manifest.get("fleet") != current.get("fleet"):
+            raise ClientLoginError("renewal changed fleet identity")
         connection = dict(current.get("connection") or {})
         updated = _profile_manifest(
             manifest,
@@ -1197,6 +1341,13 @@ def renew_login(
             remote_host=str(connection.get("remote_host") or "127.0.0.1"),
             remote_port=int(connection.get("remote_port") or 8789),
         )
+        updated["fleet"] = current["fleet"]
+        if manifest.get("client_id") != client_id or set(
+            (manifest.get("credential") or {}).get("scopes") or []
+        ) != set((current.get("credential") or {}).get("scopes") or []):
+            raise ClientLoginError("renewal changed client identity or scopes")
+        # Bring up transport with the NEW credential: the old one may have expired.
+        _ensure_session_unlocked(selected, profile_value=updated)
         token = str((updated.get("credential") or {}).get("token") or "")
         valid, reason = _validate_token(
             str((updated.get("connection") or {}).get("api_url")),
@@ -1204,23 +1355,18 @@ def renew_login(
             timeout=connect_timeout,
         )
         if not valid:
-            try:
-                _run_remote_action(
-                    spec,
-                    [
-                        remote_mac,
-                        "admin",
-                        "client",
-                        "revoke",
-                        client_id,
-                        "--actor",
-                        "mac-login-renew-rollback",
-                    ],
-                    timeout=connect_timeout,
-                )
-            finally:
-                raise ClientLoginError("renewed credential failed validation (%s)" % reason)
-        install_enrollment_manifest(updated, profile_override=selected, activate=True)
+            # Rotation already invalidated the previous bearer. Revoking the
+            # identity here would also destroy the independent SSH retry path.
+            raise ClientLoginError(
+                "renewed credential failed validation (%s); retry over SSH" % reason
+            )
+        install_enrollment_manifest(
+            updated,
+            profile_override=selected,
+            activate=False,
+            synchronize_aliases=True,
+            _expected_profile=current,
+        )
         return {
             "status": "renewed",
             "profile": selected,

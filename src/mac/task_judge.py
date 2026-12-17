@@ -78,14 +78,18 @@ def collect_change(worktree: Path, base_sha: str) -> str:
     """
     worktree = Path(worktree)
     parts: List[str] = []
-    stat = _git(worktree, "diff", "--stat", base_sha) if base_sha else _git(worktree, "diff", "--stat")
+    stat = (
+        _git(worktree, "diff", "--stat", base_sha) if base_sha else _git(worktree, "diff", "--stat")
+    )
     if stat.strip():
         parts.append("## diff --stat\n" + stat)
     diff = _git(worktree, "diff", base_sha) if base_sha else _git(worktree, "diff")
     if diff.strip():
         parts.append("## diff\n" + diff)
     untracked = [
-        line for line in _git(worktree, "ls-files", "--others", "--exclude-standard").splitlines() if line
+        line
+        for line in _git(worktree, "ls-files", "--others", "--exclude-standard").splitlines()
+        if line
     ]
     for name in untracked[:40]:
         path = worktree / name
@@ -101,7 +105,9 @@ def collect_change(worktree: Path, base_sha: str) -> str:
         parts.append("## and %d more new files" % (len(untracked) - 40))
     change = "\n\n".join(parts)
     if len(change) > MAX_DIFF_CHARS:
-        change = change[:MAX_DIFF_CHARS] + "\n... (change truncated at %d characters)" % MAX_DIFF_CHARS
+        change = (
+            change[:MAX_DIFF_CHARS] + "\n... (change truncated at %d characters)" % MAX_DIFF_CHARS
+        )
     return change
 
 
@@ -110,7 +116,11 @@ def _task_text(task: Mapping[str, Any]) -> str:
     lines = ["Title: %s" % task.get("title", ""), "", str(task.get("description") or "").strip()]
     acceptance = metadata.get("acceptance_criteria") or metadata.get("acceptance")
     if acceptance:
-        lines += ["", "Acceptance criteria:", json.dumps(acceptance, indent=2) if not isinstance(acceptance, str) else acceptance]
+        lines += [
+            "",
+            "Acceptance criteria:",
+            json.dumps(acceptance, indent=2) if not isinstance(acceptance, str) else acceptance,
+        ]
     return "\n".join(lines).strip()
 
 
@@ -133,9 +143,12 @@ def build_prompt(
         "# Task\n" + _task_text(task),
     ]
     if board_direction.strip():
-        sections.append("# Direction the task owner gave during the work\n" + board_direction.strip())
+        sections.append(
+            "# Direction the task owner gave during the work\n" + board_direction.strip()
+        )
     sections.append(
-        "# What the agent says it did\n" + (agent_summary.strip()[:MAX_SUMMARY_CHARS] or "(nothing)")
+        "# What the agent says it did\n"
+        + (agent_summary.strip()[:MAX_SUMMARY_CHARS] or "(nothing)")
     )
     sections.append("# Repository gate\n" + (gate_summary.strip() or "(not run)"))
     sections.append("# The change\n" + (change.strip() or "(no change to the repository)"))
@@ -153,18 +166,24 @@ _JSON_OBJECT = re.compile(r"\{.*\}", re.DOTALL)
 def parse_reply(text: str, *, model: str = "") -> Verdict:
     match = _JSON_OBJECT.search(text or "")
     if not match:
-        return Verdict("unavailable", "the judge's reply was not JSON", model=model, raw=text[:2000])
+        return Verdict(
+            "unavailable", "the judge's reply was not JSON", model=model, raw=text[:2000]
+        )
     try:
         data = json.loads(match.group(0))
     except ValueError:
-        return Verdict("unavailable", "the judge's reply was not valid JSON", model=model, raw=text[:2000])
+        return Verdict(
+            "unavailable", "the judge's reply was not valid JSON", model=model, raw=text[:2000]
+        )
     verdict = str(data.get("verdict") or "").strip().lower()
     if verdict not in ("met", "not_met"):
         return Verdict("unavailable", "the judge gave no verdict", model=model, raw=text[:2000])
     next_steps = str(data.get("next") or "").strip()
     if verdict == "not_met" and not next_steps:
         next_steps = str(data.get("reason") or "").strip()
-    return Verdict(verdict, str(data.get("reason") or "").strip(), next_steps, model=model, raw=text[:2000])
+    return Verdict(
+        verdict, str(data.get("reason") or "").strip(), next_steps, model=model, raw=text[:2000]
+    )
 
 
 Completion = Callable[[str, str], str]

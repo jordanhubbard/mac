@@ -1,0 +1,19 @@
+{
+  "schema": "natasha.v324-status-frame-redirection-uncertainty.v1",
+  "created_at": "2026-12-09T12:06:02.561564+00:00",
+  "source_audit": "/home/jkh/.mac/data/natasha-training/v324_status_frame_redirection_audit.json",
+  "method": "two-sided 95% Wilson score interval",
+  "passed": 6,
+  "total": 6,
+  "observed_rate": 1.0,
+  "wilson_95_interval": [
+    0.609666,
+    1.0
+  ],
+  "preregistered_minimum_rate": 0.8,
+  "decision": "POINT_ESTIMATE_ONLY",
+  "interpretation": "All six frozen examples pass the lexical proxy, but the sample is too small to establish an 80% population rate at 95% confidence.",
+  "scope": "frozen-corpus lexical proxy; not independent semantic judgment, trained-model behavior, or blind attribution",
+  "training_launched": false,
+  "inference_launched": false
+}

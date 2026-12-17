@@ -106,7 +106,7 @@ hgx ssh mac-demo-bigwig -- hostname
 Then check, on Hazel especially, whether the mesh can use the kernel:
 
 ```bash
-for rabbit in Hazel Fiver Bigwig; do
+for rabbit in mac-demo-hazel mac-demo-fiver mac-demo-bigwig; do
   echo -n "$rabbit: "; hgx ssh "$rabbit" -- 'ls /dev/net/tun 2>/dev/null || echo NO-TUN'
 done
 ```
@@ -155,20 +155,20 @@ chmod 0600 ~/.mac/mac.env
 
 ---
 
-## 3. Hand over the URL and token
+## 3. Open the operator connection
 
 ```bash
 hgx ssh mac-demo-hazel -- tailscale ip -4 # hub URL is http://<tailscale-ip>:8789
-grep MAC_API_TOKEN ~/.mac/.env            # print the bearer token for the operator
 ```
 
-Open the URL in a browser and print the token to the terminal.
+Use the scoped operator login established during bootstrap. Keep bearer
+credentials out of the demo terminal and audience-visible output.
 
 This step assumes Hazel is on kernel networking. Confirm it rather than
 discovering otherwise in front of an audience:
 
 ```bash
-hgx ssh Hazel -- 'grep MAC_TAILSCALE_NETWORKING_MODE ~/.mac/mac.env'
+hgx ssh mac-demo-hazel -- 'grep MAC_TAILSCALE_NETWORKING_MODE ~/.mac/mac.env'
 ```
 
 `userspace` means that Tailscale IP is not directly dialable — see the
@@ -218,9 +218,6 @@ mac agent register <machine_id> hazel --persona-instance-id <instance_id>
 ```
 
 Repeat for `fiver` and `bigwig`.
-
-**Naming trap in front of an audience.** `mac persona` and `mac hermes`
-both answer *"moved under `admin`"* — type `mac admin …` directly.
 
 ## 5. Register artlab
 

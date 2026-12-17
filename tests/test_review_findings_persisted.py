@@ -58,6 +58,28 @@ def _to_review(cp, name):
     return reviewer, task, review, evidence
 
 
+def _operator_note(cp, task, coordinator, suffix="one"):
+    manifest = _sign(
+        cp,
+        coordinator.id,
+        {
+            "schema": "mac.worker_evidence.v1",
+            "status": "complete",
+            "evidence_type": "operator_result",
+            "checks": [{"name": "readback", "status": "pass"}],
+        },
+    )
+    return cp.add_evidence(
+        task.id,
+        "operator_result",
+        "artifact://operator-note-%s" % suffix,
+        "independent investigation note",
+        coordinator.id,
+        metadata={"returncode": 0, "verification": manifest},
+        _trusted_internal=True,
+    )
+
+
 def _verdict(cp, reviewer, task, review, evidence, *, status, verification):
     manifest = _sign(
         cp,
@@ -235,3 +257,85 @@ def test_a_review_with_no_verdict_evidence_records_nothing_rather_than_lying(cp)
     )
 
     assert done.findings == {}
+
+
+def test_controller_bound_executor_survives_later_operator_notes(cp):
+    executor = register_agent(cp, "bound-executor", ["python"])
+    coordinator = register_agent(cp, "bound-coordinator", ["review"])
+    task = cp.create_task("bound attribution", required_capabilities=["python"])
+    _, lease = cp.claim_task(task.id, executor.id)
+    cp.start_task(task.id, executor.id, lease_id=lease.id)
+    evidence = cp.add_evidence(
+        task.id,
+        "log",
+        "artifact://bound-execution",
+        "actual executor receipt",
+        executor.id,
+        metadata=verified_repo_metadata(cp, executor.id),
+        lease_id=lease.id,
+    )
+    cp.submit_for_review(task.id, executor.id, lease_id=lease.id)
+
+    review = cp.request_review(task.id, coordinator.id, actor="manual")
+    _operator_note(cp, task, coordinator)
+    _operator_note(cp, task, coordinator, "two")
+    assert cp.reviews.latest_executor_evidence_author(task.id) == executor.id
+    verdict = _verdict(
+        cp,
+        coordinator,
+        task,
+        review,
+        evidence,
+        status=ReviewStatus.REJECTED.value,
+        verification={"evidence_type": "review_verdict", "verdict": "rejected"},
+    )
+
+    assert verdict.reviewer_agent_id == coordinator.id
+
+
+@pytest.mark.parametrize(
+    "binding",
+    [
+        {"executor_evidence_id": "missing"},
+        {"executor_evidence_id": "foreign"},
+        {"executor_evidence_id": "malformed"},
+    ],
+)
+def test_invalid_controller_bindings_fall_back_conservatively(cp, binding):
+    executor = register_agent(cp, "fallback-executor", ["python"])
+    coordinator = register_agent(cp, "fallback-coordinator", ["review"])
+    task = cp.create_task("fallback attribution", required_capabilities=["python"])
+    _, lease = cp.claim_task(task.id, executor.id)
+    cp.start_task(task.id, executor.id, lease_id=lease.id)
+    evidence = cp.add_evidence(
+        task.id,
+        "log",
+        "artifact://fallback-execution",
+        "executor receipt",
+        executor.id,
+        metadata=verified_repo_metadata(cp, executor.id),
+        lease_id=lease.id,
+    )
+    cp.submit_for_review(task.id, executor.id, lease_id=lease.id)
+    cp.request_review(task.id, coordinator.id, actor="manual")
+    note = _operator_note(cp, task, coordinator)
+
+    if binding["executor_evidence_id"] == "foreign":
+        other = cp.create_task("foreign task")
+        foreign = cp.add_evidence(
+            other.id,
+            "log",
+            "artifact://foreign",
+            "foreign receipt",
+            executor.id,
+            _trusted_internal=True,
+        )
+        binding = {"executor_evidence_id": foreign.id}
+    elif binding["executor_evidence_id"] == "malformed":
+        binding = {"executor_evidence_id": note.id}
+    metadata = dict(cp.get_task(task.id).metadata)
+    metadata["review_target"] = binding
+    cp.update_task(task.id, metadata=metadata, actor="test")
+
+    assert cp.reviews.latest_executor_evidence_author(task.id) == coordinator.id
+    assert evidence.id != binding["executor_evidence_id"]

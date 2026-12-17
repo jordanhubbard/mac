@@ -266,6 +266,31 @@ def test_cmd_registration_uses_keyword_args_only(monkeypatch) -> None:
         "visibility": None,
     }
 
+    cli.cmd_agent_register(
+        Namespace(
+            machine_id="machine_test",
+            name="interactive-writer",
+            capabilities="docs,python",
+            resources=None,
+            agent_id="agent_held_test",
+            persona_instance_id=None,
+            dispatch_hold_reason="Interactive session; do not auto-dispatch",
+        )
+    )
+    assert capture.agent == {
+        "machine_id": "machine_test",
+        "name": "interactive-writer",
+        "capabilities": ["docs", "python"],
+        "resources": {},
+        "agent_id": "agent_held_test",
+        "persona_instance_id": None,
+        "instance_kind": None,
+        "owner_human_id": None,
+        "visibility": None,
+        "dispatch_hold": True,
+        "dispatch_hold_reason": "Interactive session; do not auto-dispatch",
+    }
+
 
 # ---------------------------------------------------------------------------
 # Local SQLite round-trip: review request smoke test

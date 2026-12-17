@@ -14,6 +14,7 @@ Usage:
 
 Runs clean from cron or one-shot.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -66,9 +67,12 @@ def get_cursor(env: dict[str, str]) -> int:
         out = subprocess.check_output(
             [
                 "psql",
-                "-d", DB_NAME,
-                "-t", "-A",
-                "-c", f"SELECT last_read_id FROM agent_cursors WHERE agent_id = 'bullwinkle';",
+                "-d",
+                DB_NAME,
+                "-t",
+                "-A",
+                "-c",
+                f"SELECT last_read_id FROM agent_cursors WHERE agent_id = 'bullwinkle';",
             ],
             text=True,
             stderr=subprocess.DEVNULL,
@@ -98,10 +102,15 @@ def fetch_broadcasts(after_sequence: int, limit: int, env: dict[str, str]) -> li
     token = env.get("MAC_WORKER_TOKEN", "")
     run_env = {**os.environ, "MAC_API_TOKEN": token}
     cmd = [
-        "mac", "admin", "agentbus", "broadcast",
+        "mac",
+        "admin",
+        "agentbus",
+        "broadcast",
         AGENT_ID,
-        "--after-sequence", str(after_sequence),
-        "--limit", str(limit),
+        "--after-sequence",
+        str(after_sequence),
+        "--limit",
+        str(limit),
     ]
     try:
         out = subprocess.check_output(cmd, text=True, stderr=subprocess.DEVNULL, env=run_env)
@@ -135,7 +144,7 @@ def insert_messages(events: list[dict[str, Any]], dry_run: bool) -> int:
         sql = (
             f"INSERT INTO bus_messages (from_agent, to_agent, content, content_type, metadata, sent_at) "
             f"VALUES ({from_agent_sql}, NULL, '{content_escaped}', 'application/json', "
-            f"'{{\"event_type\": \"{event_type}\", \"sequence\": {sequence}}}'::jsonb, "
+            f'\'{{"event_type": "{event_type}", "sequence": {sequence}}}\'::jsonb, '
             f"'{sent_at}') "
             f"ON CONFLICT DO NOTHING;"
         )
@@ -151,12 +160,16 @@ def insert_messages(events: list[dict[str, Any]], dry_run: bool) -> int:
         if result.returncode == 0 and "INSERT 0 1" in result.stdout:
             inserted += 1
         elif result.returncode != 0:
-            print(f"[bus-sync] insert error seq={sequence}: {result.stderr.strip()}", file=sys.stderr)
+            print(
+                f"[bus-sync] insert error seq={sequence}: {result.stderr.strip()}", file=sys.stderr
+            )
     return inserted
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Sync AgentBus broadcasts → fleet_brain.bus_messages")
+    parser = argparse.ArgumentParser(
+        description="Sync AgentBus broadcasts → fleet_brain.bus_messages"
+    )
     parser.add_argument("--limit", type=int, default=100, help="Max events to fetch per run")
     parser.add_argument("--dry-run", action="store_true", help="Fetch and print, do not write")
     args = parser.parse_args()

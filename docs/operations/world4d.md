@@ -1,5 +1,11 @@
 # Running the World4D simulation after a reboot
 
+> World4D is a research environment. Keep its simulation, presence publishing,
+> and snapshot jobs disabled during ordinary fleet operation. Use the
+> [fleet communication and decision memory plan](../investigations/fleet-communication-and-memory-design.md)
+> for the production direction. The setup below applies to deliberate,
+> isolated research runs.
+
 The external World4D prototype supplies the simulation SDK, daemon and renderer.
 `src/mac/world4d_service.py` supplies its missing process lifecycle: a macOS
 LaunchDaemon starts the worlds at boot, independently restarts an exited or
@@ -194,10 +200,9 @@ Remote agents can use their existing authenticated SSH transport as the command:
 
 Resolve the current target from the fleet registry and verify that each client
 already authenticates before changing its config. Back up existing entries,
-preserve unrelated settings, and install `skills/world4d-coordination/SKILL.md`
-into that agent's skill directory. Restart or reload the gateway through its
+preserve unrelated settings, and restart or reload the gateway through its
 supported lifecycle, preserving running work. Rollback restores the saved MCP
-entry and skill; it never restores or clears world data.
+entry; it never restores or clears world data.
 
 For interactive sessions, deployment-owned runtime context can point agents at
 the installed skill without editing their persona. Keep this guidance in its

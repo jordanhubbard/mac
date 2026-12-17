@@ -1,0 +1,39 @@
+{
+  "schema": "identity-adapter.v324-independent-validation-handoff.v1",
+  "task_id": "task_a96b3fd42e1040a180f0b3bf4860ea62",
+  "purpose": "Independent reproduction of the lexical-proxy falsification and preregistration of a non-lexical validation.",
+  "interpretation_boundary": "Corpus-proxy evidence only. This bundle cannot establish blind human recognizability or the >=70% quest criterion.",
+  "operator_hold": {
+    "training": false,
+    "inference": false,
+    "sealed_artifact_access": false,
+    "corpus_mutation": false
+  },
+  "immutable_inputs": {
+    "dataset_v324_batch18_build_only.jsonl": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
+    "dataset_v324_batch20_build_only.jsonl": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae"
+  },
+  "reproduction": {
+    "working_directory": "<user>/.mac/data/identity-training",
+    "command": "python3 audit_v324_proxy_dependency.py",
+    "expected": {
+      "verdict": "LEXICAL_TEMPLATE_COLLAPSE",
+      "total_rows": 696,
+      "changed_rows": 38,
+      "accepted_proxy_positive_rows": 19,
+      "accepted_literal_stop_dependencies": 19
+    }
+  },
+  "independent_acceptance": [
+    "Verify both immutable input hashes before analysis.",
+    "Reproduce row alignment and changed-row-only rates without trusting the originating agent's report.",
+    "Treat literal stop/claim dependence as construction artifact if reproduced.",
+    "Preregister a non-lexical measure before inspecting candidate outputs.",
+    "Keep the recognizability claim unresolved until blind human attribution evidence exists."
+  ],
+  "forbidden_shortcuts": [
+    "Do not substitute another author-chosen keyword list.",
+    "Do not inspect sealed candidate outputs before preregistration.",
+    "Do not train, serve, or mutate either corpus."
+  ]
+}

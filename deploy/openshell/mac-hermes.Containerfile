@@ -129,6 +129,7 @@ ARG NODE_VERSION="22.23.1"
 ARG PNPM_VERSION="11.13.1"
 ARG OPENCODE_VERSION="1.18.18"
 ARG CLAUDE_CODE_VERSION="2.1.292"
+ARG CODEX_VERSION="0.172.0"
 ARG BUILDX_VERSION="0.30.1"
 ARG RUST_VERSION="1.95.0"
 ARG MAKE_VERSION="4.4.1"
@@ -214,6 +215,13 @@ RUN printf '%s\n' 'deb http://deb.debian.org/debian bookworm-backports main' > /
     && ln -sfn /usr/local/lib/node_modules/@anthropic-ai/claude-code/bin/claude.exe /usr/local/bin/claude \
     && command -v claude \
     && DISABLE_AUTOUPDATER=1 claude --version | grep -F "${CLAUDE_CODE_VERSION}" \
+    && npm install -g --allow-scripts=@openai/codex "@openai/codex@${CODEX_VERSION}" \
+    && CODEX_VENDOR="$(find /usr/local/lib/node_modules/@openai/codex/node_modules/@openai -mindepth 3 -maxdepth 3 -type d -path '*/vendor/*' | head -n1)" \
+    && test -x "${CODEX_VENDOR}/bin/codex" \
+    && cp -a "${CODEX_VENDOR}" /usr/local/lib/mac-codex \
+    && ln -sfn /usr/local/lib/mac-codex/bin/codex /usr/local/bin/codex \
+    && command -v codex \
+    && codex --version | grep -F "${CODEX_VERSION}" \
     && test "$(pnpm --version)" = "$PNPM_VERSION" \
     && install -m755 /tmp/mac-openshell-build-assets/lein /usr/local/bin/lein \
     && groupadd -r sandbox && useradd -r -g sandbox -m -d /home/sandbox sandbox \

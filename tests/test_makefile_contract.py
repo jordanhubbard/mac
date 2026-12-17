@@ -8,6 +8,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def _makefile_text() -> str:
+    return "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (ROOT / "Makefile", *sorted((ROOT / "make").glob("*.mk")))
+    )
+
+
 def test_make_help_exposes_conventional_lifecycle() -> None:
     result = subprocess.run(
         ["make", "help"],
@@ -32,7 +39,7 @@ def test_make_help_exposes_conventional_lifecycle() -> None:
 
 
 def test_makefile_defaults_to_help_and_has_no_fleet_deploy_targets() -> None:
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = _makefile_text()
 
     assert ".DEFAULT_GOAL := help" in makefile
     assert "install: install-cli install-gui" in makefile
@@ -61,7 +68,7 @@ def test_make_dry_run_builds_both_supported_surfaces() -> None:
 
 
 def test_package_cli_verifies_the_current_console_script_contract() -> None:
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = _makefile_text()
     scripts = makefile.split("CONSOLE_SCRIPTS = ", 1)[1].splitlines()[0].split()
 
     assert "mac-hermes-gateway" not in scripts
@@ -79,7 +86,7 @@ def test_package_cli_verifies_the_current_console_script_contract() -> None:
 
 
 def test_gui_launcher_selects_auth_without_printing_the_token() -> None:
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = _makefile_text()
     launcher = (ROOT / "src" / "mac" / "ide_launcher.py").read_text(encoding="utf-8")
     vite_config = (ROOT / "ide" / "vite.config.ts").read_text(encoding="utf-8")
     app = (ROOT / "ide" / "src" / "App.tsx").read_text(encoding="utf-8")
@@ -124,7 +131,7 @@ def test_sanity_test_depends_on_impact_map_regeneration() -> None:
     selector has already handed pytest a usage-error id, or not at all
     until the nightly portfolio job happens to rebuild the artifact.
     """
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = _makefile_text()
 
     assert "sanity-test: impact-map" in makefile
     assert "test-schema-migrations: postgres-schema" in makefile
@@ -151,3 +158,16 @@ def test_sanity_test_depends_on_impact_map_regeneration() -> None:
     )
     assert portfolio.returncode == 0, portfolio.stderr
     assert "MAC_TEST_REBUILD_MAP=1" in portfolio.stdout
+
+
+def test_default_help_separates_common_and_specialist_commands() -> None:
+    common = subprocess.run(["make"], cwd=ROOT, text=True, capture_output=True, check=True).stdout
+    specialist = subprocess.run(
+        ["make", "help-dev"], cwd=ROOT, text=True, capture_output=True, check=True
+    ).stdout
+
+    assert len([line for line in common.splitlines() if line.startswith("  make ")]) <= 12
+    assert "make help-dev" in common
+    for target in ("test-api", "test-schema-migrations", "ide-build", "desktop-dist", "release"):
+        assert f"make {target}" not in common
+        assert f"make {target}" in specialist

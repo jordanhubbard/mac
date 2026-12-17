@@ -14,7 +14,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
-from mac.api import create_app
+from mac.api import TokenPrincipal, create_app
+from mac.dispatch import RemoteDispatch
+from mac.http_client import HubClient
 from mac.models import (
     ACTIVE_TASK_STATES,
     AuthorizationError,
@@ -207,6 +209,129 @@ def test_starting_a_task_that_is_not_stopped_is_refused(tmp_path):
     task = cp.create_task(title="t", description="d")
     with pytest.raises(TransitionError):
         cp.start_stopped_task(task.id, actor="op")
+
+
+def _hub_client(cp):
+    return TestClient(
+        create_app(
+            control_plane=cp,
+            auth_tokens={
+                "operator": TokenPrincipal(scopes=frozenset({"admin"})),
+                "writer": TokenPrincipal(scopes=frozenset({"write"})),
+                "agent": TokenPrincipal(scopes=frozenset({"agent"}), agent_id="agent_other"),
+            },
+        )
+    )
+
+
+def test_hub_stopped_restart_rechecks_dependencies_and_is_not_repeatable(tmp_path):
+    cp = _cp(tmp_path)
+    blocker = cp.create_task(title="blocker", description="d")
+    task, _agent = _running_task(cp)
+    before_attempts = task.attempt_count
+    cp.stop_task(task.id, actor="operator")
+    cp.update_task(task.id, dependencies=[blocker.id], actor="operator")
+    client = _hub_client(cp)
+
+    response = client.post(
+        f"/tasks/{task.id}/start-stopped",
+        json={"actor": "operator"},
+        headers={"Authorization": "Bearer operator"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == TaskState.WAITING.value
+    assert cp.get_task(task.id).attempt_count == before_attempts
+    assert cp.get_task(task.id).metadata["restart_count"] == 1
+    with pytest.raises(TransitionError):
+        cp.claim_task(task.id, _agent.id)
+
+    repeated = client.post(
+        f"/tasks/{task.id}/start-stopped",
+        json={"actor": "operator"},
+        headers={"Authorization": "Bearer operator"},
+    )
+    assert repeated.status_code == 400, repeated.text
+    assert cp.get_task(task.id).metadata["restart_count"] == 1
+
+
+def test_hub_stopped_restart_opens_when_dependencies_are_satisfied(tmp_path):
+    cp = _cp(tmp_path)
+    blocker = cp.create_task(title="blocker", description="d")
+    cp._transition_task_internal(
+        blocker.id,
+        TaskState.CANCELLED.value,
+        "operator",
+        {"reason": "completed out of band"},
+    )
+    cp.force_complete_task(blocker.id, "operator", "dependency completed out of band")
+    task, _agent = _running_task(cp)
+    cp.stop_task(task.id, actor="operator")
+    cp.update_task(task.id, dependencies=[blocker.id], actor="operator")
+
+    response = _hub_client(cp).post(
+        f"/tasks/{task.id}/start-stopped",
+        json={"actor": "operator"},
+        headers={"Authorization": "Bearer operator"},
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["state"] == TaskState.OPEN.value
+
+
+def test_hub_stopped_restart_requires_operator_authority_and_stopped_state(tmp_path):
+    cp = _cp(tmp_path)
+    task = cp.create_task(title="open", description="d")
+    client = _hub_client(cp)
+
+    denied = client.post(
+        f"/tasks/{task.id}/start-stopped",
+        json={"actor": "operator"},
+        headers={"Authorization": "Bearer writer"},
+    )
+    assert denied.status_code == 403, denied.text
+
+    wrong_identity = client.post(
+        f"/tasks/{task.id}/start-stopped",
+        json={"actor": "operator"},
+        headers={"Authorization": "Bearer agent"},
+    )
+    assert wrong_identity.status_code == 403, wrong_identity.text
+
+    wrong_state = client.post(
+        f"/tasks/{task.id}/start-stopped",
+        json={"actor": "operator"},
+        headers={"Authorization": "Bearer operator"},
+    )
+    assert wrong_state.status_code == 400, wrong_state.text
+
+
+def test_remote_dispatch_restart_crosses_the_authenticated_hub_boundary(tmp_path):
+    cp = _cp(tmp_path)
+    task, _agent = _running_task(cp)
+    cp.stop_task(task.id, actor="operator")
+    client = _hub_client(cp)
+
+    def transport(method, url, body, token):
+        from urllib.parse import urlsplit
+
+        response = client.request(
+            method,
+            urlsplit(url).path,
+            json=body,
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    dispatch = RemoteDispatch(
+        HubClient("http://hub.example:8789", token="operator", transport=transport)
+    )
+
+    restarted = dispatch.start_stopped_task(task.id, actor="operator")
+
+    assert restarted.state == TaskState.OPEN.value
+    assert cp.get_task(task.id).state == TaskState.OPEN.value
 
 
 def _attach_publication_routing(cp, task):

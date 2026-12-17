@@ -11,7 +11,7 @@ default; agents can relocate themselves as the world develops meaning.
 
 Fields schema (all optional, all mergeable):
     status        : "idle" | "working" | "reviewing" | "offline"
-    current_task  : MAC task ID or "" 
+    current_task  : MAC task ID or ""
     heartbeat_utc : ISO-8601 UTC timestamp
     hermes        : hermes instance ID
     note          : freeform short note visible to peers
@@ -25,8 +25,13 @@ import socket
 from typing import Any
 
 from mac.world import (
-    _connect, world_spawn, world_field_set, world_field_get,
-    world_tick, world_snapshot, WorldObject,
+    _connect,
+    world_spawn,
+    world_field_set,
+    world_field_get,
+    world_tick,
+    world_snapshot,
+    WorldObject,
 )
 
 PRESENCE_TAG = "agent-presence"
@@ -80,7 +85,9 @@ def presence_checkin(
             agent=agent_id,
             id=handle,
             name=f"agent:{agent_id}",
-            x=0.0, y=0.0, z=0.0,
+            x=0.0,
+            y=0.0,
+            z=0.0,
             shape={"type": "point", "kind": "agent"},
             fields=fields,
             tags=[PRESENCE_TAG, agent_id],
@@ -108,10 +115,14 @@ def presence_update(
 def presence_all(dsn: str | None = None) -> list[WorldObject]:
     """Return presence objects for all online agents."""
     from mac.world import world_query_region
+
     return world_query_region(
-        x_min=-1e9, x_max=1e9,
-        y_min=-1e9, y_max=1e9,
-        z_min=-1e9, z_max=1e9,
+        x_min=-1e9,
+        x_max=1e9,
+        y_min=-1e9,
+        y_max=1e9,
+        z_min=-1e9,
+        z_max=1e9,
         tags=[PRESENCE_TAG],
         limit=50,
         dsn=dsn,
@@ -121,6 +132,7 @@ def presence_all(dsn: str | None = None) -> list[WorldObject]:
 def presence_get(agent_id: str, dsn: str | None = None) -> WorldObject | None:
     """Return one agent's presence object, or None if not checked in."""
     from mac.world import world_get
+
     try:
         return world_get(_presence_id(agent_id), dsn=dsn)
     except KeyError:

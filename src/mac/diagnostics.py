@@ -199,7 +199,8 @@ def _stale_agents(control_plane: Any, threshold_seconds: int = 3600) -> List[Fin
     )
     rows = control_plane.store.query_all(
         "SELECT id, name, last_seen_at FROM agents "
-        "WHERE last_seen_at IS NOT NULL AND last_seen_at < ?",
+        "WHERE status != 'offline' AND deleted_at IS NULL "
+        "AND last_seen_at IS NOT NULL AND last_seen_at < ?",
         (cutoff,),
     )
     if not rows:
@@ -291,9 +292,7 @@ def _credential_expiry(
 
     path = default_registry_path()
     if not path.exists():
-        return [
-            Finding("credential-expiry", "ok", "no client-principal registry on this host")
-        ]
+        return [Finding("credential-expiry", "ok", "no client-principal registry on this host")]
     try:
         registry = ClientPrincipalStore(path).read()
     except Exception as exc:  # noqa: BLE001 - an unreadable registry is a finding, not a crash

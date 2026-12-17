@@ -2,6 +2,10 @@
 
 Uvicorn's CLI accepts a single ``--host``. Mesh fleets need loopback (health
 checks, local CLI) plus the Tailscale address and must refuse ``0.0.0.0``.
+
+The production factory also publishes ``_mac._tcp`` (PTR, SRV, and TXT only)
+so WebMux can find the hub. avahi or Bonjour remains the hostname authority.
+``MAC_MDNS_ADVERTISE=0`` disables that publication.
 """
 
 from __future__ import annotations

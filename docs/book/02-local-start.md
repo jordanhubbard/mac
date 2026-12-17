@@ -24,8 +24,9 @@ mac --db "$DOCS_DB" admin diagnostics
 mac --db "$DOCS_DB" task stats --all
 ```
 
-A successful diagnostic report ends with `ok: True`. The database is now a
-complete single-process authority suitable for the foundational chapters.
+A successful diagnostic report has its `ok` field set to `true`, independently
+of how the report is rendered. The database is now a complete single-process
+authority suitable for the foundational chapters.
 
 For repository development, `python3 scripts/bootstrap-project.py` creates the
 project environment and `make test` runs the mandatory contract gate. Those are

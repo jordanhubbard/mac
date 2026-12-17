@@ -623,6 +623,11 @@ network_policies:
     ctx["transition_task_id"] = transition_task["id"]
     ctx["transition_lease_id"] = transition_lease.id
     ctx["reopen_task_id"] = task("route reopen task")["id"]
+    # Keep this route case eligible for STOPPED -> OPEN without letting its
+    # background outbox dispatch consume an agent needed by later route cases.
+    restart_task = task("route stopped restart task", caps=["restart-route-only"])
+    cp.stop_task(restart_task["id"], actor="operator", drain_outbox=False)
+    ctx["restart_stopped_task_id"] = restart_task["id"]
     ctx["ask_task_id"] = task("route ask task")["id"]
     answer_task = task("route answer task")
     # Answering only applies to a task already parked on a question.
@@ -631,7 +636,10 @@ network_policies:
     # A question for the chat-reply routes: a board question on its own task.
     chat_task = task("route chat question task")
     cp.post_task_message(
-        chat_task["id"], author_kind="agent", author="route-agent", kind="question",
+        chat_task["id"],
+        author_kind="agent",
+        author="route-agent",
+        kind="question",
         body="route coverage chat question?",
     )
     ctx["question_notification_id"] = cp.store.query_one(
@@ -1222,6 +1230,7 @@ def _path_for(method: str, path_template: str, ctx: Mapping[str, Any]) -> str:
         ("POST", "/tasks/{task_id}/transition"): {"task_id": "transition_task_id"},
         ("POST", "/tasks/{task_id}/reopen"): {"task_id": "reopen_task_id"},
         ("POST", "/tasks/{task_id}/stop"): {"task_id": "reopen_task_id"},
+        ("POST", "/tasks/{task_id}/start-stopped"): {"task_id": "restart_stopped_task_id"},
         ("POST", "/tasks/{task_id}/ask"): {"task_id": "ask_task_id"},
         ("POST", "/tasks/{task_id}/answer"): {"task_id": "answer_task_id"},
         ("POST", "/tasks/{task_id}/force-complete"): {"task_id": "force_complete_task_id"},
@@ -1638,6 +1647,10 @@ def _case_for(method: str, path_template: str, ctx: Mapping[str, Any]) -> Reques
         ("POST", "/tasks/{task_id}/stop"): {
             "actor": "operator",
             "reason": "route coverage stop",
+        },
+        ("POST", "/tasks/{task_id}/start-stopped"): {
+            "actor": "operator",
+            "reason": "route coverage restart",
         },
         ("POST", "/tasks/{task_id}/ask"): {
             "actor": "operator",

@@ -31,7 +31,7 @@ def test_release_workflow_requires_gates_then_pr_tag_and_artifact():
 
 
 def test_makefile_exposes_release_target():
-    text = (ROOT / "Makefile").read_text(encoding="utf-8")
+    text = (ROOT / "make" / "developer.mk").read_text(encoding="utf-8")
     assert "release: ## Create a tagged GitHub release" in text
     assert "RELEASE_DOCS=docs/presentation" in text
     assert 'scripts/release.sh $(BUMP) --docs-dir "$(RELEASE_DOCS)"' in text

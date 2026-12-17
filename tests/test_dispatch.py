@@ -24,9 +24,12 @@ from mac.dispatch import (
 
 
 @pytest.fixture(autouse=True)
-def _mac_secret_key(monkeypatch):
+def _mac_secret_key(monkeypatch, tmp_path):
     """LocalDispatch instantiates ControlPlane which requires MAC_SECRET_KEY."""
     monkeypatch.setenv("MAC_SECRET_KEY", "dispatch-test-key-with-at-least-32-characters")
+    # Fleet-only transport tests must not open the developer's active profile
+    # or reconnect a real SSH tunnel merely because that profile now wins.
+    monkeypatch.setenv("MAC_CLIENT_PROFILES_DIR", str(tmp_path / "client-profiles"))
 
 
 # ---------------------------------------------------------------------------
@@ -1221,6 +1224,54 @@ def test_remote_dispatch_task_stop_uses_admin_stop_route(monkeypatch):
     assert method == "POST"
     assert url == "http://hub.example:8789/tasks/task_xyz/stop"
     assert payload == {"actor": "operator", "reason": "integration recovery"}
+
+
+def test_remote_dispatch_task_start_without_agent_uses_stopped_route(monkeypatch):
+    import json as _json
+
+    from mac.cli import main
+    from mac.http_client import HubClient
+
+    monkeypatch.delenv("MAC_DB", raising=False)
+    monkeypatch.setenv("MAC_DEPLOY_ENV_FILE", "/dev/null")
+    fake = _FakeTransport(
+        response_for={
+            ("POST", "/tasks/task_xyz/start-stopped"): {"id": "task_xyz", "state": "open"}
+        }
+    )
+    orig_init = HubClient.__init__
+    monkeypatch.setattr(
+        HubClient,
+        "__init__",
+        lambda self, base_url, *, token=None, transport=None: orig_init(
+            self, base_url, token=token, transport=fake
+        ),
+    )
+
+    out = io.StringIO()
+    old = sys.stdout
+    sys.stdout = out
+    try:
+        rc = main(
+            [
+                "--hub-url",
+                "http://hub.example:8789",
+                "task",
+                "start",
+                "task_xyz",
+                "--actor",
+                "operator",
+            ]
+        )
+    finally:
+        sys.stdout = old
+
+    assert rc == 0
+    assert _json.loads(out.getvalue()) == {"id": "task_xyz", "state": "open"}
+    method, url, payload, _token = fake.calls[0]
+    assert method == "POST"
+    assert url == "http://hub.example:8789/tasks/task_xyz/start-stopped"
+    assert payload == {"actor": "operator"}
 
 
 def test_dictish_supports_attribute_access():

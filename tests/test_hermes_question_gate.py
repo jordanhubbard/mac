@@ -23,7 +23,9 @@ PLUGIN_DIR = ROOT / "src" / "mac" / "data" / "hermes_plugins" / gate.PLUGIN_NAME
 
 
 def _plugin() -> Any:
-    spec = importlib.util.spec_from_file_location("mac_question_gate_plugin", PLUGIN_DIR / "__init__.py")
+    spec = importlib.util.spec_from_file_location(
+        "mac_question_gate_plugin", PLUGIN_DIR / "__init__.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -78,7 +80,15 @@ def test_other_channel_messages_go_through(text: str) -> None:
 
 
 def test_the_plugin_drops_exactly_what_the_worker_relays() -> None:
-    samples = ["Q7 blue", "q7: blue", "*Q7* - blue", "Q7", "Quick question", "what about Q7 blue?", "Q7\nblue"]
+    samples = [
+        "Q7 blue",
+        "q7: blue",
+        "*Q7* - blue",
+        "Q7",
+        "Quick question",
+        "what about Q7 blue?",
+        "Q7\nblue",
+    ]
     for text in samples:
         relayed = bool(_QUESTION_CODE_ANSWER.match(text))
         assert (plugin.decide(_event(text)) is not None) == relayed, text
@@ -134,7 +144,9 @@ def test_the_plugin_is_installed_once_and_a_foreign_copy_is_left_alone(tmp_path:
     assert gate.ensure_plugin(home) == "unchanged"
     target = home / "plugins" / gate.PLUGIN_NAME
     assert (target / "plugin.yaml").read_text() == (PLUGIN_DIR / "plugin.yaml").read_text()
-    (target / "__init__.py").write_text("# old managed copy\n# Managed by mac.hermes_question_gate\n")
+    (target / "__init__.py").write_text(
+        "# old managed copy\n# Managed by mac.hermes_question_gate\n"
+    )
     assert gate.ensure_plugin(home) == "updated"
     (target / "__init__.py").write_text("# someone else's plugin\n")
     assert gate.ensure_plugin(home).startswith("skipped")
@@ -188,7 +200,9 @@ def _write_context(home: Path, tmp_path: Path) -> None:
         workspace_path=workspace,
     )
     with (home / ".env").open("a", encoding="utf-8") as env:
-        env.write("AGENT=rocky\nMAC_HUB_URL=http://127.0.0.1:8789\nMAC_HOME=%s\n" % (tmp_path / "mac"))
+        env.write(
+            "AGENT=rocky\nMAC_HUB_URL=http://127.0.0.1:8789\nMAC_HOME=%s\n" % (tmp_path / "mac")
+        )
 
 
 def test_the_runtime_context_is_refreshed_and_keeps_its_fleet_block(tmp_path: Path) -> None:
@@ -228,7 +242,8 @@ def test_install_reports_each_step_and_skips_a_host_without_hermes(tmp_path: Pat
     assert result == {
         "enabled": "added",
         "plugin": "installed",
-        "runtime_context": "skipped: no runtime context at %s" % (home / "mac-runtime-context.json"),
+        "runtime_context": "skipped: no runtime context at %s"
+        % (home / "mac-runtime-context.json"),
         "status": "ok",
     }
 

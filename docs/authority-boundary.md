@@ -29,7 +29,7 @@ MAC is both systems at once, so the line has to be drawn *inside* it.
 | Does this call need an operator rather than a service? | `TokenPrincipal.require_admin` | — |
 | May this agent execute anything at all on a host? | the allocator's execution-boundary gate (`AGENT_NO_EXECUTION_BOUNDARY`) | capability matching |
 | Under what confinement does the work run? | the OpenShell policy, resolved per host and (optionally) per task | the task body |
-| May this run escape confinement, once? | a lease-bound break-glass authorization | any token scope |
+| May this task escape confinement? | no: task execution is sandbox-only | any token scope or legacy break-glass record |
 | What may the sandbox reach on the network? | the project's declared egress + the reviewed registry allowlist | anything the repo says about itself |
 | What did the agent actually do? | `action_events`, `command_audit`, evidence blobs | — |
 
@@ -97,17 +97,17 @@ These are separate and must stay separate:
 | | Answers | Carried by |
 | --- | --- | --- |
 | **Consent** | "this work was asked for, by someone entitled to ask" | the ledger: task, actor, origin, approval, directive |
-| **Execution grant** | "this exact operation may run, here, now, with these resources" | scope + confinement policy + break-glass, per call |
+| **Execution grant** | "this exact operation may run, here, now, with these resources" | scope + confinement policy, per call |
 
 A task existing in the ledger is not permission to run it on a host. An agent
 holding a lease is not permission to escape its sandbox. The ledger's record of
 *who wanted it* and the runtime's record of *what was allowed* answer different
 questions and are stored separately on purpose.
 
-The clearest live example is break-glass: an operator's organizational decision
-to allow one host execution becomes a **lease-bound, single-use, audited**
-authorization, projected onto exactly one assignment and stripped from every
-other. Consent is durable and human; the grant is narrow, typed and expiring.
+The retired host break-glass route demonstrates why these layers remain
+separate. MAC refuses new authorizations and strips any legacy projection from
+task execution, so neither organizational consent nor a historical record can
+turn into permission to escape OpenShell.
 
 MAC enforces this more strictly than "strip it later": a task that tries to
 carry `runtime.break_glass_authorization` in its own metadata is **refused at

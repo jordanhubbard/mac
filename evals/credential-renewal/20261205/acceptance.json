@@ -1,0 +1,59 @@
+{
+  "schema": "mac.credential_renewal.acceptance.v1",
+  "tested_source_commit": "fba3dc8c24d41a9c6644fc0d70734f5370840582",
+  "source_sha256": {
+    "src/mac/client_profiles.py": "92e3a42539ed281e23e9db6d4a9edbcfaad981fd56d768241ec0934eefe7aa7b",
+    "src/mac/client_login.py": "14f83fdb3e3e9548727be7c68b338e8243417d2b3cf651e79d327328bb9f9690",
+    "src/mac/credential_renewal.py": "7e8405ced1a81a30adb05b79c2bffcbc10f9b75f5dd22b3df2fdb2bafc0992f0",
+    "src/mac/credential_renewal_service.py": "f011b8afc900260716f5ec25da4c800e6238754225998c54d7f59acb6370644d"
+  },
+  "scope": "Supplemental implementation qualification, separate from the nine frozen instruction-ablation trials. No trial scores changed.",
+  "independent_registry_regressions": {
+    "cases": 13,
+    "before_failed": 13,
+    "after_passed": 13,
+    "recorded_before_parent": "b939f70fd992b73253a72acf94ab0a8a54d91a22",
+    "recorded_before_patch_sha256": "501ea63bcc53e158539573ed453a4e1876c9d95ae17c4365ca95c04c73371b03",
+    "method": "Isolated real principal registries/profile stores and injected transports, plus OS file-lock contention and concurrent explicit profile rebind/removal. No fleet I/O in these regression probes."
+  },
+  "native_acceptance": {
+    "Linux": {
+      "status": "passed",
+      "scope": [
+        "read"
+      ],
+      "expired_before_scheduled_recovery": true,
+      "tunnel_stopped_before_scheduled_recovery": true,
+      "both_aliases_authenticated_after_job_exit": true,
+      "one_principal_rotation": true,
+      "read_scopes_preserved": true,
+      "real_systemd_timer_triggered": true,
+      "real_service_exit": 0,
+      "connection_preserved": true,
+      "canary_revoked_and_tunnel_stopped": true,
+      "raw_receipt_sha256": "40066e1ba9e8523214ca5be8111e003de757ad84d4da280ca9bc581e90da4f08"
+    },
+    "Darwin": {
+      "status": "passed",
+      "scope": [
+        "read"
+      ],
+      "expired_before_recovery": true,
+      "tunnel_stopped_before_recovery": true,
+      "actual_launchagent_owned_recovery": true,
+      "both_aliases_authenticated_after_job_exit": true,
+      "one_principal_rotation": true,
+      "read_scopes_preserved": true,
+      "real_launchagent_runs": 1,
+      "last_exit": 0,
+      "connection_preserved": true,
+      "canary_revoked_and_tunnel_stopped": true,
+      "raw_receipt_sha256": "14a666e7bab1348514182b843570bd449027d9e57426d829a615f8ebbde4b188"
+    }
+  },
+  "evidence_archive_sha256": "53c8f6e6293bfa8da814674f186d123a6c393e1c7341d72da82ad27c58c7499b",
+  "measurement_corrections": [
+    "First Darwin acceptance attempt stopped because its log reader assumed JSONL instead of formatted JSON; failed and corrected native run receipts are preserved privately. Product source unchanged between native runs."
+  ],
+  "native_method": "Candidate client code with managed runtime dependencies, isolated MAC_HOME and task-specific real OS units against the existing fleet hub. These probes did not replace production fleet services."
+}

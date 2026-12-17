@@ -14,9 +14,9 @@ binary without a policy, verified runtime image, coding CLI, and projected
 identity does not make a worker ready.
 
 Report executors and code executors have different permissions. A read-only
-report path cannot silently become a repository mutation path. Host execution
-requires an exact break-glass authorization when the ordinary sandbox route is
-unavailable.
+report path cannot silently become a repository mutation path. Task execution
+is sandbox-only and fails closed when the ordinary sandbox route is unavailable;
+task break-glass cannot authorize host execution.
 
 ```bash
 mac admin openshell --help >/dev/null

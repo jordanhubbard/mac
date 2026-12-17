@@ -38,5 +38,5 @@ The pages above are the guide. These are the reference and the record:
 - `docs/adr/` — architecture decision records, including what was tried and
   removed
 - `docs/archive/field-notes/` — incident write-ups and investigations
-- `skills/` — task-shaped instructions for coding agents, gated by tests that
-  check every command and flag they name against the real parser
+- `skills/manifest.json` — default skill delivery allowlist; measured retention
+  evidence is under `evals/instruction-ablation/`

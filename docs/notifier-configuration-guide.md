@@ -57,10 +57,7 @@ reclaimed after a configurable timeout (default 600 s).
 ### 1.2 Register the Platform Binding
 
 ```console
-mac platform-binding create \
-  --hermes-instance-id <instance-id> \
-  --platform slack \
-  --external-id C0123456789 \    # Slack channel ID
+mac admin binding register <tenant-id> <instance-id> slack C0123456789 \
   --display-name "#ops-alerts"
 ```
 
@@ -71,9 +68,7 @@ is the channel ID.
 ### 1.3 Configure the Notifier Channel
 
 ```console
-mac admin notifier configure \
-  --name ops-slack \
-  --channel-type slack \
+mac admin notifier configure ops-slack slack \
   --event-types "task.completed,task.failed" \
   --target '{"platform_binding_id": "<binding-id>"}'
 ```
@@ -114,10 +109,7 @@ Send a message to the group first, then check the JSON response for
 ### 2.3 Register the Platform Binding
 
 ```console
-mac platform-binding create \
-  --hermes-instance-id <instance-id> \
-  --platform telegram \
-  --external-id "-1001234567890" \   # numeric chat ID (negative for groups/channels)
+mac admin binding register <tenant-id> <instance-id> telegram "-1001234567890" \
   --display-name "ops-channel"
 ```
 
@@ -208,9 +200,7 @@ An agent's question (`task.question`) is the one notification a person replies
 to. Subscribe a channel to it:
 
 ```console
-mac admin notifier configure \
-  --name questions-slack \
-  --channel-type slack \
+mac admin notifier configure questions-slack slack \
   --event-types task.question \
   --target '{"agent_id": "<hub-agent-id>"}'
 ```
@@ -305,9 +295,9 @@ notifier channel matches it, the service falls back to auto-discovery:
 2. Otherwise, it fans out to **all** Slack and Telegram platform bindings
    registered on the fleet.
 
-The fallback is intentionally broad so no notification is silently dropped when
-channels have not been configured yet. Suppress it by disabling the `hermes`
-channel in the notification or by registering an explicit notifier channel.
+Fallback can fan out broadly when configured targets resolve to an empty set.
+Registering an explicit channel alone does not suppress it. Check resolved
+platform bindings before enabling delivery.
 
 ---
 
@@ -361,29 +351,12 @@ serializability. Those are contracts, not guards.
 
 ## 7. Debugging Delivery Failures
 
-### 7.1 Inspect Notification Status
-
-```console
-mac notification list --status failed --limit 20
-mac notification show <notification-id>
-```
-
-Status values:
-
-| Status | Meaning |
-|---|---|
-| `pending` | Not yet attempted |
-| `delivering` | Claimed by a worker; in progress |
-| `delivered` | At least one message sent successfully |
-| `skipped` | No matching targets (check channel config) |
-| `failed` | Delivery raised an exception |
-
 ### 7.2 Check Observability Logs
 
 Delivery failures emit a `notifier.delivery_failed` observability event:
 
 ```console
-mac admin observability events --name notifier.delivery_failed --limit 10
+mac admin observability list --name notifier.delivery_failed --limit 10
 ```
 
 Successful deliveries emit `notifier.delivered` with the message IDs.
@@ -414,10 +387,9 @@ Common errors:
 
 ### 7.4 Rate Limits
 
-**Slack**: Tier-3 endpoints allow ~50 requests/minute per workspace. If the
-fleet fires many notifications in a burst, some deliveries will receive `429
-Too Many Requests`. The notifier marks these `failed`; the stale-claim retry
-(default 600 s) will re-attempt them automatically.
+**Slack**: Rate-limited deliveries can return `429 Too Many Requests` and become
+`failed`. Failed records are not eligible for stale-claim recovery; that recovery
+only reclaims records still marked `delivering`.
 
 **Telegram**: Global limit of 30 messages/second; per-group limit of 20
 messages/minute. For high-volume fleets consider routing to a single hub agent
@@ -428,13 +400,7 @@ that batches messages.
 If a worker crashes between claiming and delivering, the notification stays
 `delivering` indefinitely. The service automatically reclaims records whose
 `delivered_at` is older than `DELIVERY_CLAIM_TIMEOUT_SECONDS` (600 s by
-default) on the next `deliver_pending()` call. No manual intervention is
-required; however, if you see persistent `delivering` rows older than 10
-minutes, check that the notifier background tick is running:
-
-```console
-mac service status notifier
-```
+default) on the next `deliver_pending()` call.
 
 ### 7.6 Skipped Notifications
 
@@ -448,7 +414,7 @@ means either:
 Enable verbose logging to trace target resolution:
 
 ```console
-MAC_LOG_LEVEL=debug mac admin notifier deliver --once
+MAC_LOG_LEVEL=debug mac admin notifier deliver
 ```
 
 ---

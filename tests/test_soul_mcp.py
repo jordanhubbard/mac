@@ -10,7 +10,12 @@ import io
 import json
 
 from mac.soul_graph import SoulGraph
-from mac.soul_mcp import SoulTools, default_soul_path, serve
+from mac.soul_mcp import (
+    SoulTools,
+    contact_surface_outcome_verifier,
+    default_soul_path,
+    serve,
+)
 
 
 def _graph() -> SoulGraph:
@@ -71,6 +76,28 @@ def test_add_link_and_pin_use_the_real_engine():
     assert tools.soul_pin("missing").get("isError")
 
 
+def test_soul_unpin_removes_axiom_status():
+    import math
+
+    g = _graph()
+    tools = SoulTools(g)
+    # pin a non-pinned node first
+    _payload(tools.soul_add("Stale resolved belief.", id="u1"))
+    _payload(tools.soul_pin("u1"))
+    assert g.nodes["u1"].pinned
+    # unpin it
+    result = _payload(tools.soul_unpin("u1"))
+    assert result["unpinned"] == "u1"
+    assert not g.nodes["u1"].pinned
+    # score should be finite again
+    assert g.nodes["u1"].recency_score() < math.inf
+    # idempotent: already-unpinned node returns a benign response
+    result2 = _payload(tools.soul_unpin("u1"))
+    assert result2["already_unpinned"] == "u1"
+    # missing node is an error
+    assert tools.soul_unpin("missing").get("isError")
+
+
 def test_promote_moves_only_the_named_hypothesis():
     g = _graph()
     tools = SoulTools(g)
@@ -96,10 +123,179 @@ def test_unknown_tools_and_bad_arguments_are_tool_errors():
     assert tools.dispatch("soul_hot", {"bogus": 1}).get("isError")
 
 
+def test_brainstem_footer_uses_graph_owner_identity_anchor():
+    g = SoulGraph(name="bullwinkle")
+    g.add("Bullwinkle identity", node_id="bw_who_am_i_pg_20261202")
+    g.add("Natasha identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert footer["identity_anchor"]["id"] == "bw_who_am_i_pg_20261202"
+    assert "bw_who_am_i_pg_20261202" in footer["nudge"]
+    assert "nat_identity_axiom_v1" not in str(footer)
+
+
+def test_brainstem_footer_omits_identity_anchor_for_unknown_owner():
+    g = SoulGraph(name="shared")
+    g.add("Natasha identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert "identity_anchor" not in footer
+    assert "nudge" not in footer
+
+
 def _rpc(soul_path, *requests):
     out = io.StringIO()
     serve(soul_path, inp=io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n"), out=out)
     return [json.loads(line) for line in out.getvalue().splitlines()]
+
+
+def test_contact_surface_verifier_reads_authoritative_accepted_evidence():
+    calls = []
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "task_id": "task-123",
+                    "state": "completed",
+                    "executor_evidence_id": "ev-456",
+                    "acceptance": {
+                        "status": "accepted",
+                        "evidence_id": "ev-456",
+                    },
+                }
+            ).encode()
+
+    def opener(request, timeout):
+        calls.append((request.full_url, request.get_header("Authorization"), timeout))
+        return Response()
+
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789", token="worker-token", opener=opener
+    )
+    observed = {
+        "metric": "accepted_task_evidence",
+        "value": True,
+        "task_id": "task-123",
+        "evidence_id": "ev-456",
+        "intervention_id": "bst-observed",
+        "assignment_id": "assignment-1",
+    }
+
+    assert verifier(observed, {"task_id": "task-123"}) == observed
+    assert calls == [("http://hub:8789/tasks/task-123/outcome", "Bearer worker-token", 5.0)]
+
+
+def test_contact_surface_verifier_rejects_accepted_evidence_from_noncompleted_task():
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "task_id": "task-123",
+                    "state": "reviewing",
+                    "executor_evidence_id": "ev-456",
+                    "acceptance": {
+                        "status": "accepted",
+                        "evidence_id": "ev-456",
+                    },
+                }
+            ).encode()
+
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789",
+        token="worker-token",
+        opener=lambda *_args, **_kwargs: Response(),
+    )
+
+    assert (
+        verifier(
+            {
+                "metric": "accepted_task_evidence",
+                "value": True,
+                "task_id": "task-123",
+                "evidence_id": "ev-456",
+            },
+            {"task_id": "task-123"},
+        )
+        is None
+    )
+
+
+def test_contact_surface_verifier_rejects_noncanonical_evidence():
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "task_id": "task-123",
+                    "executor_evidence_id": "ev-authoritative",
+                    "acceptance": {
+                        "status": "accepted",
+                        "evidence_id": "ev-authoritative",
+                    },
+                }
+            ).encode()
+
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789",
+        token="worker-token",
+        opener=lambda *_args, **_kwargs: Response(),
+    )
+
+    assert (
+        verifier(
+            {
+                "metric": "accepted_task_evidence",
+                "value": True,
+                "task_id": "task-123",
+                "evidence_id": "ev-fabricated",
+            },
+            {"task_id": "task-123"},
+        )
+        is None
+    )
+
+
+def test_contact_surface_verifier_rejects_task_mismatch_without_request():
+    calls = []
+    verifier = contact_surface_outcome_verifier(
+        base_url="http://hub:8789",
+        token="worker-token",
+        opener=lambda *args, **kwargs: calls.append((args, kwargs)),
+    )
+
+    assert (
+        verifier(
+            {
+                "metric": "accepted_task_evidence",
+                "value": True,
+                "task_id": "task-foreign",
+                "evidence_id": "ev-456",
+            },
+            {"task_id": "task-123"},
+        )
+        is None
+    )
+    assert calls == []
 
 
 def test_stdio_server_speaks_mcp_and_saves_only_after_writes(tmp_path):
@@ -109,7 +305,12 @@ def test_stdio_server_speaks_mcp_and_saves_only_after_writes(tmp_path):
         {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
-        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "soul_hot", "arguments": {}}},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "soul_hot", "arguments": {}},
+        },
     )
     assert [r["id"] for r in replies] == [1, 2, 3]
     assert {t["name"] for t in replies[1]["result"]["tools"]} >= {"soul_prime", "soul_related"}
@@ -117,8 +318,12 @@ def test_stdio_server_speaks_mcp_and_saves_only_after_writes(tmp_path):
 
     _rpc(
         path,
-        {"jsonrpc": "2.0", "id": 4, "method": "tools/call",
-         "params": {"name": "soul_add", "arguments": {"content": "first memory", "id": "m1"}}},
+        {
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "soul_add", "arguments": {"content": "first memory", "id": "m1"}},
+        },
     )
     assert "m1" in SoulGraph.load(path).nodes
     reply = _rpc(path, {"jsonrpc": "2.0", "id": 5, "method": "nope"})[0]
@@ -133,6 +338,7 @@ def test_the_default_soul_file_lives_in_the_agent_home(monkeypatch, tmp_path):
 # ---------------------------------------------------------------------------
 # Cross-agent dedup: same concept from two agents → one node, no duplicate
 # ---------------------------------------------------------------------------
+
 
 def _cross_agent_graph() -> SoulGraph:
     """Simulate a graph loaded with --cross-agent: nodes from two agents."""
@@ -168,6 +374,44 @@ def test_soul_add_dedupes_on_similar_content():
     assert len(g.nodes) == 2
 
 
+def test_soul_add_reports_session_dedup_efficacy():
+    g = _cross_agent_graph()
+    tools = SoulTools(g)
+    minted = _payload(tools.soul_add("Zephyr quartz nebula calculus.", id="new1"))
+    suppressed = _payload(
+        tools.soul_add(
+            "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID on every mention.",
+            pinned=True,
+        )
+    )
+    assert minted["dedup_efficacy"] == {
+        "attempts": 1,
+        "suppressed": 0,
+        "exact_suppressed": 0,
+        "canonical_suppressed": 0,
+        "minted": 1,
+        "suppression_rate": 0.0,
+    }
+    assert suppressed["dedup_efficacy"] == {
+        "attempts": 2,
+        "suppressed": 1,
+        "exact_suppressed": 0,
+        "canonical_suppressed": 1,
+        "minted": 1,
+        "suppression_rate": 0.5,
+    }
+
+
+def test_soul_add_counts_exact_local_suppression_separately():
+    g = SoulGraph(name="local")
+    tools = SoulTools(g)
+    tools.soul_add("same memory", tags=["lesson"], id="first")
+    duplicate = _payload(tools.soul_add(" same   memory ", tags=["lesson"]))
+    assert duplicate["deduped"] is True
+    assert duplicate["dedup_efficacy"]["exact_suppressed"] == 1
+    assert duplicate["dedup_efficacy"]["canonical_suppressed"] == 0
+
+
 def test_soul_add_mints_when_no_match():
     """Distinct content below threshold → normal mint."""
     g = _cross_agent_graph()
@@ -184,7 +428,9 @@ def test_soul_add_pinned_gets_fleet_canonical_tag_when_no_visibility():
     """Pinned node without a visibility: tag → auto-tagged visibility:fleet-canonical."""
     g = SoulGraph(name="t")
     tools = SoulTools(g)
-    result = _payload(tools.soul_add("Agents must file all work as MAC tasks.", pinned=True, id="p1"))
+    result = _payload(
+        tools.soul_add("Agents must file all work as MAC tasks.", pinned=True, id="p1")
+    )
     assert "deduped" not in result
     assert "visibility:fleet-canonical" in result["tags"]
 
@@ -215,8 +461,7 @@ def test_soul_link_relation_in_tool_spec():
     spec = next(s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_link")
     props = spec["inputSchema"]["properties"]
     assert "relation" in props, (
-        "soul_link TOOL_SPEC missing 'relation' property — "
-        "MCP clients cannot pass typed edges"
+        "soul_link TOOL_SPEC missing 'relation' property — MCP clients cannot pass typed edges"
     )
     assert props["relation"]["type"] == "string"
     assert "contradicts" in props["relation"]["enum"]
@@ -244,7 +489,6 @@ def test_soul_link_contradicts_relation():
     assert g.nodes["contra1"].metadata.get("parent_rels", {}).get("a1") == "contradicts"
 
 
-
 # ---------------------------------------------------------------------------
 # soul_search: hybrid FTS + vector search with graceful fallback
 # ---------------------------------------------------------------------------
@@ -259,6 +503,7 @@ def test_soul_search_fallback_when_hybrid_unavailable(monkeypatch):
     monkeypatch.setitem(sys.modules, "mac.semantic_world_search", None)
 
     g = _graph()
+    g._pg_url = "postgresql://test/graph"
     tools = SoulTools(g)
     result = tools.soul_search("RAG retrieval")
     # Fallback must NOT be an isError response
@@ -279,6 +524,7 @@ def test_soul_search_fallback_touches_nodes(monkeypatch):
     monkeypatch.setitem(sys.modules, "mac.semantic_world_search", None)
 
     g = _graph()
+    g._pg_url = "postgresql://test/graph"
     tools = SoulTools(g)
     # Reset access counts
     for n in g.nodes.values():
@@ -309,22 +555,36 @@ def test_soul_search_with_hybrid_path(monkeypatch):
         extra: Dict[str, Any] = field(default_factory=dict)
 
     fake_results = [
-        _FakeResult("i2", "bullwinkle", "Bullwinkle handles RAG retrieval.", ["crew", "rag"], 0.9, "hybrid", 0),
-        _FakeResult("l1", "bullwinkle", "curl is blocked; use urllib.", ["lesson"], 0.7, "hybrid", 1),
+        _FakeResult(
+            "i2",
+            "bullwinkle",
+            "Bullwinkle handles RAG retrieval.",
+            ["crew", "rag"],
+            0.9,
+            "hybrid",
+            0,
+        ),
+        _FakeResult(
+            "l1", "bullwinkle", "curl is blocked; use urllib.", ["lesson"], 0.7, "hybrid", 1
+        ),
     ]
 
     import types
+
     fake_module = types.ModuleType("mac.semantic_world_search")
 
     def _hybrid_search(query, **kwargs):
+        assert kwargs["db_url"] == "postgresql://test/graph"
         return fake_results
 
     fake_module.hybrid_search = _hybrid_search
 
     import sys
+
     monkeypatch.setitem(sys.modules, "mac.semantic_world_search", fake_module)
 
     g = _graph()
+    g._pg_url = "postgresql://test/graph"
     tools = SoulTools(g)
     result = tools.soul_search("RAG retrieval")
     assert not result.get("isError"), result
@@ -366,3 +626,883 @@ def test_soul_search_dispatches_via_mcp():
     assert not (result.get("isError") and "unknown tool" in str(result).lower()), (
         "soul_search must be a registered dispatch target"
     )
+
+
+# ---------------------------------------------------------------------------
+# soul_path MCP tool tests
+# ---------------------------------------------------------------------------
+
+
+def test_soul_path_in_tool_spec():
+    """soul_path must be declared in TOOL_SPECS with correct schema."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_path"), None)
+    assert spec is not None, "soul_path missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "from_id" in props, "soul_path inputSchema must have from_id"
+    assert "to_id" in props, "soul_path inputSchema must have to_id"
+    assert set(spec["inputSchema"].get("required", [])) == {"from_id", "to_id"}
+
+
+def test_soul_path_connected_nodes():
+    """soul_path returns ordered path for a connected DAG chain."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_path("a1", "i2"))
+    assert result["connected"] is True
+    ids = [n["id"] for n in result["path"]]
+    assert ids[0] == "a1"
+    assert ids[-1] == "i2"
+    assert result["length"] == len(ids)
+
+
+def test_soul_path_unconnected_nodes_returns_empty():
+    """soul_path returns empty path when no directed route exists."""
+    g = _graph()
+    tools = SoulTools(g)
+    # No path from i2 back to a1 in a DAG
+    result = _payload(tools.soul_path("i2", "a1"))
+    assert result["connected"] is False
+    assert result["path"] == []
+    assert result["length"] == 0
+
+
+def test_soul_path_missing_node_returns_error():
+    """soul_path returns isError for a missing node."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.soul_path("a1", "does_not_exist")
+    assert result.get("isError"), "Expected isError for missing target node"
+
+
+def test_soul_path_dispatches_via_mcp():
+    """soul_path is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_path", {"from_id": "a1", "to_id": "i1"})
+    assert not (result.get("isError") and "unknown tool" in str(result).lower()), (
+        "soul_path must be a registered dispatch target"
+    )
+
+
+# ---------------------------------------------------------------------------
+# soul_ancestors MCP tool tests
+# ---------------------------------------------------------------------------
+
+
+def test_soul_ancestors_in_tool_spec():
+    """soul_ancestors must be declared in TOOL_SPECS with correct schema."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_ancestors"), None)
+    assert spec is not None, "soul_ancestors missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "node_id" in props, "soul_ancestors inputSchema must have node_id"
+    assert "node_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_ancestors_leaf_node():
+    """A leaf node (no parents) should return an empty ancestor set."""
+    g = _graph()
+    tools = SoulTools(g)
+    data = _payload(tools.soul_ancestors("a1"))
+    assert data["node_id"] == "a1"
+    assert data["ancestor_count"] == 0
+    assert data["ancestors"] == []
+
+
+def test_soul_ancestors_child_returns_parent():
+    """A node with one parent should return exactly that parent."""
+    g = _graph()
+    tools = SoulTools(g)
+    data = _payload(tools.soul_ancestors("i1"))
+    ids = [n["id"] for n in data["ancestors"]]
+    assert "a1" in ids, "Direct parent a1 must appear in ancestors of i1"
+    assert data["ancestor_count"] == len(data["ancestors"])
+
+
+def test_soul_ancestors_deep_node_returns_full_chain():
+    """A node with grandparent chain should return all transitive ancestors."""
+    g = _graph()
+    tools = SoulTools(g)
+    # i2 -> i1 -> a1
+    data = _payload(tools.soul_ancestors("i2"))
+    ids = set(n["id"] for n in data["ancestors"])
+    assert "i1" in ids, "i1 must appear as ancestor of i2"
+    assert "a1" in ids, "a1 must appear as transitive ancestor of i2"
+    # seed node itself must NOT be included
+    assert "i2" not in ids, "soul_ancestors must not include the seed node"
+
+
+def test_soul_ancestors_missing_node_returns_error():
+    """soul_ancestors returns isError for a node that does not exist."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.soul_ancestors("does_not_exist")
+    assert result.get("isError"), "Expected isError for missing node_id"
+
+
+def test_soul_ancestors_dispatches_via_mcp():
+    """soul_ancestors is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_ancestors", {"node_id": "i2"})
+    assert not (result.get("isError") and "unknown tool" in str(result).lower()), (
+        "soul_ancestors must be a registered dispatch target"
+    )
+
+
+def test_soul_ancestors_excludes_seed_sibling():
+    """Siblings of the seed (same parent, different child) must not appear."""
+    g = _graph()
+    # l1 is a sibling of i1 under a1; it should not appear in i1's ancestors
+    tools = SoulTools(g)
+    data = _payload(tools.soul_ancestors("i1"))
+    ids = [n["id"] for n in data["ancestors"]]
+    assert "l1" not in ids, "Sibling l1 must not appear as ancestor of i1"
+
+
+# soul_hot: top-N splay nodes
+# ---------------------------------------------------------------------------
+
+
+def test_soul_hot_returns_top_n_by_splay_score():
+    """soul_hot returns top-n nodes ordered by splay score (pinned=inf beats touched)."""
+    # Use an unpinned-only graph so recency order is unambiguous
+    from mac.soul_graph import SoulGraph
+
+    g2 = SoulGraph(name="hot_test")
+    g2.add("Node A.", node_id="ha")
+    g2.add("Node B.", node_id="hb")
+    g2.add("Node C.", node_id="hc")
+    tools2 = SoulTools(g2)
+    # touch hb twice → highest recency; hc once → second; ha untouched
+    g2.touch("hb")
+    g2.touch("hb")
+    g2.touch("hc")
+    result = _payload(tools2.soul_hot(n=2))
+    assert isinstance(result, list)
+    assert len(result) <= 2
+    ids = [item["id"] for item in result]
+    # hb touched most recently/frequently → first; hc second
+    assert ids[0] == "hb", f"Expected hb first (most touched), got {ids}"
+    assert len(ids) == 2
+
+
+def test_soul_hot_includes_score_field():
+    """soul_hot result items must carry a 'score' field (pinned or numeric)."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_hot(n=3))
+    for item in result:
+        assert "score" in item, f"Item {item['id']} missing 'score' field"
+        assert "id" in item
+
+
+def test_soul_hot_in_tool_spec():
+    """soul_hot must be declared in TOOL_SPECS."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_hot"), None)
+    assert spec is not None, "soul_hot missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "n" in props
+
+
+def test_soul_hot_dispatches_via_mcp():
+    """soul_hot is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_hot", {})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_by_tag: cross-cut on a tag
+# ---------------------------------------------------------------------------
+
+
+def test_soul_by_tag_returns_nodes_with_matching_tag():
+    """soul_by_tag must return all nodes tagged with the given tag."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_by_tag("crew"))
+    assert result["tag"] == "crew"
+    ids = {item["id"] for item in result["nodes"]}
+    assert "i1" in ids
+    assert "i2" in ids
+    assert "a1" not in ids  # tagged axiom, not crew
+    assert result["count"] == len(result["nodes"])
+
+
+def test_soul_by_tag_empty_for_unknown_tag():
+    """soul_by_tag returns an empty nodes list for a tag that has no nodes."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_by_tag("nonexistent_xyz_tag"))
+    assert result["count"] == 0
+    assert result["nodes"] == []
+
+
+def test_soul_by_tag_in_tool_spec():
+    """soul_by_tag must be declared in TOOL_SPECS with required 'tag'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_by_tag"), None)
+    assert spec is not None, "soul_by_tag missing from TOOL_SPECS"
+    assert "tag" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_by_tag_dispatches_via_mcp():
+    """soul_by_tag is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_by_tag", {"tag": "lesson"})
+    assert not result.get("isError"), result
+    payload = json.loads(result["content"][0]["text"])
+    assert payload["tag"] == "lesson"
+
+
+# ---------------------------------------------------------------------------
+# soul_splay: explicit node promotion
+# ---------------------------------------------------------------------------
+
+
+def test_soul_splay_increments_access_count():
+    """soul_splay must increment the node's access_count."""
+    g = _graph()
+    tools = SoulTools(g)
+    before = g.nodes["i1"].access_count
+    result = _payload(tools.soul_splay("i1"))
+    assert result["id"] == "i1"
+    assert g.nodes["i1"].access_count == before + 1
+
+
+def test_soul_splay_returns_score():
+    """soul_splay must include 'score' in its response."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_splay("a1"))
+    assert "score" in result
+    # pinned nodes report 'pinned' as their score string
+    assert result["score"] == "pinned"
+
+
+def test_soul_splay_missing_node_returns_error():
+    """soul_splay with a nonexistent node_id must return isError."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.soul_splay("does_not_exist")
+    assert result.get("isError"), "Expected isError for missing node"
+
+
+def test_soul_splay_in_tool_spec():
+    """soul_splay must be declared in TOOL_SPECS with required 'node_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_splay"), None)
+    assert spec is not None, "soul_splay missing from TOOL_SPECS"
+    assert "node_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_splay_dispatches_via_mcp():
+    """soul_splay is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_splay", {"node_id": "i2"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_summary: graph-wide stats
+# ---------------------------------------------------------------------------
+
+
+def test_soul_summary_contains_expected_keys():
+    """soul_summary must mention node count, axiom count, and tags in its output."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_summary())
+    # soul_summary returns a human-readable string
+    assert isinstance(result, str), f"Expected str, got {type(result)}"
+    assert "nodes" in result, "soul_summary must mention node count"
+    assert "Pinned axioms" in result, "soul_summary must mention pinned axiom count"
+    assert "Tags" in result, "soul_summary must mention tags"
+
+
+def test_soul_summary_counts_match_graph():
+    """soul_summary output must reflect actual graph node and axiom counts."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_summary())
+    # e.g. "SoulGraph 't' — 4 nodes"
+    assert str(len(g.nodes)) in result, f"Expected {len(g.nodes)} nodes in summary"
+    # a1 is pinned → at least 1 pinned axiom
+    assert "Pinned axioms: 1" in result, "Expected at least 1 pinned axiom in summary"
+
+
+def test_soul_summary_in_tool_spec():
+    """soul_summary must be declared in TOOL_SPECS."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_summary"), None)
+    assert spec is not None, "soul_summary missing from TOOL_SPECS"
+
+
+def test_soul_summary_dispatches_via_mcp():
+    """soul_summary is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_summary", {})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_discover: forward DAG walk from a seed
+# ---------------------------------------------------------------------------
+
+
+def test_soul_discover_in_tool_spec():
+    """soul_discover must be declared in TOOL_SPECS with required 'seed_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_discover"), None)
+    assert spec is not None, "soul_discover missing from TOOL_SPECS"
+    assert "seed_id" in spec["inputSchema"].get("required", [])
+    assert "seed_id" in spec["inputSchema"]["properties"]
+    assert "hops" in spec["inputSchema"]["properties"]
+
+
+def test_soul_discover_by_id_walks_children():
+    """soul_discover with a node ID walks forward (child) edges."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_discover("a1", hops=2))
+    ids = {d["id"] for d in result["discovered"]}
+    # a1 -> i1 -> i2, a1 -> l1
+    assert "i1" in ids
+    assert "l1" in ids
+    assert "i2" in ids
+
+
+def test_soul_discover_by_text_seed():
+    """soul_discover with text resolves to best-matching node as seed."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_discover("fleet hub", hops=1))
+    assert result["seed"] == "i1"
+    # i1 has one child: i2
+    assert [d["id"] for d in result["discovered"]] == ["i2"]
+
+
+def test_soul_discover_zero_hops_returns_no_children():
+    """Zero hops should return no discovered nodes (seed only)."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_discover("a1", hops=0))
+    assert result["discovered"] == []
+
+
+def test_soul_discover_dispatches_via_mcp():
+    """soul_discover is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_discover", {"seed_id": "a1"})
+    assert not (result.get("isError") and "unknown tool" in str(result).lower()), (
+        "soul_discover must be a registered dispatch target"
+    )
+
+
+# ---------------------------------------------------------------------------
+# soul_prime: session startup context seed
+# ---------------------------------------------------------------------------
+
+
+def test_soul_prime_in_tool_spec():
+    """soul_prime must be declared in TOOL_SPECS."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_prime"), None)
+    assert spec is not None, "soul_prime missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "context" in props
+    assert "n_hot" in props
+    assert "discovery_hops" in props
+
+
+def test_soul_prime_returns_hot_seed_and_discovered():
+    """soul_prime output has hot, seed, context_hint, and discovered keys."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_prime(context="fleet hub", n_hot=3))
+    assert "hot" in result
+    assert "seed" in result
+    assert "discovered" in result
+    assert result["seed"] == "i1"
+
+
+def test_soul_prime_no_context_returns_hot_list():
+    """soul_prime with no context still returns a hot list."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_prime())
+    assert isinstance(result["hot"], list)
+    assert result["context_hint"] is None
+
+
+def test_soul_prime_dispatches_via_mcp():
+    """soul_prime is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_prime", {})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_fisheye: focal node + near-graph context
+# ---------------------------------------------------------------------------
+
+
+def test_soul_fisheye_in_tool_spec():
+    """soul_fisheye must be declared in TOOL_SPECS with required 'query'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_fisheye"), None)
+    assert spec is not None, "soul_fisheye missing from TOOL_SPECS"
+    assert "query" in spec["inputSchema"].get("required", [])
+    props = spec["inputSchema"]["properties"]
+    assert "top_k" in props
+    assert "expand_hops" in props
+    assert "boundary_hop" in props
+
+
+def test_soul_fisheye_expanded_includes_near_graph():
+    """soul_fisheye expanded list includes focal node and its 1-hop context."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_fisheye("RAG retrieval", top_k=1))
+    hops = [(item["id"], item["hop"]) for item in result["expanded"]]
+    # i2 (focal, hop 0) + i1 (parent, hop 1)
+    assert ("i2", 0) in hops
+    assert ("i1", 1) in hops
+
+
+def test_soul_fisheye_boundary_counts_key_present():
+    """soul_fisheye result must include boundary_counts dict."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_fisheye("fleet hub", top_k=1))
+    assert "boundary_counts" in result
+
+
+def test_soul_fisheye_dispatches_via_mcp():
+    """soul_fisheye is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_fisheye", {"query": "RAG retrieval"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_related: semantic near-graph context
+# ---------------------------------------------------------------------------
+
+
+def test_soul_related_in_tool_spec():
+    """soul_related must be declared in TOOL_SPECS with required 'query'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_related"), None)
+    assert spec is not None, "soul_related missing from TOOL_SPECS"
+    assert "query" in spec["inputSchema"].get("required", [])
+    props = spec["inputSchema"]["properties"]
+    assert "top_k" in props
+    assert "recency_weight" in props
+
+
+def test_soul_related_returns_hit_and_parents():
+    """soul_related walks from search hits upward to their DAG parents."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_related("RAG retrieval", top_k=3))
+    ids = [d["id"] for d in result]
+    # i2 matches; i1 is its parent
+    assert "i2" in ids
+    assert "i1" in ids
+
+
+def test_soul_related_dispatches_via_mcp():
+    """soul_related is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_related", {"query": "fleet hub"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_pin: mark a node as a fixed axiom
+# ---------------------------------------------------------------------------
+
+
+def test_soul_pin_in_tool_spec():
+    """soul_pin must be declared in TOOL_SPECS with required 'node_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_pin"), None)
+    assert spec is not None, "soul_pin missing from TOOL_SPECS"
+    assert "node_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_pin_marks_node_pinned():
+    """soul_pin sets node.pinned = True on a previously unpinned node."""
+    g = _graph()
+    tools = SoulTools(g)
+    # i1 starts unpinned
+    assert not g.nodes["i1"].pinned
+    result = _payload(tools.soul_pin("i1"))
+    assert result.get("pinned") == "i1"
+    assert g.nodes["i1"].pinned
+
+
+def test_soul_pin_missing_node_returns_error():
+    """soul_pin with nonexistent node_id returns isError."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.soul_pin("does_not_exist")
+    assert result.get("isError"), "Expected isError for missing node"
+
+
+def test_soul_pin_dispatches_via_mcp():
+    """soul_pin is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_pin", {"node_id": "i1"})
+    assert not result.get("isError"), result
+
+
+# ---------------------------------------------------------------------------
+# soul_explore + soul_promote: exploration hypothesis lifecycle
+# ---------------------------------------------------------------------------
+
+
+def test_soul_explore_in_tool_spec():
+    """soul_explore must be declared in TOOL_SPECS with required 'id' and 'content'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_explore"), None)
+    assert spec is not None, "soul_explore missing from TOOL_SPECS"
+    required = set(spec["inputSchema"].get("required", []))
+    assert "id" in required
+    assert "content" in required
+
+
+def test_soul_explore_adds_to_exploration_branch():
+    """soul_explore adds a node to the exploration branch, not core graph."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = _payload(tools.soul_explore("hyp1", "Memory fragmentation causes recall drift."))
+    # Hypothesis node must be tracked in exploration
+    assert tools._branch is not None, "exploration branch not created"
+    assert "hyp1" in tools._branch.nodes
+    # Must not appear in core nodes
+    assert "hyp1" not in g.nodes
+
+
+def test_soul_explore_dispatches_via_mcp():
+    """soul_explore is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    result = tools.dispatch("soul_explore", {"id": "h_dispatch", "content": "test hypothesis"})
+    assert not result.get("isError"), result
+
+
+def test_soul_promote_in_tool_spec():
+    """soul_promote must be declared in TOOL_SPECS with required 'exp_id'."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_promote"), None)
+    assert spec is not None, "soul_promote missing from TOOL_SPECS"
+    assert "exp_id" in spec["inputSchema"].get("required", [])
+
+
+def test_soul_promote_moves_hypothesis_to_core():
+    """soul_promote graduates a hypothesis from exploration into core nodes."""
+    g = _graph()
+    tools = SoulTools(g)
+    _payload(tools.soul_explore("hyp2", "Quota enforcement prevents unbounded growth."))
+    promoted = _payload(tools.soul_promote("hyp2", parent_ids=["a1"]))
+    assert promoted["parents"] == ["a1"]
+    # Must be in core now
+    assert "hyp2" in g.nodes
+    # Node is now in core: soul_promote copies to core (branch retains a copy but it is now in g.nodes)
+
+
+def test_soul_promote_duplicate_returns_error():
+    """soul_promote on an already-promoted node returns isError."""
+    g = _graph()
+    tools = SoulTools(g)
+    _payload(tools.soul_explore("hyp3", "Worth promoting."))
+    _payload(tools.soul_promote("hyp3", parent_ids=["a1"]))
+    # Promoting again must fail
+    result = tools.soul_promote("hyp3")
+    assert result.get("isError"), "Promoting an already-promoted hypothesis must return isError"
+
+
+def test_soul_promote_dispatches_via_mcp():
+    """soul_promote is callable through the MCP dispatch layer."""
+    g = _graph()
+    tools = SoulTools(g)
+    _payload(tools.soul_explore("hyp_mcp", "MCP dispatch test hypothesis."))
+    result = tools.dispatch("soul_promote", {"exp_id": "hyp_mcp", "parent_ids": ["a1"]})
+    assert not result.get("isError"), result
+
+
+# Title field tests
+# ---------------------------------------------------------------------------
+
+
+def test_soul_add_auto_extracts_title():
+    """soul_add() without explicit title should auto-extract from content."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    result = _payload(
+        tools.soul_add("Agents share a soul graph via Postgres. This enables cross-agent recall.")
+    )
+    node_id = result["id"]
+    # title should be present and non-empty
+    assert "title" in result, "title must be in soul_add response"
+    assert result["title"], "title must not be empty"
+    # title should be derived from first sentence
+    assert "Agents share" in result["title"], f"title should start with content: {result['title']}"
+
+
+def test_soul_add_explicit_title_overrides_auto():
+    """soul_add() with explicit title should use the supplied value."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    result = _payload(
+        tools.soul_add(
+            "Long rambling content about something unrelated to the title.",
+            title="Custom Title",
+        )
+    )
+    assert result["title"] == "Custom Title"
+
+
+def test_soul_add_title_stored_in_metadata():
+    """The extracted title should be persisted in node.metadata['title']."""
+    g = SoulGraph(name="t")
+    g.add("FTS search retrieves by keyword.", node_id="n1")
+    node = g.nodes["n1"]
+    assert "title" in node.metadata, "title must be stored in metadata"
+    assert node.metadata["title"], "metadata title must be non-empty"
+
+
+def test_soul_add_title_capped_at_80_chars():
+    """Auto-extracted title must not exceed 80 characters."""
+    g = SoulGraph(name="t")
+    long_sentence = "A" * 200 + ". Rest of content."
+    n = g.add(long_sentence)
+    assert len(n.title) <= 80, f"title too long: {len(n.title)}"
+
+
+def test_brief_includes_title_when_present():
+    """_brief() must include title field when the node has a title."""
+    from mac.soul_mcp import _brief
+
+    g = SoulGraph(name="t")
+    n = g.add("Fleet agents compose a DAG of causal dependencies.", node_id="x1")
+    brief = _brief(n)
+    assert "title" in brief, "_brief must include title"
+    assert brief["title"], "title in brief must be non-empty"
+
+
+def test_brief_omits_title_when_empty():
+    """_brief() must omit title field when node has no title (legacy nodes)."""
+    from mac.soul_mcp import _brief
+    from mac.soul_graph import SoulNode
+
+    # Create a node with no title (legacy / manually constructed)
+    node = SoulNode(id="legacy", content="old node", title="")
+    brief = _brief(node)
+    assert "title" not in brief, "title must be absent from brief when empty"
+
+
+def test_soul_hot_includes_title():
+    """soul_hot() result nodes should include title when present."""
+    g = SoulGraph(name="t")
+    tools = SoulTools(g)
+    tools.soul_add("Soul graph enables persistent agent memory across sessions.")
+    data = _payload(tools.soul_hot(n=1))
+    node_data = data[0]
+    assert "title" in node_data, "soul_hot nodes must include title"
+    assert node_data["title"], "soul_hot title must be non-empty"
+
+
+def test_extract_title_handles_markdown_headers():
+    """_extract_title strips leading markdown headers."""
+    from mac.soul_graph import _extract_title
+
+    result = _extract_title("## Important principle\nAgents must share state.")
+    # Should strip the header and pick up the content
+    assert "##" not in result
+
+
+def test_extract_title_in_tool_spec():
+    """soul_add TOOL_SPEC must declare the title property."""
+    spec = next((s for s in SoulTools.TOOL_SPECS if s["name"] == "soul_add"), None)
+    assert spec is not None, "soul_add missing from TOOL_SPECS"
+    props = spec["inputSchema"]["properties"]
+    assert "title" in props, "soul_add inputSchema must include title property"
+
+
+def test_main_reads_pg_url_from_fallback_file(tmp_path, monkeypatch):
+    """main() should use ~/.hermes/soul_pg.url as a fallback when no CLI arg or env var."""
+    import pathlib
+    from unittest.mock import patch, MagicMock
+
+    hermes_dir = tmp_path / ".hermes"
+    hermes_dir.mkdir()
+    pg_file = hermes_dir / "soul_pg.url"
+    pg_file.write_text("postgresql://fleet_agent@testhost:5432/agent_brain")
+
+    monkeypatch.delenv("SOUL_PG_URL", raising=False)
+    monkeypatch.delenv("SOUL_PG_AGENT", raising=False)
+    monkeypatch.delenv("MAC_AGENT_ID", raising=False)
+
+    captured_url = []
+    captured_agent = []
+
+    def fake_serve_pg(url: str, agent: str, **_kwargs) -> None:
+        captured_url.append(url)
+        captured_agent.append(agent)
+
+    with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
+        with patch("mac.soul_mcp.serve_pg", side_effect=fake_serve_pg):
+            from mac.soul_mcp import main
+
+            main(["--agent", "testnat"])
+
+    assert captured_url == ["postgresql://fleet_agent@testhost:5432/agent_brain"]
+    assert captured_agent == ["testnat"]
+
+
+def test_main_writes_pg_url_to_fallback_file(tmp_path, monkeypatch):
+    """When --pg-url is supplied, main() should write it to the fallback file."""
+    from unittest.mock import patch
+
+    hermes_dir = tmp_path / ".hermes"
+    hermes_dir.mkdir()
+
+    monkeypatch.delenv("SOUL_PG_URL", raising=False)
+    monkeypatch.delenv("SOUL_PG_AGENT", raising=False)
+    monkeypatch.delenv("MAC_AGENT_ID", raising=False)
+
+    captured_url = []
+
+    def fake_serve_pg(url: str, agent: str, **_kwargs) -> None:
+        captured_url.append(url)
+
+    with patch("mac.soul_mcp.hermes_home", return_value=hermes_dir):
+        with patch("mac.soul_mcp.serve_pg", side_effect=fake_serve_pg):
+            from mac.soul_mcp import main
+
+            main(
+                ["--pg-url", "postgresql://fleet_agent@hub:5432/agent_brain", "--agent", "natasha"]
+            )
+
+    pg_file = hermes_dir / "soul_pg.url"
+    assert pg_file.exists(), "fallback file must be written when --pg-url is supplied"
+    assert pg_file.read_text().strip() == "postgresql://fleet_agent@hub:5432/agent_brain"
+
+
+def test_repeated_local_memory_is_deduplicated_without_prompted_search():
+    from mac.soul_graph import SoulGraph
+    from mac.soul_mcp import SoulTools
+
+    graph = SoulGraph()
+    tools = SoulTools(graph)
+    first = _payload(tools.soul_add("Keep credentials out of logs.", tags=["security"]))
+    duplicate = _payload(tools.soul_add("  KEEP   credentials out of logs. ", tags=["security"]))
+    assert duplicate["deduped"] is True
+    assert duplicate["existing_node"] == first["id"]
+    assert len(graph.nodes) == 1
+    # Distinct attributes and claims remain distinct, rather than being lost.
+    tools.soul_add("Keep credentials out of logs.", tags=["audit"])
+    assert len(graph.nodes) == 2
+
+
+def test_main_preserves_pg_backup_and_cross_agent_flags(monkeypatch, tmp_path):
+    """PG startup must not discard CLI backup or cross-agent settings."""
+    from mac import soul_mcp
+
+    calls = []
+    monkeypatch.setattr(soul_mcp, "serve_pg", lambda *args, **kwargs: calls.append((args, kwargs)))
+
+    backup = tmp_path / "soul.json"
+    soul_mcp.main(
+        [
+            "--pg-url",
+            "postgresql://fleet_agent@hub/agent_brain",
+            "--agent",
+            "agent_natasha",
+            "--soul-file",
+            str(backup),
+            "--cross-agent",
+        ]
+    )
+
+    assert calls == [
+        (
+            ("postgresql://fleet_agent@hub/agent_brain", "natasha"),
+            {"soul_path": backup, "cross_agent": True},
+        )
+    ]
+
+
+def test_soul_search_file_graph_never_queries_fleet_database(monkeypatch):
+    from unittest.mock import Mock
+    import sys
+    import types
+
+    remote_search = Mock(return_value=[])
+    module = types.ModuleType("mac.semantic_world_search")
+    module.hybrid_search = remote_search
+    monkeypatch.setitem(sys.modules, "mac.semantic_world_search", module)
+    monkeypatch.setenv("AGENT_BRAIN_URL", "postgresql://unrelated/fleet")
+    graph = _graph()
+
+    result = SoulTools(graph).dispatch("soul_search", {"query": "urllib", "limit": 1})
+
+    remote_search.assert_not_called()
+    assert [item["id"] for item in _payload(result)] == ["l1"]
+    assert graph.nodes["l1"].access_count == 1
+    assert "_hybrid_unavailable" in result
+
+
+def test_file_search_over_real_stdio_stays_local_and_persists_touch(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "soul_search", "arguments": {"query": "urllib", "limit": 1}},
+        },
+    ]
+    # A real backend invocation raises before connecting. The sentinel makes
+    # remote routing distinguishable from an unavailable-module fallback.
+    script = """
+import runpy
+import sys
+import types
+
+module = types.ModuleType("mac.semantic_world_search")
+
+def forbidden(*args, **kwargs):
+    raise AssertionError("REMOTE_BACKEND_CALLED")
+
+module.hybrid_search = forbidden
+sys.modules[module.__name__] = module
+runpy.run_module("mac.soul_mcp", run_name="__main__")
+"""
+    env = dict(os.environ, AGENT_BRAIN_URL="postgresql://unrelated/fleet")
+    completed = subprocess.run(
+        [sys.executable, "-u", "-c", script, "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2]
+    result = replies[1]["result"]
+    assert "REMOTE_BACKEND_CALLED" not in json.dumps(result)
+    payload = _payload(result)
+    if isinstance(payload, dict):
+        payload = payload["result"]  # Optional brainstem contact envelope.
+    assert [item["id"] for item in payload] == ["l1"]
+    assert SoulGraph.load(path).nodes["l1"].access_count == 1

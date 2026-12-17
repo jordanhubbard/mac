@@ -110,7 +110,9 @@ def test_conflicting_or_incomplete_identities_are_refused(tmp_path, extra, messa
 def test_a_missing_or_ambiguous_inventory_is_an_error(tmp_path):
     with pytest.raises(InventoryError, match="does not exist"):
         fleet_inventory.load(tmp_path / "absent.yaml")
-    two_defaults = INVENTORY.replace("    hub_url: http://other:8789\n", "    default: true\n    hub_url: http://other:8789\n")
+    two_defaults = INVENTORY.replace(
+        "    hub_url: http://other:8789\n", "    default: true\n    hub_url: http://other:8789\n"
+    )
     with pytest.raises(InventoryError, match="several"):
         fleet_inventory.load(_write(tmp_path, two_defaults))
     assert fleet_inventory.load(_write(tmp_path, two_defaults), fleet="other").fleet == "other"
@@ -137,7 +139,9 @@ def test_classify_agent_separates_workers_from_sessions_and_services():
     classes = {"agent_natasha": "worker", "agent_rocky": "hub"}
     assert classify_agent("agent_natasha", "machine_natasha", classes) == "worker"
     assert classify_agent("agent_rocky", "machine_rocky", classes) == "hub"
-    assert classify_agent("agent_operator", "machine_operator_persona", classes) == "virtual_service"
+    assert (
+        classify_agent("agent_operator", "machine_operator_persona", classes) == "virtual_service"
+    )
     assert classify_agent("agent_cli_1", "machine_cli_abc", classes) == "operator_session"
     assert classify_agent("agent_stray", "machine_stray", classes) == "unenrolled"
 
@@ -150,7 +154,9 @@ def test_operator_sessions_never_inflate_the_worker_count(tmp_path, monkeypatch)
         cp.register_agent(machine.id, name, capabilities=["python"], agent_id="agent_%s" % name)
     session_machine = cp.register_machine("puck", machine_id="machine_cli_puck")
     for index in range(5):
-        cp.register_agent(session_machine.id, "cli-session-%d" % index, agent_id="agent_cli_%d" % index)
+        cp.register_agent(
+            session_machine.id, "cli-session-%d" % index, agent_id="agent_cli_%d" % index
+        )
 
     snapshot = cp.fleet_snapshot()
 

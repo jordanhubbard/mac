@@ -168,6 +168,8 @@
       "deploy/systemd/mac-fleet-context.service",
       "deploy/systemd/mac-openshell-supervisor.service",
       "scripts/run-contract-tests.sh",
+      "scripts/sharpen_brainstem.py",
+      "src/mac/agent_liveness.py",
       "src/mac/cli.py",
       "src/mac/evidence_cli.py",
       "src/mac/executor_finalizer.py",
@@ -184,6 +186,7 @@
       "src/mac/openshell_supervisor.py",
       "src/mac/prompt_master.py",
       "src/mac/router_app.py",
+      "src/mac/soul_brainstem.py",
       "src/mac/soul_mcp.py",
       "src/mac/worker.py",
       "src/mac/worker_directable.py",
@@ -330,6 +333,7 @@
       "scripts/escrow-upstream-key.sh",
       "scripts/fleet_brain_bus_sync.py",
       "scripts/migrate-tokenhub-vault.sh",
+      "src/mac/agent_liveness.py",
       "src/mac/api.py",
       "src/mac/cli.py",
       "src/mac/client_profiles.py",
@@ -346,7 +350,8 @@
       "src/mac/openshell_collector.py",
       "src/mac/openshell_supervisor.py",
       "src/mac/router_service.py",
-      "src/mac/slack_relay.py"
+      "src/mac/slack_relay.py",
+      "src/mac/soul_mcp.py"
     ],
     "type": "str"
   },
@@ -480,7 +485,8 @@
     "name": "MAC_BIN",
     "retired": false,
     "sources": [
-      "src/mac/client_login.py"
+      "src/mac/client_login.py",
+      "src/mac/credential_renewal.py"
     ],
     "type": "str"
   },
@@ -700,6 +706,17 @@
   },
   {
     "default": null,
+    "description": "Core setting: the router model Codex runs on when a task does not pin one with `MAC_TASK_MODEL`. Defaults to the fleet's coding model.",
+    "family": "core",
+    "name": "MAC_CODEX_MODEL",
+    "retired": false,
+    "sources": [
+      "src/mac/coding_agent.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
     "description": "Deprecated. `off` (or `none`, `0`) still disables the coding route so the executor fails closed. A CLI name is honoured only when no `MAC_CODING_AGENTS` list exists anywhere, and is reported as deprecated: set the ordered list on the hub instead.",
     "family": "core",
     "name": "MAC_CODING_AGENT",
@@ -711,7 +728,7 @@
   },
   {
     "default": "opencode",
-    "description": "Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override.",
+    "description": "Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`, `codex`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override.",
     "family": "core",
     "name": "MAC_CODING_AGENTS",
     "retired": false,
@@ -831,6 +848,17 @@
     "sources": [
       "src/mac/prompt_master.py",
       "src/mac/router_app.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
+    "description": "Core setting: contact surface holdout percent.",
+    "family": "core",
+    "name": "MAC_CONTACT_SURFACE_HOLDOUT_PERCENT",
+    "retired": false,
+    "sources": [
+      "src/mac/soul_brainstem.py"
     ],
     "type": "str"
   },
@@ -1914,6 +1942,7 @@
       "deploy/mac-crash-observer.py",
       "deploy/openshell/bootstrap-openshell.sh",
       "src/mac/api.py",
+      "src/mac/credential_renewal_service.py",
       "src/mac/fleet_context_service.py",
       "src/mac/hermes_question_gate.py",
       "src/mac/hermes_runtime.py",
@@ -2148,6 +2177,7 @@
       "deploy/openshell/bootstrap-openshell.sh",
       "deploy/openshell/mac-hermes-policy.yaml",
       "deploy/systemd/mac-fleet-context.service",
+      "src/mac/agent_liveness.py",
       "src/mac/claude_hooks.py",
       "src/mac/cli.py",
       "src/mac/coding_agent.py",
@@ -2168,6 +2198,7 @@
       "src/mac/reasoning_atoms.py",
       "src/mac/semantic_world_search.py",
       "src/mac/slack_relay.py",
+      "src/mac/soul_mcp.py",
       "src/mac/worker.py"
     ],
     "type": "str"
@@ -2990,6 +3021,31 @@
   },
   {
     "default": null,
+    "description": "Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. Unset is on for the production hub and off under pytest. `0`, `false`, `no`, or `off` disables publication. avahi or Bonjour keeps the hostname; this process does not answer A/AAAA.",
+    "family": "core",
+    "name": "MAC_MDNS_ADVERTISE",
+    "retired": false,
+    "sources": [
+      "deploy/systemd/mac.service",
+      "src/mac/hub_serve.py",
+      "src/mac/mdns_service.py"
+    ],
+    "type": "bool"
+  },
+  {
+    "default": null,
+    "description": "Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the `_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub listener is plain HTTP.",
+    "family": "core",
+    "name": "MAC_MDNS_TLS",
+    "retired": false,
+    "sources": [
+      "deploy/systemd/mac.service",
+      "src/mac/mdns_service.py"
+    ],
+    "type": "bool"
+  },
+  {
+    "default": null,
     "description": "Memory setting: memory embedding dim.",
     "family": "memory",
     "name": "MAC_MEMORY_EMBEDDING_DIM",
@@ -3731,7 +3787,8 @@
       "scripts/escrow-upstream-key.sh",
       "scripts/migrate-tokenhub-vault.sh",
       "src/mac/hub_serve.py",
-      "src/mac/local_console.py"
+      "src/mac/local_console.py",
+      "src/mac/mdns_service.py"
     ],
     "type": "int"
   },
@@ -4825,6 +4882,28 @@
   },
   {
     "default": null,
+    "description": "Router setting: comma-separated, ordered names of the `MAC_ROUTER_PROVIDERS` entries that serve `POST /v1/responses` (Codex's OpenAI Responses API). Default: every enabled provider whose base URL is on `api.openai.com`, by priority. With none, the route is not mounted (404) and the executor's preflight moves on to the next coding CLI.",
+    "family": "router",
+    "name": "MAC_ROUTER_RESPONSES_PROVIDER",
+    "retired": false,
+    "sources": [
+      "src/mac/responses_passthrough.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
+    "description": "Router setting: router responses timeout seconds.",
+    "family": "router",
+    "name": "MAC_ROUTER_RESPONSES_TIMEOUT_SECONDS",
+    "retired": false,
+    "sources": [
+      "src/mac/responses_passthrough.py"
+    ],
+    "type": "int"
+  },
+  {
+    "default": null,
     "description": "Router setting: router stream timeout.",
     "family": "router",
     "name": "MAC_ROUTER_STREAM_TIMEOUT",
@@ -5418,6 +5497,7 @@
       "src/mac/executor_sandbox.py",
       "src/mac/prompt_master.py",
       "src/mac/router_app.py",
+      "src/mac/soul_brainstem.py",
       "src/mac/worker_subprocess.py"
     ],
     "type": "str"
@@ -5658,6 +5738,7 @@
     "name": "MAC_TASK_WORKSPACE",
     "retired": false,
     "sources": [
+      "src/mac/executor_contract.py",
       "src/mac/executor_prompt.py",
       "src/mac/executor_sandbox.py",
       "src/mac/executor_scope.py",
@@ -5960,7 +6041,8 @@
       "src/mac/executor_hub_io.py",
       "src/mac/executor_sandbox.py",
       "src/mac/fleet_env.py",
-      "src/mac/hermes_adapter.py"
+      "src/mac/hermes_adapter.py",
+      "src/mac/soul_mcp.py"
     ],
     "type": "str"
   },
@@ -6057,6 +6139,7 @@
       "src/mac/local_console.py",
       "src/mac/mesh_bind.py",
       "src/mac/openshell_collector.py",
+      "src/mac/soul_mcp.py",
       "src/mac/worker.py"
     ],
     "type": "str"
@@ -6401,6 +6484,17 @@
   },
   {
     "default": null,
+    "description": "Worker setting: worker directable stream ids.",
+    "family": "worker",
+    "name": "MAC_WORKER_DIRECTABLE_STREAM_IDS",
+    "retired": false,
+    "sources": [
+      "src/mac/worker.py"
+    ],
+    "type": "str"
+  },
+  {
+    "default": null,
     "description": "Worker setting: worker executor timeout.",
     "family": "worker",
     "name": "MAC_WORKER_EXECUTOR_TIMEOUT",
@@ -6547,6 +6641,7 @@
     "sources": [
       "deploy/mac-crash-observer.py",
       "scripts/fleet_brain_bus_sync.py",
+      "src/mac/agent_liveness.py",
       "src/mac/cli.py",
       "src/mac/coding_agent.py",
       "src/mac/credential_aliases.py",

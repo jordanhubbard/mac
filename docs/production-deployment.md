@@ -276,7 +276,7 @@ ssh -T -F /dev/null \
     --scopes read,write,dispatch' \
   | mac admin client profile install -
 
-mac --profile my-fleet diagnostics
+mac --profile my-fleet admin diagnostics
 mac --profile my-fleet task stats
 ```
 
@@ -493,11 +493,9 @@ not started is not mistaken for one.
 
 ### The serial land loop
 
-**One test gate per landing.** A repository with required status checks is
-gated by those checks; a repository without them is gated by the worker's own
-verifier run, which ran the contract on a fresh clone of the reviewed head
-after the finalizer synced it onto the canonical tip
-(`repo.canonical_sync.canonical_tip` in the evidence). The hub runs no tests.
+Publication combines repository-required checks and per-task acceptance contexts
+for the reviewed SHA. Empty branch protection does not waive task acceptance
+checks. The worker verifier owns contract-test execution; the hub runs no tests.
 
 **One land step per publication attempt, serialized per repository.** Each
 publication attempt takes a PostgreSQL advisory lock keyed on (repository,
@@ -515,11 +513,12 @@ backs off, and the next tick starts a fresh attempt. Inside the lock, `ControlPl
 1. clones the current canonical tip and fetches the reviewed head;
 2. runs `git merge-tree` (`mac.merge_queue.validate_projected_merge`, no
    tests) — a conflict sends the task back to its worker to rebase;
-3. **with required checks**: opens or reuses the pull request, reads
+3. **with repository-required or task acceptance checks**: opens or reuses the pull request, reads
    `required_check_verdicts` for the reviewed head, and requests the squash
    merge once they pass. Pending checks wait under the landing deadline;
    failed checks send the task back to its worker to fix them (below);
-4. **without required checks**: lands only if the canonical tip is still the
+4. **without branch-required checks**: after any task acceptance checks pass,
+   lands only if the canonical tip is still the
    base the worker verified (it is an ancestor of the reviewed head) — through
    the pull request, or by a fast-forward `--force-with-lease` push on the
    direct-push path — re-validating the tip immediately before the merge. A

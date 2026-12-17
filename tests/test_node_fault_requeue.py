@@ -55,7 +55,9 @@ def _fail_attempt(cp, task, agent, detail, *, attempt=1):
 def test_node_fault_signatures():
     assert services._node_fault(BROKEN_INSTALL) == "broken_worker_install"
     assert services._node_fault(DISK_FULL) == "disk_full"
-    assert services._node_fault({"reason": "executor_failed", "output_tail": "3 tests failed"}) is None
+    assert (
+        services._node_fault({"reason": "executor_failed", "output_tail": "3 tests failed"}) is None
+    )
 
 
 def test_broken_install_requeues_task_and_benches_the_node(cp):

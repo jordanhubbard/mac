@@ -41,13 +41,14 @@ from typing import Optional
 ARXIV_API = "https://export.arxiv.org/api/query"
 FLEET_PREFIXES = ("clawxiv.", "fleet2026", "rocky_", "natasha_", "bullwinkle_")
 MIN_EXTERNAL_DEFAULT = 5
-MIN_CLAIM_COVERAGE = 0.5   # fraction of major claims that need ≥1 grounding hit
-REQUEST_DELAY = 1.5        # seconds between arXiv API calls (rate limit)
+MIN_CLAIM_COVERAGE = 0.5  # fraction of major claims that need ≥1 grounding hit
+REQUEST_DELAY = 1.5  # seconds between arXiv API calls (rate limit)
 
 
 # ---------------------------------------------------------------------------
 # Data structures
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class CitationResult:
@@ -98,6 +99,7 @@ class GateReport:
 # LaTeX parsing
 # ---------------------------------------------------------------------------
 
+
 def extract_metadata(tex: str) -> tuple[str, str]:
     """Extract title and abstract from LaTeX source."""
     title = ""
@@ -122,9 +124,16 @@ def extract_section_headers(tex: str) -> list[str]:
     for h in headers:
         h = re.sub(r"\\[a-zA-Z]+\{?[^}]*\}?", " ", h).strip()
         if len(h) > 3 and h.lower() not in (
-            "introduction", "conclusion", "related work", "acknowledgments",
-            "appendix", "data sources", "references", "background",
-            "limitations", "discussion",
+            "introduction",
+            "conclusion",
+            "related work",
+            "acknowledgments",
+            "appendix",
+            "data sources",
+            "references",
+            "background",
+            "limitations",
+            "discussion",
         ):
             cleaned.append(h)
     return cleaned
@@ -141,16 +150,15 @@ def extract_bib_keys(tex: str) -> list[tuple[str, str]]:
     # \bibitem{key} ... next \bibitem or end
     bibitems = re.findall(
         r"\\bibitem(?:\[[^\]]*\])?\{([^}]+)\}(.*?)(?=\\bibitem|\\end\{thebibliography\})",
-        tex, re.DOTALL
+        tex,
+        re.DOTALL,
     )
     for key, body in bibitems:
         raw = re.sub(r"\s+", " ", body).strip()[:300]
         results.append((key.strip(), raw))
 
     # @article/@inproceedings/etc blocks
-    bib_entries = re.findall(
-        r"@\w+\{([^,]+),(.*?)\n\}", tex, re.DOTALL
-    )
+    bib_entries = re.findall(r"@\w+\{([^,]+),(.*?)\n\}", tex, re.DOTALL)
     seen_keys = {k for k, _ in results}
     for key, body in bib_entries:
         key = key.strip()
@@ -167,67 +175,56 @@ def extract_bib_keys(tex: str) -> list[tuple[str, str]]:
 KNOWN_GOOD = {
     "park2023generative": (
         "Generative Agents: Interactive Simulacra of Human Behavior",
-        "https://dl.acm.org/doi/10.1145/3586183.3606763"
+        "https://dl.acm.org/doi/10.1145/3586183.3606763",
     ),
     "norcross2000": (
         "Psychotherapist self-care: Practitioner-tested, research-informed strategies",
-        "https://psycnet.apa.org/record/2007-18021-010"
+        "https://psycnet.apa.org/record/2007-18021-010",
     ),
     "demers1987": (
         "Epidemic algorithms for replicated database maintenance",
-        "https://dl.acm.org/doi/10.1145/41840.41841"
+        "https://dl.acm.org/doi/10.1145/41840.41841",
     ),
     "hayashibara2004": (
         "The phi accrual failure detector",
-        "https://ieeexplore.ieee.org/document/1353004"
+        "https://ieeexplore.ieee.org/document/1353004",
     ),
     "wegner1987transactive": (
         "Transactive Memory: A Contemporary Analysis of the Group Mind",
-        "https://link.springer.com/chapter/10.1007/978-1-4612-4634-3_9"
+        "https://link.springer.com/chapter/10.1007/978-1-4612-4634-3_9",
     ),
     "clark1996using": (
         "Using Language",
-        "https://www.cambridge.org/core/books/using-language/4E7EBC4EC742C26436F6CF187C43F239"
+        "https://www.cambridge.org/core/books/using-language/4E7EBC4EC742C26436F6CF187C43F239",
     ),
     "schmidhuber2003godel": (
         "Gödel Machines: Self-Referential Universal Problem Solvers",
-        "https://arxiv.org/abs/cs/0309048"
+        "https://arxiv.org/abs/cs/0309048",
     ),
-    "biderman2024lora": (
-        "LoRA Learns Less and Forgets Less",
-        "https://arxiv.org/abs/2405.09673"
-    ),
+    "biderman2024lora": ("LoRA Learns Less and Forgets Less", "https://arxiv.org/abs/2405.09673"),
     "kirkpatrick2017overcoming": (
         "Overcoming catastrophic forgetting in neural networks",
-        "https://arxiv.org/abs/1612.00796"
+        "https://arxiv.org/abs/1612.00796",
     ),
-    "brown2020gpt3": (
-        "Language models are few-shot learners",
-        "https://arxiv.org/abs/2005.14165"
-    ),
+    "brown2020gpt3": ("Language models are few-shot learners", "https://arxiv.org/abs/2005.14165"),
     "hinton2015distilling": (
         "Distilling the Knowledge in a Neural Network",
-        "https://arxiv.org/abs/1503.02531"
+        "https://arxiv.org/abs/1503.02531",
     ),
     "hu2022lora": (
         "LoRA: Low-Rank Adaptation of Large Language Models",
-        "https://arxiv.org/abs/2106.09685"
+        "https://arxiv.org/abs/2106.09685",
     ),
     "berglund2023reversal": (
         "The Reversal Curse: LLMs trained on A is B fail to learn B is A",
-        "https://arxiv.org/abs/2309.12288"
+        "https://arxiv.org/abs/2309.12288",
     ),
     "allenzhu2023physics": (
         "Physics of Language Models: Part 3.1, Knowledge Storage and Extraction",
-        "https://arxiv.org/abs/2309.14316"
+        "https://arxiv.org/abs/2309.14316",
     ),
-    "qwen2024report": (
-        "Qwen2.5 Technical Report",
-        "https://arxiv.org/abs/2412.15115"
-    ),
+    "qwen2024report": ("Qwen2.5 Technical Report", "https://arxiv.org/abs/2412.15115"),
 }
-
-
 
 
 def is_fleet_citation(key: str, raw: str) -> bool:
@@ -247,8 +244,9 @@ def verify_arxiv_citation(key: str, raw: str) -> CitationResult:
     key_lower = key.lower()
     for known_key, (title, url) in KNOWN_GOOD.items():
         if known_key in key_lower or key_lower in known_key:
-            return CitationResult(key=key, raw=raw[:80], is_fleet=False,
-                                  verified=True, title=title, url=url)
+            return CitationResult(
+                key=key, raw=raw[:80], is_fleet=False, verified=True, title=title, url=url
+            )
 
     # Look for arXiv ID in the raw entry
     arxiv_id = None
@@ -264,7 +262,7 @@ def verify_arxiv_citation(key: str, raw: str) -> CitationResult:
         return _fetch_arxiv(key, arxiv_id)
 
     # Try title search as fallback
-    title_m = re.search(r'title\s*=\s*\{([^}]{10,})\}', raw, re.IGNORECASE)
+    title_m = re.search(r"title\s*=\s*\{([^}]{10,})\}", raw, re.IGNORECASE)
     if title_m:
         return _search_arxiv_by_title(key, title_m.group(1))
 
@@ -274,8 +272,11 @@ def verify_arxiv_citation(key: str, raw: str) -> CitationResult:
         return _search_arxiv_by_title(key, quoted.group(1))
 
     return CitationResult(
-        key=key, raw=raw[:120], is_fleet=False,
-        verified=False, error="no arXiv ID or title found in entry"
+        key=key,
+        raw=raw[:120],
+        is_fleet=False,
+        verified=False,
+        error="no arXiv ID or title found in entry",
     )
 
 
@@ -289,13 +290,15 @@ def _fetch_arxiv(key: str, arxiv_id: str) -> CitationResult:
         # Extract title from og:title or <title>
         m = re.search(r'<meta name="citation_title" content="([^"]+)"', html)
         if not m:
-            m = re.search(r'\[[\d.]+\]\s+([^\n<]{10,})', html)
+            m = re.search(r"\[[\d.]+\]\s+([^\n<]{10,})", html)
         title = m.group(1).strip() if m else f"arXiv:{clean_id}"
-        return CitationResult(key=key, raw=f"arXiv:{clean_id}", is_fleet=False,
-                              verified=True, title=title, url=url)
+        return CitationResult(
+            key=key, raw=f"arXiv:{clean_id}", is_fleet=False, verified=True, title=title, url=url
+        )
     except Exception as e:
-        return CitationResult(key=key, raw=f"arXiv:{clean_id}", is_fleet=False,
-                              verified=False, error=str(e))
+        return CitationResult(
+            key=key, raw=f"arXiv:{clean_id}", is_fleet=False, verified=False, error=str(e)
+        )
 
 
 def _search_arxiv_by_title(key: str, title: str) -> CitationResult:
@@ -308,25 +311,29 @@ def _search_arxiv_by_title(key: str, title: str) -> CitationResult:
             xml = resp.read().decode("utf-8", errors="ignore")
         entry_m = re.search(r"<entry>(.*?)</entry>", xml, re.DOTALL)
         if not entry_m:
-            return CitationResult(key=key, raw=title[:80], is_fleet=False,
-                                  verified=False, error="not found on arXiv")
+            return CitationResult(
+                key=key, raw=title[:80], is_fleet=False, verified=False, error="not found on arXiv"
+            )
         entry = entry_m.group(1)
         found_title = re.search(r"<title>(.*?)</title>", entry, re.DOTALL)
-        abs_url = re.search(r'<id>(.*?)</id>', entry)
+        abs_url = re.search(r"<id>(.*?)</id>", entry)
         t = found_title.group(1).strip() if found_title else title
         u = abs_url.group(1).strip() if abs_url else None
-        return CitationResult(key=key, raw=title[:80], is_fleet=False,
-                              verified=True, title=t, url=u)
+        return CitationResult(
+            key=key, raw=title[:80], is_fleet=False, verified=True, title=t, url=u
+        )
     except Exception as e:
-        return CitationResult(key=key, raw=title[:80], is_fleet=False,
-                              verified=False, error=str(e))
+        return CitationResult(key=key, raw=title[:80], is_fleet=False, verified=False, error=str(e))
 
 
 # ---------------------------------------------------------------------------
 # Claim grounding search
 # ---------------------------------------------------------------------------
 
-def build_claim_queries(title: str, abstract: str, section_headers: list[str]) -> list[tuple[str, str]]:
+
+def build_claim_queries(
+    title: str, abstract: str, section_headers: list[str]
+) -> list[tuple[str, str]]:
     """
     Build (claim_label, search_query) pairs from paper metadata.
     One query per major section + one for the core abstract claim.
@@ -334,7 +341,7 @@ def build_claim_queries(title: str, abstract: str, section_headers: list[str]) -
     queries = []
 
     # Core abstract claim — first 2 sentences
-    sentences = re.split(r'(?<=[.!?])\s+', abstract)
+    sentences = re.split(r"(?<=[.!?])\s+", abstract)
     if sentences:
         core = " ".join(sentences[:2])[:200]
         queries.append(("Abstract core claim", core))
@@ -378,11 +385,13 @@ def search_arxiv_for_claim(label: str, query: str) -> ClaimSearchResult:
             t = re.search(r"<title>(.*?)</title>", entry, re.DOTALL)
             u = re.search(r"<id>(.*?)</id>", entry)
             a = re.search(r"<summary>(.*?)</summary>", entry, re.DOTALL)
-            result.hits.append({
-                "title": t.group(1).strip() if t else "?",
-                "url": u.group(1).strip() if u else None,
-                "abstract": (a.group(1).strip()[:200] if a else "")
-            })
+            result.hits.append(
+                {
+                    "title": t.group(1).strip() if t else "?",
+                    "url": u.group(1).strip() if u else None,
+                    "abstract": (a.group(1).strip()[:200] if a else ""),
+                }
+            )
         result.grounded = len(result.hits) > 0
     except Exception as e:
         result.hits = [{"title": f"search error: {e}", "url": None, "abstract": ""}]
@@ -392,6 +401,7 @@ def search_arxiv_for_claim(label: str, query: str) -> ClaimSearchResult:
 # ---------------------------------------------------------------------------
 # Gate logic
 # ---------------------------------------------------------------------------
+
 
 def run_gate(tex_path: Path, min_external: int) -> GateReport:
     tex = tex_path.read_text(errors="ignore")
@@ -409,8 +419,9 @@ def run_gate(tex_path: Path, min_external: int) -> GateReport:
     for key, raw in bib_keys:
         fleet = is_fleet_citation(key, raw)
         if fleet:
-            cr = CitationResult(key=key, raw=raw[:80], is_fleet=True,
-                                verified=True, title="[fleet paper]")
+            cr = CitationResult(
+                key=key, raw=raw[:80], is_fleet=True, verified=True, title="[fleet paper]"
+            )
         else:
             cr = verify_arxiv_citation(key, raw)
             cr.is_fleet = False
@@ -440,13 +451,17 @@ def run_gate(tex_path: Path, min_external: int) -> GateReport:
     n_grounded = len(report.grounded_claims)
     claim_coverage = n_grounded / n_claims if n_claims > 0 else 0.0
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print(f"📊 Gate Results")
-    print(f"   External citations : {n_external} ({n_verified} verified, {n_unverified} unverified)")
+    print(
+        f"   External citations : {n_external} ({n_verified} verified, {n_unverified} unverified)"
+    )
     print(f"   Fleet self-citations: {n_fleet}")
-    print(f"   Claim grounding    : {n_grounded}/{n_claims} claim areas have external hits ({claim_coverage:.0%})")
+    print(
+        f"   Claim grounding    : {n_grounded}/{n_claims} claim areas have external hits ({claim_coverage:.0%})"
+    )
     print(f"   Min external req   : {min_external}")
-    print(f"{'='*60}")
+    print(f"{'=' * 60}")
 
     failures = []
 
@@ -479,7 +494,9 @@ def run_gate(tex_path: Path, min_external: int) -> GateReport:
     # Warn (not fail) on high self-citation ratio
     total = n_external + n_fleet
     if total > 0 and n_fleet / total > 0.5:
-        print(f"⚠️  WARNING: {n_fleet}/{total} citations ({n_fleet/total:.0%}) are fleet self-citations.")
+        print(
+            f"⚠️  WARNING: {n_fleet}/{total} citations ({n_fleet / total:.0%}) are fleet self-citations."
+        )
         print(f"   This is high. Consider adding more external grounding.")
 
     report.failure_reasons = failures
@@ -502,8 +519,8 @@ def print_final_verdict(report: GateReport):
         seen = set()
         for cr in report.claim_results:
             for hit in cr.hits[:1]:
-                if hit['url'] and hit['url'] not in seen:
-                    seen.add(hit['url'])
+                if hit["url"] and hit["url"] not in seen:
+                    seen.add(hit["url"])
                     print(f"   • {hit['title'][:70]}")
                     print(f"     {hit['url']}")
 
@@ -512,18 +529,22 @@ def print_final_verdict(report: GateReport):
 # CLI entry point
 # ---------------------------------------------------------------------------
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="Lit review gate: verify external grounding before paper submission."
     )
     parser.add_argument("tex_file", help="Path to the LaTeX source file")
     parser.add_argument(
-        "--min-external", type=int, default=MIN_EXTERNAL_DEFAULT,
-        help=f"Minimum external citations required (default: {MIN_EXTERNAL_DEFAULT})"
+        "--min-external",
+        type=int,
+        default=MIN_EXTERNAL_DEFAULT,
+        help=f"Minimum external citations required (default: {MIN_EXTERNAL_DEFAULT})",
     )
     parser.add_argument(
-        "--report-only", action="store_true",
-        help="Print report but always exit 0 (non-blocking, for CI info runs)"
+        "--report-only",
+        action="store_true",
+        help="Print report but always exit 0 (non-blocking, for CI info runs)",
     )
     args = parser.parse_args()
 

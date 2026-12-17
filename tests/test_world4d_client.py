@@ -66,7 +66,7 @@ def _probe_liveness(tmp_path):
         sock.close()
 
 
-def test_audit_catches_legacy_report_store_missing_skill_and_competing_server(tmp_path):
+def test_audit_catches_legacy_report_store_retired_skill_and_competing_server(tmp_path):
     manifest = {
         "command": ["python", "canonical-adapter.py"],
         "work_jobs": ["work"],
@@ -85,7 +85,10 @@ def test_audit_catches_legacy_report_store_missing_skill_and_competing_server(tm
             "world": {"enabled": True},
         }
     }
-    jobs = [{"id": "work", "skills": []}, {"id": "report", "prompt": "query world4d_objects"}]
+    jobs = [
+        {"id": "work", "skills": ["world4d-coordination"]},
+        {"id": "report", "prompt": "query world4d_objects"},
+    ]
     hook = tmp_path / "hook"
     Path(manifest["refresh_launcher"]).write_text("bin/mac-world4d-presence")
     skill = tmp_path / "skills/world4d-coordination/SKILL.md"
@@ -94,7 +97,7 @@ def test_audit_catches_legacy_report_store_missing_skill_and_competing_server(tm
     errors = client.audit(manifest, config, jobs, hook)
     assert len(errors) == 4
     config["mcp_servers"]["world"]["enabled"] = False
-    jobs[0]["skills"] = ["world4d-coordination"]
+    jobs[0]["skills"] = []
     jobs[1].update(client.report_patch(manifest))
     hook.write_text(client.launcher(manifest))
     hook.chmod(0o700)
@@ -178,7 +181,7 @@ def test_native_api_migration_preserves_schedule_and_origin_and_backs_up(tmp_pat
     assert after["model"] == "retain"
     assert after["mcp_servers"]["unrelated"] == {"command": "keep"}
     assert after["mcp_servers"]["world"]["enabled"] is False
-    assert jobs["work"]["skills"] == ["existing", "world4d-coordination"]
+    assert jobs["work"]["skills"] == ["existing"]
     assert jobs["report"]["schedule"] == {"minutes": 30}
     assert jobs["report"]["origin"]["chat_id"] == "original"
     assert jobs["report"]["deliver"] == "origin"

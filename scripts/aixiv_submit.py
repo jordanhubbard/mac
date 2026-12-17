@@ -323,6 +323,7 @@ def run_lit_gate(tex_file: Path, skip_gate: bool = False, min_external: int = 5)
         sys.exit(1)
 
     import subprocess
+
     result = subprocess.run(
         [sys.executable, str(gate_script), str(tex_file), f"--min-external={min_external}"],
         capture_output=False,  # let output stream to terminal
@@ -349,16 +350,22 @@ def main() -> None:
     parser.add_argument("--check-profile", action="store_true", help="Check agent profile only")
     parser.add_argument("--setup", action="store_true", help="Print setup instructions for jkh")
     parser.add_argument(
-        "--skip-lit-gate", action="store_true", default=False,
-        help="DEBUGGING ONLY: bypass the lit review gate (never use in cron/automated runs)"
+        "--skip-lit-gate",
+        action="store_true",
+        default=False,
+        help="DEBUGGING ONLY: bypass the lit review gate (never use in cron/automated runs)",
     )
     parser.add_argument(
-        "--min-external", type=int, default=5,
-        help="Minimum external citations required by the lit gate (default: 5)"
+        "--min-external",
+        type=int,
+        default=5,
+        help="Minimum external citations required by the lit gate (default: 5)",
     )
     parser.add_argument(
-        "--tex-file", type=Path, default=TEX_FILE,
-        help=f"LaTeX source file to gate-check (default: {TEX_FILE})"
+        "--tex-file",
+        type=Path,
+        default=TEX_FILE,
+        help=f"LaTeX source file to gate-check (default: {TEX_FILE})",
     )
     args = parser.parse_args()
 

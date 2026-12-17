@@ -497,6 +497,33 @@ def test_registration_can_atomically_enter_deployment_drain():
     assert agent.resources["deployment_generation"] == "generation-1"
 
 
+def test_registration_can_atomically_enter_dispatch_hold():
+    cp = _make_cp()
+    machine = cp.register_machine("atomic-held-host")
+
+    agent = cp.register_agent(
+        machine.id,
+        "interactive-agent",
+        agent_id="agent_interactive",
+        dispatch_hold=True,
+        dispatch_hold_reason="Interactive session; do not auto-dispatch",
+    )
+    task = cp.create_task("must not reach the interactive session")
+
+    assert agent.dispatch_hold is True
+    assert agent.dispatch_hold_reason == "Interactive session; do not auto-dispatch"
+    assert agent.dispatch_hold_at is not None
+    assert cp._agent_availability_for_task(agent, task) == (False, "agent_dispatch_held")
+
+
+def test_held_registration_requires_reason():
+    cp = _make_cp()
+    machine = cp.register_machine("invalid-held-host")
+
+    with pytest.raises(ValidationError, match="requires a dispatch hold reason"):
+        cp.register_agent(machine.id, "invalid-held-agent", dispatch_hold=True)
+
+
 def test_registration_rejects_non_barrier_status_override():
     cp = _make_cp()
     machine = cp.register_machine("invalid-registration-status-host")

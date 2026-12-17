@@ -82,8 +82,11 @@ Before writing an atom:
 
 ```python
 from mac.reasoning_atoms import (
-    make_atom, validate_atom, publication_criterion,
-    write_atom_to_qdrant, backfill_next_focus,
+    make_atom,
+    validate_atom,
+    publication_criterion,
+    write_atom_to_qdrant,
+    backfill_next_focus,
 )
 
 # Create
@@ -104,8 +107,11 @@ validate_atom(atom)
 decision = publication_criterion(atom, peers=[], embed_fn=None)
 print(decision.should_publish, decision.reason)
 
+
 # Write to Qdrant (requires embed_fn returning 2048-dim vector)
 def my_embed(text: str) -> list[float]: ...
+
+
 pid = write_atom_to_qdrant(atom, embed_fn=my_embed)
 
 # Backfill schema_version + next_focus on existing v1 atoms

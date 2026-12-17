@@ -77,7 +77,7 @@ history, the existing branch/PR, and the current canonical revision.
 | Repository tests fail | Read the full failed gate output. Correct the existing work in an isolated checkout and rerun the repository gate. | Passing results identify the revised evidence; no push from a failed gate. |
 | Task asks a question | Use `mac task edit <id>` to read and answer the pending question. Check the answer disposition before resuming. | Answer and resulting state are durable in task history. |
 | Canonical branch conflicts | The land loop sends the task back to its worker with a `rebase_onto_tip` directive (at most twice, then it blocks). Inspect the directive and the publication failure; for a blocked task, rebase the branch and re-drive the task. Verify that the PR head matches the current reviewed branch; preserve superseded evidence. | Fresh evidence is verified against the current base, required behaviors survive integration, and the original request is separately accepted. Stale approval cannot land the old result. |
-| Work must stop | Use `mac task stop <id> --reason-file stop.txt`. If abort fails, inspect the reported error before claiming the process stopped. | Hub confirms the stop and records the transition. |
+| Work must stop | Use `mac task stop <id> --reason "Operator requested stop"`. If abort fails, inspect the reported error before claiming the process stopped. | Hub confirms the stop and records the transition. |
 
 These are recovery procedures, not claims that all live fault scenarios have
 already passed. The repository's HTTP/process, lease, input-state, and land-loop

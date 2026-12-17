@@ -56,7 +56,11 @@ def _parked_on_board_question(cp: ControlPlane):
     _, lease = cp.claim_task(task.id, "agent_alpha")
     cp.start_task(task.id, "agent_alpha", lease_id=lease.id)
     question = cp.post_task_message(
-        task.id, author_kind="agent", author="agent_alpha", kind="question", body="Which region?",
+        task.id,
+        author_kind="agent",
+        author="agent_alpha",
+        kind="question",
+        body="Which region?",
         metadata={"blocking": True},
     )
     cp.transition_task(
@@ -75,11 +79,19 @@ def test_a_chat_reply_answers_the_parked_question_once_and_resumes_the_task():
     note = _question_note(cp, task.id)
 
     result = cp.relay_question_reply(
-        note, body="eu", author="Pat (slack:U1)", ref="slack:T/C/1.1", source="slack",
+        note,
+        body="eu",
+        author="Pat (slack:U1)",
+        ref="slack:T/C/1.1",
+        source="slack",
         relayed_by="agent_relay",
     )
     again = cp.relay_question_reply(
-        note, body="eu", author="Pat (slack:U1)", ref="slack:T/C/1.1", source="slack",
+        note,
+        body="eu",
+        author="Pat (slack:U1)",
+        ref="slack:T/C/1.1",
+        source="slack",
         relayed_by="agent_relay",
     )
 
@@ -106,7 +118,11 @@ def test_a_later_reply_to_an_answered_question_is_kept_as_a_message():
         note, body="us", author="Pat", ref="slack:T/C/1", source="slack", relayed_by="agent_relay"
     )
     second = cp.relay_question_reply(
-        note, body="actually eu", author="Sam", ref="slack:T/C/2", source="slack",
+        note,
+        body="actually eu",
+        author="Sam",
+        ref="slack:T/C/2",
+        source="slack",
         relayed_by="agent_relay",
     )
 
@@ -180,7 +196,9 @@ def test_only_the_agent_that_delivered_a_question_may_relay_replies_to_it():
     refused = client.post(
         "/notifications/%s/replies" % note, json=reply, headers={"Authorization": "Bearer other"}
     )
-    peek = client.get("/notifications/%s/question" % note, headers={"Authorization": "Bearer other"})
+    peek = client.get(
+        "/notifications/%s/question" % note, headers={"Authorization": "Bearer other"}
+    )
     accepted = client.post(
         "/notifications/%s/replies" % note, json=reply, headers={"Authorization": "Bearer relay"}
     )
@@ -208,7 +226,9 @@ class _FakeSlack:
 
             def chat_postMessage(self, channel: str, text: str, thread_ts: Optional[str] = None):
                 ts = "100.%d" % (len(slack.posted) + 1)
-                slack.posted.append({"channel": channel, "text": text, "thread_ts": thread_ts, "ts": ts})
+                slack.posted.append(
+                    {"channel": channel, "text": text, "thread_ts": thread_ts, "ts": ts}
+                )
                 return {"ok": True, "ts": ts}
 
             def conversations_replies(self, channel: str, ts: str, limit: int = 100):
@@ -216,7 +236,9 @@ class _FakeSlack:
 
             def conversations_history(self, channel: str, oldest: str, limit: int = 200):
                 own = [{"ts": p["ts"], "bot_id": "B0", "text": p["text"]} for p in slack.posted]
-                newest_first = sorted(own + slack.channel, key=lambda m: float(m["ts"]), reverse=True)
+                newest_first = sorted(
+                    own + slack.channel, key=lambda m: float(m["ts"]), reverse=True
+                )
                 return {"messages": [m for m in newest_first if float(m["ts"]) >= float(oldest)]}
 
             def users_info(self, user: str):
@@ -269,7 +291,9 @@ def test_the_worker_relays_a_slack_thread_reply_and_stops_watching(tmp_path: Pat
     worker._process_control_messages()
     assert len(slack.posted) == 1
     parent = slack.posted[0]
-    assert parent["channel"] == "C1" and parent["text"].startswith("*Q1* Answer needed: Pick a region")
+    assert parent["channel"] == "C1" and parent["text"].startswith(
+        "*Q1* Answer needed: Pick a region"
+    )
     assert "post `Q1 <your answer>` in this channel" in parent["text"]
     # The CLI command that answers it is left out: in Slack it invites Hermes
     # to answer for the person.
@@ -358,7 +382,9 @@ def test_a_channel_message_starting_with_the_code_answers_the_question(tmp_path:
     codes = sorted(e["code"] for e in worker._load_chat_questions())
     assert codes == ["Q1", "Q2"]
     second_code = next(
-        e["code"] for e in worker._load_chat_questions() if e["notification_id"] == _question_note(cp, second.id)
+        e["code"]
+        for e in worker._load_chat_questions()
+        if e["notification_id"] == _question_note(cp, second.id)
     )
 
     slack.channel = [
@@ -375,4 +401,6 @@ def test_a_channel_message_starting_with_the_code_answers_the_question(tmp_path:
     assert cp.get_task(first.id).state == TaskState.NEEDS_INPUT.value
     receipt = slack.posted[-1]
     assert receipt["thread_ts"] == "300.3" and "Recorded as the answer" in receipt["text"]
-    assert [e["notification_id"] for e in worker._load_chat_questions()] == [_question_note(cp, first.id)]
+    assert [e["notification_id"] for e in worker._load_chat_questions()] == [
+        _question_note(cp, first.id)
+    ]

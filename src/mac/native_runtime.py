@@ -161,7 +161,8 @@ def install(source: Path, venv: Path, snapshot: Path, footprint: Path, uv: str) 
         if footprint.exists():
             local = json.loads(footprint.read_text())
             merged = {**recorded, **local}
-            for manager in ("pip", "npm"):
+            merged.pop("npm", None)  # legacy: mac no longer tracks npm tools
+            for manager in ("pip",):
                 entries = {}
                 for record in (recorded, local):
                     for entry in record.get(manager, []):

@@ -322,6 +322,40 @@ def test_gripe_custom_source(db):
     assert "source:human" in tags
 
 
+def test_gripe_has_gripe_base_tag(db):
+    """gripe() must include 'gripe' in base tags per task_8ff0551311b."""
+    mg.gripe("Missing gripe tag", db_path=db)
+    con = sqlite3.connect(str(db))
+    row = con.execute("SELECT tags FROM nodes LIMIT 1").fetchone()
+    con.close()
+    tags = json.loads(row[0])
+    assert "gripe" in tags
+
+
+def test_gripe_user_supplied_tags_merged(db):
+    """Extra tags are merged into base tags without duplication."""
+    mg.gripe("Slow FTS search", tags=["performance", "fts"], db_path=db)
+    con = sqlite3.connect(str(db))
+    row = con.execute("SELECT tags FROM nodes LIMIT 1").fetchone()
+    con.close()
+    tags = json.loads(row[0])
+    assert "gripe" in tags
+    assert "feedback" in tags
+    assert "performance" in tags
+    assert "fts" in tags
+
+
+def test_gripe_no_duplicate_tags(db):
+    """Supplying a tag that's already in base set doesn't duplicate it."""
+    mg.gripe("Duplicate tag test", tags=["feedback", "open"], db_path=db)
+    con = sqlite3.connect(str(db))
+    row = con.execute("SELECT tags FROM nodes LIMIT 1").fetchone()
+    con.close()
+    tags = json.loads(row[0])
+    assert tags.count("feedback") == 1
+    assert tags.count("open") == 1
+
+
 # ── Embeddings ────────────────────────────────────────────────────────────────
 
 

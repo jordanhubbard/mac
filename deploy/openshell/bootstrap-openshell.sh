@@ -1678,7 +1678,10 @@ sudo tee /usr/local/sbin/mac-openshell-firewall.sh >/dev/null <<'EOF'
 set -euo pipefail
 chain=MAC_OPENSH_GW
 bridge_iface=__OPENSH_BRIDGE_IFACE__
-ip link show "$bridge_iface" >/dev/null
+# Docker may remove/recreate the bridge before this boot-time service runs.
+# Its absence must remove bridge access, never prevent installing the deny rule.
+bridge_present=0
+if ip link show "$bridge_iface" >/dev/null 2>&1; then bridge_present=1; fi
 configured=0
 for ipt in iptables ip6tables; do
   command -v "$ipt" >/dev/null || continue
@@ -1686,12 +1689,12 @@ for ipt in iptables ip6tables; do
   "$ipt" -N "$chain" 2>/dev/null || true
   "$ipt" -F "$chain"
   "$ipt" -A "$chain" -i lo -j RETURN
-  "$ipt" -A "$chain" -i "$bridge_iface" -j RETURN
+  if [ "$bridge_present" -eq 1 ]; then "$ipt" -A "$chain" -i "$bridge_iface" -j RETURN; fi
   "$ipt" -A "$chain" -j DROP
   "$ipt" -C INPUT -p tcp --dport 17670 -j "$chain" 2>/dev/null \
     || "$ipt" -I INPUT 1 -p tcp --dport 17670 -j "$chain"
   "$ipt" -C "$chain" -i lo -j RETURN
-  "$ipt" -C "$chain" -i "$bridge_iface" -j RETURN
+  if [ "$bridge_present" -eq 1 ]; then "$ipt" -C "$chain" -i "$bridge_iface" -j RETURN; fi
   "$ipt" -C "$chain" -j DROP
   "$ipt" -C INPUT -p tcp --dport 17670 -j "$chain"
 done

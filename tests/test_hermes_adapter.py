@@ -161,6 +161,12 @@ def test_hermes_adapter_registers_identity_and_creates_sanitized_task():
 
     work_context = adapter.work_context(registration["hermes_instance"]["id"])
     assert work_context["schema"] == "mac.hermes_work_context.v1"
+    admission = work_context["worker_admission"]
+    assert admission["contract"] == "webmux-worker-queue/v1"
+    assert admission["intent_ingress"] == "registered_persona_task"
+    assert admission["executor_command"] == "mac admin worker-slot"
+    assert any("not permission" in item for item in admission["instructions"])
+    assert any("fail closed" in item for item in admission["instructions"])
     assert work_context["projects"][0]["project"] == "deploy"
     assert work_context["tasks"][0]["id"] == task["id"]
     assert (
@@ -1326,3 +1332,33 @@ def test_mac_hermes_cli_exposes_firecrawl_web_research_commands(monkeypatch, cap
         ),
         ("http://firecrawl:3002", "GET", "/v2/crawl/crawl_1", None),
     ]
+
+
+@pytest.mark.parametrize("flag", ["record_only", "no_dispatch"])
+def test_work_context_excludes_held_intents_from_active_api_view(flag):
+    cp = ControlPlane.in_memory()
+    client = TestClient(create_app(control_plane=cp))
+    adapter = HermesMacAdapter(MacApiClient("http://testserver", transport=api_transport(client)))
+    registration = adapter.register_identity(
+        "intent-test", "Worker", "worker", "hermes://worker/SOUL.md", "hermes://worker/memory"
+    )
+    instance_id = registration["hermes_instance"]["id"]
+    held = adapter.create_task_from_conversation(
+        instance_id,
+        ConversationTaskInput(
+            title="Held intent", summary="Provenance only", metadata={flag: True}
+        ),
+    )
+    work = adapter.create_task_from_conversation(
+        instance_id, ConversationTaskInput(title="Executable work", summary="Ready work")
+    )
+    full = adapter.work_context(instance_id)
+    held_projection = next(task for task in full["tasks"] if task["id"] == held["id"])
+    assert held_projection["actionable"] is False
+    assert held_projection["non_actionable_reasons"] == [flag]
+    active = adapter.work_context(instance_id, include_completed=False, task_limit=1)
+    assert [task["id"] for task in active["tasks"]] == [work["id"]]
+    assert active["task_count"] == 1
+    assert active["task_truncated"] is False
+    proof = cp.hermes_runtime_proof(instance_id)
+    assert proof["evidence"]["live_alignment"]["tasks"]["ids_ready"] is True

@@ -82,7 +82,9 @@ def test_the_same_report_filed_twice_notifies_people_once():
 def test_two_reporters_sharing_a_key_notify_once():
     cp = _plane()
     one = cp.file_human_report("ruleset added", reporter="agent_alpha", key="repo-admin:a/b:1")
-    two = cp.file_human_report("ruleset added (seen too)", reporter="agent_beta", key="repo-admin:a/b:1")
+    two = cp.file_human_report(
+        "ruleset added (seen too)", reporter="agent_beta", key="repo-admin:a/b:1"
+    )
     assert two["status"] == "duplicate" and two["notification_id"] == one["notification_id"]
     assert len(_reports(cp)) == 1
 
@@ -121,7 +123,9 @@ def test_a_report_still_reaches_people_after_the_task_fails():
         body="deleted the stale release branch",
         metadata={"undo": "git push origin <sha>:refs/heads/release"},
     )
-    cp.close_task(task.id, "cancelled", "operator", {"reason": "gave up", "disposition": "not_applicable"})
+    cp.close_task(
+        task.id, "cancelled", "operator", {"reason": "gave up", "disposition": "not_applicable"}
+    )
 
     (note,) = _reports(cp)
     assert note.status == "pending"
@@ -222,7 +226,10 @@ def test_agents_and_reviewers_are_told_the_rule():
 def test_the_board_command_files_a_report(tmp_path, monkeypatch):
     monkeypatch.setenv("MAC_AGENT_STATE_DIR", str(tmp_path / "state"))
     hub = FakeHub()
-    assert hooks.board_main(["report", "changed branch protection", "--undo", "re-enable it"], hub) == 0
+    assert (
+        hooks.board_main(["report", "changed branch protection", "--undo", "re-enable it"], hub)
+        == 0
+    )
     assert hooks.board_main(["report", "it force-pushed", "--about-agent", "agent_beta"], hub) == 0
     assert hub.posts[0] == {
         "kind": "report",
@@ -355,7 +362,12 @@ def test_snapshot_and_diff_report_what_a_person_cares_about():
         "": {"default_branch": "main", "allow_squash_merge": True, "pushed_at": "t1"},
         "/rulesets?includes_parents=false&per_page=100": [],
         "/hooks?per_page=100": [
-            {"id": 7, "active": True, "events": ["push"], "config": {"url": "https://ci", "secret": "********"}}
+            {
+                "id": 7,
+                "active": True,
+                "events": ["push"],
+                "config": {"url": "https://ci", "secret": "********"},
+            }
         ],
     }
     before = repo_admin_watch.snapshot(
@@ -364,7 +376,12 @@ def test_snapshot_and_diff_report_what_a_person_cares_about():
     changed = dict(base)
     changed[""] = {"default_branch": "main", "allow_squash_merge": False, "pushed_at": "t2"}
     changed["/rulesets?includes_parents=false&per_page=100"] = [{"id": 5}]
-    changed["/rulesets/5"] = {"name": "required-ci", "enforcement": "active", "rules": [], "updated_at": "x"}
+    changed["/rulesets/5"] = {
+        "name": "required-ci",
+        "enforcement": "active",
+        "rules": [],
+        "updated_at": "x",
+    }
     after = repo_admin_watch.snapshot(
         "https://github.com/acme/widgets.git", token="t", get_json=_fake_github(changed)
     )

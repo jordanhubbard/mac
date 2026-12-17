@@ -54,9 +54,6 @@ class FakeWorker:
     def ensure_pip(self, specs, **kwargs):
         return {"ok": self.install_ok, "specs": specs, **kwargs}
 
-    def ensure_npm(self, packages, **kwargs):
-        return {"ok": self.install_ok, "packages": packages, **kwargs}
-
     def dry_run_claim(self):
         return {"task": "candidate"}
 
@@ -176,8 +173,6 @@ def test_worker_main_self_install_modes(worker_main, capsys, ok, expected):
                 "agent_test",
                 "--install-pip",
                 "ruff",
-                "--install-npm",
-                "typescript",
                 "--install-index-url",
                 "https://packages.example/simple",
                 "--install-reason",
@@ -187,7 +182,13 @@ def test_worker_main_self_install_modes(worker_main, capsys, ok, expected):
         == expected
     )
     payload = json.loads(capsys.readouterr().out)
-    assert set(payload["results"]) == {"pip", "npm"}
+    assert set(payload["results"]) == {"pip"}
+
+
+def test_worker_main_has_no_npm_self_install(worker_main):
+    """mac does not own third-party tools; --install-npm must not exist."""
+    with pytest.raises(SystemExit):
+        worker.main(["--agent-id", "agent_test", "--install-npm", "typescript"])
 
 
 def test_worker_main_never_rotates_missing_or_invalid_attestation_keys(worker_main, monkeypatch):

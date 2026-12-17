@@ -198,6 +198,7 @@ COMMAND_GROUPS: Tuple[Tuple[str, Tuple[Tuple[str, str], ...]], ...] = (
             ("cli-session", "auto-join this CLI session to the AgentBus (ADR 0032 auto-trigger)"),
             ("sandbox-image", "the sandbox IMAGE: its bill of materials"),
             ("runtime", "runtime images and environment definitions"),
+            ("worker-slot", "FIFO admission to shared heavy-worker capacity"),
             ("secret", "secret storage, rotation and access audit"),
             ("database", "control-plane database maintenance"),
             ("migrate", "schema and data migrations"),
@@ -755,11 +756,8 @@ def _top_level_help_text(action: argparse._SubParsersAction, *, show_all: bool =
             "%d administrative commands live under `mac admin` "
             "(`mac admin help` lists them)." % _admin_command_count(action)
         )
-        lines.append(
-            "They moved: `mac fleet ...` is now `mac admin fleet ...`, and the "
-            "old spelling says so."
-        )
         lines.append("")
+        lines.append("An old spelling reports its replacement under `mac admin`.")
         lines.append("Run `mac help --all` to see every command in one list.")
         return "\n".join(lines)
 

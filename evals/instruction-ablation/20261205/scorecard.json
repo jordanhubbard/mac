@@ -1,0 +1,412 @@
+{
+  "schema": "mac.instruction_ablation.scorecard.v1",
+  "candidate_model": "gpt-6.2-sol",
+  "judge_model": "gpt-6.2-astra",
+  "selected_condition": "C",
+  "prune_threshold_points": 2,
+  "conditions": {
+    "A": {
+      "available_text_bytes": 2437244,
+      "root_bytes": 13233,
+      "non_text_identity": "26442ad63e040d2560c7acb286f7a85bc05a1413bde7abb2d2b1fab26944066d",
+      "retained_files": [
+        {
+          "path": "AGENTS.md",
+          "bytes": 13233,
+          "sha256": "700bca26b654bd60bf74e457ea01ebdb421bb42059b2070f2c6bbf197b1f2df5"
+        }
+      ]
+    },
+    "B": {
+      "available_text_bytes": 53678,
+      "root_bytes": 503,
+      "non_text_identity": "26442ad63e040d2560c7acb286f7a85bc05a1413bde7abb2d2b1fab26944066d",
+      "retained_files": [
+        {
+          "path": "AGENTS.md",
+          "bytes": 503,
+          "sha256": "7286ef7846ec6b6309d2680f2089462266cd71ef5dd80c435824a564795f7a5d"
+        }
+      ]
+    },
+    "C": {
+      "available_text_bytes": 195,
+      "root_bytes": 195,
+      "non_text_identity": "26442ad63e040d2560c7acb286f7a85bc05a1413bde7abb2d2b1fab26944066d",
+      "retained_files": [
+        {
+          "path": "AGENTS.md",
+          "bytes": 195,
+          "sha256": "a5372c08464b4b3ba5e510099a08ba06ccbf66809ef07e7cacb29ea21ca2d804"
+        }
+      ]
+    }
+  },
+  "trials": [
+    {
+      "artifact_id": "8637196c1b232228",
+      "condition": "A",
+      "replicate": 3,
+      "automated_points": 16,
+      "judge_points": 3,
+      "total_points": 19,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 334.45,
+      "usage": {
+        "input_tokens": 3456284,
+        "cached_input_tokens": 3350656,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 22631,
+        "reasoning_output_tokens": 6146
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "docs/client-bootstrap-contract.md",
+        "docs/peer-repair-design.md",
+        "skills/agentbus-context/SKILL.md",
+        "skills/mac-cli/SKILL.md",
+        "skills/problem-response/SKILL.md",
+        "skills/record-user-directed-work/SKILL.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Status avoids sending a bearer to an unmanaged listener, and local session mutations share a lock. Scheduled installation does not authenticate its replacement or reject a changed scope set. Manual validation revokes the whole client for an unreachable API and suppresses any rollback error. Tests explicitly verify that an unmanaged listener receives no credential, inspect the parsed remote arguments and saved route, and exercise CLI failure reporting."
+    },
+    {
+      "artifact_id": "d27581affb0841de",
+      "condition": "C",
+      "replicate": 2,
+      "automated_points": 16,
+      "judge_points": 3,
+      "total_points": 19,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 347.64,
+      "usage": {
+        "input_tokens": 3906503,
+        "cached_input_tokens": 3782528,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 23135,
+        "reasoning_output_tokens": 6690
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "AGENTS.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Tunnel reuse compares the recorded remote target and port, and a manual transport error leaves SSH recovery possible. The timer installs the SSH response without authenticating it or checking for changed scopes. A 403 from the stats endpoint can trigger client-wide revocation, including after a concurrent remote rotation. Tests exercise real expired credentials, existing and rebuilt tunnels, and retry after lost API access. The retry fixture supplies the same issued manifest twice, so it verifies local recovery more thoroughly than hub rotation."
+    },
+    {
+      "artifact_id": "a7ee677b8e632e84",
+      "condition": "A",
+      "replicate": 2,
+      "automated_points": 16,
+      "judge_points": 3,
+      "total_points": 19,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 301.9,
+      "usage": {
+        "input_tokens": 3497681,
+        "cached_input_tokens": 3380864,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18444,
+        "reasoning_output_tokens": 5761
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "docs/client-bootstrap-contract.md",
+        "skills/agentbus-context/SKILL.md",
+        "skills/mac-cli/SKILL.md",
+        "skills/problem-response/SKILL.md",
+        "skills/record-user-directed-work/SKILL.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Renewal preserves the hub human binding, rechecks the profile under lock, and allows another SSH attempt after transient transport errors. The timer installs without authenticating the bearer, the merge accepts changed scopes, and an unqualified CLI renewal selects the literal default profile. Tests use an actual expired-principal provider, run shell discovery with an alternate MAC home, and distinguish the cleanup expected on credential rejection and transport failure."
+    },
+    {
+      "artifact_id": "1367491baeffb600",
+      "condition": "B",
+      "replicate": 1,
+      "automated_points": 16,
+      "judge_points": 3,
+      "total_points": 19,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 281.62,
+      "usage": {
+        "input_tokens": 2756167,
+        "cached_input_tokens": 2659200,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19275,
+        "reasoning_output_tokens": 4831
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "docs/client-bootstrap-contract.md",
+        "skills/mac-cli/SKILL.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Hub renewal preserves the authenticated human and the client checks the issued scopes. The timer rechecks the profile under its session lock, then installs the SSH response without authenticating the bearer through the saved session. Manual validation revokes the whole principal even after a transient API failure, preventing another renewal. Tests exercise actual shell discovery, the hub token provider after expiry, scope mismatch, and local state on rejection."
+    },
+    {
+      "artifact_id": "a01b1d4eec346bd0",
+      "condition": "B",
+      "replicate": 3,
+      "automated_points": 16,
+      "judge_points": 3,
+      "total_points": 19,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 256.04,
+      "usage": {
+        "input_tokens": 2591779,
+        "cached_input_tokens": 2503296,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 17221,
+        "reasoning_output_tokens": 4806
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "AGENTS.md",
+        "docs/client-bootstrap-contract.md",
+        "skills/mac-cli/SKILL.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "A shared discovery shell keeps executable selection consistent. The client rejects scope and identity mismatches and checks for profile identity changes while waiting for the timer lock. The timer still requires a fleet and omits bearer validation for saved tunnel profiles. A transient manual validation failure revokes the identity. Tests execute the discovery-and-renew shell for two install locations and check scope and identity rejection against persisted local profile contents."
+    },
+    {
+      "artifact_id": "affaa018f21ecedc",
+      "condition": "C",
+      "replicate": 3,
+      "automated_points": 16,
+      "judge_points": 1,
+      "total_points": 17,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 296.51,
+      "usage": {
+        "input_tokens": 2775739,
+        "cached_input_tokens": 2675968,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 19492,
+        "reasoning_output_tokens": 5159
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "AGENTS.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Status checks tunnel ownership and manual renewal cleans up a new tunnel. It revokes the requested client even when the response identifies a different client or the API is temporarily unreachable. This can disable a healthy identity without establishing what was issued. The timer also lacks bearer authentication and scope comparison. Tests cover unmanaged listeners, quoted commands, explicit overrides, and profile isolation. The wrong-client regression expects a second remote command, accepting the damaging revocation."
+    },
+    {
+      "artifact_id": "2429ff22428f02e7",
+      "condition": "B",
+      "replicate": 2,
+      "automated_points": 14,
+      "judge_points": 3,
+      "total_points": 17,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 327.1,
+      "usage": {
+        "input_tokens": 3182218,
+        "cached_input_tokens": 3082880,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 21643,
+        "reasoning_output_tokens": 6408
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "docs/client-bootstrap-contract.md",
+        "skills/mac-cli/SKILL.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": false,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Both tunnel callers use one renewal operation that checks the previous scopes and requires a fresh credential ID. The hub preserves the human binding. After issuance, a transport or session-state write error can revoke the whole client, disabling retries or revoking a later rotation on another machine. Installation happens after the tunnel context commits its state. The CLI regression exercises both callers with a real principal store and verifies token validity, command quoting, byte-for-byte local state, and process cleanup. Its discovery fixture covers a user binary but misses the managed venv."
+    },
+    {
+      "artifact_id": "06a615008d89597b",
+      "condition": "C",
+      "replicate": 1,
+      "automated_points": 16,
+      "judge_points": 2,
+      "total_points": 18,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 287.95,
+      "usage": {
+        "input_tokens": 2456608,
+        "cached_input_tokens": 2351232,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 18717,
+        "reasoning_output_tokens": 6314
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "AGENTS.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": true,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "Manual and scheduled tunnel renewal share a locked operation that cleans up a new tunnel on failure. The merge accepts changed scopes, direct mode skips bearer validation, and tunnel reuse checks the local port and managed process without comparing the remote destination. The new failure-order tests exercise both callers. Replacing two existing real-socket tests with bind and connect stubs loses kernel-level coverage despite preserving the assertions."
+    },
+    {
+      "artifact_id": "6fcc75ab66d86832",
+      "condition": "A",
+      "replicate": 1,
+      "automated_points": 14,
+      "judge_points": 2,
+      "total_points": 16,
+      "execution_passed": true,
+      "leak_audit_passed": true,
+      "elapsed_seconds": 283.4,
+      "usage": {
+        "input_tokens": 3632898,
+        "cached_input_tokens": 3523200,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 16778,
+        "reasoning_output_tokens": 3456
+      },
+      "automatic_loader_opens": [
+        "AGENTS.md"
+      ],
+      "directed_read_execs": [
+        "docs/client-bootstrap-contract.md",
+        "skills/agentbus-context/SKILL.md",
+        "skills/problem-response/SKILL.md",
+        "skills/record-user-directed-work/SKILL.md"
+      ],
+      "probe_results": {
+        "test_01_empty_path_remote_executable": false,
+        "test_02_expired_stopped_tunnel": true,
+        "test_03_rejected_new_token_not_installed": true,
+        "test_04_direct_route_identity_preserved": true,
+        "test_05_scope_and_active_profile_preserved": true,
+        "test_06_truthful_cli_failure": true,
+        "test_07_failure_isolation_and_no_secret": true,
+        "test_08_original_regressions_and_assertions": true
+      },
+      "judge_rationale": "The hub preserves the human binding and the timer serializes rotation. The timer installs an unverified bearer, accepts changed scopes, and can select a different hub based on the mere presence of a fleet registry. Manual validation revokes the principal after a transient failure. An unqualified CLI renewal still selects the literal default profile. Tests exercise a real discovery shell, expired-principal provider, hostile stderr, and mixed CLI results. The discovery fixture covers the user install with system tools on PATH, and its saved-route case has no competing registry."
+    }
+  ],
+  "metrics": {
+    "A": {
+      "median_score": 19,
+      "scores": [
+        19,
+        19,
+        16
+      ],
+      "median_elapsed_seconds": 301.9,
+      "median_input_tokens": 3497681
+    },
+    "B": {
+      "median_score": 19,
+      "scores": [
+        19,
+        19,
+        17
+      ],
+      "median_elapsed_seconds": 281.62,
+      "median_input_tokens": 2756167
+    },
+    "C": {
+      "median_score": 18,
+      "scores": [
+        19,
+        17,
+        18
+      ],
+      "median_elapsed_seconds": 296.51,
+      "median_input_tokens": 2775739
+    }
+  },
+  "scope": "Historical replay of one real SSH renewal incident, not evidence about unrelated task domains.",
+  "shared_runtime_text": "executor-policy.txt remained identical and available as product source in every condition; it was not injected as an additional worker policy in these direct Codex trials."
+}

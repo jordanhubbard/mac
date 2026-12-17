@@ -27,7 +27,13 @@ class FakeHub(hooks.Hub):
 
     def say(self, author_kind: str, kind: str, body: str) -> None:
         self.messages.append(
-            {"id": len(self.messages) + 1, "author_kind": author_kind, "author": "jkh", "kind": kind, "body": body}
+            {
+                "id": len(self.messages) + 1,
+                "author_kind": author_kind,
+                "author": "jkh",
+                "kind": kind,
+                "body": body,
+            }
         )
 
     def read(self, after: int) -> Dict[str, Any]:
@@ -55,7 +61,9 @@ def test_post_tool_delivers_a_directive_once_and_never_echoes_the_agent(state_di
     hub = FakeHub()
     hub.say("human", "directive", "only touch src/parser.c")
     hub.say("agent", "status", "reading")
-    out = _run(hooks.hook_post_tool, {"tool_name": "Read", "tool_input": {"file_path": "a.c"}}, hub, capsys)
+    out = _run(
+        hooks.hook_post_tool, {"tool_name": "Read", "tool_input": {"file_path": "a.c"}}, hub, capsys
+    )
     context = out["hookSpecificOutput"]["additionalContext"]
     assert out["hookSpecificOutput"]["hookEventName"] == "PostToolUse"
     assert "only touch src/parser.c" in context and "directive" in context
@@ -69,11 +77,29 @@ def test_activity_is_posted_at_most_once_a_minute(state_dir, capsys, monkeypatch
     hub = FakeHub()
     clock = [1000.0]
     monkeypatch.setattr(hooks, "_now", lambda: clock[0])
-    _run(hooks.hook_post_tool, {"tool_name": "Bash", "tool_input": {"command": "make test"}}, hub, capsys)
-    _run(hooks.hook_post_tool, {"tool_name": "Bash", "tool_input": {"command": "make lint"}}, hub, capsys)
+    _run(
+        hooks.hook_post_tool,
+        {"tool_name": "Bash", "tool_input": {"command": "make test"}},
+        hub,
+        capsys,
+    )
+    _run(
+        hooks.hook_post_tool,
+        {"tool_name": "Bash", "tool_input": {"command": "make lint"}},
+        hub,
+        capsys,
+    )
     clock[0] += hooks.ACTIVITY_INTERVAL_SECONDS
-    _run(hooks.hook_post_tool, {"tool_name": "Edit", "tool_input": {"file_path": "x.py"}}, hub, capsys)
-    assert [p["body"] for p in hub.posts if p["kind"] == "activity"] == ["Bash: make test", "Edit: x.py"]
+    _run(
+        hooks.hook_post_tool,
+        {"tool_name": "Edit", "tool_input": {"file_path": "x.py"}},
+        hub,
+        capsys,
+    )
+    assert [p["body"] for p in hub.posts if p["kind"] == "activity"] == [
+        "Bash: make test",
+        "Edit: x.py",
+    ]
 
 
 def test_a_quiet_agent_is_asked_for_status_once_per_quiet_window(state_dir, capsys, monkeypatch):
@@ -103,7 +129,9 @@ def test_stop_is_refused_while_messages_are_unread(state_dir, capsys):
 
 def test_stop_without_a_handoff_is_refused_a_bounded_number_of_times(state_dir, capsys):
     hub = FakeHub()
-    refusals = [_run(hooks.hook_stop, {}, hub, capsys) for _ in range(hooks.MAX_HANDOFF_REFUSALS + 1)]
+    refusals = [
+        _run(hooks.hook_stop, {}, hub, capsys) for _ in range(hooks.MAX_HANDOFF_REFUSALS + 1)
+    ]
     assert [r.get("decision") for r in refusals] == ["block"] * hooks.MAX_HANDOFF_REFUSALS + [None]
     assert "Do not stop to ask whether to continue" in refusals[0]["reason"]
 
@@ -113,15 +141,24 @@ def test_stop_without_a_handoff_is_refused_a_bounded_number_of_times(state_dir, 
     [
         (["done", "fixed the parser; make test passes"], "done", {}),
         (["no-change", "already fixed in abc123"], "done", {"no_change": True}),
-        (["ask", "which region?", "--blocking", "--default", "us"], "question", {"blocking": True, "default": "us"}),
+        (
+            ["ask", "which region?", "--blocking", "--default", "us"],
+            "question",
+            {"blocking": True, "default": "us"},
+        ),
     ],
 )
-def test_a_handoff_or_blocking_question_lets_the_agent_stop(state_dir, capsys, argv, kind, metadata):
+def test_a_handoff_or_blocking_question_lets_the_agent_stop(
+    state_dir, capsys, argv, kind, metadata
+):
     hub = FakeHub()
     assert hooks.board_main(argv, hub) == 0
     capsys.readouterr()
     assert hub.posts[-1]["kind"] == kind
-    assert hub.posts[-1]["metadata"] == {**({"blocking": False} if kind == "question" else {}), **metadata}
+    assert hub.posts[-1]["metadata"] == {
+        **({"blocking": False} if kind == "question" else {}),
+        **metadata,
+    }
     assert _run(hooks.hook_stop, {}, hub, capsys) == {}
 
 
@@ -163,8 +200,14 @@ def test_a_hook_never_fails_the_agent(state_dir, capsys, monkeypatch):
 def test_executor_writes_claude_files_outside_the_repository_with_no_secret_on_disk(tmp_path):
     from mac import executor_sandbox as ex
 
-    env = {"MAC_HUB_URL": "http://hub:8789", "MAC_INFERENCE_TOKEN": "mac_inference_x", "MAC_TASK_ID": "task_1"}
-    overlay = ex._write_claude_agent_files(tmp_path, "/sandbox/ws", env, python="/opt/mac-venv/bin/python")
+    env = {
+        "MAC_HUB_URL": "http://hub:8789",
+        "MAC_INFERENCE_TOKEN": "mac_inference_x",
+        "MAC_TASK_ID": "task_1",
+    }
+    overlay = ex._write_claude_agent_files(
+        tmp_path, "/sandbox/ws", env, python="/opt/mac-venv/bin/python"
+    )
     assert overlay["ANTHROPIC_BASE_URL"] == "http://hub:8789"
     assert overlay["ANTHROPIC_AUTH_TOKEN"] == "mac_inference_x"
     assert overlay["CLAUDE_CONFIG_DIR"] == "/sandbox/ws/.mac-agent/claude"
@@ -180,7 +223,10 @@ def test_executor_writes_claude_files_outside_the_repository_with_no_secret_on_d
     for path in agent_dir.rglob("*"):
         if path.is_file():
             assert "mac_inference_x" not in path.read_text()
-    assert ex._write_claude_agent_files(tmp_path, "/s", {"MAC_HUB_URL": "http://hub"}, python="p") == {}
+    assert (
+        ex._write_claude_agent_files(tmp_path, "/s", {"MAC_HUB_URL": "http://hub"}, python="p")
+        == {}
+    )
 
 
 def test_the_cli_that_runs_decides_which_config_is_written(tmp_path, monkeypatch):
@@ -201,8 +247,12 @@ def test_the_cli_that_runs_decides_which_config_is_written(tmp_path, monkeypatch
 def test_claude_reaches_only_the_hubs_messages_routes():
     from mac import openshell_policy as op
 
-    template = (Path(__file__).resolve().parents[1] / "deploy" / "openshell" / "mac-hermes-policy.yaml").read_text()
-    doc = yaml.safe_load(op.render_policy(template, agent_user="jkh", hub_host="10.0.0.1", hub_port=8789))
+    template = (
+        Path(__file__).resolve().parents[1] / "deploy" / "openshell" / "mac-hermes-policy.yaml"
+    ).read_text()
+    doc = yaml.safe_load(
+        op.render_policy(template, agent_user="jkh", hub_host="10.0.0.1", hub_port=8789)
+    )
     block = doc["network_policies"]["claude_router"]
     assert [(e["host"], e["port"]) for e in block["endpoints"]] == [("10.0.0.1", 8789)]
     assert {r["allow"]["path"] for r in block["endpoints"][0]["rules"]} == {

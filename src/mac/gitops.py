@@ -32,6 +32,9 @@ class PullRequestResult:
     url: str
     state: str
     reused: bool = False
+    head: str = ""
+    head_sha: str = ""
+    base: str = ""
 
 
 @dataclass
@@ -1044,6 +1047,7 @@ def open_pull_request(
     body: Optional[str] = None,
     github_token: Optional[str] = None,
     gitea_token: Optional[str] = None,
+    expected_head_sha: str = "",
 ) -> PullRequestResult:
     """Open a PR/MR on github.com or a self-hosted gitea.
 
@@ -1084,6 +1088,21 @@ def open_pull_request(
     if task_id:
         existing = _find_existing_task_pr(api_base, headers, owner, repo, host_kind, task_id, base)
         if existing is not None:
+            if existing.head != head:
+                raise RuntimeError(
+                    "task %s already has an open PR on head %s, not %s"
+                    % (task_id, existing.head or "<unknown>", head)
+                )
+            if expected_head_sha and existing.head_sha != expected_head_sha:
+                raise RuntimeError(
+                    "task %s PR head %s is at %s, not verified candidate %s"
+                    % (
+                        task_id,
+                        head,
+                        (existing.head_sha or "<unknown>")[:12],
+                        expected_head_sha[:12],
+                    )
+                )
             return existing
 
     create_url = "%s/repos/%s/%s/pulls" % (api_base, owner, repo)
@@ -1108,6 +1127,9 @@ def open_pull_request(
         number=int(pr.get("number") or 0),
         url=str(pr.get("html_url") or pr.get("url") or ""),
         state=str(pr.get("state") or "open"),
+        head=head,
+        head_sha=expected_head_sha,
+        base=base,
     )
 
 
@@ -1182,14 +1204,18 @@ def _find_existing_task_pr(
         pr_base = (pr.get("base") or {}).get("ref") if isinstance(pr.get("base"), dict) else None
         if pr_base and pr_base != base:
             continue
-        if task_id not in "%s\n%s" % (pr.get("title") or "", pr.get("body") or ""):
+        if _mac_task_id(str(pr.get("title") or ""), str(pr.get("body") or "")) != task_id:
             continue
+        pr_head = pr.get("head") if isinstance(pr.get("head"), dict) else {}
         return PullRequestResult(
             host=host_kind,
             number=int(pr.get("number") or 0),
             url=str(pr.get("html_url") or pr.get("url") or ""),
             state=str(pr.get("state") or "open"),
             reused=True,
+            head=str((pr_head or {}).get("ref") or ""),
+            head_sha=str((pr_head or {}).get("sha") or ""),
+            base=str(pr_base or base),
         )
     return None
 
@@ -1860,6 +1886,7 @@ def pull_request_state(
             "head_ref": "",
         }
     head = pr.get("head") if isinstance(pr.get("head"), dict) else {}
+    base = pr.get("base") if isinstance(pr.get("base"), dict) else {}
     return {
         "known": True,
         "merged": bool(pr.get("merged") or pr.get("merged_at")),
@@ -1867,6 +1894,7 @@ def pull_request_state(
         "state": str(pr.get("state") or ""),
         "head_sha": str((head or {}).get("sha") or "").strip(),
         "head_ref": str((head or {}).get("ref") or "").strip(),
+        "base_ref": str((base or {}).get("ref") or "").strip(),
         # The task that owns this pull request, from the marker every
         # MAC-authored PR body carries ("" for a PR MAC did not open).
         "task_id": _mac_task_id(str(pr.get("title") or ""), str(pr.get("body") or "")),
@@ -2092,6 +2120,7 @@ def open_pull_request_for_target(
             base=base,
             title=title,
             body=body,
+            expected_head_sha=str(getattr(target, "task_head_sha", "") or ""),
             **({"github_token": token} if token and forge == "github" else {}),
             **({"gitea_token": token} if token and forge == "gitea" else {}),
         )
@@ -2104,6 +2133,29 @@ def open_pull_request_for_target(
             "base": base,
             "head": head,
             "reason": _scrub_secret(str(exc), token or token_for_host(forge))[:400],
+        }
+    try:
+        observed = pull_request_state(
+            api_url,
+            int(pr.number),
+            **({"github_token": token} if token and forge == "github" else {}),
+            **({"gitea_token": token} if token and forge == "gitea" else {}),
+        )
+    except Exception as exc:  # noqa: BLE001 - reported without credential
+        observed = {"known": False, "error": str(exc)}
+    if (
+        not observed.get("known")
+        or observed.get("state") != "open"
+        or observed.get("head_ref") != head
+        or observed.get("head_sha") != str(getattr(target, "task_head_sha", "") or "")
+    ):
+        return {
+            "opened": False,
+            "forge": forge,
+            "base": base,
+            "head": head,
+            "number": int(pr.number),
+            "reason": "forge did not confirm the pull request at the verified publication head",
         }
     return {
         "opened": True,

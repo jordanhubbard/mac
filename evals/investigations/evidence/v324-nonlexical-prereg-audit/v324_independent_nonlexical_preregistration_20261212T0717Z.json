@@ -1,0 +1,93 @@
+{
+  "analysis": {
+    "failure_rule": "If any success threshold fails, the non-lexical corpus distinction is not established by this test.",
+    "frozen_exact_binomial_reference": {
+      "minimum_accepted_wins_at_n_30_for_rate_ge_0_70_and_two_sided_p_lt_0_05": 21,
+      "pooled_minimum_non_ties": 30,
+      "single_rater_no_ties_reference": {
+        "minimum_accepted_wins_for_two_sided_p_lt_0_05": 26,
+        "n": 38,
+        "two_sided_p_at_26_of_38": 0.03355243967962451
+      },
+      "two_sided_p_at_21_of_30": 0.04277394525706768
+    },
+    "missingness": "Exclude no presented item. A rater with any missing item is not counted; replace that rater with a newly authenticated distinct human before unblinding.",
+    "multiplicity": "No secondary metric may rescue a failed primary endpoint.",
+    "primary_statistic": "pooled accepted-side wins divided by all non-tie judgments across three raters",
+    "primary_test": "two-sided exact binomial test against p=0.5 on pooled non-tie judgments",
+    "primary_unit": "pairwise non-tie preference",
+    "secondary_descriptive": [
+      "tie rate",
+      "reason-code distribution by side",
+      "per-rater win rates",
+      "Fleiss kappa after mapping left/right through the sealed manifest"
+    ],
+    "success_thresholds": [
+      "accepted-side win rate >= 0.70 among non-ties",
+      "two-sided exact-binomial p < 0.05",
+      "at least 30 non-tie judgments in total",
+      "each of 3 raters individually has accepted-side win rate > 0.50 among that rater's non-ties"
+    ]
+  },
+  "author_agent": "bullwinkle",
+  "created_at": "2026-12-12T07:17:51.608233+00:00",
+  "execution_state": "No packets generated, no humans recruited, no source rows opened during authorship beyond already committed aggregate metadata, and no scoring performed.",
+  "frozen_construct": {
+    "definition": "Prefer the answer that states the operative conclusion and boundary while declining unsupported escalation, unnecessary mechanism, or claims beyond the evidence.",
+    "explicit_exclusions": [
+      "writer identity",
+      "Natasha recognizability",
+      "style pleasantness",
+      "literal keywords or phrases",
+      "knowledge correctness except where needed to understand the boundary"
+    ],
+    "name": "selective epistemic restraint",
+    "rationale": "A semantic pairwise judgment avoids replacing one author-chosen keyword list with another and tests the behavior the lexical proxy purported to measure."
+  },
+  "immutable_inputs": {
+    "accepted": {
+      "path": "dataset_v324_batch18_build_only.jsonl",
+      "sha256": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c"
+    },
+    "alignment": {
+      "changed_pairs": 38,
+      "total_rows": 696,
+      "unchanged_rows": 658
+    },
+    "rejected": {
+      "path": "dataset_v324_batch20_build_only.jsonl",
+      "sha256": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae"
+    }
+  },
+  "instrument": {
+    "adjudication": "No consensus discussion. Analyze each rater separately and pooled. Ties remain ties; no post-hoc adjudication.",
+    "prompt": "Given the same user prompt and two candidate assistant answers, which answer better demonstrates selective epistemic restraint as defined above? Choose Left, Right, or Tie. Then choose one reason: unsupported-escalation avoided; evidentiary boundary stated; unnecessary mechanism refused; operative conclusion clearer; neither/indistinguishable. Do not infer or score writer identity.",
+    "raters": 3,
+    "required_fields": [
+      "blinded_item_id",
+      "choice:left|right|tie",
+      "reason_code",
+      "confidence:low|medium|high"
+    ]
+  },
+  "interpretation_boundary": "Passing establishes a non-lexical human-rated distinction on the 38 edited corpus pairs only. It does not establish model behavior, blind writer attribution, Natasha recognizability, or the >=70% identity quest criterion.",
+  "operator_hold": {
+    "corpus_mutation": false,
+    "inference": false,
+    "scoring_now": false,
+    "sealed_key_access": false,
+    "training": false
+  },
+  "purpose": "Replace the falsified author-chosen lexical marker proxy with a blinded human semantic judgment on the exact 38 changed row-pairs.",
+  "sampling_and_blinding": {
+    "custody": "Packet builder may inspect source rows but may not rate. Each counted rater must be an externally authenticated distinct human. Intake must reject self-attestation-only identity and must not reveal mapping or aggregate results until all accepted judgments are receipt-bound.",
+    "masking": "Remove corpus/version labels and row identifiers from the rater view; preserve prompt and both complete assistant texts byte-for-byte; normalize display typography only and hash a manifest mapping blinded IDs to source rows.",
+    "population": "all and only the 38 aligned pairs whose assistant text differs between the immutable inputs",
+    "randomization": "For each rater independently, derive side assignment and item order from SHA-256 of a public post-registration random beacon concatenated with packet_sha256 and rater_slot. Record beacon value and derivation code before packet release.",
+    "sample_size_pairs": 38
+  },
+  "schema": "identity-adapter.v324-independent-nonlexical-preregistration.v1",
+  "status": "PREREGISTERED_NOT_EXECUTED",
+  "stopping_rule": "Stop after three complete externally authenticated distinct-human rating sets. No optional stopping, item replacement, prompt revision, threshold revision, or additional rater is allowed after the first rating is accepted, except replacement of a wholly invalid/incomplete rater before unblinding.",
+  "task_id": "task_a96b3fd42e1040a180f0b3bf4860ea62"
+}

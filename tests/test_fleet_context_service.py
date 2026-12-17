@@ -52,7 +52,9 @@ def test_linux_installs_the_units_for_this_user_and_runs_one_refresh(tmp_path, m
         "refresh": "ok",
     }
     service = (tmp_path / "mac-fleet-context.service").read_text()
-    assert "User=op" in service and "/home/op/.mac/venv/bin/mac admin fleet refresh-context" in service
+    assert (
+        "User=op" in service and "/home/op/.mac/venv/bin/mac admin fleet refresh-context" in service
+    )
     assert "__MAC_" not in service
     assert runner.calls[-4:] == [
         "sudo -n systemctl daemon-reload",
@@ -71,7 +73,10 @@ def test_linux_rerun_changes_no_units_but_still_resets_a_failed_timer(tmp_path, 
 
     assert result["units"] == "unchanged"
     assert not any(" install " in c or "daemon-reload" in c for c in runner.calls)
-    assert "sudo -n systemctl reset-failed mac-fleet-context.timer mac-fleet-context.service" in runner.calls
+    assert (
+        "sudo -n systemctl reset-failed mac-fleet-context.timer mac-fleet-context.service"
+        in runner.calls
+    )
 
 
 def test_linux_replaces_a_unit_running_the_removed_command(tmp_path, monkeypatch):
@@ -125,7 +130,7 @@ def test_darwin_replaces_the_obsolete_launcher_and_reloads_the_job(tmp_path):
     result = _darwin(tmp_path, runner)
 
     assert result == {"status": "ok", "units": "updated: launcher, plist", "refresh": "ok"}
-    assert "/mac\" admin fleet refresh-context" in launcher.read_text()
+    assert '/mac" admin fleet refresh-context' in launcher.read_text()
     assert launcher.stat().st_mode & 0o777 == 0o755
     plist = plistlib.loads((tmp_path / "LaunchAgents" / "com.mac.fleet-context.plist").read_bytes())
     assert plist["ProgramArguments"] == [str(launcher)]

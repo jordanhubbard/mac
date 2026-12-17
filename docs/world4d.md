@@ -18,13 +18,16 @@ world.patch_meta(h, {"color": "blue", "mass": 1e12})
 
 # Query
 objs = world.query_region(Vec4(-10, -10, -10, -1), Vec4(10, 10, 10, 1))
-obj  = world.get(h)
+obj = world.get(h)
 
 # Fields
-fh = world.add_field("gravity", FieldKind.scalar,
-                     origin=Vec4(-1000, -1000, -1000, -100),
-                     extent=Vec4(2000, 2000, 2000, 200),
-                     value={"g": -9.8})
+fh = world.add_field(
+    "gravity",
+    FieldKind.scalar,
+    origin=Vec4(-1000, -1000, -1000, -100),
+    extent=Vec4(2000, 2000, 2000, 200),
+    value={"g": -9.8},
+)
 fields = world.fields_at(Vec4(4, 5, 6, 1))
 
 # Real-time events (all agents see all changes)
@@ -69,21 +72,11 @@ This gives every Hermes session access to 16 world tools:
 | `hypersphere` | `radius: float` (surface only) |
 | `mesh` | `vertices: [[x,y,z,w],…]`, `faces: [[i,j,k],…]` |
 
-## Schema
+## Research schema
 
-```sql
--- agent_brain database (hub Postgres)
-world4d_objects (handle PK, name, agent, pos JSONB, shape JSONB, meta JSONB, created_at, updated_at)
-world4d_fields  (handle PK, name, agent, kind, origin JSONB, extent JSONB, value JSONB, meta JSONB, created_at, updated_at)
-```
-
-Schema applied by hub superuser. `fleet_agent` has DML (SELECT/INSERT/UPDATE/DELETE).
-To re-apply: `psql -d agent_brain -f docs/world4d_schema.sql` from the hub.
-
-## Environment
-
-- `WORLD4D_PG_URL` — full connection URL (use `~/.pgpass` to avoid embedding passwords)
-- Fleet default: `postgresql://fleet_agent@100.72.16.110:5432/agent_brain`
+The legacy research object's schema is defined in `src/mac/world4d.py`.
+The [supervised simulation runbook](operations/world4d.md) describes the
+separate external simulation store and its production-use restrictions.
 
 ## Events (LISTEN/NOTIFY)
 

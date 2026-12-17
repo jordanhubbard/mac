@@ -18,7 +18,9 @@ FIXTURE = ROOT / "tests" / "fixtures" / "soul_graph" / "ledger-sample.json"
 
 
 def _harness():
-    spec = importlib.util.spec_from_file_location("soul_graph_eval", ROOT / "scripts" / "soul-graph-eval.py")
+    spec = importlib.util.spec_from_file_location(
+        "soul_graph_eval", ROOT / "scripts" / "soul-graph-eval.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

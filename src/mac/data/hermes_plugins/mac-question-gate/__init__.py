@@ -50,7 +50,9 @@ def decide(event: Any) -> Optional[Dict[str, str]]:
         return None  # addressed to someone: their call, not ours
     ts = str(raw.get("ts") or "")
     thread_ts = str(raw.get("thread_ts") or "")
-    in_thread = bool(getattr(event, "reply_to_message_id", None)) or bool(thread_ts and thread_ts != ts)
+    in_thread = bool(getattr(event, "reply_to_message_id", None)) or bool(
+        thread_ts and thread_ts != ts
+    )
     if in_thread:
         # A first reply in a thread arrives with the thread's messages as context,
         # parent first. The worker posts questions over the Web API, so no agent

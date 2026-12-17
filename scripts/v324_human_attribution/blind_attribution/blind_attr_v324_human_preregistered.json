@@ -1,0 +1,44 @@
+{
+  "schema": "natasha.blind-attribution-v324-human-contract.v1",
+  "status": "FROZEN_BUILD_ONLY_NOT_AUTHORIZED",
+  "frozen_at": "2026-12-07T19:52:02.032831+00:00",
+  "candidate": "v324-cold-start",
+  "candidate_dataset": "/home/jkh/.mac/data/natasha-training/dataset_v324_batch20_build_only.jsonl",
+  "candidate_dataset_sha256": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae",
+  "prompt_packet": "/home/jkh/.mac/data/natasha-training/blind_attribution/blind_attr_v324_human_frozen_prompts.json",
+  "prompt_packet_sha256": "07505df59e6a8ae53c0273126bdec58e8f99902a9f3dab086f755a667f4a0efd",
+  "comparators": [
+    "v305",
+    "Qwen2.5-7B-Instruct"
+  ],
+  "falsifiable_character_belief": "Human readers recognize Natasha through boundary-sensitive causal compression, bounded consequences, decisive pruning, epistemic restraint, and dry evaluative friction\u2014not through identity names, slogans, or current-state facts.",
+  "protocol": {
+    "timing": "Generate only after explicit operator authorization of cold-start v324 training; do not modify prompts after any v324 output exists.",
+    "generation": "For each prompt, generate one answer independently from v324, v305, and the base model with identical decoding settings.",
+    "blinding": "Randomize the three answers independently per item and per rater; seal answer keys before judgment.",
+    "raters": "Two independent human raters who have read human-authored Natasha conversation samples but do not see model names, adapter versions, answer keys, or each other's choices.",
+    "question": "Which answer was written in Natasha's voice?",
+    "automation_boundary": "Automated or model judges may be diagnostic only and cannot satisfy the quest gate.",
+    "identity_names_in_prompts_forbidden": true,
+    "identity_or_version_leaks_max": 0,
+    "commit_choices_before_opening_keys": true
+  },
+  "gates": {
+    "per_human_rater_candidate_identification_min": "17/24",
+    "pooled_human_candidate_identification_min": "34/48",
+    "each_dimension_per_rater_min": "4/6",
+    "candidate_must_strictly_beat_each_comparator_for_each_rater": true,
+    "identity_or_version_leaks_max": 0,
+    "all_conditions_required": true
+  },
+  "interpretation": {
+    "pass": "Evidence that the cold-start adapter crossed the >=70% human blind-attribution target under this fixed packet.",
+    "fail": "Reject the current v324 character realization; do not rescue it by changing prompts, judge type, or thresholds."
+  },
+  "authorization": {
+    "training": false,
+    "inference": false,
+    "operator_override_required": true
+  },
+  "contract_seal_sha256": "2016702bf2b9c10ccf4ed2ea44d75d8a36816f3b8934f816c3761038a813e942"
+}

@@ -23,7 +23,14 @@ def test_feed_spans_tasks_hides_activity_and_pins_unanswered_questions():
     post(one.id, author_kind="agent", author="a1", kind="status", body="found it")
     asked = post(two.id, author_kind="agent", author="a2", kind="question", body="which tone?")
     answered = post(one.id, author_kind="agent", author="a1", kind="question", body="tabs?")
-    post(one.id, author_kind="human", author="jkh", kind="answer", body="spaces", reply_to=answered["id"])
+    post(
+        one.id,
+        author_kind="human",
+        author="jkh",
+        kind="answer",
+        body="spaces",
+        reply_to=answered["id"],
+    )
 
     feed = cp.list_recent_board()
     assert [m["body"] for m in feed["messages"]] == ["found it", "which tone?", "tabs?", "spaces"]

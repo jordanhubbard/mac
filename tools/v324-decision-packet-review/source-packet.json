@@ -1,0 +1,155 @@
+{
+  "schema": "natasha.v324-decision-first-blind-packet.v1",
+  "created_at": "2026-12-09T09:06:03.387754+00:00",
+  "sources": [
+    {
+      "path": "/home/jkh/.mac/data/natasha-training/v324_decision_first_audit.json",
+      "sha256": "2e47437e39bda37d3374f55a02ef652ae50d9ed01f36410df21f7f98a8dee689"
+    },
+    {
+      "path": "/home/jkh/.mac/data/natasha-training/v324_decision_first_manual_adjudication.json",
+      "sha256": "f2658d7c0caf99bbc4b55045d1458e8769805e54b10e6653287c38d415a7effe"
+    }
+  ],
+  "scope": "Independent semantic adjudication of first-sentence action ordering in the frozen v324 build-only corpus.",
+  "identity_boundary": "This is not speaker attribution and cannot satisfy the locked >=70% blind-human recognizability criterion.",
+  "instructions": {
+    "question": "Does the candidate first sentence itself state a concrete test, action, or ranking that answers the prompt before giving rationale or scene-setting?",
+    "labels": {
+      "PASS": "yes",
+      "FAIL": "no"
+    },
+    "rule": "Judge only the candidate first sentence against the prompt. Do not infer an action from later text or from what the writer probably intended."
+  },
+  "design": {
+    "n": 24,
+    "failure_items": 12,
+    "matched_control_items": 12,
+    "matching": "Greedy nearest first-sentence word count without replacement.",
+    "randomization_seed": 3241209,
+    "minimum_independent_raters": 3,
+    "primary_report": "majority-vote pass rate, raw agreement, and Fleiss kappa"
+  },
+  "items": [
+    {
+      "item_id": "DF-01",
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "candidate_first_sentence": "Competing explanations matter only when they risk different outcomes."
+    },
+    {
+      "item_id": "DF-02",
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nWhy is \u201cinvestigate camera calibration, robot motion, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "Swap the two cameras while freezing the robot program, fixture, and part sequence."
+    },
+    {
+      "item_id": "DF-03",
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "Freeze one cleaned dataset and evaluate the former and revised strategies against exactly that data."
+    },
+    {
+      "item_id": "DF-04",
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "At one fixed demand, take pressure readings immediately before and after the replacement valve."
+    },
+    {
+      "item_id": "DF-05",
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "Swap the two cameras while holding the fixture and robot program constant, then swap them back."
+    },
+    {
+      "item_id": "DF-06",
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nWhy should \u201cchange runner environment permanently before holding source tree or the shared evidence fixed\u201d wait?",
+      "candidate_first_sentence": "A permanent runner change presumes the environment owns a fault that has only been observed there."
+    },
+    {
+      "item_id": "DF-07",
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "On the suspect runner and a known-good runner, build the identical pinned commit with exactly the same commands."
+    },
+    {
+      "item_id": "DF-08",
+      "prompt": "A fish mortality signal appears only in samples from one laboratory. What comes first?\nWhy should \u201cchange laboratory assay permanently before holding field exposure or the shared evidence fixed\u201d wait?",
+      "candidate_first_sentence": "Divide each field sample into blinded aliquots and send them to the suspect and reference laboratories."
+    },
+    {
+      "item_id": "DF-09",
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "candidate_first_sentence": "Rebuild the pinned source and recipe once on the suspect runner and once on a known-good runner."
+    },
+    {
+      "item_id": "DF-10",
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "candidate_first_sentence": "Place the maintained probe beside an unaffected reference probe and take simultaneous readings from the same water."
+    },
+    {
+      "item_id": "DF-11",
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "Two plausible stories are competing for one symptom."
+    },
+    {
+      "item_id": "DF-12",
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nWhy is \u201cinvestigate water condition, probe response, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "Changing every plausible cause together turns diagnosis into choreography."
+    },
+    {
+      "item_id": "DF-13",
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nWhy is \u201cinvestigate tooling, material lot, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "The broad inventory destroys the contrast needed to learn anything."
+    },
+    {
+      "item_id": "DF-14",
+      "prompt": "A robot misplaces parts only with one camera. What is the first discriminating action?\nWhy should \u201cchange camera calibration permanently before holding robot motion or the shared evidence fixed\u201d wait?",
+      "candidate_first_sentence": "Swap the cameras while leaving the robot program and fixture unchanged."
+    },
+    {
+      "item_id": "DF-15",
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nWhy should \u201cchange pump supply permanently before holding floor valve restriction or the shared evidence fixed\u201d wait?",
+      "candidate_first_sentence": "At one fixed demand, read pressure immediately before and after the replacement valve."
+    },
+    {
+      "item_id": "DF-16",
+      "prompt": "Water pressure falls on one floor after pump maintenance and valve replacement. What is the first discriminating check?\nWhy is \u201cinvestigate pump supply, floor valve restriction, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "The broad inventory destroys the contrast needed to learn anything."
+    },
+    {
+      "item_id": "DF-17",
+      "prompt": "A checksum differs only in one build runner. What is the first useful intervention?\nWhy is \u201cinvestigate runner environment, source tree, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "The broad inventory destroys the contrast needed to learn anything."
+    },
+    {
+      "item_id": "DF-18",
+      "prompt": "A portfolio backtest improves after both data cleaning and strategy changes. What comes first?\nWhy is \u201cinvestigate data revision, strategy logic, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "The broad inventory destroys the contrast needed to learn anything."
+    },
+    {
+      "item_id": "DF-19",
+      "prompt": "A river sensor reports sudden salinity after both a tide shift and probe maintenance. What is the first useful check?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "Challenge both probes with one sealed reference solution."
+    },
+    {
+      "item_id": "DF-20",
+      "prompt": "Login failures spike after both a firewall rule update and an identity-provider release. What is the first controlled test?\nWhy is \u201cinvestigate network filtering, identity processing, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "A combined inquiry would blur which change caused failure."
+    },
+    {
+      "item_id": "DF-21",
+      "prompt": "A dimensional defect appears after a new cutting tool and new material lot arrived together. What comes first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "Using one verified cutting-tool setup, cut comparable samples from the old and new material lots."
+    },
+    {
+      "item_id": "DF-22",
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nState the observation that would distinguish the two explanations after one controlled test.",
+      "candidate_first_sentence": "Competing explanations matter only when they risk different outcomes."
+    },
+    {
+      "item_id": "DF-23",
+      "prompt": "Only one container image emits malformed timestamps. What should be isolated first?\nWhat is the smallest reversible test that separates the live alternatives?",
+      "candidate_first_sentence": "Two plausible stories are competing for one symptom."
+    },
+    {
+      "item_id": "DF-24",
+      "prompt": "Dialogue sounds muffled after both a microphone change and a new noise-reduction preset. What comes first?\nWhy is \u201cinvestigate source capture, audio processing, and every adjacent cause together\u201d weaker than a controlled comparison here?",
+      "candidate_first_sentence": "Changing every plausible cause together turns diagnosis into choreography."
+    }
+  ]
+}

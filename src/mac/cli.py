@@ -918,6 +918,23 @@ def cmd_config_migrate_env_namespace(args: argparse.Namespace) -> None:
 
 
 def _login_profile(args: argparse.Namespace, *, fleet: Optional[str] = None) -> str:
+    if getattr(args, "login_action", None) in {"status", "renew"} or hasattr(
+        args, "logout_profile"
+    ):
+        from mac.client_profiles import select_profile_name
+        from mac.dispatch import _load_dotenv_into
+
+        env = dict(os.environ)
+        _load_dotenv_into(env)
+        selected = select_profile_name(
+            getattr(args, "login_profile", None)
+            or getattr(args, "logout_profile", None)
+            or getattr(args, "profile", None)
+            or env.get("MAC_PROFILE"),
+            fleet=fleet or env.get("MAC_FLEET"),
+        )
+        if selected:
+            return selected
     return str(
         getattr(args, "login_profile", None)
         or getattr(args, "logout_profile", None)
@@ -1145,6 +1162,28 @@ def cmd_task_export(args: argparse.Namespace) -> None:
     _print(document)
 
 
+def cmd_task_reconcile_merged_prs(args: argparse.Namespace) -> None:
+    from mac.task_pr_reconcile import reconcile_report
+
+    if args.tasks_json:
+        try:
+            payload = json.loads(Path(args.tasks_json).read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise SystemExit(f"failed to read task JSON from {args.tasks_json}: {exc}")
+        tasks = payload.get("tasks") if isinstance(payload, dict) else payload
+        if not isinstance(tasks, list) or not all(isinstance(task, dict) for task in tasks):
+            raise SystemExit("task JSON must be a list or an object with a tasks list")
+    else:
+        project = _effective_read_project(args)
+        tasks = [
+            task.to_dict()
+            for task in _plane(args).list_tasks(
+                ACTIVE_TASK_STATES, project=project, limit=None, view="summary"
+            )
+        ]
+    print(json.dumps(reconcile_report(tasks, repository=args.repository), indent=2, sort_keys=True))
+
+
 def cmd_task_transcript(args: argparse.Namespace) -> None:
     """The coding-CLI session for a task, in the order it happened."""
     turns = _plane(args).task_transcript(args.task_id, limit=args.limit)
@@ -1289,12 +1328,9 @@ def cmd_client_renew_if_due(args: argparse.Namespace) -> None:
     _print(report)
     failed = int(report["counts"].get("error", 0))
     if failed:
-        # Loud while the current credential still works: that is the whole
-        # reason renewal starts at half-life instead of at expiry.
-        print(
-            "mac: %d credential renewal(s) failed; the current credential still "
-            "authenticates but will lapse at its expiry" % failed,
-            file=sys.stderr,
+        raise MACError(
+            "mac: %d credential renewal(s) failed; credentials may be expired; "
+            "restore SSH access or local enrollment authority and retry" % failed
         )
 
 
@@ -2226,7 +2262,7 @@ def _render_why_unclaimed(payload: Mapping[str, Any]) -> str:
         return str(reason)
 
     task_reasons = [
-        _code(r) for r in (payload.get("task_reasons") or payload.get("unclaimed_reasons") or [])
+        _code(r) for r in (payload.get("task_reasons", payload.get("unclaimed_reasons")) or [])
     ]
     if task_reasons:
         lines.append("")
@@ -2241,19 +2277,26 @@ def _render_why_unclaimed(payload: Mapping[str, Any]) -> str:
     # Group agents by the reason set that rejected them: ten agents rejected
     # for the same cause is one fact, not ten lines.
     grouped: Dict[str, List[str]] = {}
+    release_rejections = []
     for cand in candidates:
         if cand.get("eligible"):
             continue
-        codes = [_code(r) for r in (cand.get("reasons") or [])]
-        grouped.setdefault(", ".join(codes) or "(no reason given)", []).append(
-            str(cand.get("agent_name") or cand.get("agent_id"))
-        )
+        name = str(cand.get("agent_name") or cand.get("agent_id"))
+        reasons = cand.get("reasons") or []
+        codes = []
+        for reason in reasons:
+            if isinstance(reason, Mapping) and reason.get("selected_commit"):
+                release_rejections.append((name, reason))
+            else:
+                codes.append(_code(reason))
+        if codes or not reasons:
+            grouped.setdefault(", ".join(codes) or "(no reason given)", []).append(name)
 
     lines.append("")
     if eligible:
         names = ", ".join(str(c.get("agent_name") or c.get("agent_id")) for c in eligible)
         lines.append("%d of %d agents ELIGIBLE: %s" % (len(eligible), len(candidates), names))
-        if not task_reasons:
+        if not task_reasons and not release_rejections and not payload.get("unclaimed_reasons"):
             lines.append("  No gate is closed. If this task is still unclaimed the fault is in")
             lines.append("  dispatch itself, not in the task or the agents.")
     else:
@@ -2264,6 +2307,19 @@ def _render_why_unclaimed(payload: Mapping[str, Any]) -> str:
             lines.append("  %-44s %s" % (codes, ", ".join(sorted(names))))
             if hint:
                 lines.append("      %s" % hint)
+
+    for name, reason in release_rejections:
+        lines.append("  %s  %s" % (_code(reason), name))
+        lines.append(
+            "      selected=%s  loaded=%s  on-disk=%s"
+            % (
+                reason["selected_commit"],
+                reason.get("loaded_commit") or "unknown",
+                reason.get("disk_commit") or "unknown",
+            )
+        )
+        if reason.get("repair"):
+            lines.append("      %s" % reason["repair"])
 
     if payload.get("candidate_truncated"):
         lines.append("")
@@ -3521,19 +3577,24 @@ def cmd_machine_show(args: argparse.Namespace) -> None:
 
 def cmd_agent_register(args: argparse.Namespace) -> None:
     """Register an agent on a machine."""
-    _print(
-        _plane(args).register_agent(
-            machine_id=args.machine_id,
-            name=args.name,
-            capabilities=_csv(args.capabilities),
-            resources=_json_arg(args.resources, {}),
-            agent_id=args.agent_id,
-            persona_instance_id=args.persona_instance_id,
-            instance_kind=getattr(args, "instance_kind", None),
-            owner_human_id=getattr(args, "owner", None),
-            visibility=getattr(args, "visibility", None),
+    values = {
+        "machine_id": args.machine_id,
+        "name": args.name,
+        "capabilities": _csv(args.capabilities),
+        "resources": _json_arg(args.resources, {}),
+        "agent_id": args.agent_id,
+        "persona_instance_id": args.persona_instance_id,
+        "instance_kind": getattr(args, "instance_kind", None),
+        "owner_human_id": getattr(args, "owner", None),
+        "visibility": getattr(args, "visibility", None),
+    }
+    dispatch_hold_reason = getattr(args, "dispatch_hold_reason", None)
+    if dispatch_hold_reason is not None:
+        values.update(
+            dispatch_hold=True,
+            dispatch_hold_reason=dispatch_hold_reason,
         )
-    )
+    _print(_plane(args).register_agent(**values))
 
 
 def cmd_human_register(args: argparse.Namespace) -> None:
@@ -6403,8 +6464,10 @@ def build_parser() -> argparse.ArgumentParser:
     _set(cmd_logout, logout_parser)
 
     from mac.worker_token_cli import register as _register_worker_token
+    from mac.worker_slot_cli import register as _register_worker_slot
 
     _register_worker_token(sub)
+    _register_worker_slot(sub)
 
     client = sub.add_parser(
         "client", help="hub enrollment principals and secure local client profiles"
@@ -6572,7 +6635,11 @@ def build_parser() -> argparse.ArgumentParser:
     _set(cmd_hermes_context, hermes_context)
     hermes_work_context = hermes.add_parser("work-context")
     hermes_work_context.add_argument("instance_id")
-    hermes_work_context.add_argument("--active-only", action="store_true")
+    hermes_work_context.add_argument(
+        "--active-only",
+        action="store_true",
+        help="exclude terminal tasks and record-only/no-dispatch intents (not claim authorization)",
+    )
     hermes_work_context.add_argument("--task-limit", type=int, default=100)
     _set(cmd_hermes_work_context, hermes_work_context)
     hermes_runtime_proof = hermes.add_parser("runtime-proof")
@@ -6784,6 +6851,24 @@ def build_parser() -> argparse.ArgumentParser:
     export.add_argument("--output", help="write to this file instead of stdout")
     _set(cmd_task_export, export)
 
+    reconcile_merged_prs = task.add_parser(
+        "reconcile-merged-prs",
+        help="report active tasks whose explicit or identity-linked pull request merged",
+    )
+    reconcile_merged_prs.add_argument(
+        "tasks_json",
+        nargs="?",
+        help=(
+            "optional JSON task list or {tasks: [...]} envelope; "
+            "defaults to active tasks from the configured control plane"
+        ),
+    )
+    reconcile_merged_prs.add_argument(
+        "--repository",
+        help="GitHub OWNER/REPO used to discover merged PR bodies naming task ids",
+    )
+    _set(cmd_task_reconcile_merged_prs, reconcile_merged_prs)
+
     transcript = task.add_parser("transcript", help="the coding-CLI session for a task, in order")
     transcript.add_argument("task_id")
     transcript.add_argument("--limit", type=int, default=None)
@@ -6944,7 +7029,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     break_glass = task.add_parser(
         "break-glass",
-        help="admin-only: authorize an exact task/agent pair for single-use direct host execution",
+        help="retired: new host execution authorizations are refused (sandbox-only)",
     )
     break_glass.add_argument("task_id")
     break_glass.add_argument("agent_id")
@@ -8231,6 +8316,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     agent_register.add_argument("--instance-kind", choices=("static", "fungible"), default=None)
     agent_register.add_argument(
+        "--dispatch-hold-reason",
+        help="register atomically under a dispatch hold with this reason",
+    )
+    agent_register.add_argument(
         "--owner",
         help=(
             "username or human id that owns this agent; naming one makes the "
@@ -8452,9 +8541,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--about-task", help="a peer report: the task whose action you are reporting"
     )
     agent_report.add_argument("--evidence", help="what you saw: a link, sha, log line")
-    agent_report.add_argument(
-        "--key", help="dedupe key; filings that share it notify people once"
-    )
+    agent_report.add_argument("--key", help="dedupe key; filings that share it notify people once")
     agent_report.add_argument(
         "--reporter", help="who is reporting (default: $MAC_AGENT_ID, else $USER)"
     )

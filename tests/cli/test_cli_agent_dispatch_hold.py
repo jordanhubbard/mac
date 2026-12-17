@@ -54,6 +54,26 @@ def _register_agent(tmp_path, name="worker-1", machine_name=None):
     return agent
 
 
+def test_agent_register_can_atomically_set_dispatch_hold(tmp_path):
+    rc, machine = _run(tmp_path, "admin", "machine", "register", "interactive-host")
+    assert rc == 0
+
+    rc, agent = _run(
+        tmp_path,
+        "agent",
+        "register",
+        machine["id"],
+        "interactive-session",
+        "--dispatch-hold-reason",
+        "Interactive session; do not auto-dispatch",
+    )
+
+    assert rc == 0
+    assert agent["dispatch_hold"] is True
+    assert agent["dispatch_hold_reason"] == "Interactive session; do not auto-dispatch"
+    assert agent["dispatch_hold_at"] is not None
+
+
 # ---------------------------------------------------------------------------
 # mac agent hold
 # ---------------------------------------------------------------------------

@@ -75,13 +75,18 @@ class HubClient:
         *,
         token: Optional[str] = None,
         transport: Optional[Transport] = None,
+        token_provider: Optional[Callable[[], Optional[str]]] = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.token = token
+        self._token_provider = token_provider
         self._transport = transport or self._urllib_transport
 
+    def _current_token(self) -> Optional[str]:
+        return self._token_provider() if self._token_provider is not None else self.token
+
     def request(self, method: str, path: str, body: Optional[JsonDict] = None) -> Any:
-        return self._transport(method, self.base_url + path, body, self.token)
+        return self._transport(method, self.base_url + path, body, self._current_token())
 
     def stream_lines(self, path: str, *, timeout: float = 600.0) -> Any:
         """Open a streaming (NDJSON) endpoint and return an iterator of lines.
@@ -98,8 +103,9 @@ class HubClient:
         this client makes its request on call, and so does this one.
         """
         headers = {"Accept": "application/x-ndjson"}
-        if self.token:
-            headers["Authorization"] = "Bearer %s" % self.token
+        token = self._current_token()
+        if token:
+            headers["Authorization"] = "Bearer %s" % token
         request = urllib.request.Request(self.base_url + path, headers=headers, method="GET")
         try:
             response = urllib.request.urlopen(request, timeout=timeout)

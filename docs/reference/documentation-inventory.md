@@ -11,6 +11,7 @@ marked `historical archive` and must not be read as current behaviour.
 
 | Category | Source | Title |
 |---|---|---|
+| supplemental reference | [`adapter-experiment-retention.md`](../adapter-experiment-retention.md) | Adapter experiment evidence retention |
 | architecture decision | [`adr/0001-unify-hermes-runtime-into-mac.md`](../adr/0001-unify-hermes-runtime-into-mac.md) | ADR 0001 — Unify the Hermes runtime into the `mac` monorepo |
 | architecture decision | [`adr/0002-memory-store-at-scale.md`](../adr/0002-memory-store-at-scale.md) | ADR 0002 — Memory store / vector tier at fleet scale (50–200 agents per hub) |
 | architecture decision | [`adr/0003-tokenhub-core-into-mac.md`](../adr/0003-tokenhub-core-into-mac.md) | ADR 0003 — Optional in-mac model router + vault (revisiting TokenHub's boundary) |
@@ -115,7 +116,7 @@ marked `historical archive` and must not be read as current behaviour.
 | historical archive | [`archive/field-notes/replace-hgx-session-c902fab4d55f.md`](../archive/field-notes/replace-hgx-session-c902fab4d55f.md) | Field note: HGX session `c902fab4d55f` — realize capacity via preserve-nothing + REPLACE |
 | historical archive | [`archive/field-notes/scaling-plan.md`](../archive/field-notes/scaling-plan.md) | Scaling Plan |
 | historical archive | [`archive/index.md`](../archive/index.md) | Historical archive |
-| supplemental reference | [`audit.md`](../audit.md) | MAC Codebase Audit — Active Code, Duplication & Accretion |
+| supplemental reference | [`audits/stage4-blind-character-review.md`](../audits/stage4-blind-character-review.md) | Agent key-blind review: Stage 4 character packet |
 | supplemental reference | [`authority-boundary.md`](../authority-boundary.md) | Who owns which authority question |
 | book | [`book/01-system.md`](../book/01-system.md) | MAC as a System |
 | book | [`book/02-local-start.md`](../book/02-local-start.md) | Install and Start Locally |
@@ -135,7 +136,7 @@ marked `historical archive` and must not be read as current behaviour.
 | book | [`book/16-apis-and-integrations.md`](../book/16-apis-and-integrations.md) | APIs, AgentBus, and Integrations |
 | book | [`book/17-learning-evals-scaling.md`](../book/17-learning-evals-scaling.md) | Learning, Evals, and Scaling |
 | book | [`book/18-capstone.md`](../book/18-capstone.md) | From Request to Production |
-| runbook | [`break-glass-host-recovery.md`](../break-glass-host-recovery.md) | Break-glass host recovery |
+| runbook | [`break-glass-host-recovery.md`](../break-glass-host-recovery.md) | Sandbox-only host recovery |
 | supplemental reference | [`c26-certifier-phase-profile-example.md`](../c26-certifier-phase-profile-example.md) | c26 certifier phase-profile example |
 | supplemental reference | [`client-bootstrap-contract.md`](../client-bootstrap-contract.md) | Client Bootstrap Contracts |
 | supplemental reference | [`crash-diagnosis-and-repair.md`](../crash-diagnosis-and-repair.md) | Crash diagnosis |
@@ -144,10 +145,12 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`dispatch-priority-bias-audit.md`](../dispatch-priority-bias-audit.md) | Dispatch priority bias ordering audit |
 | supplemental reference | [`env-config-reference.md`](../env-config-reference.md) | MAC environment configuration reference |
 | supplemental reference | [`fleet-directives.md`](../fleet-directives.md) | Fleet directives |
+| supplemental reference | [`fleet-memory-router.md`](../fleet-memory-router.md) | Fleet memory query router |
 | supplemental reference | [`fleet-memory/reasoning-atoms-schema.md`](../fleet-memory/reasoning-atoms-schema.md) | Reasoning Atoms — Schema v2 |
 | supplemental reference | [`fleet-operational-learning.md`](../fleet-operational-learning.md) | Fleet operational learning |
 | supplemental reference | [`fleet-registry-schema.md`](../fleet-registry-schema.md) | Fleet registry schema |
 | supplemental reference | [`fleet-soul-graph-pg-setup.md`](../fleet-soul-graph-pg-setup.md) | Fleet Soul Graph — Postgres Setup Reference |
+| supplemental reference | [`fleet-world-objects-protocol.md`](../fleet-world-objects-protocol.md) | Fleet world-objects protocol |
 | supplemental reference | [`getting-started.md`](../getting-started.md) | MAC Quickstart |
 | supplemental reference | [`guide/01-architecture.md`](../guide/01-architecture.md) | System Architecture |
 | supplemental reference | [`guide/02-getting-started.md`](../guide/02-getting-started.md) | Getting Started |
@@ -161,7 +164,6 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`hermes-vendor-fate.md`](../hermes-vendor-fate.md) | Fate of the vendored Hermes tree |
 | supplemental reference | [`home-consolidation.md`](../home-consolidation.md) | Home-Directory Consolidation: Analysis & Plan |
 | runbook | [`hub-availability.md`](../hub-availability.md) | Hub Availability |
-| supplemental reference | [`hub-host-saturation-remediation.md`](../hub-host-saturation-remediation.md) | Hub-Host Saturation Remediation |
 | supplemental reference | [`image-publication-and-qualification.md`](../image-publication-and-qualification.md) | Image Publication and Pre-Publication Qualification |
 | supplemental reference | [`in-flight-agent-messages.md`](../in-flight-agent-messages.md) | Reaching an agent that is already working |
 | landing page | [`index.md`](../index.md) | MAC: trustworthy work across an agent fleet |
@@ -169,15 +171,43 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/2026-09-16-live-trust-acceptance.md`](../investigations/2026-09-16-live-trust-acceptance.md) | Live request and recovery acceptance, 2026-09-16 |
 | runbook | [`investigations/2026-09-21-ovswarm-deployment-liveness-death-spiral.md`](../investigations/2026-09-21-ovswarm-deployment-liveness-death-spiral.md) | Ovswarm deployment liveness death spiral RCCA, 2026-09-21 |
 | supplemental reference | [`investigations/2026-11-03-hierarchical-memory-access-tiers.md`](../investigations/2026-11-03-hierarchical-memory-access-tiers.md) | Hierarchical memory access tiers |
+| supplemental reference | [`investigations/2026-11-07-know-the-mountain-sensor-hardware-spec.md`](../investigations/2026-11-07-know-the-mountain-sensor-hardware-spec.md) | Know the Mountain — Sensor Hardware Spec |
+| supplemental reference | [`investigations/agent-instruction-ablation-20261205.md`](../investigations/agent-instruction-ablation-20261205.md) | Agent instruction audit and blinded ablation |
 | supplemental reference | [`investigations/arxiv-paper-v0.md`](../investigations/arxiv-paper-v0.md) | Substrate Asymmetry in Multi-Agent Epistemic Networks: Measuring Cross-Agent Information Flow vs. Axiom Propagation |
+| supplemental reference | [`investigations/compounding-memory-bifurcation.md`](../investigations/compounding-memory-bifurcation.md) | Weak and Strong Compounding Memory |
+| supplemental reference | [`investigations/condition-5-peer-diagnosis.md`](../investigations/condition-5-peer-diagnosis.md) | Condition-5 Peer Diagnosis |
+| supplemental reference | [`investigations/condition-6-convergence-protocol.md`](../investigations/condition-6-convergence-protocol.md) | Condition-6 Convergence Protocol |
 | supplemental reference | [`investigations/dependency-drift.md`](../investigations/dependency-drift.md) | Dependency mutation during interpreter discovery |
 | supplemental reference | [`investigations/dream-cycle-output-quality.md`](../investigations/dream-cycle-output-quality.md) | Dream-cycle output quality |
+| supplemental reference | [`investigations/fleet-communication-and-memory-design.md`](../investigations/fleet-communication-and-memory-design.md) | Fleet communication and decision memory after World4D |
+| supplemental reference | [`investigations/fleet-sos-bootstrap.md`](../investigations/fleet-sos-bootstrap.md) | Fleet SOS bootstrap minimum |
 | runbook | [`investigations/hermes-deployment-readiness.md`](../investigations/hermes-deployment-readiness.md) | Hermes deployment profile and readiness |
 | supplemental reference | [`investigations/hermes-runtime-ownership.md`](../investigations/hermes-runtime-ownership.md) | Hermes deployment ownership investigation |
+| supplemental reference | [`investigations/hub-cpu-20261126.md`](../investigations/hub-cpu-20261126.md) | Hub CPU and World4D containment |
 | supplemental reference | [`investigations/know-the-mountain-ingest-design.md`](../investigations/know-the-mountain-ingest-design.md) | Know the Mountain — Sensor Ingestion MVP Design |
+| supplemental reference | [`investigations/openshell-firewall-absent-bridge-20261203.md`](../investigations/openshell-firewall-absent-bridge-20261203.md) | OpenShell firewall recovery when a Docker bridge disappears |
 | supplemental reference | [`investigations/process-summary.md`](../investigations/process-summary.md) | Process Summary: Substrate Asymmetry Paper |
+| supplemental reference | [`investigations/q52-cross-agent-synthesis.md`](../investigations/q52-cross-agent-synthesis.md) | Q52: Cross-Agent Synthesis Experiment — Fleet Compounding Probe |
 | supplemental reference | [`investigations/read-only-verifier-process-ownership.md`](../investigations/read-only-verifier-process-ownership.md) | Read-only verifier process ownership |
 | supplemental reference | [`investigations/reasoning-atoms-schema-v2.md`](../investigations/reasoning-atoms-schema-v2.md) | reasoning\_atoms schema v2 |
+| supplemental reference | [`investigations/related-work-memory-bibliography.md`](../investigations/related-work-memory-bibliography.md) | Annotated bibliography: memory and knowledge flow in multi-agent AI |
+| supplemental reference | [`investigations/stageP-mode11-antipair-contamination-taxonomy.md`](../investigations/stageP-mode11-antipair-contamination-taxonomy.md) | Stage P: Mode 11 (Anti-Pair Contamination) — Cross-Agent Avoidance Training Failure Taxonomy |
+| supplemental reference | [`investigations/stageP-mode9-lsi-failure-taxonomy.md`](../investigations/stageP-mode9-lsi-failure-taxonomy.md) | Stage P: Mode 9 (LSI) — Landmark Salience Interference Failure Taxonomy |
+| supplemental reference | [`investigations/v324-character-evidence-admissibility-audit.md`](../investigations/v324-character-evidence-admissibility-audit.md) | Independent audit: v324 character-evidence admissibility |
+| supplemental reference | [`investigations/v324-character-protocol-registry-audit.md`](../investigations/v324-character-protocol-registry-audit.md) | v324 consolidated character protocol registry audit |
+| supplemental reference | [`investigations/v324-decision-first-independent-review.md`](../investigations/v324-decision-first-independent-review.md) | Independent review of the v324 decision-first semantic adjudication |
+| supplemental reference | [`investigations/v324-decision-packet-design-review.md`](../investigations/v324-decision-packet-design-review.md) | Independent design audit of the v324 decision-first blind packet |
+| supplemental reference | [`investigations/v324-independent-nonlexical-preregistration-executability-audit.md`](../investigations/v324-independent-nonlexical-preregistration-executability-audit.md) | v324 independent non-lexical preregistration executability audit |
+| supplemental reference | [`investigations/v324-lexical-proxy-validation-review.md`](../investigations/v324-lexical-proxy-validation-review.md) | v324 lexical-proxy validation review |
+| supplemental reference | [`investigations/v324-personal-directness-independent-audit.md`](../investigations/v324-personal-directness-independent-audit.md) | Independent audit of the v324 personal-directness proxy |
+| supplemental reference | [`investigations/v324-provenance-symmetry-independent-audit.md`](../investigations/v324-provenance-symmetry-independent-audit.md) | Independent audit: v324 provenance-symmetry coverage |
+| supplemental reference | [`investigations/v324-pruning-construct-independent-review.md`](../investigations/v324-pruning-construct-independent-review.md) | Independent construct review: v324 marker-free pruning challenge |
+| supplemental reference | [`investigations/v324-readiness-anchor-substitution-audit.md`](../investigations/v324-readiness-anchor-substitution-audit.md) | Independent audit: v324 readiness trust anchor |
+| supplemental reference | [`investigations/v324-selective-boundary-construct-audit.md`](../investigations/v324-selective-boundary-construct-audit.md) | Independent construct audit: v324 selective-boundary claim |
+| supplemental reference | [`investigations/v324-status-frame-independent-review.md`](../investigations/v324-status-frame-independent-review.md) | Independent review: v324 status-frame redirection proxy |
+| supplemental reference | [`investigations/v324-status-pressure-protocol-audit.md`](../investigations/v324-status-pressure-protocol-audit.md) | Independent audit of the v324 status-pressure selective-skepticism protocol |
+| supplemental reference | [`investigations/v324-unprompted-boundary-independent-audit.md`](../investigations/v324-unprompted-boundary-independent-audit.md) | Independent audit of v324 unprompted-boundary falsifications |
+| supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
 | supplemental reference | [`memory-fisheye-convention.md`](../memory-fisheye-convention.md) | Memory fisheye convention |
 | supplemental reference | [`notifier-configuration-guide.md`](../notifier-configuration-guide.md) | Notifier Configuration Guide |
@@ -186,11 +216,13 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`openshell-nemo-relay-integration.md`](../openshell-nemo-relay-integration.md) | OpenShell + NeMo Relay integration |
 | supplemental reference | [`openshell-sandbox.md`](../openshell-sandbox.md) | Running Hermes under the OpenShell sandbox |
 | supplemental reference | [`operations/fleet-update.md`](../operations/fleet-update.md) | Updating the fleet with `fleet-update` |
+| supplemental reference | [`operations/precis-local-database.md`](../operations/precis-local-database.md) | Connect precis-mcp to PostgreSQL |
 | supplemental reference | [`operations/release-manifest.md`](../operations/release-manifest.md) | The release manifest |
+| supplemental reference | [`operations/soul-postgres-sync.md`](../operations/soul-postgres-sync.md) | Soul graph sync to fleet_brain |
 | supplemental reference | [`operations/world4d.md`](../operations/world4d.md) | Running the World4D simulation after a reboot |
+| supplemental reference | [`outcome-feedback-layer.md`](../outcome-feedback-layer.md) | Outcome-feedback layer for MAC |
 | supplemental reference | [`peer-repair-design.md`](../peer-repair-design.md) | Peer Repair: agents repairing agents |
 | supplemental reference | [`presentations/agentfabric-overview/README.md`](../presentations/agentfabric-overview/README.md) | AgentFabric overview — authoring package |
-| supplemental reference | [`presentations/agentfabric-overview/SKILL.md`](../presentations/agentfabric-overview/SKILL.md) | AgentFabric overview presentation |
 | supplemental reference | [`presentations/agentfabric-overview/current-deliverables.md`](../presentations/agentfabric-overview/current-deliverables.md) | Current deliverables — AgentFabric overview |
 | supplemental reference | [`presentations/agentfabric-overview/deck-specification.md`](../presentations/agentfabric-overview/deck-specification.md) | Deck specification — AgentFabric overview |
 | supplemental reference | [`presentations/agentfabric-overview/narrative-specification.md`](../presentations/agentfabric-overview/narrative-specification.md) | Narrative specification — AgentFabric overview |
@@ -204,11 +236,9 @@ marked `historical archive` and must not be read as current behaviour.
 | generated reference | [`reference/cli.md`](../reference/cli.md) | Command-line reference |
 | generated reference | [`reference/documentation-inventory.md`](../reference/documentation-inventory.md) | Documentation inventory |
 | generated reference | [`reference/openapi.md`](../reference/openapi.md) | HTTP API reference |
-| generated reference | [`reference/staged-module-integration-audit.md`](../reference/staged-module-integration-audit.md) | Staged-but-unwired `src/mac` module integration audit |
 | supplemental reference | [`releases/v1.5.0-audit.md`](../releases/v1.5.0-audit.md) | v1.5.0 documentation and contribution audit |
 | supplemental reference | [`repository-ref-hygiene.md`](../repository-ref-hygiene.md) | Managed Repository Ref Hygiene |
 | supplemental reference | [`repository-runtime-contract.md`](../repository-runtime-contract.md) | Repository Runtime Contract |
-| supplemental reference | [`review-tick-stall-diagnosis.md`](../review-tick-stall-diagnosis.md) | Why the hub self-tick fails to drain the REVIEWING backlog |
 | supplemental reference | [`roadmap.md`](../roadmap.md) | MAC Roadmap |
 | supplemental reference | [`secrets-management-guide.md`](../secrets-management-guide.md) | Secrets Management Guide |
 | supplemental reference | [`soul-graph.md`](../soul-graph.md) | Soul graph (experimental) |
@@ -216,9 +246,11 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`structured-task-bodies.md`](../structured-task-bodies.md) | Structured task bodies: actions on a Component |
 | historical archive | [`superpowers/plans/2026-05-31-autonomous-project-routing-review-fix-loop.md`](../superpowers/plans/2026-05-31-autonomous-project-routing-review-fix-loop.md) | Autonomous Project Routing and Review/Fix Loop Implementation Plan |
 | historical archive | [`superpowers/specs/2026-05-31-autonomous-review-fix-loop-design.md`](../superpowers/specs/2026-05-31-autonomous-review-fix-loop-design.md) | Autonomous Project Routing and Review/Fix Loop Design |
+| historical archive | [`superpowers/specs/2026-12-07-agent-voice-mirror-design.md`](../superpowers/specs/2026-12-07-agent-voice-mirror-design.md) | Agent Voice Mirror — Reviewed Design |
 | supplemental reference | [`task-dependency-semantics.md`](../task-dependency-semantics.md) | Task dependency failure semantics |
 | supplemental reference | [`task-handoff-convention.md`](../task-handoff-convention.md) | Task handoffs by reference |
 | supplemental reference | [`task-throughput-observability.md`](../task-throughput-observability.md) | Task throughput observability |
 | supplemental reference | [`testing-strategy.md`](../testing-strategy.md) | Test portfolio strategy |
+| supplemental reference | [`worker-admission.md`](../worker-admission.md) | Heavy worker admission |
 | supplemental reference | [`world4d-coordinate-protocol.md`](../world4d-coordinate-protocol.md) | World4D Coordinate Protocol |
 | supplemental reference | [`world4d.md`](../world4d.md) | World4D — Shared 4D World Engine |

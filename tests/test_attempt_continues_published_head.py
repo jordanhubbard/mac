@@ -46,6 +46,8 @@ def _sent_back(cp, tmp_path, monkeypatch):
     forge.checks_failed = ("sanity",)
     install_forge(monkeypatch, forge)
     task, _evidence, _reviewer = drive_to_approval(cp, source, task_head)
+    forge.owner_task_id = task.id
+    forge.pr_head_sha = task_head
     assert cp.advance_default_review_workflow(task.id)["status"] == "required_checks_failed"
     return source, main_head, task_head, forge, task
 

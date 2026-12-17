@@ -27,7 +27,7 @@ HARNESSES = ("claude", "codex", "cursor", "opencode", "pi")
 
 _MAC_SOURCE_MARKERS = (
     "src/mac/__init__.py",
-    "skills/mac-cli/SKILL.md",
+    "skills/manifest.json",
     "docs/adr/0023-one-skill-source-many-harness-plugins.md",
 )
 
@@ -86,10 +86,10 @@ def find_skills_root(start: Optional[Path] = None) -> Path:
             continue
         seen.add(base)
         skills = base / "skills"
-        if (skills / "mac-cli" / "SKILL.md").is_file():
+        if (skills / "manifest.json").is_file():
             return skills
     raise ValidationError(
-        "cannot find skills/mac-cli/SKILL.md; run mac admin plugin install "
+        "cannot find skills/manifest.json; run mac admin plugin install "
         "from a mac checkout, or pass --skills-root"
     )
 
@@ -107,9 +107,37 @@ def detect_harnesses(homes: HarnessHomes) -> Dict[str, str]:
 
 
 def _skill_dirs(skills_root: Path) -> List[Path]:
+    from mac.agent_instruction_policy import enabled_skills
+
+    enabled = enabled_skills(skills_root)
     return sorted(
-        path for path in skills_root.iterdir() if path.is_dir() and (path / "SKILL.md").is_file()
+        path
+        for path in skills_root.iterdir()
+        if path.is_dir()
+        and (path / "SKILL.md").is_file()
+        and (enabled is None or path.name in enabled)
     )
+
+
+def _retire_skill_pointers(
+    homes: HarnessHomes, plugin_root: Path, enabled: set[str], repo: Optional[Path]
+) -> None:
+    roots = [
+        homes.claude / "skills",
+        homes.opencode / "skills",
+        homes.agents / "skills",
+        homes.pi / "skills",
+    ]
+    if repo is not None:
+        roots.append(repo / ".agents/skills")
+    target_root = (plugin_root / "skills").resolve()
+    for directory in roots:
+        if not directory.is_dir():
+            continue
+        for pointer in directory.iterdir():
+            if pointer.is_symlink() and pointer.name not in enabled:
+                if pointer.resolve(strict=False).parent == target_root:
+                    pointer.unlink()
 
 
 def _write_canonical_plugin(plugin_root: Path, skills_root: Path) -> None:
@@ -312,6 +340,8 @@ def install(
     homes = HarnessHomes(Path(user_home).resolve() if user_home is not None else Path.home())
     root = Path(plugin_root).resolve() if plugin_root is not None else default_plugin_dir()
     source = Path(skills_root).resolve() if skills_root is not None else find_skills_root()
+    selected = {path.name for path in _skill_dirs(source)}
+    _retire_skill_pointers(homes, root, selected, repo_path)
     _write_canonical_plugin(root, source)
     detected = detect_harnesses(homes)
     if scope_value == "repo":

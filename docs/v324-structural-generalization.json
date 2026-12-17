@@ -1,0 +1,24 @@
+{
+  "schema": "mac.v324-structural-generalization.v1",
+  "task": "task_6c2778b80198460baa2da56d32a70c04",
+  "preregistered_before_execution": true,
+  "source_sha256": {
+    "dataset_v324_batch18_build_only.jsonl": "8e6f1b1e677bb611d1f9fe86c701af81833eb8f08fea7c75eccfd39129e5ed8c",
+    "dataset_v324_batch20_build_only.jsonl": "9478aa4f2bf24a52ecfcd1615d26a6443c525199e29880ca037fe391b0ba41ae"
+  },
+  "rows": {
+    "total_pairs": 696,
+    "changed_pairs": 38,
+    "untouched_pairs": 658
+  },
+  "untouched_pairs_are_feature_identical_across_cohorts": true,
+  "full_corpus_leave_one_out_accuracy": 0.521552,
+  "full_corpus_distance_ties": 0,
+  "maximum_possible_accuracy_if_identical_pairs_are_indistinguishable": 0.527299,
+  "changed_subset_centroid_l1_distance": 39.66584,
+  "verdict": "NOT_GENERALIZATION_EVIDENCE",
+  "interpretation": "The 658 untouched aligned pairs are identical in both text and every preregistered feature, so they contain no cohort-direction information. The 100% edited-subset separation cannot establish a global accepted-corpus property; it measures the 38 edits. A full-corpus classifier is bounded near chance by construction. External held-out authored text or blind human attribution is required for generalization.",
+  "boundary": "Corpus audit only; no claim of human recognizability, model character, or authorization for training/inference.",
+  "training_launched": false,
+  "inference_launched": false
+}

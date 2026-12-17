@@ -457,4 +457,3 @@ def test_a_gate_failure_is_not_excused_by_a_transport_record(tmp_path):
     _worker(cp, tmp_path, executor).run_once()
 
     assert _blocked_event(cp, task.id).detail["reason"] == "repository_gate_failed"
-

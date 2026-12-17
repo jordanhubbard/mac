@@ -1,0 +1,5 @@
+{
+  "schema": "mac.agent_skills.v1",
+  "enabled": [],
+  "evidence": "evals/instruction-ablation/20261205/scorecard.json"
+}

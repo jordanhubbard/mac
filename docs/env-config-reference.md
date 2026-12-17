@@ -62,8 +62,9 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_CLIENT_PRINCIPALS_AUDIT_FILE` | str | consumer-defined | client-auth | Client Auth setting: client principals audit file. |
 | `MAC_CLIENT_PRINCIPALS_FILE` | str | consumer-defined | client-auth | Client Auth setting: client principals file. |
 | `MAC_CLIENT_PROFILES_DIR` | str | consumer-defined | core | Core setting: client profiles dir. |
+| `MAC_CODEX_MODEL` | str | consumer-defined | core | Core setting: the router model Codex runs on when a task does not pin one with `MAC_TASK_MODEL`. Defaults to the fleet's coding model. |
 | `MAC_CODING_AGENT` | str | consumer-defined | core | Deprecated. `off` (or `none`, `0`) still disables the coding route so the executor fails closed. A CLI name is honoured only when no `MAC_CODING_AGENTS` list exists anywhere, and is reported as deprecated: set the ordered list on the hub instead. |
-| `MAC_CODING_AGENTS` | str | opencode | core | Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override. |
+| `MAC_CODING_AGENTS` | str | opencode | core | Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: `opencode`, `claude`, `codex`; default `opencode`). The hub projects it into every assignment and returns it on every heartbeat, so workers inherit it. The executor runs the first CLI that works on that host and moves to the next only on a structured route failure (binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or upstream failure the hub router recorded for that CLI's route). On a worker it is read only when the hub has issued no list, and is reported as a local override. |
 | `MAC_CODING_AGENT_PREFLIGHT_FAILURE_TTL_SECONDS` | int | consumer-defined | coding-agent-auth | Coding Agent Auth setting: coding agent preflight failure ttl seconds. |
 | `MAC_CODING_AGENT_PREFLIGHT_TIMEOUT` | int | consumer-defined | coding-agent-auth | Coding Agent Auth setting: coding agent preflight timeout. |
 | `MAC_CODING_AGENT_PREFLIGHT_TTL_SECONDS` | int | consumer-defined | coding-agent-auth | Coding Agent Auth setting: coding agent preflight ttl seconds. |
@@ -74,6 +75,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_CODING_ROUTE_MAX_AGE_SECONDS` | int | consumer-defined | coding-route | Coding Route setting: coding route max age seconds. |
 | `MAC_COMMAND_AUDIT_RETENTION_SECONDS` | int | consumer-defined | core | Core setting: command audit retention seconds. |
 | `MAC_COMMAND_ID` | str | consumer-defined | core | Core setting: command id. |
+| `MAC_CONTACT_SURFACE_HOLDOUT_PERCENT` | str | consumer-defined | core | Core setting: contact surface holdout percent. |
 | `MAC_CONTRACT_GIT` | str | consumer-defined | core | Core setting: contract git. |
 | `MAC_CONTRACT_RUNTIME_VENV` | str | consumer-defined | core | Core setting: contract runtime venv. |
 | `MAC_CONTROL_PLANE_DB_PASSWORD` | str | consumer-defined | core | Core setting: control plane db password. |
@@ -254,6 +256,8 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_MAX_CHILD_TASKS_PER_PARENT` | str | consumer-defined | core | Core setting: max child tasks per parent. |
 | `MAC_MAX_DECOMPOSE_DEPTH` | str | consumer-defined | core | Core setting: max decompose depth. |
 | `MAC_MAX_TASK_LEASE_SECONDS` | int | consumer-defined | core | Core setting: max task lease seconds. |
+| `MAC_MDNS_ADVERTISE` | bool | consumer-defined | core | Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. Unset is on for the production hub and off under pytest. `0`, `false`, `no`, or `off` disables publication. avahi or Bonjour keeps the hostname; this process does not answer A/AAAA. |
+| `MAC_MDNS_TLS` | bool | consumer-defined | core | Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the `_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub listener is plain HTTP. |
 | `MAC_MEMORY_EMBEDDING_DIM` | int | consumer-defined | memory | Memory setting: memory embedding dim. |
 | `MAC_MEMORY_TOPOLOGY_FILE` | str | consumer-defined | memory | Memory setting: memory topology file. |
 | `MAC_MIGRATION_DATABASE_URL` | str | consumer-defined | core | Core setting: migration database url. |
@@ -411,6 +415,8 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_ROUTER_PORT` | int | consumer-defined | router | Router setting: router port. |
 | `MAC_ROUTER_PROVIDERS` | str | consumer-defined | router | Router setting: router providers. |
 | `MAC_ROUTER_REJECT_MISMATCHED_PRINCIPAL` | bool | consumer-defined | router | Router setting: router reject mismatched principal. |
+| `MAC_ROUTER_RESPONSES_PROVIDER` | str | consumer-defined | router | Router setting: comma-separated, ordered names of the `MAC_ROUTER_PROVIDERS` entries that serve `POST /v1/responses` (Codex's OpenAI Responses API). Default: every enabled provider whose base URL is on `api.openai.com`, by priority. With none, the route is not mounted (404) and the executor's preflight moves on to the next coding CLI. |
+| `MAC_ROUTER_RESPONSES_TIMEOUT_SECONDS` | int | consumer-defined | router | Router setting: router responses timeout seconds. |
 | `MAC_ROUTER_STREAM_TIMEOUT` | int | consumer-defined | router | Router setting: router stream timeout. |
 | `MAC_ROUTER_TIMEOUT` | int | consumer-defined | router | Router setting: router timeout. |
 | `MAC_ROUTER_TOKENS` | str | consumer-defined | router | Router setting: router tokens. |
@@ -541,6 +547,7 @@ Defaults shown as `consumer-defined` are intentionally owned by the calling subs
 | `MAC_WORKER_DEPLOY_BARRIER_MAX_AGE_SECONDS` | int | consumer-defined | worker | Retired beads bridge selector; ignored by current hub-agent resolution. |
 | `MAC_WORKER_DEPLOY_GENERATION` | str | consumer-defined | worker | Retired beads bridge selector; ignored by current hub-agent resolution. |
 | `MAC_WORKER_DIRECTABLE` | str | consumer-defined | worker | Worker setting: worker directable. |
+| `MAC_WORKER_DIRECTABLE_STREAM_IDS` | str | consumer-defined | worker | Worker setting: worker directable stream ids. |
 | `MAC_WORKER_EXECUTOR_TIMEOUT` | int | consumer-defined | worker | Worker setting: worker executor timeout. |
 | `MAC_WORKER_HERMES_INSTANCE_ID` | str | consumer-defined | worker | Worker setting: worker hermes instance id. |
 | `MAC_WORKER_HOSTNAME` | str | consumer-defined | worker | Worker setting: worker hostname. |
@@ -585,7 +592,7 @@ Each fleet-scoped variable has the form `BASE_NAME__<FLEET>`, where `<FLEET>` is
 
 For a fleet-scoped base variable, `resolve` looks up values in this order and returns the first that is set:
 
-1. **Scoped form wins.** `BASE_NAME__<FLEET>`, where the fleet comes from the explicit `fleet` argument (e.g. CLI `--fleet`) or, when that is absent, the `MAC_FLEET` environment variable.
+1. **Scoped form wins.** `BASE_NAME__<FLEET>`. Fleet selection is implemented by `resolve` in `src/mac/fleet_env.py` and verified by `tests/test_fleet_env.py`.
 2. **Legacy flat form.** `BASE_NAME`, used only when no scoped value is present (or no active fleet is known).
 
 When a fleet-scoped variable is read via its legacy flat name, `resolve` emits a one-time deprecation warning per `(variable, fleet)` and points operators at the scoped form. Run `mac admin config migrate-env-namespace` to append scoped variants of the flat credentials in your env file and retire the collision.

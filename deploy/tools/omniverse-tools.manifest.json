@@ -1,0 +1,2824 @@
+{
+  "schema": "mac.tool_archive.v1",
+  "source_commit": "0da3c8c581f0f0115188718ff2a846c0a94c74e6",
+  "source_archive_sha256": "25756c1ca7bd39854d83fbda2b1182f5cfcf5d59e2beb0d49837439103e56a05",
+  "files": [
+    {
+      "path": "./omniverse-cad-to-simready/shared/usd_convert_cad_diagnostics.py",
+      "bytes": 3258,
+      "sha256": "5623395283a580a195ae8edb6ba9b31a37ec3281b5fdeabaa2eb327a4f9ca0e0"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/shared/simready_package.py",
+      "bytes": 34402,
+      "sha256": "8c7e5807a6346e9adee8670685fecd73a36fd8d042ae5f5391e60b742d662ee4"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/shared/simready_package_report_schema.json",
+      "bytes": 702,
+      "sha256": "779a5f6b1390f512540d53f13167cf5cd02711edc003abff89c532c062debf07"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/shared/simready_package_check_dependencies.py",
+      "bytes": 1732,
+      "sha256": "815184122949d8aa94fafacb628e34eae23a0bcb21b9d81f6c5a50dd8163d734"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/shared/script_utils.py",
+      "bytes": 11997,
+      "sha256": "7cb8463cfc7b0951cabbdcf528ad826962acb03ceecafde2205a9efb94d20cca"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/shared/preflight_manifest.py",
+      "bytes": 6161,
+      "sha256": "2c9f1b668f12aff4a54141458ee80ec6282d1f8f4950422d6e882c19d144e5cc"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/agents/openai.yaml",
+      "bytes": 427,
+      "sha256": "10c8b975606df186e8796ff6e18f76dd9102bb8d4526a5ee10a4d5b18df7dfa1"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/preflight/scripts/preflight.ps1",
+      "bytes": 460,
+      "sha256": "0e6c23e5d428cd1eb50d74334a1fa2628cf208d4634827f4b4e4e8d26c58aa2b"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/preflight/scripts/preflight.sh",
+      "bytes": 278,
+      "sha256": "0b069b7a66b9d3ca4b1eafedb9f34a28318704a03e525939ae6107fbf6aa2c1c"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/preflight/scripts/preflight.py",
+      "bytes": 70437,
+      "sha256": "112232a81374a1be2e116f9d2c5403d8baac8a042dc205e17fc3354eee4526f7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample/scripts/run.py",
+      "bytes": 400,
+      "sha256": "4a92b336e51364422cc2d07c3446d658932880078aef2ff844f873c956368a4f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample/scripts/report_schema.json",
+      "bytes": 702,
+      "sha256": "779a5f6b1390f512540d53f13167cf5cd02711edc003abff89c532c062debf07"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample/scripts/check_dependencies.py",
+      "bytes": 419,
+      "sha256": "8f160fe92ac9c112f007436deb21b3cbda7981218508d972d0c4fc1b37372a25"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/assemble-package-source/scripts/run.py",
+      "bytes": 17983,
+      "sha256": "903198a72157f3c956906cad205bcd40d37bb501daeeabc8282c6e455fd25e2c"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/assemble-package-source/scripts/report_schema.json",
+      "bytes": 1209,
+      "sha256": "b36b494554b9f20ec2b4158916ae5765ec5629d6b798bff80304ef58af687466"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/assemble-package-source/scripts/check_dependencies.py",
+      "bytes": 1111,
+      "sha256": "eac380335f463c2b26548efdddd33df48eb0ae76b617fe0e570a7af0ee8de082"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/scripts/run.py",
+      "bytes": 20279,
+      "sha256": "1534bd1837a35e1930965126b2d4f60d71b8d141df96f191fef24fcebdd3bd7a"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/scripts/report_schema.json",
+      "bytes": 466,
+      "sha256": "13caffc41790e2f89684f4256d42b39773835817dfdffb89d6b949bb0e0d3456"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/scripts/check_dependencies.py",
+      "bytes": 1981,
+      "sha256": "4c82e9e446bd6002d6c3404212649dc22e544744945e2188f4d726098e7e5b6b"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_005_SIMULATE_GRASP_PHYSICS/scripts/author_grasp_line.py",
+      "bytes": 11468,
+      "sha256": "8e0702fdf3ceaf0228957fce94888c10c0e70b9f33d3dab87ce19a61e479ba57"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_001_MINIMAL/scripts/run.py",
+      "bytes": 16655,
+      "sha256": "409fa93228a89c3099711806f38ba18abcada825c8e8250c92fe6833b25f9429"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_001_MINIMAL/scripts/report_schema.json",
+      "bytes": 668,
+      "sha256": "fe887806b592101787e0a00253333679b3ab6b5ed0e4ec79c4cd10cc284a7d4c"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_001_MINIMAL/scripts/check_dependencies.py",
+      "bytes": 1982,
+      "sha256": "fea84b9a0ae72c3d1d8323717b88c912e15921e6ef1caeb9a3859027814c0e73"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_004_SIMULATE_MULTI_BODY_PHYSICS/scripts/run.py",
+      "bytes": 13651,
+      "sha256": "fa4f8680600e9ab161c2571419ac1619ffebac322e9df59b2b604eb9484d1971"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_004_SIMULATE_MULTI_BODY_PHYSICS/scripts/report_schema.json",
+      "bytes": 1026,
+      "sha256": "b453995ca10eaa359c949d63d9c79dcfe9587d94694c19f27afa9eb046b8164c"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_004_SIMULATE_MULTI_BODY_PHYSICS/scripts/check_dependencies.py",
+      "bytes": 1657,
+      "sha256": "93bba0b8ca337419960c6681f0860aff053dc5f3f23dc56f182edd0eca70cd90"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_000_CORE/scripts/run.py",
+      "bytes": 11830,
+      "sha256": "31e2f6735f086c04bffa442ca517cbf19a07b3a27da3cd1ff51670d6970b1e20"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_000_CORE/scripts/report_schema.json",
+      "bytes": 418,
+      "sha256": "a1592b06d4adb647e3ddd000d20c383efe024fef9d5912ac0b38c3e38575c878"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_000_CORE/scripts/check_dependencies.py",
+      "bytes": 1396,
+      "sha256": "aeb7dbee431a654cab8dd3072864c85d8cede288e07bc33efb0392da3a25fb85"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample-validation/scripts/run.py",
+      "bytes": 400,
+      "sha256": "4a92b336e51364422cc2d07c3446d658932880078aef2ff844f873c956368a4f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample-validation/scripts/report_schema.json",
+      "bytes": 702,
+      "sha256": "779a5f6b1390f512540d53f13167cf5cd02711edc003abff89c532c062debf07"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample-validation/scripts/check_dependencies.py",
+      "bytes": 419,
+      "sha256": "8f160fe92ac9c112f007436deb21b3cbda7981218508d972d0c4fc1b37372a25"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-physics/scripts/run.py",
+      "bytes": 2055,
+      "sha256": "425daec9b1b75ced40a73bf51a71f2b99fc7eedca6395d8e0378c9156c64a724"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-physics/scripts/report_schema.json",
+      "bytes": 362,
+      "sha256": "e6a0916d5b40513c2275241d52521bdac556c4273f080d1f7436a45e067e7424"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-physics/scripts/check_dependencies.py",
+      "bytes": 1559,
+      "sha256": "c7f3e9283e4c8bab4586a554a6a1f29f9a63fabac8eb3a72c50e159673bff672"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-validate/scripts/run.py",
+      "bytes": 28616,
+      "sha256": "4b946d2d6f15f07033a08e0c125f161b442b32c8da52d72e1e6a3137fdaab88e"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-validate/scripts/report_schema.json",
+      "bytes": 480,
+      "sha256": "a56bf390a1467ea530a0fb09a2b401cd6048facc88181e11134145c8dcfc5246"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-validate/scripts/check_dependencies.py",
+      "bytes": 4299,
+      "sha256": "198d940dba7baf372eb655449529db8842a97c919c49e93861c729744a068e93"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/validate-usd-minimum/scripts/run.py",
+      "bytes": 11808,
+      "sha256": "9bc080ea5a414e1bb1b8370b607c3028e10d80f05d6a494df7539d9c5c24984d"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/validate-usd-minimum/scripts/report_schema.json",
+      "bytes": 1337,
+      "sha256": "869fd696a9ebc2ef82f1cc711c231a5537d36525d93e97eb0c9aea4baafdf1a5"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/validate-usd-minimum/scripts/check_dependencies.py",
+      "bytes": 1709,
+      "sha256": "f8a2d35dad1ada7e9ebd64c81a88b88dd8ffa07aad4d8712537c40a0401c8187"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/run.py",
+      "bytes": 24056,
+      "sha256": "dff4376336aa04caf448585a7f8f5ec401978aaa284966ea115bc633c14acc8b"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/report_schema.json",
+      "bytes": 674,
+      "sha256": "322f08adf43374cf5020caffe0155b455d693f3b619be879fbcfe15f48dc2ae3"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/stage_prep.py",
+      "bytes": 18905,
+      "sha256": "7154c775e6dec5674323b158f6d50a749dbf8256e46661e2542d475363b6f8dd"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/turntable.py",
+      "bytes": 11049,
+      "sha256": "b6bb356181d50d4afa882284386acd503b37f81aae271a1ace7b297b718fd63d"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/ovrtx-render-service/scripts/check_dependencies.py",
+      "bytes": 3040,
+      "sha256": "0f592fe890a77936aa797c12fa26ae97860ead5c13235d1daacf697541f3ba85"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-geometry/scripts/run.py",
+      "bytes": 2068,
+      "sha256": "6dfdf088820875207013b31325474985314d3c4ff7565a6957a4e2ec715bc520"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-geometry/scripts/report_schema.json",
+      "bytes": 363,
+      "sha256": "fdafe20bd82e03505dda039019e2657c2fe66b84063f6a29e84f9fb3a680fc27"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-geometry/scripts/check_dependencies.py",
+      "bytes": 1561,
+      "sha256": "b45282b90d7e6a54558c35f7a2cf7a8737118f06fd6c697d3fb791038e34b8e7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/run.py",
+      "bytes": 9811,
+      "sha256": "d6ed39349facebcdc37fde4c437b46e24b7bd7d6803c8f779299dccd057aab29"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/report_schema.json",
+      "bytes": 961,
+      "sha256": "b5a17e23c3135e997bd7dba9dbef6473022cc559ec089116bd5fd80aa2f0a8f8"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/content_agent_check_dependencies.py",
+      "bytes": 4743,
+      "sha256": "d80c3a22fe503d48da07b240796f0a283880210324a6d4541d69ba9e4a83296a"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/content_agent_report_schema.json",
+      "bytes": 722,
+      "sha256": "cdc893161b69012cd217faaab237901cd0763982fe62dcbe33712ba496faee4f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/content_agent_client.py",
+      "bytes": 72887,
+      "sha256": "21aafc0e4b830d2bd8228b3073687ce7110acc28b21f367ac071b1e5755b009b"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/check_dependencies.py",
+      "bytes": 1340,
+      "sha256": "872dce1f9cfcd9400e0b7438b559270cd89a91627bd8f534b3b2031d346c10e1"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/scripts/content_agent_material_cleanup.py",
+      "bytes": 10922,
+      "sha256": "6031852cce8d7033b7c8d7ea1b396d772ab49daa2b4f048c3289d07adad46d83"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/physics-agent-client/scripts/run.py",
+      "bytes": 405,
+      "sha256": "cd993495817cb48ececfd193b00b91bf45f7fa3feeceb639ae28c88100c81285"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/physics-agent-client/scripts/report_schema.json",
+      "bytes": 722,
+      "sha256": "cdc893161b69012cd217faaab237901cd0763982fe62dcbe33712ba496faee4f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/physics-agent-client/scripts/check_dependencies.py",
+      "bytes": 417,
+      "sha256": "b008733ec65fdc8ad7a9d9dd8dd3f16df2163e309bbc2bb7b21ead8d42ab3216"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/texture-agent-client/scripts/run.py",
+      "bytes": 405,
+      "sha256": "cd993495817cb48ececfd193b00b91bf45f7fa3feeceb639ae28c88100c81285"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/texture-agent-client/scripts/report_schema.json",
+      "bytes": 722,
+      "sha256": "cdc893161b69012cd217faaab237901cd0763982fe62dcbe33712ba496faee4f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/texture-agent-client/scripts/check_dependencies.py",
+      "bytes": 417,
+      "sha256": "b008733ec65fdc8ad7a9d9dd8dd3f16df2163e309bbc2bb7b21ead8d42ab3216"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/material-agent-client/scripts/run.py",
+      "bytes": 405,
+      "sha256": "cd993495817cb48ececfd193b00b91bf45f7fa3feeceb639ae28c88100c81285"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/material-agent-client/scripts/report_schema.json",
+      "bytes": 722,
+      "sha256": "cdc893161b69012cd217faaab237901cd0763982fe62dcbe33712ba496faee4f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/material-agent-client/scripts/check_dependencies.py",
+      "bytes": 417,
+      "sha256": "b008733ec65fdc8ad7a9d9dd8dd3f16df2163e309bbc2bb7b21ead8d42ab3216"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/identify-asset-context/scripts/run.py",
+      "bytes": 11351,
+      "sha256": "b6524d5302732049fadeb6fe1fbcf59732fb28d7cce8696bbd1a1d8a651597fd"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/identify-asset-context/scripts/report_schema.json",
+      "bytes": 751,
+      "sha256": "14c636075bd3f5d2a49d5c5478bb634ee968e227cea15bff45f2f28ad261ca82"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/identify-asset-context/scripts/check_dependencies.py",
+      "bytes": 1522,
+      "sha256": "0123381d0a608bbd3947974f9413f7b630a36c12c234eb12a82c490845a37d4c"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/scripts/run.py",
+      "bytes": 23141,
+      "sha256": "d1bb21b7d2981da6843debcb1d121b74b20ca98d38dfdc30328d777a25e9bca1"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/scripts/report_schema.json",
+      "bytes": 1413,
+      "sha256": "22ea844769bbdb4a6310d33c9aca1dfe86e3f35c90490d9e9cd7d91ad69a2a21"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/scripts/check_dependencies.py",
+      "bytes": 1747,
+      "sha256": "d5f65892a770f37d2b5f33c8706b25ccb54fcb026da8bffbb9d2945992501ba7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/mujoco-usd-converter/scripts/run.py",
+      "bytes": 9494,
+      "sha256": "b32a805a97e8415aa098e719642cdd6076d3147e5bd42a153484e054cbed05d4"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/mujoco-usd-converter/scripts/report_schema.json",
+      "bytes": 405,
+      "sha256": "b2f018c5fecbc9acf92fac94c1af3dfa05a7952deeb57f2b0c88e07b6e1a2eb6"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/mujoco-usd-converter/scripts/check_dependencies.py",
+      "bytes": 1576,
+      "sha256": "62716bf36eaaae78085f027a7cc8ec083cfcef65988733ddd9af9f052a037fa6"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-gsplat/scripts/run.py",
+      "bytes": 13917,
+      "sha256": "bde7de510b5dd11e2a924f742c82259f4526ee5c7a857d229212a5fdba9ca8c7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-gsplat/scripts/report_schema.json",
+      "bytes": 413,
+      "sha256": "c433360ffb8ecaf6adca400d4f7c8d1a0da9089ad3a66573d419f2de2864a48f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-gsplat/scripts/check_dependencies.py",
+      "bytes": 2166,
+      "sha256": "4a134689079ca3e7791909b7cd4a13ef235d6c59a23795c8c5d751ea1664f985"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-cad/scripts/run.py",
+      "bytes": 25997,
+      "sha256": "bdf6e4cd2e68d374f27ca31b787a43cd7af00fc660d56b1d97242eab9df04e32"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-cad/scripts/report_schema.json",
+      "bytes": 476,
+      "sha256": "73b7243ae8f2aaa2133fa3c5222feeea0c4b4f5cdf8ead4503477f5478dd9d81"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-cad/scripts/check_dependencies.py",
+      "bytes": 8547,
+      "sha256": "d9e523f7ebed052d2050c859452f5ab139849e6ff0c65f1a8bb82126326b3420"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-cad/scripts/kit_app_template_cad.py",
+      "bytes": 27858,
+      "sha256": "83336649122f068a4b97fa6bb71d96837bb63a9f8dc0ef85a1298c1234053ff7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/urdf-usd-converter/scripts/run.py",
+      "bytes": 9661,
+      "sha256": "74f7e8de6c121c68247dd179b219f045795dd4d26126d2a5e7e326cbfe2d6e41"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/urdf-usd-converter/scripts/report_schema.json",
+      "bytes": 403,
+      "sha256": "475ba331c4fc8ac991929f52d82973c6b95e0229255c694fcff693171391b72b"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/urdf-usd-converter/scripts/check_dependencies.py",
+      "bytes": 1570,
+      "sha256": "75c503006a4b83383f3d29917ad1711881370967ef435fec823e2c633f5376b7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate/scripts/run.py",
+      "bytes": 13312,
+      "sha256": "5908fa8ee060c5efd451370a6e8ecd2e5dbada96301bc38627a5c8e4e4672e87"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate/scripts/report_schema.json",
+      "bytes": 359,
+      "sha256": "c52bd1078e651fea940348b9dcbe0867f4a16a63c3033decfdce2b1c2b0563f9"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate/scripts/check_dependencies.py",
+      "bytes": 2051,
+      "sha256": "07a04eb7c0b434f551b06d5a8198a3122fd7ab6eb27cff253c76f27437cbbdfd"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/glass/ag_config.yaml",
+      "bytes": 1385,
+      "sha256": "766e0b026bdb60699e4d97ba71e22be88d44d988682fdc9ecc80b59d4b55bc7e"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/usd2roi_day1.yaml",
+      "bytes": 7551,
+      "sha256": "5276d021bd3ebf29cca4a49f281376d2d9ff72dbd41a30c84b95a2229a517bdd"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/augmentation_config_ovsl2sl.yaml",
+      "bytes": 2536,
+      "sha256": "b1674af43c35a97d0357fd870294228a83da913d2c297aef9acc83240e1ad73c"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/ag_config.yaml",
+      "bytes": 1437,
+      "sha256": "63b6ba1929ef090bca56e44e27b42dd09e7b1e574c0d6cb02fe7daeac4ecd880"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/0603_H100/pcba_target.yaml",
+      "bytes": 295,
+      "sha256": "d5e22b07849d96457de4fe9849a7afcdf0dc800a088c12e0dab77bd24640cc4a"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/0603_H100/day0_image.yaml",
+      "bytes": 2810,
+      "sha256": "1fe41e76ee65dbe9339194484725cd672d02ab6609a13a6e37f14ef19bb48afc"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/0603_H100/defect_image.yaml",
+      "bytes": 4680,
+      "sha256": "e75cc86cc72028ee0cb2714754753074387c1df6e8f018078a864a8785d6bb2b"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/0603_H100/day0_crop.yaml",
+      "bytes": 424,
+      "sha256": "bf184ebf80753503b2beec42c3196bc7db751108c66db966823d712bcdd718ed"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/0603_H100/usd2roi_nvpcb.yaml",
+      "bytes": 2989,
+      "sha256": "8a1630263ff17eaa8c99a4ef09463f8b3bf81cc219d8ddb02ceda7405d22c7a3"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/1152819000/pcba_target.yaml",
+      "bytes": 281,
+      "sha256": "480efe9a333950e4c8ab104d16f4317699cd5fa7f603fab4d36782563970df87"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/1152819000/day0_image.yaml",
+      "bytes": 2258,
+      "sha256": "d76275725abe49db6e09dd3ca07f196c904042f4040201ff3ee68186ec611ba1"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/1152819000/defect_image.yaml",
+      "bytes": 4451,
+      "sha256": "e0a8b1ca6bf175de59eb5cb87a2b01805ecd84d3a76f7ac6c217065c56fcbf9f"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/1152819000/day0_crop.yaml",
+      "bytes": 411,
+      "sha256": "4ff69fde6ae607a73dd6b1c25a50e5baa5689ea00c653d8d57b7379762314901"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/pcb/1152819000/usd2roi_nvpcb.yaml",
+      "bytes": 3276,
+      "sha256": "15c5eee80d96f3d2690733017fccf6655f7e17a0f403bcbb246fb4a1f03aac47"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/cookbooks/metal_surface/ag_config.yaml",
+      "bytes": 1536,
+      "sha256": "fb9fd312e954ae5fa5c8e742a2fda1f92ceb355184f5b057969f037ae68cd59b"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/texture_defect_generation_day1_manual_roi.yaml",
+      "bytes": 35363,
+      "sha256": "1966afbaa987af5afda7a3337d68b9b09f714d6b9593f9c61b1b5f9a867b434f"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/finetune.yaml",
+      "bytes": 14425,
+      "sha256": "de92cf89aab215f895a0401595eb6194c785aff52bfabd4546546aec499dc779"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/texture_defect_generation_day1_real_alignment.yaml",
+      "bytes": 52665,
+      "sha256": "7b1d575e5b37203570210c2afcf862bc027a77f8c1c6c4cda26bad830f1fd316"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/texture_defect_generation_day0.yaml",
+      "bytes": 51210,
+      "sha256": "ea803ec78f5813edf841b7d9d79f835c826ec0c90e1994e3832ef67712a97f96"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/structural_defect_generation.yaml",
+      "bytes": 22502,
+      "sha256": "450ebe606f33ce31d1a9b24bd7355ec6b27187c158a53fdabfb3d91934afea30"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/good_image_generation.yaml",
+      "bytes": 21438,
+      "sha256": "36769f88b3624b0ffc3f6fad52139298a976faffe89ca9e0bbba713ba861b7d3"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/setup/setup_pcb.yaml",
+      "bytes": 8462,
+      "sha256": "1f94890ea607d25e2f409306c6747a2421188a4282a7ba6553fd8fece110d61b"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/setup/setup_glass.yaml",
+      "bytes": 10239,
+      "sha256": "1a099366cc802d1780d86e0f67aeccceb3f72f26ca30ca8ab385a69d5fbaf7fe"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/setup/setup_pretrained.yaml",
+      "bytes": 7277,
+      "sha256": "828dde49cf5f0564534b15c4721f05ab7421aaf6cf236c24de1365858a182338"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/assets/configs/setup/setup_metal.yaml",
+      "bytes": 6773,
+      "sha256": "b0598d791aebc09b9a48af5b3af11abd82d0941d1f6091940e67a27555c9c53b"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/scripts/preflight_credentials.sh",
+      "bytes": 5463,
+      "sha256": "fad68901228710d76191dd9e23ba1c5bf8853989d4aa9d3b6d3039177929c383"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/scripts/render_defect_spec.py",
+      "bytes": 4123,
+      "sha256": "bf3f9054debeaed927c50bfac4f4a6d97a3277033c1768efbd711020a10009d8"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/scripts/pick_best_step.sh",
+      "bytes": 3454,
+      "sha256": "848c6b7431c630ee85d78be4c0a3e1cc7229ac9a11916dde90e179342426583d"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/scripts/preflight_urls.sh",
+      "bytes": 3017,
+      "sha256": "4be073888867845cb7f7fb63c6e8547556c3d1e3e9c92b5256b2d5190f9b5c6a"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/scripts/preflight_pod_template.sh",
+      "bytes": 3989,
+      "sha256": "8363900a31c3357c6b3f3f757cb7f0fcbd57c0f809bc0012c6f1e7b9824967ec"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/nim/qwen-image-edit-nvpcb-ovsl2sl.yaml",
+      "bytes": 2531,
+      "sha256": "6d29d6e68b0afc214f8952acfdf7fddb9440dc11bf9a89f3d8e5091113e47bc0"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/workflow_config.yaml",
+      "bytes": 325,
+      "sha256": "aa3adfe5a58d67732e158e8f8b0f3e3c050a85836de711cd46b2c10411386839"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/auto_labeling/auto_labeling_config.yaml",
+      "bytes": 3602,
+      "sha256": "d682b0cbb54856a0e1ba960f9a48d5088de4d9dd930804458489bb8b73039351"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/auto_labeling/question_bank.json",
+      "bytes": 2493,
+      "sha256": "feb7b17238b3a576225f3bc49ceea714f33ea7c962ca41e6d202a6c19dfc41a9"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/augmentation/augmentation.yaml",
+      "bytes": 5804,
+      "sha256": "d05e33fe00e1ea2e2d27f239a74352e75e70c6fb6af98783d44f91dbd28bbc91"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/workflow_config.yaml",
+      "bytes": 345,
+      "sha256": "0d1d49393e51583807c84486e2e7a298be87a0a6e2af7fd3f3ca0eee229b97a6"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/auto_labeling/auto_labeling_config.yaml",
+      "bytes": 3586,
+      "sha256": "07739267a7a57d296d52da2717b98ebb51e5d3c5f1885bf0c6c0e938c6d5d656"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/auto_labeling/question_bank.json",
+      "bytes": 2733,
+      "sha256": "9b3408cd6f1a57e52de7f80f955c17aaf87b12d372a2176ca01c89ed4407aa85"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/augmentation/augmentation.yaml",
+      "bytes": 5797,
+      "sha256": "5ae938b8620fa2929a9bca5750e90997146e8840584bb699a10893ae7c34c805"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/workflow_config.yaml",
+      "bytes": 345,
+      "sha256": "0d1d49393e51583807c84486e2e7a298be87a0a6e2af7fd3f3ca0eee229b97a6"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/auto_labeling/auto_labeling_config.yaml",
+      "bytes": 3962,
+      "sha256": "978327cb1e72d3cc12dd21c8a684d253f4455b4237af5be25fa5ed1780348450"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/auto_labeling/question_bank.json",
+      "bytes": 2523,
+      "sha256": "7a9cd454994343615e1cd60c36efd1faad486c13aedb33c416d998dd24c8ae1c"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/augmentation/augmentation.yaml",
+      "bytes": 5752,
+      "sha256": "81454be9879161285f3dfce66c1d2bc84098448babcb20d88d47f226803893ec"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/workflow_config.yaml",
+      "bytes": 345,
+      "sha256": "0d1d49393e51583807c84486e2e7a298be87a0a6e2af7fd3f3ca0eee229b97a6"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/auto_labeling/auto_labeling_config.yaml",
+      "bytes": 3811,
+      "sha256": "289e92d4659ab4a7fb76935c5994e2b886be2e0ca944491eb4f1174ede702614"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/auto_labeling/question_bank.json",
+      "bytes": 2587,
+      "sha256": "1833fe6edaf3a7871af67fca38cfde78e904b3d68e08e6e1315b5ec10e768eaf"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/augmentation/augmentation.yaml",
+      "bytes": 5501,
+      "sha256": "25139d2d15559271ddd413d47fd74f6e4eadc790d135c18ea4c27c8b41c7e923"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/workflow_config.yaml",
+      "bytes": 270,
+      "sha256": "1991dd0d9d7479696a5a6fe3752124d1df9fd0cbab6e93de75b88ce41ae00eba"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/auto_labeling/auto_labeling_config.yaml",
+      "bytes": 3556,
+      "sha256": "476e620db04bf890e012d580af5d954c4aded7b89eb3e3623a657e17aeaa1afd"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/auto_labeling/question_bank.json",
+      "bytes": 2390,
+      "sha256": "235db3fd7e3a7c6040f482cc30667195883c1944214a82fcf7e78009db71452b"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/augmentation/augmentation.yaml",
+      "bytes": 5619,
+      "sha256": "56ff14a2fbb96e93329ddd63e5b8752d69344c9a88aa41224703a48df94bb940"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/configs/osmo/augmentation_and_al.yaml",
+      "bytes": 8252,
+      "sha256": "a9da141378f67991de8d009132b5e5496c0ecd5a93c7727d3acbd9ff94ae608e"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/configs/osmo/auto_labeling.yaml",
+      "bytes": 5580,
+      "sha256": "b755e3ab6222034be668f465c577cbd647b38d8a2855a58dae0f61715b447663"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/configs/osmo/e2e_super_resolution.yaml",
+      "bytes": 9765,
+      "sha256": "9d27ddc8192732f0a5f4ba6e30fbae5d22fc44d56e30c9b50fff9c82f7e4cb3c"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/configs/osmo/e2e.yaml",
+      "bytes": 9732,
+      "sha256": "10a0f79a392b1ac29a069cf250814f05767ab37dc4af58e5373ced7621a6146d"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/configs/osmo/setup_model_cache.yaml",
+      "bytes": 8886,
+      "sha256": "48301522289eeb65dfbde584cc34fb1300245d0b78a90438433155d0f6e11819"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/configs/osmo/augmentation_and_pl.yaml",
+      "bytes": 8252,
+      "sha256": "a9da141378f67991de8d009132b5e5496c0ecd5a93c7727d3acbd9ff94ae608e"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/render_side_by_side.sh",
+      "bytes": 2166,
+      "sha256": "ce3776208acaee9726623f1f7cdfa9f06478f6abd5e1583707b70e3e20112548"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/osmo_barrier.py",
+      "bytes": 5373,
+      "sha256": "1faa9eb12ecb39f6772cc724661424dcc218b663dea7dec1170e86c7b2b5a7f9"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/pl_original_worker.sh",
+      "bytes": 5959,
+      "sha256": "926a6450ecf117e6f0c3722f94c076a4d656b132f7f78dbdabbc4a07f1e6dae2"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/vlm_server.sh",
+      "bytes": 960,
+      "sha256": "2239b3243664dcb3f6767a64837ca04bd09cfaf61ba4b130eca6584c55424b9f"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/preflight_credentials.sh",
+      "bytes": 21446,
+      "sha256": "7fde6700a5b9bb913987277850091a2204f734d119fe10614d212898698f9f08"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/pl_augmented_worker.sh",
+      "bytes": 5330,
+      "sha256": "e8ac1727cecb4a7992fe82590c69a83143dd8030de2338483c5af0932d47cb0d"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/endpoint_common.sh",
+      "bytes": 6993,
+      "sha256": "8e16b6143e0c57305274bb99085512f4cd01027def4d94bcdb0cccab27e53114"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/prepare_demo_assets.sh",
+      "bytes": 5628,
+      "sha256": "402c47060df3ce71dc2b3810faaae3c7d23e1201b293ae1741d2d45d8ab5bc8a"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/pre_submit_guard.py",
+      "bytes": 9383,
+      "sha256": "bfe37bf13651eea45531512691d1be826b3b7f9529386f55c9723c84a5648c8a"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/llm_server.sh",
+      "bytes": 501,
+      "sha256": "37523f25bf9e05b0ea83a0c758b3318477ae4ae8256fc716a413fe00908d63e0"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/cosmos_worker.sh",
+      "bytes": 5787,
+      "sha256": "148d33d7267d1d832f899939366680f79c84587b3d6099f5ec36f8b9fa36cdf3"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/generate_configs.py",
+      "bytes": 6316,
+      "sha256": "67c8099b052607987f682e0c280b992b31d6cfbc99a00a60b14b48cca1b4b4e2"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/scripts/stage_run_artifacts.sh",
+      "bytes": 2674,
+      "sha256": "9dce6218ae7b522d1c38f34abfe38fe04cfb3ccb56ff96fcfbb4a60b953dffd1"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/agents/openai.yaml",
+      "bytes": 215,
+      "sha256": "684b3fee29973a48aedc19f555b621ccb27a819391e1d902ef7a5098de0640ce"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/agents/openai.yaml",
+      "bytes": 315,
+      "sha256": "9242fc027e221a2c8bb18988d481cb623047d594de640c5db77ef134d0df751a"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/scripts/preflight.sh",
+      "bytes": 2414,
+      "sha256": "2025db9e0603f822203bd45fe337b90c4e6d7e3b89c4e97b00265c4017e21a3d"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nvcf/scripts/preflight.sh",
+      "bytes": 2717,
+      "sha256": "de0db9d5b2753caed2dcbfb1dcff318bff6e650eeb54c4b407e87d7f7c28066e"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-k8s/scripts/preflight.sh",
+      "bytes": 2883,
+      "sha256": "a171d06cc35e78f879e4572d76c23208d16299e3f0f40c3c37f2a308f3ce8ed0"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/.gitignore",
+      "bytes": 103,
+      "sha256": "87a73e43f1db1cd322a5508935c62dd7c1dd8281168eb859f7cc42c211253fcc"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/setup.sh",
+      "bytes": 4216,
+      "sha256": "af494c4256fe76ca2f3722cb841dca00600cd29cf6baab97d148829e5b1f4495"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/outputs.tf",
+      "bytes": 1683,
+      "sha256": "1c197adffbfe9ff2eeadf1a79d5cad56619ce461bd7bd339f68782a0d3ee39a5"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/main.tf",
+      "bytes": 25962,
+      "sha256": "9e538fc0df45a9a4c040c997ad15a2fda02c5304c1051de2202f735366132303"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/versions.tf",
+      "bytes": 588,
+      "sha256": "e3d0181a54e3b45c07f2a7992091ffa1f4a96686bf88e2e58560024318ed7ffd"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/preflight.sh",
+      "bytes": 8088,
+      "sha256": "9a5dc4e860edeb3263b9ee161d789d8357e995c8d59bd1ce492419ed77e0bb4a"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/variables.tf",
+      "bytes": 2637,
+      "sha256": "2ea5e0c35ba472190cf25c5c6c0f8bc3f43cbf933be963f3965552612c043553"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/terraform.tfvars.example",
+      "bytes": 568,
+      "sha256": "f2dc59db7fbc744e7edf7397cfbe9f5e4ea924177e3e2fd0de14b1d99dc7c72f"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/helmfile.yaml",
+      "bytes": 354,
+      "sha256": "46070e8c28447a20318f09012f44870b4991cc64439c87df7d8ae45986c915b6"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/system_node_capacity_test.sh",
+      "bytes": 915,
+      "sha256": "180d7175274e073b9cdae21a1c54b7ad1d0faf48d932e3099f5c1c9089e1812e"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/scripts/storage-class-nfs.yaml",
+      "bytes": 2350,
+      "sha256": "3ba0ddde0350ed97ce777f25a4f44d1b596a4241f5157796378050a461ca2a09"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/outputs.tf",
+      "bytes": 3963,
+      "sha256": "b6e1e8bb2624b9a5ce7be3540952a00445f8c2e7f231831fcd2efde907c037ac"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/main.tf",
+      "bytes": 8187,
+      "sha256": "5d08a26268df2098adef1582b93126cb1428ec62193b6f6d7e3741a2953f9eb6"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/versions.tf",
+      "bytes": 779,
+      "sha256": "b5271146f9e4edcfede31e9d050e500a1c2256a4a05f638710ed4ec192670b5b"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/variables.tf",
+      "bytes": 9345,
+      "sha256": "ea1437f7af0f390b4dc6f19c7aa009234aac0c1d51d78acd3deb03addbda34b1"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/terraform.tfvars.example",
+      "bytes": 7775,
+      "sha256": "7b3eec3aff11955cb1bf3e71f63d775453a659a3293d140f48edb7bd007a501c"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/prerequisites/register-azure-providers.sh",
+      "bytes": 6940,
+      "sha256": "d7a045b19129cbf9202519001868d166e63877c08a54c48f913b9499a2962bc4"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/prerequisites/install-terraform.sh",
+      "bytes": 1806,
+      "sha256": "41cc59010f7434d5d49a88879deaabfa3c1fee72936972c8fe68b07139c57cf8"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/prerequisites/az-sub-init.sh",
+      "bytes": 2237,
+      "sha256": "980961ff3db8fef729e4a4e7cbd9228cac9ad5e48ef18d378b81bbf0c6bf124a"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/prerequisites/robotics-azure-resource-providers.txt",
+      "bytes": 336,
+      "sha256": "3deeeac0cb26e734f672a745fa738f31efa42b0ea45e24a63aa9d5d9db28f757"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-azure/scripts/preflight.sh",
+      "bytes": 6052,
+      "sha256": "168624e26942ad34ba5fd18cbc9c5a353bd5dbbd2a26eeb78f3512c72dface56"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-microk8s/runtimeclass-nvidia-runc.yaml",
+      "bytes": 223,
+      "sha256": "28e8cecb37d1f1e85d1aa7c241df6b096dd7e1ca46461018ab822bec31eaf8dd"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-microk8s/scripts/preflight.sh",
+      "bytes": 4653,
+      "sha256": "f3db516fbed2524a5c9604b0087a3eb27d52e632f2ec38c64b1320db7e0e2181"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/cosmos-predict/nimservice.yaml",
+      "bytes": 2458,
+      "sha256": "b7a46e894d29667621e93c01aea3510b6eafeb366361480127a7e17ce734cd7e"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen-image-edit/nimservice.yaml",
+      "bytes": 1250,
+      "sha256": "d6503bf9ee9f586606e6f55f349db91343b32bac465a1a1986e36c803455b0a0"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/cosmos-transfer/nimservice.yaml",
+      "bytes": 1163,
+      "sha256": "64d5c433a5b3bf8e9d754071ddd660350f62d909844b9376b169902f27c6c782"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen3-235b/nimservice.yaml",
+      "bytes": 1730,
+      "sha256": "c090666b9da7d1bda30c4b1d4bb6b8dc0eb319447ca473c2ad10b4ec152235d1"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen3-235b/pvc.yaml",
+      "bytes": 704,
+      "sha256": "fa19df0e1ac75207e3149404c02ff3a06ef96b3711054e6b2a3aad747c3720bc"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen3-235b/hf-download-job.yaml",
+      "bytes": 1706,
+      "sha256": "b0cc5cea39069d6a6fe0dcf7f3eaa5bb1827d589142f43fa1a89d984518f7494"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen25-14b/nimservice.yaml",
+      "bytes": 1927,
+      "sha256": "5a85d4b10b61df7d037e3455ff721149986c3d636ed65f8d052090b8dd96d852"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen25-14b/pvc.yaml",
+      "bytes": 892,
+      "sha256": "d59808cae104dced7fdf3ebd1f36aa8c093beec071a32919daab232918dc7fd1"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen25-14b/hf-download-job.yaml",
+      "bytes": 2092,
+      "sha256": "7942f7986143bcb3e41e8f6b231bc1ba8a4d350e272b2d28f98ae629657dece3"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen-image-edit-nvpcb-ovsl2sl/nimservice.yaml",
+      "bytes": 2531,
+      "sha256": "6d29d6e68b0afc214f8952acfdf7fddb9440dc11bf9a89f3d8e5091113e47bc0"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/cosmos-reason/nimservice.yaml",
+      "bytes": 1164,
+      "sha256": "5e011f29b19c51e2df18d1e0ff522a87d2671694552f7059e166a24c04d81559"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen3-vl/nimservice.yaml",
+      "bytes": 4808,
+      "sha256": "bcfbd6e63a9371a0360662d4843ad193151e1d31179f07c237bb5ae7b26822bc"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen3-vl/pvc.yaml",
+      "bytes": 964,
+      "sha256": "5c4d3a9323f65bf71cb45c6df1a2c0a686fa4f79d50a9e58165d565ed02bc8d0"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/nims/qwen3-vl/hf-download-job.yaml",
+      "bytes": 2684,
+      "sha256": "beb53f58fab4e31379fc797ee5ff50485b79af9f7c26e70dc644a151649850e4"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/scripts/install.sh",
+      "bytes": 12073,
+      "sha256": "54aa987b3cf0eeb30d8ed49dae4827797e5370d7a732004bbd5b7a4bd6958550"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/scripts/preflight.sh",
+      "bytes": 3119,
+      "sha256": "2d538e14b3c635552dd7cfb9d2b54ca93781526b6ff7b64317949782adb3c9bf"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-azure/scripts/install.sh",
+      "bytes": 6043,
+      "sha256": "0072f4aea6c4bfe92bb11912194d1c21e395e66b50c94cfbf41f46d9934381ea"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-azure/scripts/preflight.sh",
+      "bytes": 5655,
+      "sha256": "8ff58e6d24a125b21cadf84452bd7d647db91d68c46d3f9f50a45198fe997a45"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/agents/openai.yaml",
+      "bytes": 402,
+      "sha256": "031213cbb95fc0d1a1ee377396271367f234c83aff63a5ed5e0562f173fa857b"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/render_preview.py",
+      "bytes": 8420,
+      "sha256": "b13efc4b120e09ef58f21a576b49e043039390ee79be3a81a7dd84511460c094"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/optimization-report.design-fixture.json",
+      "bytes": 7454,
+      "sha256": "3a72725e5b01bcf8c3a9690b75b2c7af7226afb3a89bc4ee021686ba6ccd56eb"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/optimization-report.design-fixture.manifest.json",
+      "bytes": 595,
+      "sha256": "4312f8ac99ecd9a8678d952911d2b875852e0306423252f47e7e6edd0a520708"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/optimization-report.structural-only-fixture.json",
+      "bytes": 2995,
+      "sha256": "e9cc05f5a1fc66e21456a4710559e056ab283cd6e181e4ed9690c639083e1772"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/optimization-report.html.template",
+      "bytes": 8823,
+      "sha256": "2e4eadbc1513e452f1d45e5fcdf2c02fcd5dcd55132ad49279a5a899a25e7b95"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/optimization-report.md.template",
+      "bytes": 2323,
+      "sha256": "7fa23252539406eb58ff4831ad75823769e67c6add4b2c3d2be5421113e79ba7"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/scripts/usd_validation_executor.py",
+      "bytes": 23684,
+      "sha256": "2fdaa43f2873de6136540db9e506c7eb26b4ef05fd0696f9b0d21f72d7663310"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/scripts/validator-concepts.schema.json",
+      "bytes": 3268,
+      "sha256": "cf525ed630ffc3a02c8090bd4755d4d340fa127be0325b2bf79900a6a781dca7"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/scripts/validation-report.schema.json",
+      "bytes": 3622,
+      "sha256": "9c99af279e2d30f870ff295dd77fdc0b6054af3012a2d27edd8fde62f043a408"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/scripts/validation-scope-note.schema.json",
+      "bytes": 2355,
+      "sha256": "f5cb4ae7d9d795f3b80aab2bd1cbb6c37773bc2f15de636af173bd18b44aca01"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/validator-concepts.json",
+      "bytes": 31384,
+      "sha256": "f88a4d3eda299d867030800f74b1d806ff2b8d2d03553b72ba231605d3ceb05b"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/cad-conversion/scripts/conversion-report.schema.json",
+      "bytes": 1321,
+      "sha256": "85bff6162e697e979251f1bb5be2f87b4715790e9e44e26a2d929ebbd2ab3fae"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/scripts/setup-preflight.schema.json",
+      "bytes": 5156,
+      "sha256": "25b05f60c50b8e38c4733ab81ce960fb1cff2c48c2d6463102d7f455dc5b751f"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/scripts/probe-snapshot.schema.json",
+      "bytes": 1767,
+      "sha256": "e89025afd79e07064df84f3c17e80871067769434355094140a39260dd64ca48"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/optimization-report/scripts/validate_report.py",
+      "bytes": 15320,
+      "sha256": "ec9d7eb0eb44f3173bef50aee7acb8a0625aaf17708e022fba9e20dee5169d1e"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/optimization-report/scripts/optimization-report.schema.json",
+      "bytes": 15106,
+      "sha256": "2bd9e443030230848640a3fb385c3c0da266fac3df1b06f794bbeb4e07124a90"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/_curation.json",
+      "bytes": 16029,
+      "sha256": "6be6deb942376654100d21edd3f1ed5cc309b049c97a28a5366dc50905f09f0f"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/manifest.json",
+      "bytes": 39568,
+      "sha256": "4d9464ddd35f33a9e6713d81b11dcc4a9b381f2d795a4ffee14f96da179d3790"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/scripts/operation-manifest.schema.json",
+      "bytes": 1889,
+      "sha256": "2c97b4ce0920635952fba3ba4f2c3ea9fbce2a6de5916cf8bc215b3d558fb145"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/scripts/operation-curation.schema.json",
+      "bytes": 1234,
+      "sha256": "52687cd85b0b00e78cb30447702b20df88eec105fd7a7b877bec971990c0d8c7"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/probe-snapshots/so-110.0.4.json",
+      "bytes": 1794,
+      "sha256": "92e3f647b00897f4e5573185775a72176212af24cc2990419ae43f00dc745edc"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/scripts/optimization-plan.schema.json",
+      "bytes": 1503,
+      "sha256": "1c8f89c501f27144b18c4f6af3ba31cf5c779a16ca22b95492e552624c3adfc5"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/scripts/audit-report.schema.json",
+      "bytes": 2395,
+      "sha256": "2651ff46d8fbfceea8aa2a790897963680dda92939d3f64e104ac835dcd06d1b"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/scripts/usd-structure-assessment-report.schema.json",
+      "bytes": 9769,
+      "sha256": "d3ebef411152dcaaec1b7ee6419c2d428aacae6b5e939153c5a28fd0c2e13e76"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/apply-restructure/scripts/apply-restructure-manifest.schema.json",
+      "bytes": 3726,
+      "sha256": "b965c041e8755b5eb0cb201806e980ae2b2317ea52115e5bc20b91778a0477c6"
+    }
+  ],
+  "removed_prose": [
+    {
+      "path": "./physical-ai-neural-reconstruction/BENCHMARK.md",
+      "bytes": 3090,
+      "sha256": "632503a391f8cea51fea8be69412f8687b302ffd473f40a02fb266ed5bbce9cb"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/SKILL.md",
+      "bytes": 16729,
+      "sha256": "dc96c51e191a5e528bd41fd24aa2c711d488d88641480ea66b105ebeb5358c72"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/skill-card.md",
+      "bytes": 2998,
+      "sha256": "cf7addb77d9155d9e0df55119f5b1b75dc7b95b17678b1a03dfa549266a462c4"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/references/workflows.md",
+      "bytes": 4268,
+      "sha256": "35dce0577ca09739f08676dabcde4236b8063a75b037dc181df6f5cc828cccfa"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/references/upstream-fetch.md",
+      "bytes": 2318,
+      "sha256": "70ec99e7c763e2409de137e8eb1f4a9c3dbbed179372c75f81e82ff99895e175"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/references/secrets-handling.md",
+      "bytes": 1065,
+      "sha256": "771e6d28139a65fdae73cd22c3f7bf8c12019380f6e04120a0f64109e0edb702"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/references/teardown.md",
+      "bytes": 1614,
+      "sha256": "618c781dd87463db253062f88fa1cd961427c0e3061b1e4fa34a46f0e16a7b5f"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/references/mix-ups.md",
+      "bytes": 2197,
+      "sha256": "3c1c7ae61cedb4ce86ea25b3ba9bacf48491ff6364a929c3c8d2c8066dafef3b"
+    },
+    {
+      "path": "./physical-ai-neural-reconstruction/references/maintenance.md",
+      "bytes": 1240,
+      "sha256": "b54455ea213104bb554f0e5a986ad6d6fa8de6d5063f760e666ccb9e614ec3b4"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/BENCHMARK.md",
+      "bytes": 7405,
+      "sha256": "217f7cc260691668b136482c6aa033714b9884b455521f7e0dc68b13625bd198"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/SKILL.md",
+      "bytes": 17961,
+      "sha256": "8ff34f478610613bd37aa19ce0c3b0fdc2352226ca561b831799fce4db069531"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/skill-card.md",
+      "bytes": 3006,
+      "sha256": "30d9997a7357cba536bf05e5319a10dce2dcab83cc177715138cb92778d27402"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/commands.md",
+      "bytes": 5379,
+      "sha256": "a55c51dd47141455a7d16232a2426df36cb875578d82fa55c672eceafe6e865d"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/workflow.md",
+      "bytes": 16061,
+      "sha256": "e59d97ab8de0b4b1cc4419feb26804f92ee3fdf905f28ddffd57bcf542f27edc"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/preflight/README.md",
+      "bytes": 10106,
+      "sha256": "aedceb59a00ca11ba4f20d74af22103b3be10da0a27a2a6ad2e9c87fbc84823b"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample/README.md",
+      "bytes": 6358,
+      "sha256": "610127139a0c00dfe1c395385ec20e5fce2fef1f3d8578a807636ef1c2465cd3"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/assemble-package-source/README.md",
+      "bytes": 3534,
+      "sha256": "e7407d892e80ae97f3ff5a4d34ef0a85b2e1d76a57472d1e7173cb26dd1aae61"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/README.md",
+      "bytes": 14001,
+      "sha256": "0687f86d99e8b7ad92d357bc5f2f3c0ba64eb645db51badd3dbf861debf6828f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_005_SIMULATE_GRASP_PHYSICS/README.md",
+      "bytes": 1874,
+      "sha256": "6f04dfdab61920f1b0df2eb1da9caef75adb10934508695c6f3ecd442b194f6a"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_001_MINIMAL/README.md",
+      "bytes": 1547,
+      "sha256": "cb3e5032bd32501368a384f7f085e41104d445c583e5e3cc6e53250ad13c9ab7"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_004_SIMULATE_MULTI_BODY_PHYSICS/README.md",
+      "bytes": 1396,
+      "sha256": "dc7f5f5875f714455c1f79cfbc1873251d347adee89ebd1c51662741ec83afd3"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-conform-profile/references/FET_000_CORE/README.md",
+      "bytes": 1294,
+      "sha256": "411694142c0a19aa64640c4d4aa9e7fd1d213f989b596d91342a4254c3800817"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/nv-core-package-sample-validation/README.md",
+      "bytes": 5303,
+      "sha256": "30ede00b8b606d3c3c23d0987a97dc2bb171c00478f8c854d46f633e6b77a125"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-physics/README.md",
+      "bytes": 3529,
+      "sha256": "53046e1388f4b0892d3bc5043d8877db334f5c0097e607e6e6968eb396b3be56"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/simready-validate/README.md",
+      "bytes": 9730,
+      "sha256": "fb7af400906b0ac5c273833c8933b1d0b93e7e74bceb06c68e4d9641a852e77e"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/validate-usd-minimum/README.md",
+      "bytes": 2598,
+      "sha256": "4bbc869964f2b66485603d5909e054a6c7e18bdb7b23fc89711fdc565e26bca2"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/ovrtx-render-service/README.md",
+      "bytes": 13807,
+      "sha256": "047bbb45fdac5fe05c50af6db706e40b4855a063e6eb636683a6a093d99ade95"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/deploy-content-agents/README.md",
+      "bytes": 8085,
+      "sha256": "7ac81dcd30a5ecef474c154920ef8320cad97da5b64c97d1a383361dfdec8fbd"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/deploy-content-agents/references/deploy-texture-agent-docker.md",
+      "bytes": 411,
+      "sha256": "a8a7d3971e3822979afcac60754929906b5df097107605a30916c285591638d6"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/deploy-content-agents/references/deploy-material-agent-docker.md",
+      "bytes": 413,
+      "sha256": "2e4a307694bbfad72c47a0c880df505d4593e70d908360ebb22f57924c266bd2"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/deploy-content-agents/references/deploy-physics-agent-docker.md",
+      "bytes": 411,
+      "sha256": "9504b02f4f37731a636fad5fe4343c01ec64cf87447c1400e61ce997e4714cc3"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/deploy-content-agents/references/deploy-ovrtx-docker.md",
+      "bytes": 395,
+      "sha256": "ebc9841e97484430dc87f096d9bbc573a30d4a0770ccd52de4c0ae04fb169375"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate-geometry/README.md",
+      "bytes": 3621,
+      "sha256": "166be82b1dc941d08597a560f6b7689f0d8297aa49cbc534fad4c023d4ba8f05"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/README.md",
+      "bytes": 19012,
+      "sha256": "df14a44923ec3dfdd4276043c59004c63403006b1f08a07ee04b75a0cc4a202c"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/physics-agent-client/README.md",
+      "bytes": 13442,
+      "sha256": "563bf4cc3ea7910bc683a159e02ff633801b834ebb2d9638daaf9a10dd10e2ba"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/texture-agent-client/README.md",
+      "bytes": 6357,
+      "sha256": "c58864acee3483728c2e30f6dd5c4a5bb84a8093fa75c5fe2f13fd21078344ea"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/content-agents/references/material-agent-client/README.md",
+      "bytes": 12414,
+      "sha256": "b7a5fffd3a861afafba424763cee1edd4cd0658f2b881cf994dca98ce21d1d5f"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/identify-asset-context/README.md",
+      "bytes": 4853,
+      "sha256": "3e0238931d8abfdce94abf2dfc1bc86ae877e36f2d302ab52b9f82ec74860c9a"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/README.md",
+      "bytes": 10988,
+      "sha256": "d8b50556c7678c965c420de344b27a97695087064ecc4607c56aa28e195991fe"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/openusd-exchange-sdk-usdex/README.md",
+      "bytes": 4782,
+      "sha256": "5def874b107d1dd22ac74509c15fee9bcda7df6317bd5a88da6225045dc025b8"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/mujoco-usd-converter/README.md",
+      "bytes": 4135,
+      "sha256": "fcec1483d298f2bcfdf8690167476c55cf5af92379f0c1ff1a5d323fce471388"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-gsplat/README.md",
+      "bytes": 4262,
+      "sha256": "80786bda5c658575d7ba3216d15c6ed430711760996048e7f1669e302a32d602"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/usd-convert-cad/README.md",
+      "bytes": 11940,
+      "sha256": "1a44e5dc10e7944813920d3cdcf6b4e35cd475dfa0a28dd712d2fbdda11709a1"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/convert-to-usd/references/urdf-usd-converter/README.md",
+      "bytes": 3919,
+      "sha256": "be879767b0be88f5eb86026430ddcc649dd1ee96a64bafc5e77c55bf6b7ca854"
+    },
+    {
+      "path": "./omniverse-cad-to-simready/references/omni-asset-validate/README.md",
+      "bytes": 3631,
+      "sha256": "9bf20c57f727e16ee1f64d41d577476ab44e8d493f0b723fa51fbcd8259ec6df"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/BENCHMARK.md",
+      "bytes": 4218,
+      "sha256": "10978453011c57135dcfe30d1be0c619b49d8659d5a6acfa9dd5836de0e61026"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/SKILL.md",
+      "bytes": 19700,
+      "sha256": "8efae13685b2cad69c5fbd8f6c348b8b0d172b12689f7c64251378755832d961"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/skill-card.md",
+      "bytes": 3911,
+      "sha256": "2dd6575d6452a2577c3f4aba1c104609d3a9223d4feef1a38790a91e6a3d4a72"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/gpu_sizing.md",
+      "bytes": 3660,
+      "sha256": "b8719b19f61de152e1dfda0de8e8390440f709f9f1e4c7d2ead35c8f90327270"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/troubleshooting.md",
+      "bytes": 16149,
+      "sha256": "a5bdae52ce8b1f25f963da45e4396372cf2ee8f94a1637eae77e469f2f10b26d"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/setup.md",
+      "bytes": 33196,
+      "sha256": "1a35db295d53423dfa50b397b193b7afb1234d19a73afb359b69ef0458d91670"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/knob_mapping.md",
+      "bytes": 2510,
+      "sha256": "3993ae265221e6d909f47e2ed3d7c089554b3a6d5ab93cb592bc81ddb9a95dd8"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/container-images.md",
+      "bytes": 3814,
+      "sha256": "7220160d65f5800a2f446d809bdc95743a2926a9d9dac43e478ba941c51b504a"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/preconditions.md",
+      "bytes": 9992,
+      "sha256": "4a9f2cc33fee15de9ecbc5c9144c88f458f2e7be82d3ce5c3fc0d218a58cc9a5"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/output_retrieval.md",
+      "bytes": 1734,
+      "sha256": "5b7e06c79fc555272f5eb986514ddaa4daebc4f3cf11ea1ca0a4f249bd8bf1f7"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/contents.md",
+      "bytes": 3484,
+      "sha256": "5e7b1050a198129fabffa997a35af5465aa87d02884706156fa31c221f597196"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/output_rendering.md",
+      "bytes": 12413,
+      "sha256": "c38735e3327ee527b45404dcc49bb93c5c6faaa3dc71159536d6e24d8217ee86"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/monitoring.md",
+      "bytes": 3391,
+      "sha256": "a60724ec6aed7d98b3aa31d89ff49b922deb31d02b82eabd19b79e597fe75a0b"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/disambiguation.md",
+      "bytes": 6318,
+      "sha256": "a3e4dcb9fb75daf503ee2379497e7e14af2c2ecb43b183b9b88452dbd592e332"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/flows/texture_defect_generation_day1_real_alignment.md",
+      "bytes": 6529,
+      "sha256": "5ebc1257e618b6a71d673b36d04d4f4efaa4225eaed4614e5a017e824571acdd"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/flows/texture_defect_generation_day1_manual_roi.md",
+      "bytes": 5528,
+      "sha256": "fa25752ae7363cf2525ee8919d5eb62aefd81a7b95484548d55ce10ca869d7fc"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/flows/finetune.md",
+      "bytes": 6249,
+      "sha256": "2f7cf84aebc6c96fa79095e51d84f1fe9503af50e764f4923bb1c141bf061d74"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/flows/good_image_generation.md",
+      "bytes": 7485,
+      "sha256": "acfcbc7c3dd367d7a254738dffefd6479c389f3bf4ae8f59ff11501c8e4eb6c1"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/flows/structural_defect_generation.md",
+      "bytes": 11388,
+      "sha256": "a4375e40f4cc255207c835692787d77b06263d5a5806b116be56cd5f96fd49e3"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/flows/texture_defect_generation_day0.md",
+      "bytes": 5189,
+      "sha256": "acd640190a2e5bbc989faca762aacc3f62cf79891f1058726952955d32139580"
+    },
+    {
+      "path": "./physical-ai-defect-image-generation/references/nim/README.md",
+      "bytes": 7527,
+      "sha256": "f64d8e66cb627da7e9e75f379390aad81d2f7d5fc5847043303d46af9b83561b"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/BENCHMARK.md",
+      "bytes": 4373,
+      "sha256": "2076335d16f13788c31af55d2069beb9aa036147488815e5de1d1cc0ad4487b5"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/SKILL.md",
+      "bytes": 18984,
+      "sha256": "4a1e56351059565b85bce90b76f68ab9b08e3d245102621779dae28e30650b46"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/skill-card.md",
+      "bytes": 4227,
+      "sha256": "194f1f7b6036b7f5eaa587e2ad78d42fc5a4cdab35ce17be387659f8c9103b32"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/FILE_INVENTORY.md",
+      "bytes": 1313,
+      "sha256": "b53fb47dcbdb900926d0453c2b1f2cd7f4e910fdfc815e11a4a3b913303114cd"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/TUNING_GUIDE.md",
+      "bytes": 2079,
+      "sha256": "708865a3f7fb4a75b9b51a9b49921117dfdf18cf43b16d63e25aac82e11158f9"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/README.md",
+      "bytes": 5563,
+      "sha256": "92861b4342cea7db76f3239d519028738f76ced430476ab62d8090ff7d035312"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/auto_labeling/prompts/event_analysis.md",
+      "bytes": 2866,
+      "sha256": "b7ab1a952ee7c88082b5cf8f73c162ba58eb410c6cdc17fccfa82b8392676d87"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/augmentation/prompts/template_generation_system_prompt.md",
+      "bytes": 2916,
+      "sha256": "5ba1bfc61ccf127c9ec7c746e081479f8bcf11241d13e86801aa5ba8a8d67989"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/warehouse/augmentation/prompts/prompt_polishing_system_prompt.md",
+      "bytes": 3732,
+      "sha256": "9aef8ea47642afbe4cc3b5ba496739f8bab3cf4751616dd9d9f800b8fe707acf"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/README.md",
+      "bytes": 5313,
+      "sha256": "50cfd413c0f03d67077fc0333a7c8e02aacd678643d62a0597e00acc9d0b0acb"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/auto_labeling/prompts/event_analysis.md",
+      "bytes": 2853,
+      "sha256": "8074b98a2084bb8b828107cb69a4635649c096a57e0a461e0236f8a3585979a1"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/augmentation/prompts/template_generation_system_prompt.md",
+      "bytes": 2844,
+      "sha256": "09a0e7bb7c9ba2474e5b8d6520c2d7c203336eeb4d0e846454d1ac9c55993eaa"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/piazza/augmentation/prompts/prompt_polishing_system_prompt.md",
+      "bytes": 3506,
+      "sha256": "78da94fa2d445bde28e1128f13caac71f3eadd1e51be4fdce3637cb78a7242f8"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/README.md",
+      "bytes": 5523,
+      "sha256": "82e0e1025ee697f32c490f3c015f458be58915b409e1d05cb2ea2dc808be1f7d"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/auto_labeling/prompts/event_analysis.md",
+      "bytes": 2940,
+      "sha256": "fd233fb627ca7a24d30c2705b1460f2b098c866531697b9b8514eb7a7024140f"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/augmentation/prompts/template_generation_system_prompt.md",
+      "bytes": 2768,
+      "sha256": "a8cb08ad79f516f2c45d67db0b9ea62ac6af6c9c5d21a2c2cefac2833b566a90"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/trailer_dashcam/augmentation/prompts/prompt_polishing_system_prompt.md",
+      "bytes": 3757,
+      "sha256": "615b196e68b4fd95ab5ac00978cca07fadd6b790dbc30362144d94c93eb777bb"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/README.md",
+      "bytes": 5581,
+      "sha256": "a5c6f75e21c8fc1ba26415681cacd656ce1ae1903aa2ccf58347dfca2c01bd02"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/auto_labeling/prompts/event_analysis.md",
+      "bytes": 3103,
+      "sha256": "3df77cf1e56ffc68f0d65c0d2a049414a92929530f86e1b548004b7c8ac314a5"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/augmentation/prompts/template_generation_system_prompt.md",
+      "bytes": 2938,
+      "sha256": "8fd364e570ed16c2ae5ef33275c4a63a7208db36565d70dcca7ae9ee06fbb7b3"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/city_traffic/augmentation/prompts/prompt_polishing_system_prompt.md",
+      "bytes": 3666,
+      "sha256": "0da13f63289a013e9928750d11608bcd206300ea898a7ac0160022205f377519"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/README.md",
+      "bytes": 5372,
+      "sha256": "eeafe4fd52f032c2c6e38a53626a7db6518e63e13f8eb5dcf6df771acd62ec01"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/auto_labeling/prompts/event_analysis.md",
+      "bytes": 2859,
+      "sha256": "145f1e6eeea96fd3b24a27dee756fa6e5d8178525bcec57f18b4bee84acbca21"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/augmentation/prompts/template_generation_system_prompt.md",
+      "bytes": 2489,
+      "sha256": "bc802cf1e5321cc1d2bf56d4197495376b9c6f2d056a521abc2f316867de5fbc"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/assets/cookbooks/robot_assembly/augmentation/prompts/prompt_polishing_system_prompt.md",
+      "bytes": 3314,
+      "sha256": "f746a7bb5efac3f78732e33b727f93e7db343cef04a834ef263a5728c41807c9"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/troubleshooting.md",
+      "bytes": 6434,
+      "sha256": "bb5cf99049f0512c3f33b60f0402271cd7427b995e1447466f258fc4d7bcc716"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/setup.md",
+      "bytes": 5545,
+      "sha256": "7d2922aade4b6022478f432fa8f5272dccedac5fb7aaa720eb1026f653c34e6d"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/container-images.md",
+      "bytes": 2383,
+      "sha256": "8e18ec1ac376403c95a6f5f4541b48da44dc6bc93974edf35bd6ac1b7d6147da"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/flows/augmentation_and_al.md",
+      "bytes": 2549,
+      "sha256": "6535264d4e149a2f77525db9136a66d38b54d2c7be1ad2ca3f1013b0f21a634b"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/flows/e2e.md",
+      "bytes": 2587,
+      "sha256": "db6ba472267f81c816eed86234d2e09a99a114c8d689a8679fdde90516efa9ef"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/flows/e2e_super_resolution.md",
+      "bytes": 2521,
+      "sha256": "5481315b0cef7c0b2c9b7c877fd9cdf6ba3dbda32b31f5df7008fe4ff1ccabed"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/flows/auto_labeling.md",
+      "bytes": 1875,
+      "sha256": "6a73982ca3a0bc9d5b7a4c45bf236fcd76af5e3e2fae986b43dbbe25d3f1509c"
+    },
+    {
+      "path": "./physical-ai-video-data-augmentation/references/nim/README.md",
+      "bytes": 2404,
+      "sha256": "33b40a68d70b798f8338fbf6bf0a8371648e0f23c76532ab889fcd9b1e8d1137"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/BENCHMARK.md",
+      "bytes": 5652,
+      "sha256": "631671f282c7c7d02cbcf390104440f8d20fba219621d3dd88c7ad6c0100ce03"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/SKILL.md",
+      "bytes": 7611,
+      "sha256": "6e6a1f7ed10d152be12b7d210e8f7f399c203912985cc8ade684fb18645dc262"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/skill-card.md",
+      "bytes": 2940,
+      "sha256": "a0554c492abf088991e7e1148ca8950f57892316be7c73c09af1eeb4fb9eaeb9"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/routing.md",
+      "bytes": 16925,
+      "sha256": "410ecd70f1fe41e54229ee602f43aa0c81037168c43c96a50557e29bb7977c00"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/conventions.md",
+      "bytes": 5415,
+      "sha256": "a1b8f9e18625e9c7c62c14fe340586240e0613d68bb8e8e0cfe95881fa77b036"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/validation.md",
+      "bytes": 3122,
+      "sha256": "e3ba1a0178ae0bca58a8e0f8b71be3aaa06b8884ffeff846aa5f95ea85027393"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/camera-controls/README.md",
+      "bytes": 17529,
+      "sha256": "7f12651b6e4b3c3e945e6ff5d1674e5e98f78e5c749930e736b945b8427b69cc"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/selection-animation/README.md",
+      "bytes": 9959,
+      "sha256": "c1b240634355739232b7e34ab675bf693e131f071906a7b187c9e8477162bea1"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-lifecycle/README.md",
+      "bytes": 8993,
+      "sha256": "3cfeea33af4f9a4886717b5200d75e0387984ae314c04cb6dbf7c7678ea3aadb"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cloud-assets/README.md",
+      "bytes": 10691,
+      "sha256": "8a579cb05193cc8c4d8b962d3c640ffd116f096c33dfc3af4e04d1c0455f9669"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/aov-switching/README.md",
+      "bytes": 15606,
+      "sha256": "28f7de284a484fbdcba275c1884a5da906886a4d120de0a54c1feffda41d9e46"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/windows-native-setup/README.md",
+      "bytes": 5829,
+      "sha256": "e1a78f4d14667f5f92fc766de87a446bbccfe63dc4b4aa52f1cf1ea710f4372e"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/stage-loading/README.md",
+      "bytes": 19804,
+      "sha256": "36556d7e2e2c93ff3bec5a202602e576bc3ab04d2c6bed9c4b9b805edeb9b917"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-viewer-recipe/README.md",
+      "bytes": 4966,
+      "sha256": "ea280f322873aca2b366d794f01d716f7849b8655bc07f2aa9e88f409cea98ff"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-viewer-recipe/client-protocol.md",
+      "bytes": 11261,
+      "sha256": "d11ba7ea389bd640baba31f9118933cd9e6f95290445922a6a5b95fe23535ad0"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-viewer-recipe/interaction-features.md",
+      "bytes": 13336,
+      "sha256": "b4454b6d8098f7fccb53a2ebab645ffa194cf00a93c16aa0306a7d27c393742b"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-viewer-recipe/server-runtime.md",
+      "bytes": 17194,
+      "sha256": "0ea14ae036a38d941e405088f47b6eac3201d96481b939b368494ec6699bfee8"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-viewer-recipe/validation-build-order.md",
+      "bytes": 5963,
+      "sha256": "59caf9292d1c1526bc2c7db3463415f49f96da50ef927ced865d85f071fdf9e1"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-viewer-recipe/project-structure.md",
+      "bytes": 7199,
+      "sha256": "38e8d2e8a0f1f21341185ce15e5760377b970f520cbe1cc204532b7d4b2a1a89"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-backend-interface/README.md",
+      "bytes": 18146,
+      "sha256": "4cd16a267eaa8ea5e10287a6b48ee3e172d7de6a3bc817851126f9ecaec59289"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewport-resize/README.md",
+      "bytes": 8699,
+      "sha256": "e7de76e7b32a3bdc4b87569ccf2932696102e4cf5bce83a079ccb136e7d241cb"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/camera-picker/README.md",
+      "bytes": 9976,
+      "sha256": "137ebc816814198025d5bc76fafdce5fd59c4f85cbce6e64757f6ff5add709e7"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/object-selection/README.md",
+      "bytes": 9614,
+      "sha256": "667bcf4acc3c2e9b120c26dc231292fc81eb0e7e91c80942adfeb2a4fd6fd7fb"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/camera-auto-select/README.md",
+      "bytes": 7572,
+      "sha256": "2e410e2ba30f0225de67c41b0b3823d2d9e555e53f2b43b0632cffb8c136b351"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-vs-local/README.md",
+      "bytes": 8345,
+      "sha256": "473a39f323c353afe06440d888f8512b0c16b78f304204405c4a821b94e8060c"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/stage-management/README.md",
+      "bytes": 10323,
+      "sha256": "1d9e4bf0b2d8852353f06a4556f22a0b8b9dd105f1c6aac58311503259867aba"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/render-settings/README.md",
+      "bytes": 10105,
+      "sha256": "a2f83e3d9c40bb0089474cd4c044cd627666674c5188dcfe2c1053d36c870fed"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/stage-queries/README.md",
+      "bytes": 5419,
+      "sha256": "80bd77eefb5f839d2af492f8fbad438403e8fcb689220b9e29aea19a5e843fb7"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/transform-manipulator/README.md",
+      "bytes": 15388,
+      "sha256": "44b226deb3a7381c0c9b0390430a81b9e154f482a29acd71598fe3ae2fc4b907"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-ux-workflow/README.md",
+      "bytes": 4714,
+      "sha256": "2a12913b9ed19c2dbd666af01ebe00c03f990d31dd5e5fa46492a13d7342352b"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/stage-hierarchy/fallback-worker-protocol.md",
+      "bytes": 3613,
+      "sha256": "a88798221e91f39d130b136fcfb847c0c25b7e65b971f26d65c7fd675cbf2017"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/stage-hierarchy/README.md",
+      "bytes": 17512,
+      "sha256": "b30efd7967a827a002ec0697d4c6703e97199c2680f5cec2dfdb349d38770a29"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-server/frame-loop-and-continuity.md",
+      "bytes": 3370,
+      "sha256": "218623278a291cd09565b4582c35db1b891931a21d80c68c56c4c1ace1312e05"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-server/README.md",
+      "bytes": 19069,
+      "sha256": "1b521e2af04a80b78ceaa7d61d516e7faf79a880703a3f67bf1755464780880a"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-local-viewer-recipe/setup-shell-renderer.md",
+      "bytes": 14659,
+      "sha256": "43a45f5c1394e2fd088994560b0b939e65f1a6477dcb6c297b9791ca357f4a12"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-local-viewer-recipe/README.md",
+      "bytes": 3809,
+      "sha256": "33f403a2ec161efd5047d3034838faec38063033330f66c6f69c7d1cdbae4218"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-local-viewer-recipe/interaction-features.md",
+      "bytes": 16512,
+      "sha256": "5adb011db14fbfd0ee78783c668ba8735b5d601daebe2cdaeaddd583d1ee7219"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-local-viewer-recipe/validation-build-order.md",
+      "bytes": 5654,
+      "sha256": "9524a66f7a64e42767f3ab06ddc07ad98f09d44241de8cba43302943d2c2b157"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-local-viewer-recipe/project-structure.md",
+      "bytes": 6310,
+      "sha256": "389d93a1d76b6b25b51c6fa6a94dc9eae8586a955c66a9220bf016b041e9f055"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/seg-outline-highlight/README.md",
+      "bytes": 1421,
+      "sha256": "1662bfc56abe9efcc27030455908186fb8722b56182d74a6291be18ecf88b094"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cpp-native-viewer/renderer-session.md",
+      "bytes": 4630,
+      "sha256": "a5293a34d90d6da5bb1dd7c7c7adbcffdcf9bcded5cdbb7e54893c6744362d40"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cpp-native-viewer/validation.md",
+      "bytes": 3401,
+      "sha256": "121e3297b800ebb19062ddd58df649dd875ee9f5bf7aed587e3c23377cabf156"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cpp-native-viewer/README.md",
+      "bytes": 2484,
+      "sha256": "8fa5afa1bd191936d70fd9dcb819cc1d5db890817a1564f89990c8ffa2e6f8a2"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cpp-native-viewer/interaction-features.md",
+      "bytes": 19624,
+      "sha256": "af0941bb169311f581234eba7b61af994df92289822fdae79147ea70160ad05f"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cpp-native-viewer/presentation-loop.md",
+      "bytes": 9197,
+      "sha256": "061e5482419d3da2156e8b999d7291bff6ac727722958f684c7e57f502d7c4c4"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cpp-native-viewer/project-build.md",
+      "bytes": 6591,
+      "sha256": "c242b04b6145bfe3e6d229080e4f3df9460d2fb0636adf61acdaf741496194a8"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/troubleshooting/scenario-playbooks.md",
+      "bytes": 19299,
+      "sha256": "b8eed5abd39d41e4b6dcc0ef55f6f44730fc7dc6a8ea40968bb6db6a01460f47"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/troubleshooting/README.md",
+      "bytes": 7414,
+      "sha256": "b3fa4b84aa7e3db5a95bf81eb5c3cf1ee53c349bff2cd89c8447bc431d4a384f"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/usd-viewer-app/README.md",
+      "bytes": 7665,
+      "sha256": "ee2a4e9ba9c94ed8efb080840bb040fe918e7673cb8f099c47bb87557ae6115f"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/selection-feedback/README.md",
+      "bytes": 6765,
+      "sha256": "93bcdef57315dfe1d4bd8d9722e7d0bc240f714a7fadcdbe7d39924601c300be"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-layout-patterns/README.md",
+      "bytes": 4790,
+      "sha256": "b5adaa561f8283626b08a1483b372cc63deaf7ce2d3545ff614d2ae9c3c829b0"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/local-openusd-gpu.md",
+      "bytes": 4522,
+      "sha256": "ce7cffe02f367d11ed5690cd367b0e091ca247c0bd830c5b2aac0651231e3adf"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/ovrtx.md",
+      "bytes": 2462,
+      "sha256": "46800bde41859435d3c5352d96052f436d52af50e7ed03e85e7c27b141f68628"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/nvidia-runtime.md",
+      "bytes": 9208,
+      "sha256": "3b49c2a9ebf51680bf231a5a40202567dcde113a68c8c227130de2831756ed57"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/README.md",
+      "bytes": 3483,
+      "sha256": "f3e0ee3f017bf43a9ff5dc543f57f942134db768c92134506b1227f2120dfc65"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/quick-setup.md",
+      "bytes": 5393,
+      "sha256": "84bb81d5612d5d843b7b308a66068dd7b94e324cd8694e02f183594d708c6584"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/frontend.md",
+      "bytes": 2381,
+      "sha256": "10543b0c271d1e560d2dee89f8806472ea690dd4bb9693ff2d3e2827e751ed98"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/environment-validation.md",
+      "bytes": 4535,
+      "sha256": "8b6e1290e529aca921a8416a98b917068837e674958dbc093a596697cf6e4440"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/ovstream.md",
+      "bytes": 2541,
+      "sha256": "a26a316c4280a991f85b25963677a8c36d7ae17ab46b1a5992ee9a5bfc4ba30b"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/dependencies/electron-shm.md",
+      "bytes": 1573,
+      "sha256": "ff9fce18be449dbbc8d6adf7cfcbaf8f5d765a5689c78b149bfec1c87a437f80"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-library/extending.md",
+      "bytes": 4903,
+      "sha256": "83f654613b767d6ac6254faddd424c79adad954f0fa53d676180d1328311ba30"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-library/README.md",
+      "bytes": 3416,
+      "sha256": "d82c9ba12cc82e707c14adc5390759f1573846d1797d8d57c7a9f8b8a2d61b3c"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovui-library/api-reference.md",
+      "bytes": 4430,
+      "sha256": "ae761f8d2085db77aca6ae5b2efd6d18fffa0f665bde9fc93a97da289ec9cce4"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewport-overlays/README.md",
+      "bytes": 4912,
+      "sha256": "01cc4a07b7411c740974f1bdb29c44544bbed5ada979f64078f30c3bdccdc775"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-messages/server-handler-map.md",
+      "bytes": 3152,
+      "sha256": "aaed0231a2175ebccf31ac842deca3fd3a980ecb1d3bed9e470ead54d785efcc"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-messages/README.md",
+      "bytes": 16892,
+      "sha256": "959722afea950f3d82f9427f18894bc0c1e2d896373853751cf7927809edb32b"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-control-patterns/README.md",
+      "bytes": 4901,
+      "sha256": "d994a50d3dc7ce6176772fe65345188de310ad6db72104e4057e79e3a1ab3ecf"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/usd-sample-data/README.md",
+      "bytes": 11986,
+      "sha256": "07ba1054c4dfd304b253342def515f281b1bbeb213be4c44f5d2a49c0416c37d"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/webgl-shm-transport/README.md",
+      "bytes": 14897,
+      "sha256": "a3e5fd868f5cb98602e1b751e8378f41a3e8174223571173697a09ce68c36c41"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/huggingface-usd/README.md",
+      "bytes": 7925,
+      "sha256": "fbac279c0067b41fb10bfcd67a224f5b38d019ff765ac86759e0684ae4ebe72b"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/prim-transform-safety/README.md",
+      "bytes": 8378,
+      "sha256": "dcdb324002651d9b3f3078f96a90d9ede968920ca96f918478f0b5681b23eb1a"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/local-viewer/README.md",
+      "bytes": 15317,
+      "sha256": "ca8d091fff3eb1585583fcc7210ca49a74ff9c5b7f2f0c9ceed29f93fae1311b"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/native-picking-selection/README.md",
+      "bytes": 10600,
+      "sha256": "9921ecb0214d2b16984b6529b5b6bdd96420e1f798a7b66fb05ac1ea7650c0b0"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/tauri-shm-transform-gizmo/README.md",
+      "bytes": 12101,
+      "sha256": "ee62082ce0dd0d9c58bc5ec70042b07e343907a18b11d9644fbb656c52dd4ffd"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/stage-attribute-reads/README.md",
+      "bytes": 5619,
+      "sha256": "752697076439cb5ebabe77509f859b52ebd4c1c825a861ae24e6444380fc8bc4"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-input-routing/README.md",
+      "bytes": 7963,
+      "sha256": "6d02cb28f041a463d50b0ca712c8e6742c2f4cbb3592dc456a257349699f1e4c"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/tauri-local-viewer/README.md",
+      "bytes": 18631,
+      "sha256": "0e19d5f19409aed7323d0d6976ec4faca014ae57f334db0a8cc9c54a7c89d16f"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-feedback-status/README.md",
+      "bytes": 5034,
+      "sha256": "93bafd5ef45e5b4888018e20dc9cd625c6fcb1114dd7f49ca30f99067e916d30"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovrtx-rendering/README.md",
+      "bytes": 18625,
+      "sha256": "3020d4107a59d93b8f39deb4d5c4baa902cf8f2e8cf3bf97aab5fd31528bb4dd"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/gl-viewport-overlay/projection-alignment.md",
+      "bytes": 4386,
+      "sha256": "9bcd4d0c1ab2d43a05527555e68883b38217b3d8701d45cbb0c1b894428400eb"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/gl-viewport-overlay/example-gizmo.md",
+      "bytes": 5619,
+      "sha256": "ee6c707005d4f2c9531992cf84438493ed72f3a21db7b7905b3087b5468f7679"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/gl-viewport-overlay/architecture.md",
+      "bytes": 4166,
+      "sha256": "a901a9219e044a65eb53f41c47fb6af57dd4e8c815d16142eb5c748e10dc2a68"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/gl-viewport-overlay/interaction-pattern.md",
+      "bytes": 4139,
+      "sha256": "034dee35f058c83c0f6a4489a7fd440f62228c70c434a2575a83a3113034fe18"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/gl-viewport-overlay/README.md",
+      "bytes": 8045,
+      "sha256": "8f1a8b523c2b583737702ee0dacf85042ebe862e26b5be230fdba660fc943e22"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/ovwidgets-editor-shell/README.md",
+      "bytes": 8840,
+      "sha256": "59f0136e4a0b49b430a152178aee257307cf526e2500404b61d640398c3f8ee2"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/viewer-data-view-patterns/README.md",
+      "bytes": 4964,
+      "sha256": "ddf19ecb0542ef57322fe15d8ae2d63f3c7151b24ca3f57e79a1f2a19b99cea4"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/electron-shm-viewer/architecture-project.md",
+      "bytes": 6445,
+      "sha256": "2d9cfd5bcdc731a2f86ddf4945f974031c8d49c02de70e9b4e170917fac29a1d"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/electron-shm-viewer/python-shm-server.md",
+      "bytes": 4983,
+      "sha256": "caaf35f333ab29f9bee8d23b5a5bc4712346acac0fddeb7ff044c3f66ceb2bb1"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/electron-shm-viewer/validation.md",
+      "bytes": 2834,
+      "sha256": "5cbbc0ce101ea9597236240f2aff669b9702b2f41286dda688bab5418461a4e7"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/electron-shm-viewer/README.md",
+      "bytes": 2222,
+      "sha256": "ce3d4f2747a62aa3540e81a2b40b9b962988f62a16e375f9091437459856e842"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/electron-shm-viewer/electron-client.md",
+      "bytes": 5717,
+      "sha256": "44c6060540846afaa399c8db0e07917f48ecf81c34433b2553a26547a46d5225"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/electron-shm-viewer/protocol-interaction-lifecycle.md",
+      "bytes": 7101,
+      "sha256": "2b8704101598ccd1220af29f67346142ff8b9a341d13f226de3bb16a6907885e"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/prim-pick-effects/README.md",
+      "bytes": 6082,
+      "sha256": "64beaae3986aa1530c705499a9d67b3d23b1fcac8518a9ad5b3452916c456df1"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/prim-info-display/README.md",
+      "bytes": 9546,
+      "sha256": "d23e427ef01626cf95a552f3035d7ce2908547f2943f6d5a45061f4790797d35"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/streaming-client/README.md",
+      "bytes": 17774,
+      "sha256": "c589eb6fc21a608c38bb206c275fac69a862713801af2974455fc0e21fce71d8"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/cloud-deployment/README.md",
+      "bytes": 18464,
+      "sha256": "fe80c3e94718d446e4ba5ced39b295afb60347eedf5cf00d11b6c0c36e2ec23a"
+    },
+    {
+      "path": "./omniverse-realtime-viewer/references/headless-shm-cli/README.md",
+      "bytes": 12519,
+      "sha256": "ea8ea19d11bc7b3ebcb8810a6f0112765961795ccb5100a4a221ef7552cf8188"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/BENCHMARK.md",
+      "bytes": 6438,
+      "sha256": "ff9d498313be95b2ec6a13c3efc8c28177c6da6964b5570f50cb9b0344e184d1"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/SKILL.md",
+      "bytes": 11120,
+      "sha256": "ee96598544cb3e7399c0e12c245e94104aea847bcb7d647a5b25bcb2320727ba"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/skill-card.md",
+      "bytes": 3453,
+      "sha256": "4c55580838d6214e3a493dc0574bd935f25a21d58d91419efbb2396c81d14631"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/openclaw-azure-login/reference.md",
+      "bytes": 2891,
+      "sha256": "0622df7d58d51695e38b33da6c0d8dc49cc4c8b58464af7e69d0249e11c88a3d"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/reference.md",
+      "bytes": 43119,
+      "sha256": "0aada165576f1458e78a1e3aef307f87d1bc6edeffaff46f5755d90b7ef9931c"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/agents/workflow-expert.md",
+      "bytes": 4103,
+      "sha256": "d4d6e8faaf22446f6938531b49ca9ce209d232f35d2bb38cd8f3bf4b00f547fe"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/agents/logs-reader.md",
+      "bytes": 3542,
+      "sha256": "a52593d5b36c7bb6b736c1352d52174e2c9c616b412566d22ea6c9d59584f9bb"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/tests/orchestrator-runtime-failure.md",
+      "bytes": 11285,
+      "sha256": "465b7de14f885c9dca1f44955c7422be314c9b50727643bb489b3512ad2f6acd"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/references/workflow-spec.md",
+      "bytes": 8698,
+      "sha256": "f67065012b1b1d495385b9bcf6ecb2bb32f114b0a7149be4adb68b7647082ce9"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/references/advanced-patterns.md",
+      "bytes": 2488,
+      "sha256": "bcea0dad3b9bf8b1598a98ba875713ac02393e7d0f52dd965d051041756e9f8e"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/references/cli-commands.md",
+      "bytes": 14901,
+      "sha256": "3c883dc1501dc01151644cfd91c9033a78c378738ff5f72376c6ea24590c8a34"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-cli/references/workflow-patterns.md",
+      "bytes": 8197,
+      "sha256": "15d746e1fff6f06a2f9d7c93f3f269151dcfd16a3a7618a180975e08b7496c13"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nvcf/reference.md",
+      "bytes": 3264,
+      "sha256": "9abbfac0bf51f42336454071a41962fad300d09496522355c239001e0d724813"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-k8s/reference.md",
+      "bytes": 2520,
+      "sha256": "3fe8c37aa699caccbc1a674a8891f00073e2862db22e1b870f5c05170157cd88"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/reference.md",
+      "bytes": 5993,
+      "sha256": "e7fc0e714b5b72298abd0e2da6c1c98e3b2450d5a2230a2b3b816fac9aadf25f"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-azure/terraform/modules/README.md",
+      "bytes": 705,
+      "sha256": "561f526bddf6593f2a1b31fc5ec3944c5bbae3b15b2a3197170cfe679c5c79f9"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/osmo-azure/reference.md",
+      "bytes": 4518,
+      "sha256": "76e2c3bbd579a361aa1c2688f570e5f99031d2c308ef96110db88b0581e870fa"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/cluster-microk8s/reference.md",
+      "bytes": 1807,
+      "sha256": "7ee79367e63db5816d663443625f21aad409a6b79c2f6f1237fc077bc19a126a"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-nim-operator/reference.md",
+      "bytes": 5606,
+      "sha256": "1faffe7ff61a0217d8ee90b332e73421dff363170367ed3c373e76883f9236cb"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/inference-azure/reference.md",
+      "bytes": 2626,
+      "sha256": "c260468f9c0fbdf0963867d524bad558638ba46a20e398a7eefaac06ed82f80f"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/azure-access/reference.md",
+      "bytes": 3098,
+      "sha256": "df936760d4ec8e1b171ce69b6c720044061ffb3a410cdfb221b15d9c90761e92"
+    },
+    {
+      "path": "./physical-ai-infrastructure-setup-and-resilient-scaling/components/driver/reference.md",
+      "bytes": 8796,
+      "sha256": "d4296a66b08e473daef3c87c0c6b908ad157bb4482cd7ab6dbc88c96299421d6"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/BENCHMARK.md",
+      "bytes": 22630,
+      "sha256": "d77d3129aebd6559896e85161297aad649f1bbfc4e2b8774e0e6dc805ad1152c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/SKILL.md",
+      "bytes": 18006,
+      "sha256": "8a71b023ee7d99c1d5b057319e3b69f90e03841c3e9b56d525b336f9bb2e2618"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/skill-card.md",
+      "bytes": 3456,
+      "sha256": "775ef9322d330b2def03e3c74c8dc33cfda411cd9494ba3bf84518d81d75e484"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/skill-map.md",
+      "bytes": 6443,
+      "sha256": "041493859e88a4eac6dcea887b2ee93bb1e3051095bee4b5f2b3d3820902327a"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/workflow.md",
+      "bytes": 30522,
+      "sha256": "e729613bac4cfddff2cf76764013f6df08d28f6f2aaec33995554d58519e575e"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/compare-profiles.md",
+      "bytes": 2662,
+      "sha256": "a1d5895841671f5f083f7640ca33a4295ce3d3ee05e374bd3fb40e95c0980071"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/output-workspace.md",
+      "bytes": 3279,
+      "sha256": "1fcbb29f90ed0e32399b197fe983e5f99967e705d755eeec7d76303af8a8ecfc"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/runtime-artifact-token-budget.md",
+      "bytes": 3915,
+      "sha256": "42ca593461ccbdd9cdbe7684af4deea53058ac5c189be893a03833860320cb88"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/report-templates/README.md",
+      "bytes": 1453,
+      "sha256": "47a26472d12a447c73d1b104c069ee54e4b3421e1f47070eba0e48e4f6445f23"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/README.md",
+      "bytes": 28391,
+      "sha256": "682a3f8eb49e25128054563f05b5755f1a059abb03b5b5dbce2da9bfff3ffe92"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/validate-usd-asset-validator.md",
+      "bytes": 5470,
+      "sha256": "e53e6857655600dc4ac1852193a62efbf339103f6dc5da56f6f9ea79eb44fbec"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/so-interpret-validators/README.md",
+      "bytes": 3692,
+      "sha256": "bd70b94d065545d0481cdc0dc3beae9a106a9bbc1c2d543ee225610b361dab27"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/so-interpret-validators/references/rule-reference.md",
+      "bytes": 8973,
+      "sha256": "b3034c42c5ee64cbff7b7bb8f4b399e4584745d412a77dae1f48b208528e57f0"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/so-interpret-validators/references/follow-up-queries.md",
+      "bytes": 5109,
+      "sha256": "e94c79122b6796b1a183f0d64551341c2d00bfdd011d76bde3a0797db420b5a0"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/so-run-validators/README.md",
+      "bytes": 3006,
+      "sha256": "3b33f0a68a17d826994d7b73d7978180934ea756d2accf7770be1b6ce9e82ec6"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-validation-runner/references/so-run-validators/references/infrastructure.md",
+      "bytes": 1683,
+      "sha256": "f614422156b7b044675bc8c50e0f43b1674176dc306389a6f0ff876c14269bb6"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/compare-profiles/README.md",
+      "bytes": 9948,
+      "sha256": "425992e8080dea09e1c4fa42aee4bbd72dd419eec2f75a01686423821eeb9b19"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/cad-conversion/README.md",
+      "bytes": 2577,
+      "sha256": "355a2be7120e147295c7ba2eb5d9e3c273bafb4237976a6721c6c3bd229a14b4"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/upstreams/usd-optimize.md",
+      "bytes": 3178,
+      "sha256": "91addaab85930896741490c30f79c2d4ad0e6950e43dcf30d7d0f002cd04666d"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/upstreams/README.md",
+      "bytes": 1095,
+      "sha256": "789aa8e0ad396763575ae96170a8adf9b86c0e9a5e19b8eb8f48a1fe2e156e20"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/README.md",
+      "bytes": 13822,
+      "sha256": "90db915febfec14f3c1fe6c7ce9cd278c54f7eae77b7001f04fa631cc3cd17bd"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/runtime-probe.md",
+      "bytes": 4583,
+      "sha256": "6763515df6d9017bdaae69f392ea8e33b4c801d9cb90777b234110e2ea0bcd10"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/runtime-context-header.md",
+      "bytes": 14397,
+      "sha256": "21209945a2aa41cdadf7dded4dc9fe97cdabf2de9c8eb32426023a82486e259c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/kit-discovery.md",
+      "bytes": 3403,
+      "sha256": "f0c820b483d5f0ba5433f643abb99f8424e380c10b577e247faa605cd2fe1f21"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/standalone-runtime.md",
+      "bytes": 2779,
+      "sha256": "12bd46dd3b62a2a1450c70d51348ef294451aaac359b0a5afd0996ccd2ddf669"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/install-so-standalone/README.md",
+      "bytes": 11507,
+      "sha256": "56cdc4684e3de6088d6a6248fab420dc11dd567fc69bf4fffe687cd7be9e4e08"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/install-kit/README.md",
+      "bytes": 2622,
+      "sha256": "3574482b2a50376c14e64be35934c32caee93ef42acb310fb825af01ffee98d7"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/install-so-via-kit/README.md",
+      "bytes": 3738,
+      "sha256": "42c709ad33e07d8e6707d73b6f424a8f6b0e33bbf0144366ba0184170435e11c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/setup-usd-performance-tuning/references/install-asset-validator-standalone/README.md",
+      "bytes": 3973,
+      "sha256": "9d701f5c85e18079a7772b57c8e5d9b4c965ceafd043c58f28044a080eca2ab3"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/optimization-report/README.md",
+      "bytes": 19708,
+      "sha256": "721420690707945042034eac6758d2fd27bed3f8bf27fc3ecc21def6413f788a"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/optimization-report/references/optimization-report-template.md",
+      "bytes": 11598,
+      "sha256": "2a4a1bd9b9b889dbfb6384fb92ffcddc0dce89bf1beee7d70bce837faa880852"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/README.md",
+      "bytes": 3674,
+      "sha256": "174b9e5f6120d0d9b60744382a1b511449a3892fbd58590ac01acc1a34833b39"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/config-from-evidence.md",
+      "bytes": 4541,
+      "sha256": "a2b50fcb3d1a16186708b444c03ef891b3567f28ed31ef2cd64bea1e4b4c8ae2"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/pipelines.md",
+      "bytes": 2409,
+      "sha256": "f70442666e1f64c11ec164cd626be92d865ad86e187ad9462802711fc877f7ad"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/invocation.md",
+      "bytes": 6386,
+      "sha256": "1f5d54a89ac49b04767f453ee31363d371bc30a5e6214670a7ebb0ac3afe87c3"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/batch-mode.md",
+      "bytes": 4942,
+      "sha256": "4febfbb53ba70563cef867c6843cc318c96baed43ff6b4b5a782ecbe7ed05558"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/operation-safety.md",
+      "bytes": 8909,
+      "sha256": "e3d5d00c4a3ebc169752722b06e7316529f954760a6c1ed70ce379dfe9b23705"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/units-and-tolerances.md",
+      "bytes": 3914,
+      "sha256": "960c4b085e1d87371c0689e5cf4772a283813fafde4dea8c6632f91f5ec50378"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/so-create-proxy/README.md",
+      "bytes": 1774,
+      "sha256": "db4b2d3ba6277980c26f5eb0128a5a6da84d0c107d0d549cf92e3c546cea8a0b"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/so-create-proxy/references/decimate-step-recipes.md",
+      "bytes": 1530,
+      "sha256": "57ee8de94532a78992eb5179067e2341963a36b9b35c6f1e4f1b9cb03ce4f6ff"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/so-create-proxy/references/proxy-config-recipes.md",
+      "bytes": 1289,
+      "sha256": "9d38cbcf2c15fe8f3d29e232026133b4f904ec9a7cc42918b25a9e3dfe8a6977"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/so-create-proxy/references/bounding-box-proxy-modes.md",
+      "bytes": 1558,
+      "sha256": "eb2d304edff2bee7131b22cd0ac77737e357d1569fd3a1d99f2d2f64a9dcd0de"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/so-run-operations/references/so-create-proxy/references/decimation-tuning.md",
+      "bytes": 1541,
+      "sha256": "3797768255f92b55509c02a03178aabea48faf7d5f79b3f0a3d991f48304f822"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/profile-stage/README.md",
+      "bytes": 14109,
+      "sha256": "730aa88608228a819dfb161b5dd394310a0ffca6d73ce75ebe6d3f3ba7795960"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/findFlatHierarchies.md",
+      "bytes": 1124,
+      "sha256": "3da43921d4c9b6125c8bb1b0a045e45c9c5c2fe54856d50eaa90517e5edaefdf"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/pruneLeaves.md",
+      "bytes": 1118,
+      "sha256": "cb7c204a7a12fe520aad62cad3d8ae4bd9f7c6ffa087c1d6feb73790383d335a"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/manifoldMeshes.md",
+      "bytes": 1094,
+      "sha256": "40932e9e48942eea186c3ff96bfa68c1d22591b0db5a467ebd07ec4ff402858f"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/optimizeMaterials.md",
+      "bytes": 1156,
+      "sha256": "76391205882d6509e0ae48963f2ff20d6ff019e3716b63205a4fdec15a1861a4"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/primitivesToMeshes.md",
+      "bytes": 1108,
+      "sha256": "d65cc34cbba3454b1958b11210378bd4e69c262fa196817c75e592a83fbc7594"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/findOccludedMeshes.md",
+      "bytes": 4903,
+      "sha256": "c5f215138983a9304c5db3224f31777b92a84d47665caeacb941222872322aaa"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/optimizeTimeSamples.md",
+      "bytes": 1155,
+      "sha256": "caf608a16d3eddab3253c2d46d7ceb1c034ab7f24db817637cbd6c78838e0729"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/_template.md",
+      "bytes": 1545,
+      "sha256": "208d126dc579abd3b740af5a6487945297c8e8431f60009947590b965524b5ca"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/meshCleanup.md",
+      "bytes": 1127,
+      "sha256": "7db5bc0f1bc99241e192454eb2c839b5bde994c4d6bf5a2d38300b0ee33b0906"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/splitMeshes.md",
+      "bytes": 1070,
+      "sha256": "525c70d5004f0501a9e5079ef870e9c35d427edc5688aa66765b2046156aa392"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/sparseMeshes.md",
+      "bytes": 1081,
+      "sha256": "6b8c515773610894a40bab47b750297aba9781f4d43ff8616a5a6b191ac17b2c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/pythonScript.md",
+      "bytes": 1073,
+      "sha256": "47510ea1e5fcf38df100c8b4154090a5168faa7efeb69cfe719e6b9b076bba4c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/deduplicateGeometry.md",
+      "bytes": 1161,
+      "sha256": "4bd5c75a97b91aa16e2edd8a094528dab5ae99b5390de2bb25226f2fd9531e1c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/editStageMetrics.md",
+      "bytes": 1111,
+      "sha256": "a83d8e016f104d41164c00b6e1d12bfcbdc12a009c83e9716152b039dc39d39d"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/removeAttributes.md",
+      "bytes": 1104,
+      "sha256": "df71fb74d1fae5b17ce76e3626f908d2c3f0e508e99439bda69a42564c883ecf"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/utilityFunction.md",
+      "bytes": 1081,
+      "sha256": "ed45b5e08da3eb96b0b287bc282a88f5af88b0662f6d65e4a86157a739b8209a"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/triangulateMeshes.md",
+      "bytes": 1097,
+      "sha256": "52c84a826d6ee2720859675495fc8e230a637fdb7cd80ef940dff225747a2d93"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/generateScene.md",
+      "bytes": 1085,
+      "sha256": "b8f81bd83ca3abeda3d00fbadc75c3ca2ea4cd4a0e4a0128b05a2f297c6458be"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/pivot.md",
+      "bytes": 1052,
+      "sha256": "a356770e7b38318014293911721efca7cbbcf649cdf63697b7122792a2cbac4a"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/optimizePrimvars.md",
+      "bytes": 1104,
+      "sha256": "52fefbdfbd30e31b250901b5c9316193ccf54f876052c03139c8d2c040e1ab4b"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/removePrims.md",
+      "bytes": 1076,
+      "sha256": "6ea78cc96ea8ef778f1e03e09a51ecb0ac2f10e5468264528384afee33789e73"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/remeshMeshes.md",
+      "bytes": 1078,
+      "sha256": "2a06d9005460b0c70e21e74aa8879079ba7d1caa2f3316c927cae803e6f68b27"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/decimateMeshes.md",
+      "bytes": 2621,
+      "sha256": "b13a6daaa7b42af0a92b83e63e6e3908f860d2065a82d0ae1b2384983808b3dd"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/removeSmallGeometry.md",
+      "bytes": 1145,
+      "sha256": "695ae88f2f03249d94a18846afd430b3ddad4f06b9a01b70acc24723daae2d71"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/removeUnusedUVs.md",
+      "bytes": 1079,
+      "sha256": "87188bc66640247f5756a2f1236b90d6278c8ede3aec26c406d36035464c6a27"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/countVertices.md",
+      "bytes": 1083,
+      "sha256": "864221d3ee5c225a7941dfed6925407057a70bd0c8aac656d8c5491ef8556c66"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/mergeVertices.md",
+      "bytes": 1078,
+      "sha256": "a7aca33cc866e15731ad6260d4c6cf040e1202d40e876d7111971f3863e739e4"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/shrinkwrap.md",
+      "bytes": 1061,
+      "sha256": "2406becd9f1c9329ca9d4bded39d06628477b3d1d6da936007c3d2a9d2973c1f"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/boxClip.md",
+      "bytes": 1059,
+      "sha256": "8082a58b93237ab8c33f99b50b8df636979444aafbeae6d8cc77d7393d6b9634"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/printStats.md",
+      "bytes": 1067,
+      "sha256": "5d611c4484bb4681b8670a0a2369b626168bc588883785aa6c4e4125f8fd03ab"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/findCoincidingGeometry.md",
+      "bytes": 1133,
+      "sha256": "b651d0c5b87d465e5f4ed0b709e6d9abda92f723c7285d92d2ec572c924f0e49"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/deduplicateHierarchies.md",
+      "bytes": 1581,
+      "sha256": "7337cf7a08fcb93d7bd9d562b48316000b25840e1b76bc4cc2d3b6992b9a1f15"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/README.md",
+      "bytes": 8212,
+      "sha256": "a19d56e5b4b9d51ee671e0ed5bd047ac741fa7eaed9871c0c04a9aaafd5cd2d8"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/flattenHierarchy.md",
+      "bytes": 1096,
+      "sha256": "7364ac60661e8047728feb7f6d1748cb9d643525258114ebe473a7f3c686c9e4"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/removeUntypedPrims.md",
+      "bytes": 1098,
+      "sha256": "cc0aa3a1ec78cbc212cbe30997fb7d347705d89d1bbf93cb3fbb654f68cd3f95"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/EXECUTION.md",
+      "bytes": 5617,
+      "sha256": "02e26a797150a5eed96c1a7752315e49c881b93e58862828f85aedc015d1f4f5"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/optimizeSkelRoots.md",
+      "bytes": 1116,
+      "sha256": "3d0d4d5174b606979521943a695e7fa89ed54ab263713c166fd3c2223a4ee204"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/deletePrims.md",
+      "bytes": 1067,
+      "sha256": "e55ccc6a78801ce67e99810e7ac1b7a7b81c3ee8f516ac760a952ba1db582fb7"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/CLASSIFICATION.md",
+      "bytes": 4580,
+      "sha256": "2f625a11131801b1c03365a93bbcf7d4a95f97b3654a545f37fc0250b7fd4be0"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/subdivideMeshes.md",
+      "bytes": 1089,
+      "sha256": "27ba2f5751a04a3bbcb5e2a00ebcf718f19e2e009ac7a1c28c6364fa5d9c2a50"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/merge.md",
+      "bytes": 1086,
+      "sha256": "ff9db53993ac1c38d2fe175e4c0b371cfdc39336eb744c1b3a00c2d48dfc245e"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/deleteHiddenPrims.md",
+      "bytes": 1099,
+      "sha256": "53ae8b72f6b10b7fa9d8b9070f08805fda69199b2524d24f673eb666fe4113a7"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/diceMeshes.md",
+      "bytes": 1077,
+      "sha256": "c3b358f0b1f09f492e1acc245ca20c44d4f003caa7323f1075cf291d145c43d8"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/generateAtlasUVs.md",
+      "bytes": 1082,
+      "sha256": "e7c48e0ddd8473779f1053bc448a2bbad3dfaa5e5c9d173e6367c36fed2953da"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/organizePrototypes.md",
+      "bytes": 1119,
+      "sha256": "7faf74b38bc1b96bc5c9df583efb47a54d286e38a7647f1e7c17e31e79ac95c5"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/generateProjectionUVs.md",
+      "bytes": 1113,
+      "sha256": "d488e05dd283a9d40b9249724f4813adb7945862cf0995d7d95128b559d7444f"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/fitPrimitives.md",
+      "bytes": 1098,
+      "sha256": "2093ff3dfcf05e6f6033965b27c64bff41c97b3daf783d78aeb3b8228e97e13a"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/generateNormals.md",
+      "bytes": 1113,
+      "sha256": "ec9c1e04592319ce30f793c1f64951dc42cd13a9c6f463d3dcd36f5caaa66c12"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/findOverlappingMeshes.md",
+      "bytes": 1136,
+      "sha256": "ab4324972e8a4a4e13b114e90a21f1934337422726a6dd0eca43e61028624659"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/rtxMeshCount.md",
+      "bytes": 1082,
+      "sha256": "96d534fead155c94c773d536c22b0cfda5a2f5364ec6374b62d6a6764bca8154"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/operations/computeExtents.md",
+      "bytes": 1152,
+      "sha256": "53135f4ee73fe85c9e01cdf89d4ef5ad388cead9be3ea6b87a317d87ceafbd83"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/omniverse-authentication/README.md",
+      "bytes": 3883,
+      "sha256": "ee4dcb30534dc94e709cc251296740933fbd1673749083a1d84a8bbeece7f271"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/README.md",
+      "bytes": 25269,
+      "sha256": "6fad670df271b17e129f7e635f948d451615487d54afa9241d34ed5c5a1f44b3"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/composition-audit.md",
+      "bytes": 4929,
+      "sha256": "c7b6a9e07a7c522d584afe33ec97a6d7dc6eee3532c268a8aefa056c0bd3393f"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/optimization-tradeoffs.md",
+      "bytes": 8831,
+      "sha256": "3bc9a4486c1dc574ff5f36c2a4bb42e9592b4e26ce597da478527625830ba29d"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/layer-health.md",
+      "bytes": 3224,
+      "sha256": "83ac4ecccf1b5cd77d8dd9c05d1db262517415eae44933043ccc3c2f67ea71d0"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/asset-structure-principles.md",
+      "bytes": 61518,
+      "sha256": "12061a816db217e06ab8d0ee5b25ada99bf141bccaae116bd3d2c654f1d7fe46"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/factory-level-structuring.md",
+      "bytes": 24625,
+      "sha256": "2621a69a3ebcea4eeaf9db7c32ef04cc3c625e0d005704a2547a524cd6b954a5"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/usd-edit-target-planner/README.md",
+      "bytes": 6478,
+      "sha256": "64df2a96008acc2b84a980ce5cfdcd79f602c521a0faeadf1bc35fd1aaf8b44d"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/usd-edit-target-planner/references/output-saving.md",
+      "bytes": 2163,
+      "sha256": "5c01e3eaa536cf11b307340916a99d2b5533635940bb124657cf68fe6e82fa6d"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/usd-edit-target-planner/references/variants-payloads.md",
+      "bytes": 4253,
+      "sha256": "eb2211b323418af37be8ea20763d9ba4b7de61562f8395ac683f98de3186059c"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/instancing-readiness/README.md",
+      "bytes": 8745,
+      "sha256": "5b393ef0213deabf3a57dfc627cd9013e5a28f6bb11328d110fa77368cb19f62"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/instancing-readiness/references/instancing-guide.md",
+      "bytes": 46076,
+      "sha256": "5c2c5c35d7eb9b6234126ce430d0920fcf8270914c79491695a77e3dd3360bcd"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/instancing-readiness/references/instancing-tradeoffs.md",
+      "bytes": 5712,
+      "sha256": "7553859ee15c57d9499dd6ceca316702e540903ec0b33a3a55167ab7deb36009"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/restructure-decision/README.md",
+      "bytes": 16918,
+      "sha256": "612a6bab13a0b28d9b3fd5879c7311067f5321c799166f8051cb6cd65f32ac3e"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/usd-hierarchy-dedupe-candidates/README.md",
+      "bytes": 5830,
+      "sha256": "3184cb370eb7043e61e4637ff4f70bd89d2a228a635e36ad8f3d729fd84f86d5"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/usd-hierarchy-dedupe-candidates/references/instance-candidate-finder-spec.md",
+      "bytes": 35044,
+      "sha256": "f17f54a5085337d7155eaf28e075c79b481ff2a4cf44a390b8cdc44c939c16f4"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/apply-restructure/README.md",
+      "bytes": 15543,
+      "sha256": "3dac1138eeb997cde9550ee5f9237ef4e1f88c0b0ed17f0166c8ed8f4bcd5f53"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/apply-restructure/references/ref-remap-mode.md",
+      "bytes": 2497,
+      "sha256": "d42f50e05024092b7c3c333d36cab98c1d050a77015bc3749a8d142507c9b0a1"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/apply-restructure/references/hierarchy-dedupe-rewrite-tool-spec.md",
+      "bytes": 8716,
+      "sha256": "7530190c9074c402908a6c8a30274e884a5437d6c82bb27508bfc4a8d0e07252"
+    },
+    {
+      "path": "./omniverse-usd-performance-tuning/references/usd-structure-assessment/references/apply-restructure/references/restructure-mode.md",
+      "bytes": 8531,
+      "sha256": "300a8a875fd6fcd9d1b79c40264b77bdd7a33b93eb11beeb5397daf935df0627"
+    },
+    {
+      "path": "./omniverse-kit-app/SKILL.md",
+      "bytes": 4536,
+      "sha256": "be771755d79c0296d99f81a8f626a1bcc6d19107ebf1ae94fb41d8e3a61d7ed4"
+    }
+  ]
+}

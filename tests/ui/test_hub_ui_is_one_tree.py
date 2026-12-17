@@ -117,7 +117,10 @@ def test_the_prototype_keeps_its_own_named_targets() -> None:
 
 def test_the_makefile_does_not_call_the_unserved_ui_canonical() -> None:
     """The word that caused this: nothing may label ide/ the canonical UI."""
-    makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
+    makefile = "\n".join(
+        path.read_text(encoding="utf-8")
+        for path in (ROOT / "Makefile", *sorted((ROOT / "make").glob("*.mk")))
+    )
 
     assert "run-gui: ide-run" not in makefile
     assert not re.search(r"canonical\s+Fleet\s+IDE", makefile), (

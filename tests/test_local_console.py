@@ -124,10 +124,19 @@ def test_unauthorized_peer_is_rejected_even_for_loopback_api_url(
     )
     service.start()
     try:
-        with pytest.raises(LocalConsoleError, match="access denied"):
-            request_local_console(_request(), socket_path=str(service.path))
+        client, server = local_console.socket.socketpair()
+        try:
+            service._handle_connection(server)
+            response = json.loads(client.recv(local_console.MAX_RESPONSE_BYTES))
+        finally:
+            client.close()
+            server.close()
     finally:
         service.stop()
+    assert response == {
+        "ok": False,
+        "error": "access denied by local-console policy",
+    }
     assert not registry.exists()
 
 
@@ -344,7 +353,7 @@ def test_local_console_renew_validates_then_atomically_replaces_profile(
     assert events[-1]["actor"].startswith("local-console:uid=")
 
 
-def test_local_console_renew_validation_failure_revokes_new_and_keeps_profile(
+def test_local_console_renew_validation_failure_preserves_profile_and_console_retry(
     tmp_path, short_socket_dir, monkeypatch
 ):
     monkeypatch.setenv("MAC_HOME", str(tmp_path / "home"))
@@ -374,14 +383,24 @@ def test_local_console_renew_validation_failure_revokes_new_and_keeps_profile(
         validation["ok"] = False
         with pytest.raises(
             client_login.ClientLoginError,
-            match="new credential was revoked.*profile was not replaced",
+            match="retry through the authenticated console",
         ):
             client_login.renew_local_console_login("local", socket_path=str(service.path))
+        assert load_profile("local", include_token=True)["credential"]["token"] == old_token
+        assert ClientPrincipalProvider(registry).tokens(), (
+            "renewal destroyed the independent console retry path"
+        )
+        validation["ok"] = True
+        result = client_login.renew_local_console_login("local", socket_path=str(service.path))
+        assert result["status"] == "renewed"
+        recovered = load_profile("local", include_token=True)["credential"]["token"]
+        assert recovered != old_token
+        from mac.client_principals import _token_hash
+
+        assert _token_hash(recovered) in ClientPrincipalProvider(registry).tokens()
+        assert _token_hash(old_token) not in ClientPrincipalProvider(registry).tokens()
     finally:
         service.stop()
-
-    assert load_profile("local", include_token=True)["credential"]["token"] == old_token
-    assert ClientPrincipalProvider(registry).tokens() == {}
 
 
 def test_missing_socket_error_is_safe_and_useful(tmp_path):

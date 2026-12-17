@@ -43,7 +43,10 @@ def _plane() -> ControlPlane:
         target={"agent_id": "agent_rocky"},
     )
     cp.configure_notifier_channel(
-        "task-progress", "slack", event_types=["task.*"], target={"agent_id": "agent_other"},
+        "task-progress",
+        "slack",
+        event_types=["task.*"],
+        target={"agent_id": "agent_other"},
         enabled=False,
     )
     # What fleet-update does to a hub-and-chat-only hub.
@@ -142,7 +145,10 @@ def test_question_codes_continue_from_the_retired_agents_state(tmp_path: Path):
 
     assert json.loads(path.read_text(encoding="utf-8"))["next_code"] == 6
     path.write_text(json.dumps({"next_code": 9}), encoding="utf-8")
-    assert json.loads(slack_relay.state_path_for(mac_home, "agent_rocky").read_text())["next_code"] == 9
+    assert (
+        json.loads(slack_relay.state_path_for(mac_home, "agent_rocky").read_text())["next_code"]
+        == 9
+    )
 
 
 def test_install_loads_the_launch_agent_then_restarts_it_on_new_code(tmp_path: Path):
@@ -158,8 +164,12 @@ def test_install_loads_the_launch_agent_then_restarts_it_on_new_code(tmp_path: P
             loaded["yes"] = True
         return (0, "")
 
-    first = slack_relay.install(mac_home=mac_home, agents_dir=agents, system="Darwin", runner=runner)
-    second = slack_relay.install(mac_home=mac_home, agents_dir=agents, system="Darwin", runner=runner)
+    first = slack_relay.install(
+        mac_home=mac_home, agents_dir=agents, system="Darwin", runner=runner
+    )
+    second = slack_relay.install(
+        mac_home=mac_home, agents_dir=agents, system="Darwin", runner=runner
+    )
 
     assert first == {"status": "ok", "units": "updated: launcher, plist"}
     assert second == {"status": "ok", "units": "unchanged"}

@@ -9,7 +9,15 @@ A = "a" * 40
 
 def test_select_show_and_clear_the_release(tmp_path):
     rc, selected = _run(
-        tmp_path, "admin", "fleet", "select-release", A, "--reason", "ship", "--converge-minutes", "30"
+        tmp_path,
+        "admin",
+        "fleet",
+        "select-release",
+        A,
+        "--reason",
+        "ship",
+        "--converge-minutes",
+        "30",
     )
     assert rc in (0, None)
     assert selected["commit_sha"] == A and selected["converge_by"]

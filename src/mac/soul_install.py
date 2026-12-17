@@ -10,9 +10,7 @@ loads MCP servers from a per-host config (``$HERMES_HOME/config.yaml``,
 2. **Seed.** When ``soul.json`` does not exist yet, build it from the agent's
    SOUL.md, USER.md and MEMORY.md (and Hermes' ``memories/`` copies). An
    existing ``soul.json`` is never touched: from then on the agent owns it.
-3. **Skill.** ``$HERMES_HOME/skills/soul-graph/SKILL.md``, which tells the
-   agent the tools exist and how to use them. It is only installed next to the
-   MCP entry, so no agent is told about tools it does not have.
+3. Retire only the former managed skill copy; the MCP tool schemas describe the API.
 
 Coding agents (Claude Code, opencode) are deliberately not wired: they run in
 an OpenShell sandbox that cannot see ``$HERMES_HOME``, and their memory of a
@@ -34,7 +32,6 @@ import re
 import shutil
 import sys
 import time
-from importlib import resources
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -66,22 +63,54 @@ def hermes_home(explicit: Optional[str] = None) -> Path:
 # --- 1. MCP server entry ----------------------------------------------------
 
 
-def server_block(python: str, soul_file: Path) -> List[str]:
-    return [
-        "  %s:" % SERVER_NAME,
-        "    command: %s" % json.dumps(python),
-        "    args:",
+def server_block(
+    python: str,
+    soul_file: Path,
+    pg_url: Optional[str] = None,
+    agent: Optional[str] = None,
+    cross_agent: bool = False,
+) -> List[str]:
+    args: List[str] = [
         "      - -m",
         "      - mac.soul_mcp",
         "      - --soul-file",
         "      - %s" % json.dumps(str(soul_file)),
-        "    timeout: 60",
-        "    connect_timeout: 30",
-        "    enabled: true",
     ]
+    if pg_url:
+        args += [
+            "      - --pg-url",
+            "      - %s" % json.dumps(pg_url),
+        ]
+    if agent:
+        args += [
+            "      - --agent",
+            "      - %s" % json.dumps(agent),
+        ]
+    if cross_agent:
+        args.append("      - --cross-agent")
+    return (
+        [
+            "  %s:" % SERVER_NAME,
+            "    command: %s" % json.dumps(python),
+            "    args:",
+        ]
+        + args
+        + [
+            "    timeout: 60",
+            "    connect_timeout: 30",
+            "    enabled: true",
+        ]
+    )
 
 
-def ensure_mcp_server(config: Path, python: str, soul_file: Path) -> str:
+def ensure_mcp_server(
+    config: Path,
+    python: str,
+    soul_file: Path,
+    pg_url: Optional[str] = None,
+    agent: Optional[str] = None,
+    cross_agent: bool = False,
+) -> str:
     """Add or refresh ``mcp_servers.soul`` in a Hermes config.yaml.
 
     Line-based, like ``hermes_chat_config.sync_config_yaml``, so comments and
@@ -89,7 +118,7 @@ def ensure_mcp_server(config: Path, python: str, soul_file: Path) -> str:
     """
     text = config.read_text(encoding="utf-8")
     lines = text.splitlines()
-    block = server_block(python, soul_file)
+    block = server_block(python, soul_file, pg_url=pg_url, agent=agent, cross_agent=cross_agent)
 
     start = next((i for i, ln in enumerate(lines) if re.match(r"^mcp_servers:\s*$", ln)), None)
     if start is None:
@@ -217,40 +246,41 @@ def ensure_seeded(home: Path, soul_file: Path) -> str:
 # --- 3. Skill ---------------------------------------------------------------
 
 
-def skill_text() -> str:
-    return (
-        resources.files("mac")
-        .joinpath("data", "hermes_skills", SKILL_NAME, "SKILL.md")
-        .read_text(encoding="utf-8")
-    )
-
-
 def ensure_skill(home: Path) -> str:
-    """Install the skill, replacing only a copy this module installed."""
+    """Retire only the unmeasured copy this installer previously owned."""
     target = home / "skills" / SKILL_NAME / "SKILL.md"
-    text = skill_text()
-    if target.exists():
-        current = target.read_text(encoding="utf-8", errors="replace")
-        if current == text:
-            return "unchanged"
-        if MANAGED_MARKER not in current:
-            return "skipped: a hand-written skill is already there"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(text, encoding="utf-8")
-    return "installed"
+    if not target.exists():
+        return "absent"
+    if MANAGED_MARKER not in target.read_text(encoding="utf-8", errors="replace"):
+        return "skipped: user-managed skill"
+    target.unlink()
+    return "retired"
 
 
 # --- entry point ------------------------------------------------------------
 
 
-def install(home: Path, python: str) -> Dict[str, str]:
+def install(
+    home: Path,
+    python: str,
+    pg_url: Optional[str] = None,
+    agent: Optional[str] = None,
+    cross_agent: bool = False,
+) -> Dict[str, str]:
     config = home / "config.yaml"
     if not config.is_file():
         return {"status": "skipped", "reason": "no Hermes config at %s" % config}
     soul_file = home / SOUL_FILE
     return {
         "status": "ok",
-        "mcp_server": ensure_mcp_server(config, python, soul_file),
+        "mcp_server": ensure_mcp_server(
+            config,
+            python,
+            soul_file,
+            pg_url=pg_url,
+            agent=agent,
+            cross_agent=cross_agent,
+        ),
         "seed": ensure_seeded(home, soul_file),
         "skill": ensure_skill(home),
         "soul_file": str(soul_file),
@@ -265,9 +295,32 @@ def main(argv: Optional[List[str]] = None) -> int:
         default=sys.executable,
         help="interpreter Hermes runs the soul server with (default: this one)",
     )
+    parser.add_argument(
+        "--pg-url",
+        default=None,
+        help="Postgres connection URL for fleet-shared soul graph "
+        "(e.g. postgresql://fleet_agent@host:5432/agent_brain). "
+        "When set, soul_mcp uses PG as primary storage.",
+    )
+    parser.add_argument(
+        "--agent",
+        default=None,
+        help="Agent name for PG backend (required with --pg-url; defaults to the hostname).",
+    )
+    parser.add_argument(
+        "--cross-agent",
+        action="store_true",
+        help="Load peer-owned nodes for fleet-wide soul search (writes remain agent-owned).",
+    )
     args = parser.parse_args(argv)
     try:
-        result = install(hermes_home(args.hermes_home), args.python)
+        result = install(
+            hermes_home(args.hermes_home),
+            args.python,
+            pg_url=args.pg_url,
+            agent=args.agent,
+            cross_agent=args.cross_agent,
+        )
     except Exception as exc:  # noqa: BLE001 - reported, never half-silent
         print(json.dumps({"status": "error", "error": "%s: %s" % (type(exc).__name__, exc)}))
         return 1

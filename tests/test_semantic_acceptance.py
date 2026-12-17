@@ -287,7 +287,10 @@ def test_an_independent_judges_not_met_rejects_otherwise_passing_work() -> None:
     manifest = verdict.metadata["verification"]
     assert manifest["verdict"] == "rejected"
     assert manifest["judge"] == judge
-    assert "independent judge: not met: requirement 2 has no test; next: add the test" in manifest["summary"]
+    assert (
+        "independent judge: not met: requirement 2 has no test; next: add the test"
+        in manifest["summary"]
+    )
 
 
 def test_a_met_judge_is_recorded_on_the_approval() -> None:

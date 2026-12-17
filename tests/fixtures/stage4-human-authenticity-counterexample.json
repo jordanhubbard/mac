@@ -1,0 +1,23 @@
+{
+  "schema": "mac.stage4-human-authenticity-counterexample.v1",
+  "created_at": "2026-12-11T19:19:45.578435+00:00",
+  "observer_sha256": "f2b2b654e3366c61e951c126dc200610df3ad700e05ede4be4590b5315a3a081",
+  "actual_external_human_participants": 0,
+  "observed": {
+    "schema": "natasha.stage4-gate-status.v1",
+    "required_independent_human_raters": 3,
+    "completed_independent_human_raters": 3,
+    "valid_rater_ids": [
+      "invented_a",
+      "invented_b",
+      "invented_c"
+    ],
+    "invalid_entries": [],
+    "ready_to_score": true,
+    "status": "READY_TO_SCORE",
+    "key_opened": false,
+    "packet_sha256": "0b49b04afb077dc8650b26a3a7d625d65273f0104d37b8e0023906a2a77f24fa",
+    "packet_item_count": 20
+  },
+  "finding": "Three locally self-authored identities satisfy READY_TO_SCORE; the observer checks internal consistency but not human identity or independence."
+}

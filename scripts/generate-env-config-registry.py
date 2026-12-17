@@ -126,9 +126,19 @@ CONSUMER_DEFAULTS = {
 # sentence is fine for a setting whose name says what it does; an escape hatch
 # needs its default, its blast radius, and the one case for turning it on.
 CURATED_DESCRIPTIONS = {
+    "MAC_ROUTER_RESPONSES_PROVIDER": (
+        "Router setting: comma-separated, ordered names of the `MAC_ROUTER_PROVIDERS` entries "
+        "that serve `POST /v1/responses` (Codex's OpenAI Responses API). Default: every enabled "
+        "provider whose base URL is on `api.openai.com`, by priority. With none, the route is "
+        "not mounted (404) and the executor's preflight moves on to the next coding CLI."
+    ),
+    "MAC_CODEX_MODEL": (
+        "Core setting: the router model Codex runs on when a task does not pin one with "
+        "`MAC_TASK_MODEL`. Defaults to the fleet's coding model."
+    ),
     "MAC_CODING_AGENTS": (
         "Hub setting: the fleet's ordered list of coding CLIs (comma-separated; known: "
-        "`opencode`, `claude`; default `opencode`). The hub projects it into every assignment "
+        "`opencode`, `claude`, `codex`; default `opencode`). The hub projects it into every assignment "
         "and returns it on every heartbeat, so workers inherit it. The executor runs the first "
         "CLI that works on that host and moves to the next only on a structured route failure "
         "(binary missing, no hub token, failed in-sandbox preflight, or an auth, rate-limit or "
@@ -208,6 +218,17 @@ CURATED_DESCRIPTIONS = {
         "makes the overlay the only worker path. Unset means no mesh bind "
         "policy (container/dev)."
     ),
+    "MAC_MDNS_ADVERTISE": (
+        "Publish `_mac._tcp` (PTR, SRV, and TXT only) so WebMux can find this hub. "
+        "Unset is on for the production hub and off under pytest. `0`, `false`, `no`, "
+        "or `off` disables publication. avahi or Bonjour keeps the hostname; this "
+        "process does not answer A/AAAA."
+    ),
+    "MAC_MDNS_TLS": (
+        "Set `1`, `true`, `yes`, or `on` when the hub port itself is TLS, so the "
+        "`_mac._tcp` text record says `tls=1`. Unset means `tls=0` because the hub "
+        "listener is plain HTTP."
+    ),
 }
 
 
@@ -218,7 +239,17 @@ def family_for(name: str) -> str:
     return "core"
 
 
+# Names whose on/off values are not visible in the usual suffixes.
+EXPLICIT_TYPES = {
+    "MAC_MDNS_ADVERTISE": "bool",
+    "MAC_MDNS_TLS": "bool",
+}
+
+
 def type_for(name: str) -> str:
+    explicit = EXPLICIT_TYPES.get(name)
+    if explicit:
+        return explicit
     if name.endswith(INT_SUFFIXES):
         return "int"
     if any(marker in name for marker in BOOL_MARKERS) or name.endswith(BOOL_SUFFIXES):
@@ -324,9 +355,9 @@ def fleet_scoped_precedence_lines() -> list[str]:
         "For a fleet-scoped base variable, `resolve` looks up values in this "
         "order and returns the first that is set:",
         "",
-        "1. **Scoped form wins.** `BASE_NAME__<FLEET>`, where the fleet comes "
-        "from the explicit `fleet` argument (e.g. CLI `--fleet`) or, when that "
-        "is absent, the `MAC_FLEET` environment variable.",
+        "1. **Scoped form wins.** `BASE_NAME__<FLEET>`. Fleet selection is "
+        "implemented by `resolve` in `src/mac/fleet_env.py` and verified by "
+        "`tests/test_fleet_env.py`.",
         "2. **Legacy flat form.** `BASE_NAME`, used only when no scoped value is "
         "present (or no active fleet is known).",
         "",

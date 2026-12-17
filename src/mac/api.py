@@ -56,6 +56,7 @@ from mac.hermes_config_surface import (
 )
 from mac.hermes_startup import build_hermes_startup_report
 from mac.loop_stall_detector import LoopStallDetector
+from mac.mdns_service import MacServiceAdvertiser, listen_port, mdns_tls, should_advertise
 from mac.mesh_bind import hosts_include_non_loopback, parse_bind_hosts, runtime_bind_error
 from mac.observability_console import (
     build_console_snapshot,
@@ -845,6 +846,8 @@ class AgentRegister(BaseModel):
     #: the safe one for new registrations.
     owner_human_id: Optional[str] = None
     visibility: Optional[str] = None
+    dispatch_hold: bool = False
+    dispatch_hold_reason: Optional[str] = None
 
 
 class TaskMessageCreate(BaseModel):
@@ -1885,9 +1888,16 @@ def _load_auth_tokens_from_env() -> Dict[str, TokenPrincipal]:
 
 
 #: The only model-router routes the ``inference`` scope opens, and only for
-#: POST. ``/v1/messages`` is the Anthropic-shaped front door Claude Code uses.
+#: POST. ``/v1/messages`` is the Anthropic-shaped front door Claude Code uses;
+#: ``/v1/responses`` is the OpenAI Responses front door Codex uses.
 _INFERENCE_ROUTES = frozenset(
-    {"/v1/chat/completions", "/v1/embeddings", "/v1/messages", "/v1/messages/count_tokens"}
+    {
+        "/v1/chat/completions",
+        "/v1/embeddings",
+        "/v1/messages",
+        "/v1/messages/count_tokens",
+        "/v1/responses",
+    }
 )
 _TASK_BOARD_ROUTE = re.compile(r"^/tasks/[^/]+/messages$")
 
@@ -2102,7 +2112,7 @@ def _required_scope(method: str, path: str) -> Optional[str]:
         # by a plain `write` token (TokenPrincipal.has_scope), so a
         # non-fleet write-scoped caller still cannot flush the queue.
         return "review:advance"
-    if re.match(r"^/tasks/[^/]+/(force-complete|reopen|release|ask|answer)$", path):
+    if re.match(r"^/tasks/[^/]+/(force-complete|reopen|release|ask|answer|start-stopped)$", path):
         # These recovery/control-plane endpoints bypass normal worker flow or
         # make held work dispatchable. They must never be available to an
         # ordinary task writer.
@@ -4066,6 +4076,16 @@ def create_app(
     # PostgreSQL backup failure is surfaced loudly, never downgraded to SQLite.
     loop_stall_detector = LoopStallDetector(cp)
     pg_backup_scheduler = PgBackupScheduler(cp, PgBackupConfig.from_env())
+    # _mac._tcp for WebMux. PTR/SRV/TXT only; avahi or Bonjour keeps the hostname.
+    # Injected apps (tests) skip this. A missing daemon must not stop the hub.
+    mdns_advertiser = None
+    if should_advertise(injected_app=injected_app):
+        try:
+            mdns_port = listen_port()
+        except ValueError as exc:
+            _log.warning("mDNS advertisement disabled: %s", exc)
+        else:
+            mdns_advertiser = MacServiceAdvertiser(cp, port=mdns_port, tls=mdns_tls())
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -4106,6 +4126,14 @@ def create_app(
             # hub wedged and the supervisor restarted it" into a measurement.
             ("loop_stall_detector", loop_stall_detector.start, loop_stall_detector.stop),
         ]
+        if mdns_advertiser is not None:
+            services.append(
+                (
+                    "mdns_service",
+                    mdns_advertiser.start,
+                    mdns_advertiser.stop,
+                )
+            )
         if local_console_service is not None:
             services.append(
                 (
@@ -5214,7 +5242,7 @@ def create_app(
         return result
 
     @app.get("/tasks/{task_id}/break-glass-authorizations")
-    def list_break_glass_authorizations(
+    def list_legacy_break_glass_authorizations(
         task_id: str,
         principal: TokenPrincipal = Depends(_get_principal),
     ) -> List[Dict[str, Any]]:
@@ -5222,7 +5250,7 @@ def create_app(
         return [item.to_dict() for item in cp.list_task_break_glass_authorizations(task_id=task_id)]
 
     @app.post("/tasks/{task_id}/break-glass-authorizations")
-    def authorize_break_glass(
+    def refuse_retired_host_break_glass(
         task_id: str,
         body: BreakGlassAuthorizeRequest,
         principal: TokenPrincipal = Depends(_get_principal),
@@ -5238,7 +5266,7 @@ def create_app(
         ).to_dict()
 
     @app.post("/break-glass-authorizations/{authorization_id}/revoke")
-    def revoke_break_glass(
+    def revoke_legacy_break_glass(
         authorization_id: str,
         body: BreakGlassRevokeRequest,
         principal: TokenPrincipal = Depends(_get_principal),
@@ -5390,6 +5418,46 @@ def create_app(
     def set_project_dispatch(project: str, body: ProjectDispatch) -> Dict[str, Any]:
         return cp.set_project_dispatch(project, paused=body.paused, actor=body.actor).to_dict()
 
+    @app.get("/projects/{project}/registration")
+    def get_project_registration(project: str) -> Dict[str, Any]:
+        """Return the bounded canonical registration record for a registered project.
+
+        Schema: ``mac.project_registration.v1``
+
+        Only fields from the durable ``ProjectRecord`` are returned — no tasks,
+        bridge items, repositories, raw metadata, credentials, or worker data.
+        A 404 is raised when the project is not registered (i.e. it was created
+        manually without a repository contract and has no ProjectRecord row).
+
+        Fields:
+        - ``schema``: ``mac.project_registration.v1``
+        - ``id``: canonical project identifier
+        - ``name``: canonical project name
+        - ``description``: project description (may be empty)
+        - ``status``: registration status (``active`` / ``paused``)
+        - ``created_at``: ISO-8601 UTC timestamp of initial registration
+        - ``updated_at``: ISO-8601 UTC timestamp of last update
+        - ``repository_registration``: canonical ``url#branch`` if set, else ``null``
+        """
+        try:
+            rec = cp.get_project_record(project)
+        except NotFoundError:
+            raise NotFoundError("project not registered: %s" % project)
+        raw = rec.to_dict()
+        # Explicit allowlist — never expose raw metadata, credentials, or
+        # unrelated worker/agent data.
+        repo_reg = (raw.get("metadata") or {}).get("repository_registration") or None
+        return {
+            "schema": "mac.project_registration.v1",
+            "id": raw["id"],
+            "name": raw["name"],
+            "description": raw.get("description") or "",
+            "status": raw.get("status") or "unknown",
+            "created_at": raw.get("created_at"),
+            "updated_at": raw.get("updated_at"),
+            "repository_registration": repo_reg,
+        }
+
     @app.get("/projects/{project}")
     def get_project(project: str) -> Dict[str, Any]:
         return cp.get_project(project)
@@ -5485,6 +5553,22 @@ def create_app(
         principal.require_admin()
         return cp.stop_task(task_id, actor=body.actor, reason=body.reason).to_dict()
 
+    @app.post("/tasks/{task_id}/start-stopped")
+    def start_stopped_task(
+        task_id: str,
+        body: TaskRecoveryRequest,
+        background_tasks: BackgroundTasks,
+        principal: TokenPrincipal = Depends(_get_principal),
+    ) -> Dict[str, Any]:
+        principal.require_admin()
+        task = cp.start_stopped_task(task_id, actor=body.actor, drain_outbox=False)
+        background_tasks.add_task(
+            cp.drain_task_transition_outbox_best_effort,
+            task_id=task_id,
+            limit=20,
+        )
+        return task.to_dict()
+
     def _authorize_task_board(
         principal: TokenPrincipal,
         task_id: str,
@@ -5508,7 +5592,9 @@ def create_app(
         if principal.agent_id and not principal.is_admin:
             task = cp.get_task(task_id)
             if str(task.owner_agent_id or "") != str(principal.agent_id):
-                raise AuthorizationError("agent %s does not own task %s" % (principal.agent_id, task_id))
+                raise AuthorizationError(
+                    "agent %s does not own task %s" % (principal.agent_id, task_id)
+                )
             if requested_author_kind == "hub":
                 return "hub", "harness:%s" % principal.agent_id
             return "agent", str(principal.agent_id)

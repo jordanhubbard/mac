@@ -390,6 +390,8 @@ if [ "$#" -eq 0 ] && [ "$_MAC_TEST_NESTED_PYTEST" = "0" ]; then
         tests/test_control_plane_public_contract.py \
         tests/test_docs_no_operator_identity.py \
         tests/test_docs_accessibility.py \
+        tests/test_docs_graph.py \
+        tests/test_documented_cli.py \
         tests/test_docs_reference_interpreter_independence.py \
         tests/test_generated_artifact_guards_always_run.py \
         tests/test_repository_hygiene.py \

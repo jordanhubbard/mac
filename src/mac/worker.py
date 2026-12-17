@@ -187,6 +187,7 @@ DEFAULT_COMMAND_INVENTORY_NAMES = (
     "uv",
 )
 DEFAULT_COMMAND_INVENTORY_MAX = 10000
+COMMAND_INVENTORY_MAX_BYTES = 32768
 DEFAULT_COMMAND_INVENTORY_INTERVAL_SECONDS = 300.0
 
 # Route probes execute a real provider request. Fifty workers restarted at the
@@ -682,7 +683,7 @@ def _detect_command_inventory() -> JsonDict:
             except OSError:
                 continue
 
-    return {
+    result = {
         "schema": "mac.command_inventory.v1",
         "source": "worker_path",
         "available": sorted(available),
@@ -690,6 +691,41 @@ def _detect_command_inventory() -> JsonDict:
         "truncated": truncated,
         "refreshed_at": _utcnow(),
     }
+    return _bound_command_inventory(result)
+
+
+def _bound_command_inventory(inventory: JsonDict) -> JsonDict:
+    """Leave half the API resource envelope for other worker telemetry."""
+
+    def size(value: JsonDict) -> int:
+        return len(json.dumps(value).encode("utf-8"))
+
+    if size(inventory) <= COMMAND_INVENTORY_MAX_BYTES:
+        return inventory
+    inventory["truncated"] = True
+    paths = inventory["paths"]
+    names = set(inventory["available"])
+    inventory["available"] = []
+    # Explicit probes take priority over the broad PATH scan. Even unusually
+    # long resolved paths must fit the wire budget; omit rather than falsify.
+    for name in sorted(paths, key=lambda key: len(json.dumps(paths[key])), reverse=True):
+        if size(inventory) <= COMMAND_INVENTORY_MAX_BYTES // 2:
+            break
+        del paths[name]
+    ordered = sorted(names, key=lambda name: (name not in paths, name))
+    low, high = 0, len(ordered)
+    while low < high:
+        middle = (low + high + 1) // 2
+        inventory["available"] = sorted(ordered[:middle])
+        if size(inventory) <= COMMAND_INVENTORY_MAX_BYTES:
+            low = middle
+        else:
+            high = middle - 1
+    inventory["available"] = sorted(ordered[:low])
+    inventory["paths"] = {
+        name: path for name, path in paths.items() if name in inventory["available"]
+    }
+    return inventory
 
 
 def _adopt_hub_coding_policy(policy: Any) -> None:
@@ -1391,7 +1427,9 @@ class SlackChatRelayMixin:
 
     def _load_chat_questions(self) -> List[JsonDict]:
         entries = self._load_chat_state().get("questions")
-        return [dict(e) for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
+        return (
+            [dict(e) for e in entries if isinstance(e, dict)] if isinstance(entries, list) else []
+        )
 
     def _save_chat_questions(self, entries: List[JsonDict]) -> None:
         self._save_chat_state({**self._load_chat_state(), "questions": entries})
@@ -1451,7 +1489,10 @@ class SlackChatRelayMixin:
         watched: List[JsonDict] = []
         for entry in entries:
             note_id = str(entry.get("notification_id") or "")
-            if not note_id or now - float(entry.get("posted_at") or 0) > CHAT_QUESTION_WATCH_SECONDS:
+            if (
+                not note_id
+                or now - float(entry.get("posted_at") or 0) > CHAT_QUESTION_WATCH_SECONDS
+            ):
                 continue
             if note_id not in open_by_note:
                 open_by_note[note_id] = self._chat_question_open(note_id)
@@ -1464,7 +1505,10 @@ class SlackChatRelayMixin:
         for (account_name, channel_id), group in channels.items():
             account = accounts.get(account_name) or {}
             token = str(
-                account.get("bot_token") or account.get("token") or account.get("slack_bot_token") or ""
+                account.get("bot_token")
+                or account.get("token")
+                or account.get("slack_bot_token")
+                or ""
             ).strip()
             if not token:
                 continue
@@ -1518,8 +1562,18 @@ class SlackChatRelayMixin:
                 match = _QUESTION_CODE_ANSWER.match(str(message.get("text") or ""))
                 entry = by_code.get("Q%s" % match.group(1)) if match else None
                 if entry is not None:
-                    answers.append((str(message["ts"]), entry, message, match.group(2).strip(), str(message["ts"])))
-        for ts, entry, message, body, receipt_ts in sorted(answers, key=lambda item: float(item[0])):
+                    answers.append(
+                        (
+                            str(message["ts"]),
+                            entry,
+                            message,
+                            match.group(2).strip(),
+                            str(message["ts"]),
+                        )
+                    )
+        for ts, entry, message, body, receipt_ts in sorted(
+            answers, key=lambda item: float(item[0])
+        ):
             note_id = str(entry.get("notification_id") or "")
             if not body or ts in (entry.get("seen") or []) or not open_by_note.get(note_id, True):
                 continue
@@ -1579,11 +1633,16 @@ class SlackChatRelayMixin:
                 user = ensure_json_object(slack.users_info(user=user_id).get("user"))
                 profile = ensure_json_object(user.get("profile"))
                 name = str(
-                    profile.get("display_name") or profile.get("real_name") or user.get("name") or ""
+                    profile.get("display_name")
+                    or profile.get("real_name")
+                    or user.get("name")
+                    or ""
                 ).strip()
             except Exception:  # noqa: BLE001 - fall back to the user id.
                 pass
-            self._slack_user_names[user_id] = "%s (slack:%s)" % (name, user_id) if name else "slack:%s" % user_id
+            self._slack_user_names[user_id] = (
+                "%s (slack:%s)" % (name, user_id) if name else "slack:%s" % user_id
+            )
         return self._slack_user_names[user_id]
 
 
@@ -2711,7 +2770,9 @@ class MacWorker(
         path = task_dir / human_reports.WORKSPACE_REPORTS_FILE
         try:
             if path.is_file() and not path.is_symlink():
-                reports.extend(human_reports.parse_workspace_reports(path.read_text(encoding="utf-8")))
+                reports.extend(
+                    human_reports.parse_workspace_reports(path.read_text(encoding="utf-8"))
+                )
         except Exception as exc:  # noqa: BLE001
             self._observe_log(
                 "worker.human_reports.read_failed",
@@ -2761,7 +2822,9 @@ class MacWorker(
                     subject_type="task",
                     subject_id=task_id,
                     detail={
-                        "status": (result or {}).get("status") if isinstance(result, dict) else None,
+                        "status": (result or {}).get("status")
+                        if isinstance(result, dict)
+                        else None,
                         "report": report.get("report"),
                     },
                 )
@@ -3015,6 +3078,15 @@ class MacWorker(
             # off the poll thread and only marks the stream processed after its
             # reply publishes, so a crash re-tries.
             if _env_bool("MAC_WORKER_DIRECTABLE", False):
+                from mac.worker_directable import directable_stream_allowed
+
+                if topic in {
+                    PEER_MESSAGE_TOPIC,
+                    HUMAN_DIRECTIVE_TOPIC,
+                } and not directable_stream_allowed(
+                    stream_id, os.environ.get("MAC_WORKER_DIRECTABLE_STREAM_IDS")
+                ):
+                    continue
                 if (
                     topic == PEER_MESSAGE_TOPIC
                     and content_type == PEER_MESSAGE_CONTENT_TYPE
@@ -4946,9 +5018,10 @@ class MacWorker(
             )
         return WorkerRunResult(status="held", evidence=dict(pending), error=reason)
 
-    # --- autonomous self-install (pip/npm into the agent's OWN environment) ----
-    # Fully unrestricted by decision: install only into the agent venv / local
-    # npm prefix (never the system), every install is audited via command_audit,
+    # --- autonomous self-install (pip into the agent's OWN venv) ---------------
+    # mac does not install or own third-party tools (claude, codex, opencode);
+    # those are managed by their own channels. Install only into the agent venv
+    # (never the system), every install is audited via command_audit,
     # and the resulting footprint is reported to the hub so redeploys re-hydrate
     # it. This is what lets an agent provision its own tools for autonomous work.
 
@@ -5029,7 +5102,9 @@ class MacWorker(
             level = "warning"
         print("mac-agent: %s" % message, file=sys.stderr, flush=True)
         self._observe_log(
-            "worker.heartbeat.resources_skipped" if reason else "worker.heartbeat.resources_restored",
+            "worker.heartbeat.resources_skipped"
+            if reason
+            else "worker.heartbeat.resources_restored",
             level=level,
             subject_type="agent",
             subject_id=self.agent_id,
@@ -5599,7 +5674,9 @@ def _target_slack_route(target: JsonDict) -> tuple[str, str]:
 CHAT_QUESTION_WATCH_SECONDS = 14 * 24 * 3600
 
 #: A channel message answering a question by its code: "Q7 blue", "q7: blue".
-_QUESTION_CODE_ANSWER = re.compile(r"^\s*[*_`]*Q(\d+)[*_`]*(?:\s*[:,.\-\u2013\u2014]\s*|\s+)(.+)$", re.I | re.S)
+_QUESTION_CODE_ANSWER = re.compile(
+    r"^\s*[*_`]*Q(\d+)[*_`]*(?:\s*[:,.\-\u2013\u2014]\s*|\s+)(.+)$", re.I | re.S
+)
 
 #: Lines of a question notification that tell an operator which CLI command
 #: answers it. In Slack they invite Hermes to answer for the person, so the
@@ -6028,6 +6105,11 @@ def _durable_evidence_artifacts(task_dir: Path, primary_result_path: Path) -> Li
             "sandbox_verification",
         ),
         (task_dir / "openshell-salvage.json", "openshell-salvage.json", "sandbox_salvage"),
+        (
+            task_dir / "soul-graph-pg-failure.json",
+            "soul-graph-pg-failure.json",
+            "test_failure_diagnostic",
+        ),
         (task_dir / "repository-worktree.json", "repository-worktree.json", "repository_context"),
     ]
     try:
@@ -8068,13 +8150,6 @@ def build_parser() -> argparse.ArgumentParser:
         "reported to the hub footprint, then exits.",
     )
     parser.add_argument(
-        "--install-npm",
-        action="append",
-        default=[],
-        metavar="PKG",
-        help="npm package to self-install under the agent's local prefix (repeatable).",
-    )
-    parser.add_argument(
         "--install-index-url",
         default=None,
         help="optional pip --index-url for --install-pip (e.g. a CUDA wheel index).",
@@ -8082,7 +8157,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--install-reason",
         default="agent self-install",
-        help="reason recorded in the command audit for --install-pip/--install-npm.",
+        help="reason recorded in the command audit for --install-pip.",
     )
     parser.add_argument("--workspace", default=".mac-agent-workspaces")
     parser.add_argument("--lease-seconds", type=int, default=900)
@@ -8279,7 +8354,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             startup_info["import_self_check"] = None
         if not agent_id:
             raise MacApiError("--agent-id or --register is required")
-        if args.install_pip or args.install_npm:
+        if args.install_pip:
             # Autonomous self-install: provision tools into the agent's own
             # environment, audit + report the footprint, then exit.
             installer = MacWorker(
@@ -8292,8 +8367,6 @@ def main(argv: Optional[List[str]] = None) -> int:
                     reason=args.install_reason,
                     index_url=args.install_index_url,
                 )
-            if args.install_npm:
-                results["npm"] = installer.ensure_npm(args.install_npm, reason=args.install_reason)
             print(
                 json.dumps({"status": "self-install", "results": results}, indent=2, sort_keys=True)
             )

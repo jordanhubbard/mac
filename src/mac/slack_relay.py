@@ -56,7 +56,11 @@ Runner = Callable[[Sequence[str]], "tuple[int, str]"]
 
 
 def _log(event: str, level: str = "info", **detail: Any) -> None:
-    line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "event": event, "level": level}
+    line = {
+        "ts": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "event": event,
+        "level": level,
+    }
     line.update(detail)
     print(json.dumps(line, sort_keys=True, default=str), file=sys.stderr, flush=True)
 
@@ -83,8 +87,14 @@ class AgentMailboxRelay(SlackChatRelayMixin):
         subject_id: Optional[str] = None,
         detail: Optional[JsonDict] = None,
     ) -> None:
-        _log(name.replace("worker.", "slack_relay.", 1), level, agent_id=self.agent_id,
-             subject_type=subject_type, subject_id=subject_id, detail=detail or {})
+        _log(
+            name.replace("worker.", "slack_relay.", 1),
+            level,
+            agent_id=self.agent_id,
+            subject_type=subject_type,
+            subject_id=subject_id,
+            detail=detail or {},
+        )
 
     def poll_once(self) -> None:
         self._process_control_messages()
@@ -136,7 +146,9 @@ def run(*, client: Any, mac_home: Path, poll_seconds: float, once: bool = False)
                     _log("slack_relay.targets", targets=targets)
             relays = {
                 agent_id: relays.get(agent_id)
-                or AgentMailboxRelay(client, agent_id, state_path_for(mac_home, agent_id), poll_seconds)
+                or AgentMailboxRelay(
+                    client, agent_id, state_path_for(mac_home, agent_id), poll_seconds
+                )
                 for agent_id in targets
             }
         for relay in relays.values():
@@ -246,13 +258,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     if not token:
         _log("slack_relay.no_token", "error", error="MAC_API_TOKEN is not set")
         return 2
-    url = (os.environ.get("MAC_HUB_URL") or os.environ.get("MAC_API_URL") or DEFAULT_HUB_URL).strip()
+    url = (
+        os.environ.get("MAC_HUB_URL") or os.environ.get("MAC_API_URL") or DEFAULT_HUB_URL
+    ).strip()
     try:
         poll = max(5.0, float(os.environ.get("MAC_SLACK_RELAY_POLL_SECONDS") or 15.0))
     except ValueError:
         poll = 15.0
     _log("slack_relay.started", hub=url, poll_seconds=poll)
-    return run(client=MacApiClient(url, token=token), mac_home=mac_home, poll_seconds=poll, once=args.once)
+    return run(
+        client=MacApiClient(url, token=token), mac_home=mac_home, poll_seconds=poll, once=args.once
+    )
 
 
 if __name__ == "__main__":

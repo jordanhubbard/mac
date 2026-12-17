@@ -168,6 +168,65 @@ def test_dispatch_reconnects_ssh_tunnel_profile(isolated_mac_home, monkeypatch):
     assert called == ["rocky"]
 
 
+@pytest.mark.parametrize("fleet", [None, "rocky"])
+def test_active_profile_beats_default_fleet_but_not_requested_fleet(
+    isolated_mac_home, monkeypatch, fleet
+):
+    from mac.dispatch import _resolve_client_profile
+
+    install_enrollment_manifest(_manifest())
+    install_enrollment_manifest(_manifest(profile="operator", fleet="other"))
+    monkeypatch.setattr("mac.dispatch._effective_fleet", lambda args, env: "rocky")
+    args = argparse.Namespace(profile=None, fleet=fleet)
+
+    profile = _resolve_client_profile(args, {})
+
+    assert profile["profile"] == ("rocky" if fleet else "operator")
+
+
+@pytest.mark.parametrize("action", ["status", "renew"])
+@pytest.mark.parametrize("override", [None, "environment", "flag", "fleet"])
+def test_login_management_uses_same_profile_selection(
+    isolated_mac_home, monkeypatch, action, override
+):
+    from mac.cli import _login_profile
+
+    install_enrollment_manifest(_manifest())
+    install_enrollment_manifest(_manifest(profile="operator", fleet="other"))
+    monkeypatch.delenv("MAC_PROFILE", raising=False)
+    monkeypatch.delenv("MAC_FLEET", raising=False)
+    monkeypatch.setenv("MAC_DEPLOY_ENV_FILE", "/dev/null")
+    args = argparse.Namespace(login_action=action, login_profile=None, profile=None)
+    if override == "environment":
+        monkeypatch.setenv("MAC_PROFILE", "rocky")
+    elif override == "flag":
+        args.login_profile = "rocky"
+        monkeypatch.setenv("MAC_PROFILE", "operator")
+    expected = "operator" if override is None else "rocky"
+
+    assert _login_profile(args, fleet="rocky" if override == "fleet" else None) == expected
+
+
+def test_new_login_keeps_default_enrollment_name(isolated_mac_home, monkeypatch):
+    from mac.cli import _login_profile
+
+    install_enrollment_manifest(_manifest(profile="operator"))
+    args = argparse.Namespace(login_action=None, login_profile=None, profile=None)
+    assert _login_profile(args) == "default"
+
+
+def test_login_management_does_not_use_another_fleets_active_profile(
+    isolated_mac_home, monkeypatch
+):
+    from mac.cli import _login_profile
+
+    install_enrollment_manifest(_manifest(profile="operator", fleet="other"))
+    monkeypatch.delenv("MAC_PROFILE", raising=False)
+    monkeypatch.setenv("MAC_DEPLOY_ENV_FILE", "/dev/null")
+    args = argparse.Namespace(login_action="renew", login_profile=None, profile=None)
+    assert _login_profile(args, fleet="missing") == "missing"
+
+
 def test_legacy_migration_requires_explicit_admin_acknowledgement(isolated_mac_home, monkeypatch):
     fleets = isolated_mac_home / "fleets.yaml"
     env = isolated_mac_home / ".env"
@@ -211,3 +270,66 @@ def test_legacy_migration_requires_explicit_admin_acknowledgement(isolated_mac_h
     )
     assert again["changed"] is False
     assert "legacy_backup" not in again
+
+
+def test_independent_fleets_cannot_overwrite_equal_credential_ids(isolated_mac_home):
+    first = _manifest()
+    second = _manifest(fleet="other-fleet", profile="other-fleet")
+    second["credential"] = dict(first["credential"], token="mac_client_other_hub_token_1234567890")
+    install_enrollment_manifest(first)
+    install_enrollment_manifest(second)
+    for value in (first, second):
+        loaded = load_profile(value["profile"], include_token=True)
+        assert loaded["credential"]["token"] == value["credential"]["token"]
+    assert (
+        load_profile("rocky")["credential"]["path"]
+        != load_profile("other-fleet")["credential"]["path"]
+    )
+
+
+@pytest.mark.parametrize("operation", ["remove", "replace"])
+def test_alias_mutation_keeps_other_profiles_secret_record(isolated_mac_home, operation):
+    from mac.client_profiles import remove_profile
+
+    old = _manifest()
+    install_enrollment_manifest(old)
+    install_enrollment_manifest(old, profile_override="alias")
+    if operation == "remove":
+        remove_profile("rocky")
+    else:
+        new = _manifest(
+            credential=dict(
+                old["credential"], id="laptop.v2", token="mac_client_updated_fixture_token_123456"
+            )
+        )
+        install_enrollment_manifest(new)
+    assert (
+        load_profile("alias", include_token=True)["credential"]["token"]
+        == old["credential"]["token"]
+    )
+
+
+def test_alias_sync_preserves_each_route_and_repairs_an_interrupted_sync(isolated_mac_home):
+    old = _manifest()
+    alias = _manifest(
+        profile="alias", connection={"api_url": "https://alias.example.test", "mode": "direct"}
+    )
+    install_enrollment_manifest(old)
+    install_enrollment_manifest(alias)
+    new = _manifest(
+        credential=dict(
+            old["credential"], id="laptop.v2", token="mac_client_updated_fixture_token_123456"
+        )
+    )
+    install_enrollment_manifest(
+        new, activate=False
+    )  # selected commit, interrupted before alias update
+    result = install_enrollment_manifest(new, activate=False, synchronize_aliases=True)
+    assert result["aliases_updated"] == ["alias"]
+    assert active_profile_name() == "alias"
+    assert load_profile("alias")["connection"] == alias["connection"]
+    for name in ("rocky", "alias"):
+        assert (
+            load_profile(name, include_token=True)["credential"]["token"]
+            == new["credential"]["token"]
+        )

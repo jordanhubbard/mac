@@ -87,7 +87,11 @@ def test_investigation_claim_without_a_declared_contract_is_still_rejected():
         description="normal code task",
         metadata={"execution_contract": {"type": "repository", "evidence_type": "repo_change"}},
     )
-    manifest = {"schema": "mac.verification.v1", "status": "complete", "evidence_type": "investigation"}
+    manifest = {
+        "schema": "mac.verification.v1",
+        "status": "complete",
+        "evidence_type": "investigation",
+    }
 
     problems = cp._verification_type_problems(task, manifest, "investigation")
 
