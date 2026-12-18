@@ -1106,3 +1106,169 @@ def test_hybrid_fallback_preserves_backend_results():
     assert results[0].rank == 1
     assert results[0].score == 0.8
     assert results[0].method == "fts"
+
+
+@pytest.mark.parametrize("limit", [1, 2])
+def test_pg_search_mcp_stdio_persists_touch(limit, tmp_path):
+    import os
+    import subprocess
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    vector = [1.0] + [0.0] * 1535
+    requests = []
+
+    class Embeddings(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            body = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    database = "mcp_search_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    dsn = make_conninfo(base_dsn, dbname=database)
+    with psycopg.connect(base_dsn, autocommit=True) as admin:
+        assert admin.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone(), "pgvector required"
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+        try:
+            with psycopg.connect(dsn, autocommit=True) as setup:
+                setup.execute("CREATE EXTENSION vector")
+                setup.execute(
+                    "CREATE TABLE soul_nodes (id text PRIMARY KEY, content text, tags text[], "
+                    "parents text[], pinned boolean, score float8, created_at timestamptz, "
+                    "updated_at timestamptz, last_accessed timestamptz, access_count int, "
+                    "metadata jsonb, agent text, search_vec tsvector, embedding vector(1536))"
+                )
+                setup.execute(
+                    "CREATE TABLE soul_edges (parent_id text, child_id text, relation text)"
+                )
+                with setup.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO soul_nodes VALUES (%s, %s, %s, %s, false, 1, now(), "
+                        "now(), now(), 0, %s, %s, to_tsvector(%s), %s)",
+                        [
+                            (
+                                "overlap",
+                                "fleet fleet",
+                                ["retrieval"],
+                                [],
+                                "{}",
+                                "test_agent",
+                                "fleet fleet",
+                                json.dumps([1.0, 0.1] + [0.0] * 1534),
+                            ),
+                            (
+                                "semantic_only",
+                                "paraphrase",
+                                None,
+                                [],
+                                "{}",
+                                "test_agent",
+                                "paraphrase",
+                                json.dumps(vector),
+                            ),
+                            ("fts_only", "fleet", [], [], "{}", "test_agent", "fleet", None),
+                        ],
+                    )
+            rpc = [
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": {"query": "fleet", "limit": limit, "token": "mcp-test-token"},
+                    },
+                },
+            ]
+            with HTTPServer(("127.0.0.1", 0), Embeddings) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    env = dict(
+                        os.environ,
+                        MAC_HUB_URL=f"http://127.0.0.1:{server.server_port}",
+                        HERMES_HOME=str(tmp_path),
+                    )
+                    completed = subprocess.run(
+                        [
+                            sys.executable,
+                            "-u",
+                            "-m",
+                            "mac.soul_mcp",
+                            "--pg-url",
+                            dsn,
+                            "--agent",
+                            "test_agent",
+                        ],
+                        input="\n".join(json.dumps(r) for r in rpc) + "\n",
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                        env=env,
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert completed.returncode == 0, completed.stderr
+            assert completed.stderr == ""
+            replies = [json.loads(line) for line in completed.stdout.splitlines()]
+            assert [r["id"] for r in replies] == [1, 2, 3]
+            assert replies[0]["result"]["serverInfo"]["name"] == "mac-soul"
+            specs = [s for s in replies[1]["result"]["tools"] if s["name"] == "soul_search"]
+            assert len(specs) == 1
+            assert specs[0]["inputSchema"]["required"] == ["query"]
+            result = replies[2]["result"]
+            assert not result.get("isError"), result
+            assert "_hybrid_unavailable" not in result, result
+            hits = json.loads(result["content"][0]["text"])
+            if isinstance(hits, dict):
+                hits = hits["result"]
+            assert [r["id"] for r in hits] == ["overlap", "semantic_only"][:limit]
+            assert [r["rank"] for r in hits] == list(range(1, limit + 1))
+            assert all(r["method"] == "hybrid" and r["agent"] == "test_agent" for r in hits)
+            assert hits[0]["score"] == pytest.approx(0.4 / 61 + 0.6 / 62, abs=1e-6)
+            assert hits[0]["content"] == "fleet fleet"
+            assert hits[0]["tags"] == ["retrieval"]
+            if limit == 2:
+                assert hits[1]["tags"] == []
+                assert hits[1]["score"] == pytest.approx(0.6 / 61, abs=1e-6)
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer mcp-test-token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+            with psycopg.connect(dsn) as verify:
+                touches = dict(verify.execute("SELECT id, access_count FROM soul_nodes").fetchall())
+            assert touches == {
+                node: int(node in [r["id"] for r in hits])
+                for node in ("overlap", "semantic_only", "fts_only")
+            }
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database)))
