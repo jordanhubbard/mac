@@ -114,6 +114,9 @@ def _clean(monkeypatch, tmp_path):
         lambda **_kwargs: dict(empty_gc_report),
     )
     monkeypatch.setattr(te, "_merge_sandbox_download_tree", lambda download_root, workspace: None)
+    # Stop is a separate control-plane operation, never a live gateway call in
+    # orchestration tests. Tests below inject failure/success explicitly.
+    monkeypatch.setattr(te, "_sandbox_stop", lambda _name: True)
     yield
 
 
@@ -768,6 +771,8 @@ def test_repository_failure_retains_sandbox_when_wip_preservation_fails(monkeypa
     monkeypatch.setattr(te, "_sandbox_download", lambda *_: True)
     deleted = []
     monkeypatch.setattr(te, "_sandbox_delete", lambda name: deleted.append(name) or True)
+    stopped = []
+    monkeypatch.setattr(te, "_sandbox_stop", lambda name: stopped.append(name) or True)
 
     def refuse_preservation(*_args):
         raise te.PreservationMissing("bundle verification failed")
@@ -788,8 +793,11 @@ def test_repository_failure_retains_sandbox_when_wip_preservation_fails(monkeypa
 
     assert result.returncode == 124
     assert deleted == []
+    assert stopped == ["sb-repo-retained"]
     salvage = json.loads((workspace / "openshell-salvage.json").read_text(encoding="utf-8"))
     assert salvage["kept"] is True
+    assert salvage["stopped"] is True
+    assert salvage["deleted"] is False
     assert salvage["wip_preservation"]["status"] == "failed"
     assert "bundle verification failed" in salvage["wip_preservation"]["error"]
 
@@ -801,10 +809,54 @@ def test_invoke_sandboxed_keep_skips_delete(monkeypatch, tmp_path):
     monkeypatch.setattr(
         te, "_sandbox_step", lambda args, *, timeout: steps.append(args[0]) or (True, "")
     )
+    monkeypatch.setattr(te, "_sandbox_stop", lambda _name: steps.append("stop") or True)
     workspace = tmp_path / "task-7"
     workspace.mkdir()
     te._invoke_agent(FakeRunner(), "do it", workspace, "tid", {})
     assert "download" in steps and "delete" not in steps
+    assert steps[-1] == "stop"
+
+
+@pytest.mark.parametrize("stop_succeeds", [True, False])
+def test_failed_delete_stops_runtime_and_records_actual_outcome(
+    monkeypatch, tmp_path, stop_succeeds
+):
+    monkeypatch.setenv("MAC_OPENSHELL_SANDBOX", "1")
+    monkeypatch.setattr(te, "_sandbox_step", lambda _args, *, timeout: (True, ""))
+    events = []
+    monkeypatch.setattr(te, "_sandbox_delete", lambda name: events.append("delete") or False)
+    monkeypatch.setattr(te, "_sandbox_stop", lambda name: events.append("stop") or stop_succeeds)
+    workspace = tmp_path / "failed-delete"
+    workspace.mkdir()
+
+    result = te._invoke_agent(FakeRunner(), "do it", workspace, "tid", {})
+
+    assert result.returncode == 0
+    assert events == ["delete", "stop"]
+    salvage = json.loads((workspace / "openshell-salvage.json").read_text())
+    assert salvage["deleted"] is False
+    assert salvage["stopped"] is stop_succeeds
+
+
+def test_retained_sandbox_stops_on_agent_exception(monkeypatch, tmp_path):
+    monkeypatch.setenv("MAC_OPENSHELL_SANDBOX", "1")
+    monkeypatch.setenv("MAC_OPENSHELL_KEEP", "1")
+    events = []
+    monkeypatch.setattr(
+        te, "_sandbox_step", lambda args, *, timeout: events.append(args[0]) or (True, "")
+    )
+    monkeypatch.setattr(te, "_sandbox_stop", lambda _name: events.append("stop") or True)
+    workspace = tmp_path / "agent-exception"
+    workspace.mkdir()
+
+    with pytest.raises(RuntimeError, match="agent boom"):
+        te._invoke_agent(FakeRunner(raises=True), "do it", workspace, "tid", {})
+
+    assert events[-2:] == ["download", "stop"]
+    assert "delete" not in events
+    salvage = json.loads((workspace / "openshell-salvage.json").read_text())
+    assert salvage["stopped"] is True
+    assert salvage["runner_completed"] is False
 
 
 def test_merge_replaces_prior_internal_symlink_before_real_directory(tmp_path):

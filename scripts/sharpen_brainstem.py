@@ -32,17 +32,22 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-MAC_REPO_SRC = Path.home() / ".mac" / "src" / "mac" / "src"
-sys.path.insert(0, str(MAC_REPO_SRC))
-
 SCRIPT_PATH = Path(__file__).resolve()
+# Inspect the executing worktree; installed cron copies use the canonical checkout.
+LOCAL_REPO_SRC = SCRIPT_PATH.parents[1] / "src"
+MAC_REPO_SRC = (
+    LOCAL_REPO_SRC
+    if (LOCAL_REPO_SRC / "mac" / "soul_graph.py").is_file()
+    else Path.home() / ".mac" / "src" / "mac" / "src"
+)
+sys.path.insert(0, str(MAC_REPO_SRC))
 PG_PYTHON_CANDIDATES = (
     Path.home() / ".mac" / "src" / "mac" / ".venv" / "bin" / "python",
     Path.home() / ".mac" / "venv" / "bin" / "python",
 )
 SOUL_JSON = Path.home() / ".hermes" / "soul.json"
 SOUL_PG_URL_FILE = Path.home() / ".hermes" / "soul_pg.url"
-BRAINSTEM_SRC = Path.home() / ".mac" / "src" / "mac" / "src" / "mac" / "soul_brainstem.py"
+BRAINSTEM_SRC = MAC_REPO_SRC / "mac" / "soul_brainstem.py"
 BECOMING_LOG = Path.home() / ".hermes" / "becoming_log.md"
 NOW = time.time()
 NOW_DT = datetime.now(timezone.utc)
