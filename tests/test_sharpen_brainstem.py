@@ -55,6 +55,28 @@ def test_improvement_prompt_uses_runtime_agent_and_task_worktree():
     assert "task ID" in prompt
 
 
+def test_inspection_resolves_source_from_its_worktree():
+    assert sharpen.MAC_REPO_SRC == SCRIPT.parents[1] / "src"
+    assert sharpen.BRAINSTEM_SRC == SCRIPT.parents[1] / "src/mac/soul_brainstem.py"
+
+
+def test_installed_inspection_uses_canonical_source(tmp_path, monkeypatch):
+    import runpy
+
+    home = tmp_path / "home"
+    installed = home / ".hermes/scripts/sharpen_brainstem.py"
+    installed.parent.mkdir(parents=True)
+    installed.write_text(SCRIPT.read_text())
+    monkeypatch.setattr(Path, "home", classmethod(lambda cls: home))
+    monkeypatch.syspath_prepend(str(SCRIPT.parents[1] / "src"))
+
+    result = runpy.run_path(str(installed), run_name="installed_inspection_test")
+
+    expected = home / ".mac/src/mac/src"
+    assert result["MAC_REPO_SRC"] == expected
+    assert result["BRAINSTEM_SRC"] == expected / "mac/soul_brainstem.py"
+
+
 def test_covered_node_inventory_comes_from_runtime_brainstem_registry():
     from mac.soul_brainstem import BRAINSTEM_SPLAY_NODE_IDS
 

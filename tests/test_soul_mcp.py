@@ -9,6 +9,8 @@ from __future__ import annotations
 import io
 import json
 
+import pytest
+
 from mac.soul_graph import SoulGraph
 from mac.soul_mcp import (
     SoulTools,
@@ -1686,3 +1688,72 @@ with patch("mac.semantic_world_search._embed", side_effect=RuntimeError("offline
             assert SoulGraph.load(graph_path).nodes["l1"].access_count == before
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+@pytest.mark.parametrize(
+    ("tool_name", "arguments"),
+    [
+        ("soul_splay", {"node_id": "missing"}),
+        ("soul_splay", {}),
+        ("soul_splay", {"node_id": "l1", "unexpected": True}),
+        ("soul_unknown_tool", {}),
+    ],
+    ids=["missing-node", "missing-argument", "unexpected-argument", "unknown-tool"],
+)
+def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(
+    tmp_path, holdout_percent, tool_name, arguments
+):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    graph = _graph()
+    graph.save(path)
+    before = {nid: node.access_count for nid, node in graph.nodes.items()}
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": tool_name, "arguments": arguments},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "soul_splay", "arguments": {"node_id": "l1"}},
+        },
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith(("SOUL_", "MAC_", "HERMES_"))
+    }
+    env.update(
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2, 3]
+    expected_error = SoulTools(graph).dispatch(tool_name, arguments)
+    assert expected_error["isError"] is True
+    assert replies[1]["result"] == expected_error
+    payload = _payload(replies[2]["result"])
+    assert payload["id"] == "l1"
+    after = {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()}
+    assert after == {**before, "l1": before["l1"] + 1}

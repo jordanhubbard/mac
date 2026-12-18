@@ -43,6 +43,42 @@ def test_cancel_current_terminates_the_active_tree(monkeypatch) -> None:
     assert executor._cancel_reason == "operator stop"
 
 
+@pytest.mark.skipif(os.name != "posix", reason="POSIX signal/process-group regression")
+@pytest.mark.parametrize("cancelled", [True, False])
+def test_killed_executor_cleans_its_sandbox_before_returning(tmp_path, monkeypatch, cancelled):
+    import signal
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setenv("MAC_OPENSHELL_SANDBOX", "1")
+    monkeypatch.setenv("MAC_OPENSHELL_SANDBOX_NAME", "mac-task-killed")
+    cleanups = []
+    outcome = {"sandbox": "mac-task-killed", "deleted": False, "stopped": True}
+    monkeypatch.setattr(
+        "mac.worker_subprocess._cleanup_task_sandbox_after_timeout",
+        lambda name, workspace: cleanups.append((name, workspace)) or outcome,
+    )
+    executor = SubprocessExecutor([sys.executable, "-c", "import time; time.sleep(10)"], timeout=15)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(executor, {"id": "task_killed", "metadata": {}}, tmp_path)
+        deadline = time.monotonic() + 5
+        while (
+            not executor.has_active_process() and not future.done() and time.monotonic() < deadline
+        ):
+            time.sleep(0.01)
+        assert executor.has_active_process()
+        if cancelled:
+            assert executor.cancel_current("operator stop")
+        else:
+            os.kill(executor._active_process.pid, signal.SIGKILL)
+        result = future.result(timeout=5)
+
+    assert result.returncode < 0
+    assert cleanups == [("mac-task-killed", tmp_path)]
+    assert result.metadata["sandbox_cleanup"] == outcome
+
+
 def test_executor_runs_command_and_emits_audit(tmp_path) -> None:
     records = []
     executor = SubprocessExecutor([sys.executable, "-c", "print('subprocess-ok')"], timeout=5)
@@ -179,12 +215,15 @@ def test_executor_timeout_harvests_and_deletes_exact_sandbox(tmp_path, monkeypat
     }
 
 
-def test_executor_timeout_reports_failed_sandbox_delete_truthfully(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("stopped", [False, True])
+def test_executor_timeout_reports_failed_sandbox_delete_truthfully(
+    tmp_path, monkeypatch, stopped
+) -> None:
     monkeypatch.setenv("MAC_OPENSHELL_SANDBOX", "1")
     monkeypatch.setenv("MAC_OPENSHELL_SANDBOX_NAME", "mac-task-leaked")
     monkeypatch.setattr(
         "mac.worker_subprocess._cleanup_task_sandbox_after_timeout",
-        lambda _name, _workspace: {"harvested": True, "deleted": False},
+        lambda _name, _workspace: {"harvested": True, "deleted": False, "stopped": stopped},
     )
     executor = SubprocessExecutor(
         [sys.executable, "-c", "import time; time.sleep(5)"], timeout=0.01
@@ -193,7 +232,7 @@ def test_executor_timeout_reports_failed_sandbox_delete_truthfully(tmp_path, mon
     with pytest.raises(subprocess.TimeoutExpired) as caught:
         executor({"id": "task_timeout_leak", "metadata": {}}, tmp_path)
 
-    assert caught.value.process_tree_terminated is False
+    assert caught.value.process_tree_terminated is stopped
 
 
 def test_timeout_cleanup_retains_sandbox_when_harvest_fails(tmp_path, monkeypatch) -> None:
@@ -206,6 +245,10 @@ def test_timeout_cleanup_retains_sandbox_when_harvest_fails(tmp_path, monkeypatc
         "mac.executor_sandbox._sandbox_delete",
         lambda name: deleted.append(name) or True,
     )
+    stopped = []
+    monkeypatch.setattr(
+        "mac.executor_sandbox._sandbox_stop", lambda name: stopped.append(name) or True
+    )
 
     outcome = _cleanup_task_sandbox_after_timeout("mac-task-preserve", tmp_path)
 
@@ -213,9 +256,38 @@ def test_timeout_cleanup_retains_sandbox_when_harvest_fails(tmp_path, monkeypatc
         "sandbox": "mac-task-preserve",
         "harvested": False,
         "deleted": False,
+        "stopped": True,
         "error": "sandbox harvest did not complete; retained for recovery",
     }
     assert deleted == []
+    assert stopped == ["mac-task-preserve"]
+
+
+@pytest.mark.parametrize("harvest_raises", [True, False])
+def test_timeout_cleanup_stops_after_harvest_exception_or_failed_delete(
+    tmp_path, monkeypatch, harvest_raises
+):
+    events = []
+
+    def harvest(*args):
+        events.append("harvest")
+        if harvest_raises:
+            raise RuntimeError("download disconnected")
+        return True
+
+    monkeypatch.setattr("mac.executor_sandbox._sandbox_download", harvest)
+    monkeypatch.setattr(
+        "mac.executor_sandbox._sandbox_delete", lambda name: events.append("delete") or False
+    )
+    monkeypatch.setattr(
+        "mac.executor_sandbox._sandbox_stop", lambda name: events.append("stop") or True
+    )
+
+    outcome = _cleanup_task_sandbox_after_timeout("mac-task-preserve", tmp_path)
+
+    assert outcome["deleted"] is False
+    assert outcome["stopped"] is True
+    assert events == (["harvest", "stop"] if harvest_raises else ["harvest", "delete", "stop"])
 
 
 def test_audit_failures_do_not_mask_task_execution() -> None:
