@@ -1109,7 +1109,8 @@ def test_hybrid_fallback_preserves_backend_results():
 
 
 @pytest.mark.parametrize("limit", [1, 2])
-def test_pg_search_mcp_stdio_persists_touch(limit, tmp_path):
+@pytest.mark.parametrize("outage", [False, True])
+def test_pg_search_mcp_stdio_persists_touch(limit, outage, tmp_path):
     import os
     import subprocess
     import threading
@@ -1134,8 +1135,12 @@ def test_pg_search_mcp_stdio_persists_touch(limit, tmp_path):
                     json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
                 )
             )
-            body = json.dumps({"data": [{"embedding": vector}]}).encode()
-            self.send_response(200)
+            body = (
+                b"embedding maintenance"
+                if outage
+                else json.dumps({"data": [{"embedding": vector}]}).encode()
+            )
+            self.send_response(503 if outage else 200)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -1235,7 +1240,12 @@ def test_pg_search_mcp_stdio_persists_touch(limit, tmp_path):
                     thread.join(timeout=5)
                 assert not thread.is_alive()
             assert completed.returncode == 0, completed.stderr
-            assert completed.stderr == ""
+            if outage:
+                assert "semantic path unavailable" in completed.stderr
+                assert "503" in completed.stderr
+                assert "embedding maintenance" in completed.stderr
+            else:
+                assert completed.stderr == ""
             replies = [json.loads(line) for line in completed.stdout.splitlines()]
             assert [r["id"] for r in replies] == [1, 2, 3]
             assert replies[0]["result"]["serverInfo"]["name"] == "mac-soul"
@@ -1248,15 +1258,24 @@ def test_pg_search_mcp_stdio_persists_touch(limit, tmp_path):
             hits = json.loads(result["content"][0]["text"])
             if isinstance(hits, dict):
                 hits = hits["result"]
-            assert [r["id"] for r in hits] == ["overlap", "semantic_only"][:limit]
+            expected_ids = ["overlap", "fts_only"] if outage else ["overlap", "semantic_only"]
+            assert [r["id"] for r in hits] == expected_ids[:limit]
             assert [r["rank"] for r in hits] == list(range(1, limit + 1))
-            assert all(r["method"] == "hybrid" and r["agent"] == "test_agent" for r in hits)
-            assert hits[0]["score"] == pytest.approx(0.4 / 61 + 0.6 / 62, abs=1e-6)
+            expected_method = "fts" if outage else "hybrid"
+            assert all(r["method"] == expected_method and r["agent"] == "test_agent" for r in hits)
+            if outage:
+                assert all(r["score"] > 0 for r in hits)
+                if limit == 2:
+                    assert hits[0]["score"] > hits[1]["score"]
+            else:
+                assert hits[0]["score"] == pytest.approx(0.4 / 61 + 0.6 / 62, abs=1e-6)
             assert hits[0]["content"] == "fleet fleet"
             assert hits[0]["tags"] == ["retrieval"]
             if limit == 2:
                 assert hits[1]["tags"] == []
-                assert hits[1]["score"] == pytest.approx(0.6 / 61, abs=1e-6)
+                if not outage:
+                    assert hits[1]["score"] == pytest.approx(0.6 / 61, abs=1e-6)
+                assert hits[1]["content"] == ("fleet" if outage else "paraphrase")
             assert requests == [
                 (
                     "/v1/embeddings",
