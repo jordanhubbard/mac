@@ -1424,6 +1424,10 @@ class BrainstemAugmenter:
             and all(original_args.get(key) == value for key, value in expected["arguments"].items())
         )
         result = self._tools.dispatch(name, effective_args)
+        # Failed tool content is diagnostic text, not a successful JSON payload.
+        # Preserve it verbatim and do not recommend follow-up retrieval on failure.
+        if result.get("isError"):
+            return result
         payload: Any = None
         try:
             payload = json.loads(result["content"][0]["text"])
