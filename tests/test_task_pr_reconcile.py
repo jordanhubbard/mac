@@ -275,3 +275,51 @@ def test_identity_discovery_deduplicates_explicit_and_repeated_matches():
     identities = [(c["task_id"], c["pull_request_url"]) for c in report["candidates"]]
     assert set(identities) == {("task_open", explicit), ("task_open", discovered)}
     assert identities.count(("task_open", discovered)) == 1
+
+
+def test_reconcile_report_skips_terminal_task_github_queries():
+    from mac.task_pr_reconcile import reconcile_report
+
+    def unexpected_query(command):
+        raise AssertionError(f"Terminal task triggered GitHub query: {command}")
+
+    tasks = [
+        {
+            "id": f"task_{state}",
+            "state": state,
+            "description": "https://github.com/example/project/pull/1",
+        }
+        for state in ("completed", "cancelled", "COMPLETED")
+    ]
+    assert reconcile_report(iter(tasks), repository="example/project", run=unexpected_query) == {
+        "schema": "mac.task_pr_reconcile.v1",
+        "scanned_task_count": 3,
+        "queried_pull_request_count": 0,
+        "candidates": [],
+    }
+
+
+def test_reconcile_report_queries_only_active_explicit_urls():
+    from mac.task_pr_reconcile import reconcile_report
+
+    active_url = "https://github.com/example/project/pull/1"
+    calls = []
+
+    def run(command):
+        calls.append(command)
+        return '{"state": "MERGED", "mergedAt": "2026-12-15T00:00:00Z"}'
+
+    tasks = [
+        {
+            "id": "task_done",
+            "state": "completed",
+            "description": "https://github.com/example/project/pull/2",
+        },
+        {"id": "task_open", "state": "open", "description": active_url},
+        {"id": "task_shared", "state": "cancelled", "description": active_url},
+    ]
+    report = reconcile_report(iter(tasks), run=run)
+    assert calls == [["gh", "pr", "view", active_url, "--json", "state,mergedAt"]]
+    assert report["scanned_task_count"] == 3
+    assert report["queried_pull_request_count"] == 1
+    assert [c["task_id"] for c in report["candidates"]] == ["task_open"]

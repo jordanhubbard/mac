@@ -770,56 +770,20 @@ def reconcile_task_sandboxes_from_lease_authority(
     apply: bool = False,
     now: Optional[datetime] = None,
 ) -> Dict[str, Any]:
-    """List and optionally delete task sandboxes orphaned per durable lease authority.
+    """Reconcile orphaned task runtimes using the shared lifecycle policy.
 
-    A task sandbox is reaped only when the lease store proves the work is gone:
-    the task is terminal, unleased, its lease was superseded, or its lease has
-    expired. Missing identity labels, unresolvable tasks, ``mac.keep=true``, and
-    live matching leases are always preserved (fail-closed). ``lookup_task``
-    resolves ``mac.task.id`` to the authoritative task record; the returned
-    evidence is secret-free.
+    Unprotected orphans are deleted. Protected WIP is retained with its runtime
+    stopped; active leases and unresolved ownership are left untouched.
     """
-
-    listed = run_sandbox_list(openshell_bin)
-    if listed.returncode != 0:
-        detail = (listed.stderr or listed.stdout or "").strip()
-        raise RuntimeError("OpenShell sandbox list failed: %s" % detail[-1000:])
-    payload = parse_sandbox_list(listed.stdout)
-
-    candidates = lease_orphan_task_sandbox_candidates(payload, lookup_task, now=now)
-    protected = sum(1 for row in payload if isinstance(row, Mapping)) - len(candidates)
-
-    deleted: List[str] = []
-    failures: List[Dict[str, str]] = []
-    if apply:
-        for record in candidates:
-            name = str(record["name"])
-            proc = subprocess.run(
-                [openshell_bin, "sandbox", "delete", name],
-                capture_output=True,
-                text=True,
-                timeout=120,
-                check=False,
-            )
-            if proc.returncode == 0:
-                deleted.append(name)
-            else:
-                failures.append(
-                    {
-                        "name": name,
-                        "error": (proc.stderr or proc.stdout or "").strip()[-1000:],
-                    }
-                )
-
-    return {
-        "schema": "mac.openshell.sandbox_lease_reconcile.v1",
-        "dry_run": not apply,
-        "scanned": len(payload),
-        "protected": max(0, protected),
-        "candidates": candidates,
-        "deleted": deleted,
-        "failures": failures,
-    }
+    report = reconcile_task_sandbox_lifecycle(
+        lookup_task, openshell_bin=openshell_bin, apply=apply, now=now
+    )
+    report["schema"] = "mac.openshell.sandbox_lease_reconcile.v1"
+    # Preserve the executor-facing candidate identity fields.
+    for record in report["candidates"]:
+        record["name"] = record["sandbox_name"]
+        record["reap"] = record["action"] == _LIFECYCLE_ACTION_REAP
+    return report
 
 
 # --- Exact-identity single-sandbox delete ------------------------------------
@@ -908,6 +872,40 @@ def delete_named_sandbox(
             sleep(delay * attempt)
 
     record["error"] = last_error[-1000:]
+    return record
+
+
+def stop_named_sandbox(
+    name: str,
+    *,
+    openshell_bin: str = "openshell",
+    runner: Optional[Callable[..., Any]] = None,
+) -> Dict[str, Any]:
+    """Stop one sandbox without deleting its recoverable workspace.
+
+    Retention protects data, not idle runtime processes or health checks. Never
+    fall back to deletion when stopping fails: this may be the only WIP copy.
+    """
+    clean_name = str(name or "").strip()
+    record: Dict[str, Any] = {"name": clean_name, "stopped": False, "error": ""}
+    if not clean_name:
+        record["error"] = "sandbox name is empty"
+        return record
+    try:
+        proc = (runner or subprocess.run)(
+            [openshell_bin, "sandbox", "stop", clean_name],
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+        detail = (proc.stderr or proc.stdout or "").strip()
+        # OpenShell rejects a second stop with a phase precondition error.
+        record["stopped"] = proc.returncode == 0 or "current phase: Stopped" in detail
+        if not record["stopped"]:
+            record["error"] = detail[-1000:]
+    except Exception as exc:  # noqa: BLE001 - retain data and report cleanup failure
+        record["error"] = str(exc)[-1000:]
     return record
 
 
@@ -1108,6 +1106,7 @@ LIFECYCLE_TRIGGERS = frozenset(
 
 _LIFECYCLE_ACTION_REAP = "reap"
 _LIFECYCLE_ACTION_KEEP = "keep"
+_LIFECYCLE_ACTION_STOP = "stop"
 
 
 def _sandbox_age_seconds(sandbox: Mapping[str, Any], now: datetime) -> Optional[int]:
@@ -1134,7 +1133,7 @@ def classify_lifecycle_orphan_sandbox(
 
     Returns a secret-free, fully accountable record carrying ``task_id``,
     ``lease_id``, ``sandbox_name``, ``ownership`` (the observation the store
-    returned), ``age_seconds``, ``trigger``, ``action`` (``reap``/``keep``),
+    returned), ``age_seconds``, ``trigger``, ``action`` (``reap``/``stop``/``keep``),
     ``outcome`` (set by the reconciler), and a human ``reason``.
     """
 
@@ -1143,6 +1142,16 @@ def classify_lifecycle_orphan_sandbox(
     lease_record = classify_lease_orphan_sandbox(sandbox, task, now=now)
     row = dict(sandbox)
     name = lease_record["name"]
+    # Evaluate lease authority separately from data retention. A protected WIP
+    # sandbox must survive, but need not keep running after its lease ends.
+    stop_retained = False
+    if _truthy(lease_record["keep"]) and lease_record["phase"].lower() == "ready":
+        unprotected = dict(row)
+        unprotected["labels"] = {**dict(row.get("labels") or {}), "mac.keep": "false"}
+        authority = classify_lease_orphan_sandbox(unprotected, task, now=now)
+        if authority["reap"]:
+            stop_retained = True
+            lease_record["reason"] = "retain workspace; " + authority["reason"]
 
     task_state = ""
     task_active_lease = ""
@@ -1152,7 +1161,7 @@ def classify_lifecycle_orphan_sandbox(
 
     if task is None:
         ownership = "task-unresolved"
-    elif lease_record["reap"]:
+    elif lease_record["reap"] or stop_retained:
         ownership = "lease-not-live"
     else:
         ownership = "lease-live"
@@ -1179,6 +1188,9 @@ def classify_lifecycle_orphan_sandbox(
     if lease_record["reap"]:
         record["action"] = _LIFECYCLE_ACTION_REAP
         record["outcome"] = "pending"
+    elif stop_retained:
+        record["action"] = _LIFECYCLE_ACTION_STOP
+        record["outcome"] = "pending"
     return record
 
 
@@ -1189,7 +1201,7 @@ def lifecycle_orphan_task_sandbox_candidates(
     trigger: str,
     now: Optional[datetime] = None,
 ) -> List[Dict[str, Any]]:
-    """Return reap-eligible lifecycle records, deterministic and idempotent.
+    """Return delete/stop lifecycle records, deterministic and idempotent.
 
     A sandbox is included only when the hub proves the recorded lease is no
     longer live for its ``mac.task.id``. ``lookup_task`` failures fail closed
@@ -1222,7 +1234,7 @@ def lifecycle_orphan_task_sandbox_candidates(
         if lookup_error and record["action"] != _LIFECYCLE_ACTION_REAP:
             record["ownership"] = "task-unresolved"
             record["reason"] = "task lookup failed: %s" % lookup_error[-200:]
-        if record["action"] == _LIFECYCLE_ACTION_REAP and record["sandbox_name"] not in by_name:
+        if record["action"] != _LIFECYCLE_ACTION_KEEP and record["sandbox_name"] not in by_name:
             by_name[record["sandbox_name"]] = record
     return [by_name[name] for name in sorted(by_name)]
 
@@ -1235,6 +1247,7 @@ def reconcile_task_sandbox_lifecycle(
     apply: bool = False,
     now: Optional[datetime] = None,
     delete_sandbox: Optional[Callable[[str], Dict[str, Any]]] = None,
+    stop_sandbox: Optional[Callable[[str], Dict[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Controller-owned lifecycle reconcile of orphaned task sandboxes.
 
@@ -1242,7 +1255,8 @@ def reconcile_task_sandbox_lifecycle(
     finalization, cancellation, or worker replacement (``trigger``). Lists task
     sandboxes once, keeps only those whose recorded lease the hub proves is no
     longer live, and (when ``apply``) deletes exactly those named sandboxes via
-    the idempotent single-sandbox delete helper.
+    the idempotent single-sandbox delete helper. Protected WIP orphans are
+    stopped instead; their data is never passed to the delete helper.
 
     Orphan status is proven from the durable task/lease store only -- never from
     agent idleness or host-local PID liveness. Every candidate carries the full
@@ -1271,11 +1285,29 @@ def reconcile_task_sandbox_lifecycle(
         def delete(name: str) -> Dict[str, Any]:
             return delete_named_sandbox(name, openshell_bin=openshell_bin)
 
+    stop = stop_sandbox
+    if stop is None:
+
+        def stop(name: str) -> Dict[str, Any]:
+            return stop_named_sandbox(name, openshell_bin=openshell_bin)
+
     deleted: List[str] = []
+    stopped: List[str] = []
     failures: List[Dict[str, str]] = []
     for record in candidates:
         if not apply:
             record["outcome"] = "dry-run"
+            continue
+        if record["action"] == _LIFECYCLE_ACTION_STOP:
+            result = stop(str(record["sandbox_name"]))
+            if result.get("stopped"):
+                record["outcome"] = "stopped"
+                stopped.append(str(record["sandbox_name"]))
+            else:
+                record["outcome"] = "stop-failed"
+                error = str(result.get("error") or "").strip()[-1000:]
+                record["error"] = error
+                failures.append({"name": str(record["sandbox_name"]), "error": error})
             continue
         result = delete(str(record["sandbox_name"]))
         if result.get("deleted"):
@@ -1286,6 +1318,12 @@ def reconcile_task_sandbox_lifecycle(
             error = str(result.get("error") or "").strip()[-1000:]
             record["error"] = error
             failures.append({"name": str(record["sandbox_name"]), "error": error})
+            stopped_result = stop(str(record["sandbox_name"]))
+            record["stopped"] = bool(stopped_result.get("stopped"))
+            if record["stopped"]:
+                stopped.append(str(record["sandbox_name"]))
+            else:
+                record["stop_error"] = str(stopped_result.get("error") or "")[-1000:]
 
     return {
         "schema": "mac.openshell.sandbox_lifecycle_gc.v1",
@@ -1295,6 +1333,7 @@ def reconcile_task_sandbox_lifecycle(
         "protected": max(0, protected),
         "candidates": candidates,
         "deleted": deleted,
+        "stopped": stopped,
         "failures": failures,
     }
 
