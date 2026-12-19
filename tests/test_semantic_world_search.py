@@ -1152,9 +1152,10 @@ def test_pg_search_mcp_stdio_persists_touch(limit, outage, tmp_path):
     base_dsn = test_dsn()
     dsn = make_conninfo(base_dsn, dbname=database)
     with psycopg.connect(base_dsn, autocommit=True) as admin:
-        assert admin.execute(
+        if not admin.execute(
             "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
-        ).fetchone(), "pgvector required"
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
         admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
         try:
             with psycopg.connect(dsn, autocommit=True) as setup:
@@ -1615,3 +1616,18 @@ def test_filtered_cli_uses_http_embedding_and_real_pgvector(limit):
                 assert results[2]["score"] == pytest.approx(0.4 / 62)
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+def test_mcp_integration_skips_without_optional_pgvector(tmp_path):
+    """Stock PostgreSQL must not fail an optional vector integration probe."""
+    import psycopg
+
+    admin = MagicMock()
+    admin.execute.return_value.fetchone.return_value = None
+    with patch.object(psycopg, "connect") as connect:
+        connect.return_value.__enter__.return_value = admin
+        with pytest.raises(pytest.skip.Exception, match="pgvector"):
+            test_pg_search_mcp_stdio_persists_touch(1, False, tmp_path)
+
+    assert admin.execute.call_count == 1
+    assert "pg_available_extensions" in admin.execute.call_args.args[0]
