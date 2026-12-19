@@ -210,7 +210,7 @@ mac-openshell-supervisor --agent-id agent_hub --policy "$MAC_OPENSHELL_POLICY" -
 | `MAC_OPENSHELL_EVENTS_FILE` | _(none)_ | JSONL/OCSF event stream for `mac-openshell-collector` |
 | `MAC_OPENSHELL_SANDBOX` | _(off)_ | deprecated compatibility: one-shot task executor wrapping |
 | `MAC_OPENSHELL_SANDBOX_NAME` | _(ephemeral)_ | fixed sandbox name (debug only) |
-| `MAC_OPENSHELL_KEEP` | _(off)_ | truthy → `--keep` (don't tear down; debug) |
+| `MAC_OPENSHELL_KEEP` | _(off)_ | preserve the workspace for debugging; stop the sandbox after harvest |
 | `MAC_OPENSHELL_GC` | set to `1` by bootstrap | reconcile old orphaned MAC-owned sandboxes before new executor or hub-verification work |
 | `MAC_OPENSHELL_STALE_AFTER_SECONDS` | `86400` | minimum age for automatic sandbox garbage collection |
 | `MAC_OPENSHELL_CREATE_ARGS` | _(none)_ | extra `sandbox create` args (shell-split), e.g. `--from img`, `--upload /src:/src`. On a worker with a managed image, `--from` must match `runtime-image-ref` (below) |
@@ -221,6 +221,18 @@ mac-openshell-supervisor --agent-id agent_hub --policy "$MAC_OPENSHELL_POLICY" -
 | `MAC_OPENSHELL_POLICY_SYNC` | `1` | worker pulls its hub-assigned policy between tasks (see below) |
 
 ## One sandbox-image pin
+
+Task teardown deletes sandboxes after harvesting results and preserving any
+repository WIP. If WIP preservation fails, debugging retention is enabled, or
+deletion fails, MAC stops the sandbox instead of leaving its shell, supervisor,
+and health checks running. `openshell-salvage.json` records both `deleted` and
+`stopped`; a failed stop is logged explicitly. Recover retained work with
+`openshell sandbox start <name>` before connecting or downloading it.
+
+The lease-authority reconciliation before executor work also stops retained
+MAC task sandboxes when the ledger proves their task is terminal or their
+lease has ended. It preserves their files, leaves live or unresolved leases
+alone, and does not infer task inactivity from age or CPU usage.
 
 A worker pins its sandbox image once, in `~/.mac/openshell/runtime-image-ref`.
 `bootstrap-openshell.sh` and `python -m mac.openshell_image_pin` write it.

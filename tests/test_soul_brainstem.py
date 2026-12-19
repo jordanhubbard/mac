@@ -1279,6 +1279,7 @@ class TestBrainstemAugmenter:
         assert len(telemetry.events()) == 3
         assert telemetry.summary(days=7, now=now) == {
             "schema": "mac.brainstem.telemetry.v1",
+            "source": "process_buffer",
             "window_days": 7,
             "window_end": "1970-01-11T00:00:00Z",
             "window_start": "1970-01-04T00:00:00Z",
@@ -1518,3 +1519,22 @@ class TestNewHintFunctions:
             "evidence" in h.lower() or "link" in h.lower() or "promoting" in h.lower()
             for h in hints
         )
+
+
+@pytest.mark.parametrize("arm", ["control", "treatment"])
+def test_failed_tool_preserves_diagnostics_without_hints(arm):
+    from mac.soul_mcp import SoulTools
+
+    graph = _graph()
+    tools = SoulTools(graph)
+    augmenter = BrainstemAugmenter(tools, graph, telemetry=BrainstemTelemetry())
+    expected = tools.dispatch("soul_splay", {"node_id": "missing"})
+    before = {nid: node.access_count for nid, node in graph.nodes.items()}
+    with patch.object(augmenter, "_experiment", return_value={"arm": arm, "assignment_id": "test"}):
+        result = augmenter.dispatch("soul_splay", {"node_id": "missing"})
+    assert result == expected
+    assert {nid: node.access_count for nid, node in graph.nodes.items()} == before
+    assert not any(
+        event.get("kind") in {"hint_emitted", "intervention_used"}
+        for event in augmenter.telemetry.events()
+    )

@@ -287,7 +287,7 @@ class BrainstemTelemetry:
         window_days = max(1, int(days))
         start = end - window_days * 86400
         self.flush()
-        rows: List[Tuple[Any, ...]] = []
+        rows: Optional[List[Tuple[Any, ...]]] = None
         try:
             conn = self._connection()
             if conn is not None:
@@ -302,8 +302,8 @@ class BrainstemTelemetry:
                         )
                         rows = list(cur.fetchall())
         except Exception:
-            rows = []
-        if not rows:
+            rows = None
+        if rows is None:
             counts = Counter()
             for event in self.events():
                 if start <= event["timestamp_epoch"] <= end:
@@ -329,6 +329,7 @@ class BrainstemTelemetry:
                 totals[key] += values[key]
         return {
             "schema": TELEMETRY_SCHEMA,
+            "source": "postgres" if rows is not None else "process_buffer",
             "window_days": window_days,
             "window_end": _iso_utc(end),
             "window_start": _iso_utc(start),
@@ -1424,6 +1425,10 @@ class BrainstemAugmenter:
             and all(original_args.get(key) == value for key, value in expected["arguments"].items())
         )
         result = self._tools.dispatch(name, effective_args)
+        # Failed tool content is diagnostic text, not a successful JSON payload.
+        # Preserve it verbatim and do not recommend follow-up retrieval on failure.
+        if result.get("isError"):
+            return result
         payload: Any = None
         try:
             payload = json.loads(result["content"][0]["text"])

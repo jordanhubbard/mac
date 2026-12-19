@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inspect the sealed Stage-4 human-review gate without opening its key."""
+
 from __future__ import annotations
 
 import argparse
@@ -18,16 +19,16 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inspect_gate(accepted: Path, receipts: Path, required: int = 3, packet: Path | None = None) -> dict:
+def inspect_gate(
+    accepted: Path, receipts: Path, required: int = 3, packet: Path | None = None
+) -> dict:
     if required < 1:
         raise ValueError("required human rater count must be positive")
     missing = [str(path) for path in (accepted, receipts) if not path.is_dir()]
     if packet is not None and not packet.is_file():
         missing.append(str(packet))
     if missing:
-        raise FileNotFoundError(
-            "gate input paths do not exist: " + ", ".join(missing)
-        )
+        raise FileNotFoundError("gate input paths do not exist: " + ", ".join(missing))
     packet_hash = sha256(packet) if packet is not None else None
     packet_item_count = None
     packet_item_ids = None
@@ -43,8 +44,7 @@ def inspect_gate(accepted: Path, receipts: Path, required: int = 3, packet: Path
             raise ValueError("packet IDs must be non-empty and unique")
     accepted_files = {p.stem: p for p in accepted.glob("*.json")}
     receipt_files = {
-        p.name.removesuffix(".receipt.json"): p
-        for p in receipts.glob("*.receipt.json")
+        p.name.removesuffix(".receipt.json"): p for p in receipts.glob("*.receipt.json")
     }
     valid: list[str] = []
     invalid: list[dict[str, str]] = []

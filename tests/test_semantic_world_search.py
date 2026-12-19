@@ -1,6 +1,7 @@
 """Unit tests for mac.semantic_world_search.
 
-Database calls are mocked; HTTP boundary tests use a bounded loopback server.
+Database unit calls are mocked; integration cases use isolated test PostgreSQL.
+HTTP boundary tests use a bounded loopback server.
 No production database or live hub endpoint is contacted.
 """
 
@@ -961,3 +962,327 @@ def test_hybrid_fallback_preserves_backend_results():
     assert results[0].rank == 1
     assert results[0].score == 0.8
     assert results[0].method == "fts"
+
+
+@pytest.mark.parametrize("agent", [None, "test_agent"])
+def test_semantic_agent_filter_binds_parameters_in_sql_order(agent):
+    sws = _sws()
+    driver, connection = _make_psycopg2_mock([])
+    with (
+        patch.object(sws, "psycopg2", driver),
+        patch.object(sws, "_HAS_PSYCOPG2", True),
+        patch.object(sws, "_embed", return_value=[0.1, 0.2]),
+    ):
+        assert (
+            sws.semantic_search(
+                "retrieval",
+                agent=agent,
+                limit=3,
+                db_url="postgresql://test/db",
+                token="test_token",
+            )
+            == []
+        )
+    sql, params = connection.cursor.return_value.execute.call_args.args
+    if agent:
+        assert sql.index("AND agent = %s") < sql.index("ORDER BY embedding <=> %s::vector")
+    else:
+        assert "AND agent = %s" not in sql
+    assert params == ["[0.1,0.2]"] + ([agent] if agent else []) + ["[0.1,0.2]", 3]
+    connection.close.assert_called_once()
+
+
+@pytest.mark.parametrize("agent", [None, "target_agent"])
+def test_semantic_agent_filter_returns_real_pgvector_neighbors(agent):
+    """Execute real vector SQL: filtering must precede similarity ordering."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+    from mac.test_support import test_dsn
+
+    schema = "search_neighbors_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        available = conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone()
+        if not available:
+            pytest.skip("test PostgreSQL does not provide the pgvector extension")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes "
+                    "(id text, agent text, content text, tags text[], embedding public.vector(2))"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES "
+                    "(%s, %s, %s, %s, %s), "
+                    "(%s, %s, %s, %s, %s), "
+                    "(%s, %s, %s, %s, %s)"
+                ).format(sql.Identifier(schema)),
+                (
+                    "other",
+                    "other_agent",
+                    "other exact match",
+                    [],
+                    "[1,0]",
+                    "near",
+                    "target_agent",
+                    "near target",
+                    ["retrieval"],
+                    "[1,0.1]",
+                    "far",
+                    "target_agent",
+                    "far target",
+                    [],
+                    "[0,1]",
+                ),
+            )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with patch.object(_sws(), "_embed", return_value=[1.0, 0.0]):
+                results = _sws().semantic_search(
+                    "neighbors", agent=agent, limit=3, db_url=scoped_dsn, token="test"
+                )
+            assert [r.id for r in results] == (
+                ["near", "far"] if agent else ["other", "near", "far"]
+            )
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "semantic" for r in results)
+            assert results[-1].score == pytest.approx(0.0)
+            if agent:
+                assert all(r.agent == agent for r in results)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_filtered_hybrid_keeps_vector_matches_and_excludes_other_agents(limit):
+    """Filtered vector errors must not silently degrade hybrid results to FTS."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "filtered_hybrid_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            query_vec = [1.0] + [0.0] * 1535
+            overlap_vec = [1.0, 0.1] + [0.0] * 1534
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s), %s)"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "overlap",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                            json.dumps(overlap_vec),
+                        ),
+                        (
+                            "semantic_only",
+                            "test_agent",
+                            "paraphrase",
+                            None,
+                            "paraphrase",
+                            json.dumps(query_vec),
+                        ),
+                        ("fts_only", "test_agent", "fleet", [], "fleet", None),
+                        (
+                            "distractor",
+                            "other_agent",
+                            "fleet fleet fleet fleet",
+                            [],
+                            "fleet fleet fleet fleet",
+                            json.dumps(query_vec),
+                        ),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with patch.object(_sws(), "_embed", return_value=query_vec):
+                results = _sws().hybrid_search(
+                    "fleet", agent="test_agent", limit=limit, db_url=scoped_dsn, token="test"
+                )
+            assert [r.id for r in results] == ["overlap", "semantic_only", "fts_only"][:limit]
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "hybrid" and r.agent == "test_agent" for r in results)
+            assert results[0].score == pytest.approx(0.4 / 61 + 0.6 / 62)
+            assert results[0].content == "fleet fleet fleet"
+            assert results[0].tags == ["retrieval"]
+            if limit > 1:
+                assert results[1].score == pytest.approx(0.6 / 61)
+                assert results[1].tags == []
+                assert results[2].score == pytest.approx(0.4 / 62)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_filtered_cli_uses_http_embedding_and_real_pgvector(limit):
+    """CLI agent scoping survives real HTTP, SQL, fusion, and JSON serialization."""
+    import uuid
+    import os
+    import subprocess
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "filtered_hybrid_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            query_vec = [1.0] + [0.0] * 1535
+            overlap_vec = [1.0, 0.1] + [0.0] * 1534
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s), %s)"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "overlap",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                            json.dumps(overlap_vec),
+                        ),
+                        (
+                            "semantic_only",
+                            "test_agent",
+                            "paraphrase",
+                            None,
+                            "paraphrase",
+                            json.dumps(query_vec),
+                        ),
+                        ("fts_only", "test_agent", "fleet", [], "fleet", None),
+                        (
+                            "distractor",
+                            "other_agent",
+                            "fleet fleet fleet fleet",
+                            [],
+                            "fleet fleet fleet fleet",
+                            json.dumps(query_vec),
+                        ),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            requests = []
+
+            class EmbeddingHandler(BaseHTTPRequestHandler):
+                def do_POST(self):
+                    requests.append(
+                        (
+                            self.path,
+                            self.headers.get("Authorization"),
+                            json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                        )
+                    )
+                    body = json.dumps({"data": [{"embedding": query_vec}]}).encode()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+
+                def log_message(self, *_args):
+                    pass
+
+            server = ThreadingHTTPServer(("127.0.0.1", 0), EmbeddingHandler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                completed = subprocess.run(
+                    [
+                        sys.executable,
+                        "-m",
+                        "mac.semantic_world_search",
+                        "fleet",
+                        "--agent",
+                        "test_agent",
+                        "--limit",
+                        str(limit),
+                        "--db-url",
+                        scoped_dsn,
+                        "--hub-url",
+                        f"http://127.0.0.1:{server.server_port}",
+                        "--token",
+                        "test_cli_token",
+                        "--json",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=20,
+                    env={**os.environ, "NO_PROXY": "127.0.0.1"},
+                )
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+            assert not thread.is_alive()
+            assert completed.returncode == 0, completed.stderr
+            assert completed.stderr == ""
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer test_cli_token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+            results = json.loads(completed.stdout)
+            assert [r["id"] for r in results] == ["overlap", "semantic_only", "fts_only"][:limit]
+            assert [r["rank"] for r in results] == list(range(1, len(results) + 1))
+            assert all(r["method"] == "hybrid" and r["agent"] == "test_agent" for r in results)
+            assert results[0]["score"] == pytest.approx(0.4 / 61 + 0.6 / 62)
+            assert results[0]["content"] == "fleet fleet fleet"
+            assert results[0]["tags"] == ["retrieval"]
+            if limit > 1:
+                assert results[1]["score"] == pytest.approx(0.6 / 61)
+                assert results[1]["tags"] == []
+                assert results[2]["score"] == pytest.approx(0.4 / 62)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
