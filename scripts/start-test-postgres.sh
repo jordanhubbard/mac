@@ -79,6 +79,12 @@ require_sql() {
     # auth, no such database). Reporting both as "check the database" sent an
     # operator chasing Postgres while the forward was the problem.
     case "$sql_err" in
+      *"no password supplied"*|*"password authentication failed"*|\
+      *"no pg_hba.conf entry"*|*"fe_sendauth:"*)
+        echo "error: test PostgreSQL authentication failed for the requested database." >&2
+        echo "       Check the test credentials and server authentication rules before retrying." >&2
+        echo "       psql said: $sql_err" >&2
+        ;;
       *"FATAL:"*)
         echo "error: test PostgreSQL refused SQL readiness for the requested database." >&2
         echo "       The server answered, so this is not a dead port forward." >&2
