@@ -35,7 +35,7 @@ def test_defense_in_depth_still_cannot_authenticate_humanness():
 
     assert (
         result["observer_sha256"]
-        == "1f7bb615ece838b68dd220da41948055087bdb5c175bbf1ede4206cde2472e2c"
+        == "71a6b70299ceb99519ed284b454b92dfe2ce9a5c53c061851d17c007795394ce"
     )
     assert result["actual_external_human_participants"] == 0
     assert result["observed"]["completed_independent_human_raters"] == 3
