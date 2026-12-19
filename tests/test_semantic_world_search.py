@@ -1,7 +1,7 @@
 """Unit tests for mac.semantic_world_search.
 
-All database and HTTP calls are mocked — these tests run without
-a Postgres connection or a live hub endpoint.
+Database calls are mocked; HTTP boundary tests use a bounded loopback server.
+No production database or live hub endpoint is contacted.
 """
 
 from __future__ import annotations
@@ -198,6 +198,136 @@ class TestEmbed:
         assert len(vec) == 1536
         assert vec[0] == pytest.approx(0.1)
 
+    @pytest.mark.parametrize(
+        "vector",
+        [
+            [],
+            [0.0] * 1536,
+            [0.1] * 1535,
+            [0.1] * 1537,
+            "not-a-vector",
+            None,
+            [True] * 1536,
+            ["0.1"] * 1536,
+            [None] * 1536,
+            [float("nan")] * 1536,
+            [float("inf")] * 1536,
+            [float("-inf")] * 1536,
+            [10**400] * 1536,
+            [1e39] * 1536,
+            [-1e39] * 1536,
+            [1e-50] * 1536,
+            [-1e-50] * 1536,
+        ],
+        ids=[
+            "empty",
+            "zero-vector",
+            "short",
+            "long",
+            "string",
+            "null",
+            "bool",
+            "numeric-string",
+            "null-element",
+            "nan",
+            "inf",
+            "negative-inf",
+            "overflow",
+            "float32-overflow",
+            "negative-float32-overflow",
+            "float32-underflow",
+            "negative-float32-underflow",
+        ],
+    )
+    def test_rejects_invalid_embedding_vector(self, vector):
+        import urllib.request
+
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            with pytest.raises(ValueError, match="Invalid embedding vector"):
+                _sws()._embed("query", "http://hub:8789", "test-token")
+
+    @pytest.mark.parametrize(
+        "body",
+        [
+            None,
+            [],
+            {},
+            {"data": None},
+            {"data": []},
+            {"data": [None]},
+            {"data": [{}]},
+            {"data": {"0": {}}},
+        ],
+        ids=[
+            "null",
+            "list",
+            "missing-data",
+            "null-data",
+            "empty-data",
+            "null-entry",
+            "missing-vector",
+            "object-data",
+        ],
+    )
+    def test_rejects_malformed_embedding_envelope(self, body):
+        import urllib.request
+
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps(body).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            with pytest.raises(ValueError, match="Invalid embedding response"):
+                _sws()._embed("query", "http://hub:8789", "test-token")
+
+    def test_accepts_finite_integer_components(self):
+        import urllib.request
+
+        vector = [0, 1, -1] * 512
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            assert _sws()._embed("query", "http://hub:8789", "test-token") == vector
+
+    @pytest.mark.parametrize(
+        "component",
+        [float.fromhex("0x1.fffffep+127"), -float.fromhex("0x1.fffffep+127"), 1e-45, -1e-45],
+    )
+    def test_accepts_finite_float32_boundary_components(self, component):
+        import urllib.request
+
+        vector = [component] + [0.0] * 1535
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": vector}]}).encode()
+        with patch.object(urllib.request, "urlopen", return_value=response):
+            assert _sws()._embed("query", "http://hub:8789", "test-token") == vector
+
+    def test_malformed_http_vector_preserves_hybrid_fts_without_vector_sql(self, capsys):
+        import urllib.request
+        from mac.semantic_world_search import SearchResult
+
+        sws = _sws()
+        expected = SearchResult("fts-hit", "worker", "match", [], 0.4, "fts", rank=1)
+        response = MagicMock()
+        response.__enter__.return_value = response
+        response.read.return_value = json.dumps({"data": [{"embedding": []}]}).encode()
+        driver = MagicMock()
+        with (
+            patch.object(urllib.request, "urlopen", return_value=response),
+            patch.object(sws, "fts_search", return_value=[expected]),
+            patch.object(sws, "psycopg2", driver),
+            patch.object(sws, "_HAS_PSYCOPG2", True),
+        ):
+            results = sws.hybrid_search("query", token="test-token")
+        assert [result.id for result in results] == ["fts-hit"]
+        assert results[0].method == "fts"
+        driver.connect.assert_not_called()
+        assert "Invalid embedding vector" in capsys.readouterr().err
+
     def test_raises_on_http_error(self):
         import urllib.error
         import urllib.request
@@ -354,6 +484,415 @@ class TestModuleStructure:
 
         field_names = {f.name for f in dataclasses.fields(SearchResult)}
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
+
+
+@pytest.mark.parametrize(
+    ("body", "diagnostic"),
+    [
+        pytest.param({"data": [{"embedding": []}]}, "Invalid embedding vector", id="dimension"),
+        pytest.param(
+            {"data": [{"embedding": [True] * 1536}]}, "Invalid embedding vector", id="boolean"
+        ),
+        pytest.param(
+            {"data": [{"embedding": [1e309] * 1536}]}, "Invalid embedding vector", id="nonfinite"
+        ),
+        pytest.param(
+            {"data": [{"embedding": [-0.0] * 1536}]}, "Invalid embedding vector", id="zero-vector"
+        ),
+        pytest.param(
+            {"data": [{"embedding": [1e39] * 1536}]},
+            "Invalid embedding vector",
+            id="float32-overflow",
+        ),
+        pytest.param(
+            {"data": [{"embedding": [-1e39] * 1536}]},
+            "Invalid embedding vector",
+            id="negative-float32-overflow",
+        ),
+        pytest.param(
+            {"data": [{"embedding": [1e-50] * 1536}]},
+            "Invalid embedding vector",
+            id="float32-underflow",
+        ),
+        pytest.param(
+            {"data": [{"embedding": [-1e-50] * 1536}]},
+            "Invalid embedding vector",
+            id="negative-float32-underflow",
+        ),
+        pytest.param(None, "Invalid embedding response", id="null-envelope"),
+        pytest.param({}, "Invalid embedding response", id="missing-data"),
+        pytest.param({"data": []}, "Invalid embedding response", id="empty-data"),
+        pytest.param({"data": [None]}, "Invalid embedding response", id="null-entry"),
+        pytest.param({"data": [{}]}, "Invalid embedding response", id="missing-vector"),
+    ],
+)
+@pytest.mark.parametrize("entrypoint", ["api", "cli"])
+def test_real_http_invalid_embedding_falls_back_before_vector_database(
+    body, diagnostic, entrypoint, capsys
+):
+    # An HTTP 200 must not make an invalid embedding eligible for vector SQL.
+    import threading
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    sws = _sws()
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            payload = json.dumps(body).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    hit = sws.SearchResult("fts-hit", "worker", "fleet match", ["retrieval"], 0.4, "fts", rank=1)
+    driver = MagicMock()
+    # Explicitly disable proxy routing for this loopback-only HTTP fixture.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with (
+                patch.object(urllib.request, "urlopen", side_effect=opener.open),
+                patch.object(sws, "fts_search", return_value=[hit]),
+                patch.object(sws, "psycopg2", driver),
+                patch.object(sws, "_HAS_PSYCOPG2", True),
+            ):
+                hub_url = f"http://127.0.0.1:{server.server_port}"
+                if entrypoint == "api":
+                    results = sws.hybrid_search(
+                        "fleet", limit=1, hub_url=hub_url, token="fixture-token"
+                    )
+                    assert results == [hit]
+                else:
+                    with patch.object(
+                        sys,
+                        "argv",
+                        [
+                            "semantic_world_search",
+                            "fleet",
+                            "--limit",
+                            "1",
+                            "--hub-url",
+                            hub_url,
+                            "--token",
+                            "fixture-token",
+                            "--json",
+                        ],
+                    ):
+                        sws._cli()
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+        assert not thread.is_alive()
+    assert hit.method == "fts"
+    assert hit.rank == 1
+    assert hit.score == 0.4
+    driver.connect.assert_not_called()
+    assert requests == [
+        (
+            "/v1/embeddings",
+            "Bearer fixture-token",
+            {"model": sws.EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+        )
+    ]
+    captured = capsys.readouterr()
+    if entrypoint == "cli":
+        assert json.loads(captured.out) == [
+            {
+                "rank": 1,
+                "id": "fts-hit",
+                "agent": "worker",
+                "tags": ["retrieval"],
+                "score": 0.4,
+                "method": "fts",
+                "content": "fleet match",
+            }
+        ]
+    else:
+        assert captured.out == ""
+    assert "semantic path unavailable" in captured.err
+    assert diagnostic in captured.err
+
+
+@pytest.mark.parametrize("entrypoint", ["api", "cli"])
+@pytest.mark.parametrize(
+    "component",
+    [0.125, 1, -1, 1e-45, -1e-45],
+    ids=["dense", "sparse-positive", "sparse-negative", "positive-subnormal", "negative-subnormal"],
+)
+def test_real_http_valid_embedding_reaches_vector_query(entrypoint, component, capsys):
+    import threading
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    sws = _sws()
+    vector = (
+        [component] * sws.EMBEDDING_DIMS
+        if component == 0.125
+        else [0.0, -0.0] * (sws.EMBEDDING_DIMS // 2 - 1) + [0, component]
+    )
+    received = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            received.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    driver, connection = _make_psycopg2_mock(
+        [
+            {
+                "id": "vector-hit",
+                "agent": "worker",
+                "content": "paraphrase",
+                "tags": ["retrieval"],
+                "similarity": 0.875,
+            }
+        ]
+    )
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            with (
+                patch.object(urllib.request, "urlopen", side_effect=opener.open),
+                patch.object(sws, "psycopg2", driver),
+                patch.object(sws, "_HAS_PSYCOPG2", True),
+            ):
+                hub_url = f"http://127.0.0.1:{server.server_port}"
+                if entrypoint == "api":
+                    results = sws.semantic_search(
+                        "paraphrase",
+                        limit=3,
+                        db_url="postgresql://fixture/db",
+                        hub_url=hub_url,
+                        token="fixture-token",
+                    )
+                else:
+                    with patch.object(
+                        sys,
+                        "argv",
+                        [
+                            "semantic_world_search",
+                            "paraphrase",
+                            "--mode",
+                            "semantic",
+                            "--limit",
+                            "3",
+                            "--db-url",
+                            "postgresql://fixture/db",
+                            "--hub-url",
+                            hub_url,
+                            "--token",
+                            "fixture-token",
+                            "--json",
+                        ],
+                    ):
+                        sws._cli()
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+        assert not thread.is_alive()
+    assert received == [
+        {"model": sws.EMBEDDING_MODEL, "input": "paraphrase", "dimensions": sws.EMBEDDING_DIMS}
+    ]
+    driver.connect.assert_called_once_with("postgresql://fixture/db")
+    sql, parameters = connection.cursor.return_value.execute.call_args.args
+    assert "%s::vector" in sql
+    expected_literal = "[" + ",".join(str(value) for value in vector) + "]"
+    assert parameters == [expected_literal, expected_literal, 3]
+    connection.close.assert_called_once_with()
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    if entrypoint == "api":
+        assert captured.out == ""
+        assert [(r.id, r.score, r.rank, r.method) for r in results] == [
+            ("vector-hit", 0.875, 1, "semantic")
+        ]
+    else:
+        assert json.loads(captured.out) == [
+            {
+                "rank": 1,
+                "id": "vector-hit",
+                "agent": "worker",
+                "tags": ["retrieval"],
+                "score": 0.875,
+                "method": "semantic",
+                "content": "paraphrase",
+            }
+        ]
+
+
+@pytest.mark.parametrize("entrypoint", ["api", "cli", "subprocess"])
+@pytest.mark.parametrize("component", [0.125, 1e-50, -1e-50])
+def test_real_http_embedding_validation_with_real_pgvector(component, entrypoint, capsys):
+    # Exercise storage rounding and fallback without mocking HTTP or SQL.
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    sws = _sws()
+    vector = [component] * sws.EMBEDDING_DIMS
+    requests = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    schema = "embedding_validation_" + uuid.uuid4().hex
+    with psycopg.connect(test_dsn(), autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES (%s, %s, %s, %s, to_tsvector(%s), %s)"
+                ).format(sql.Identifier(schema)),
+                ("hit", "fixture", "fleet", ["retrieval"], "fleet", json.dumps([0.125] * 1536)),
+            )
+            dsn = make_conninfo(test_dsn(), options=f"-csearch_path={schema},public")
+            with HTTPServer(("127.0.0.1", 0), Handler) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    if entrypoint == "api":
+                        results = sws.hybrid_search(
+                            "fleet",
+                            limit=1,
+                            db_url=dsn,
+                            hub_url=f"http://127.0.0.1:{server.server_port}",
+                            token="fixture-token",
+                        )
+                    elif entrypoint == "subprocess":
+                        import os
+                        import subprocess
+                        from pathlib import Path
+
+                        env = os.environ.copy()
+                        env["PYTHONPATH"] = str(Path(__file__).resolve().parents[1] / "src")
+                        env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1"
+                        completed = subprocess.run(
+                            [
+                                sys.executable,
+                                "-m",
+                                "mac.semantic_world_search",
+                                "fleet",
+                                "--limit",
+                                "1",
+                                "--db-url",
+                                dsn,
+                                "--hub-url",
+                                f"http://127.0.0.1:{server.server_port}",
+                                "--token",
+                                "fixture-token",
+                                "--json",
+                            ],
+                            env=env,
+                            capture_output=True,
+                            text=True,
+                            timeout=20,
+                            check=True,
+                        )
+                    else:
+                        with patch.object(
+                            sys,
+                            "argv",
+                            [
+                                "semantic_world_search",
+                                "fleet",
+                                "--limit",
+                                "1",
+                                "--db-url",
+                                dsn,
+                                "--hub-url",
+                                f"http://127.0.0.1:{server.server_port}",
+                                "--token",
+                                "fixture-token",
+                                "--json",
+                            ],
+                        ):
+                            sws._cli()
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert requests == [
+                {"model": sws.EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536}
+            ]
+            captured = capsys.readouterr()
+            if entrypoint == "subprocess":
+                assert captured.out == captured.err == ""
+                captured = types.SimpleNamespace(out=completed.stdout, err=completed.stderr)
+            if entrypoint == "api":
+                assert captured.out == ""
+                output = [vars(result) for result in results]
+            else:
+                output = json.loads(captured.out)
+            assert len(output) == 1
+            hit = output[0]
+            assert (hit["id"], hit["rank"], hit["content"], hit["tags"], hit["agent"]) == (
+                "hit",
+                1,
+                "fleet",
+                ["retrieval"],
+                "fixture",
+            )
+            if component == 0.125:
+                assert hit["method"] == "hybrid"
+                assert hit["score"] == pytest.approx(1 / 61)
+                assert captured.err == ""
+            else:
+                assert hit["method"] == "fts"
+                assert hit["score"] > 0
+                assert "Invalid embedding vector" in captured.err
+                assert "semantic path unavailable" in captured.err
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
 def test_hybrid_fusion_preserves_backend_results():
