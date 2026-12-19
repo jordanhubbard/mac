@@ -346,8 +346,6 @@ class SoulTools:
             if tok:
                 kwargs["token"] = tok
             results = hybrid_search(query, **kwargs)
-            if not results:
-                raise ValueError("hybrid_search returned empty; fallback to FTS")
             # Touch every returned node to update splay order
             for r in results:
                 try:
