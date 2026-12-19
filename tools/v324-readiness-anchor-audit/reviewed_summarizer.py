@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Summarize character readiness from the canonical validator receipt only."""
+
 from __future__ import annotations
 
 import hashlib
@@ -37,9 +38,7 @@ def main() -> int:
     if readiness.get("schema") != expected_schema:
         errors.append("unexpected readiness schema")
     if missing_contract_fields:
-        errors.append(
-            "incomplete source contract: " + ", ".join(missing_contract_fields)
-        )
+        errors.append("incomplete source contract: " + ", ".join(missing_contract_fields))
     errors.extend(f"source hash mismatch: {field}" for field in source_hash_mismatches)
     valid = bool(
         readiness.get("schema") == expected_schema

@@ -183,7 +183,7 @@ def semantic_search(
                 LIMIT %s
             """.format(agent_filter="AND agent = %s" if agent else "")
 
-            params = [vec_literal, vec_literal] + ([agent] if agent else []) + [limit]
+            params = [vec_literal] + ([agent] if agent else []) + [vec_literal, limit]
             cur.execute(sql, params)
             rows = cur.fetchall()
     finally:
