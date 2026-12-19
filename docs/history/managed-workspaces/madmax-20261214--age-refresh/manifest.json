@@ -1,0 +1,53 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "madmax",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "c0ac93825966344503c70402a2f068189eda0604dcccf401e5ce4c9679214036",
+  "contexts": [
+    {
+      "identity": "d17927bdd0a3",
+      "head": "aa9f0c0045e63feb39e3bfeb706f9361d409323b",
+      "index_sha256": "ab6884847a655070fd1f8f09abb76eeafce3fa4f96138f6296ce212441aa9f59",
+      "index_tree": "1be523f9270dd6bf541204bff718996fc5b84806",
+      "working_tree": "1be523f9270dd6bf541204bff718996fc5b84806",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": "7da1a4ab0587ac5e13adea51555fad35f32cd13b",
+      "working_public_commit": "7da1a4ab0587ac5e13adea51555fad35f32cd13b",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "0e3d8756604a",
+      "head": "ec11ab30dc4951b0adcc1fd07e1e06efc7a53efe",
+      "index_sha256": "8bd3b1b14dfd29e643c3f658083c18ee4d4e1a54e464628244787c0238cc1578",
+      "index_tree": "bf7421832db2a80d6bff5e1def88c8aa9945e4b6",
+      "working_tree": "bf7421832db2a80d6bff5e1def88c8aa9945e4b6",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": "4e801c6a64d245578ab4f6d992383f8b87e9508e",
+      "working_public_commit": "4e801c6a64d245578ab4f6d992383f8b87e9508e",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "b448f47831a2",
+      "head": "2b49ff32452deaa09ad1995bfc5d07e34726b25b",
+      "index_sha256": "8822e8dc0d910f779c47efa749e52b17c1d3b20d830a7f3e480bdf06a581cd5f",
+      "index_tree": "ffa7f0a53c8cd838d3da7fb9f39d16f960506a70",
+      "working_tree": "ffa7f0a53c8cd838d3da7fb9f39d16f960506a70",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": "a5f7d21594623a37ac5b8f627bb1f7964c6fcf8e",
+      "working_public_commit": "a5f7d21594623a37ac5b8f627bb1f7964c6fcf8e",
+      "files": [],
+      "deleted": []
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/madmax/d17927bdd0a3/original-head",
+    "refs/recovery/madmax/0e3d8756604a/original-head",
+    "refs/recovery/madmax/b448f47831a2/original-head"
+  ]
+}
