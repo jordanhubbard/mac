@@ -38,13 +38,13 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Dict, List, Optional
 
 try:
-    import psycopg2  # type: ignore[import-untyped]
-    import psycopg2.extras  # type: ignore[import-untyped]
+    import psycopg
+    from psycopg.rows import dict_row
 
-    _HAS_PSYCOPG2 = True
+    _HAS_PSYCOPG = True
 except ImportError:
-    psycopg2 = None  # type: ignore[assignment]
-    _HAS_PSYCOPG2 = False
+    psycopg = None  # type: ignore[assignment]
+    _HAS_PSYCOPG = False
 
 # ── defaults ────────────────────────────────────────────────────────────────
 
@@ -109,13 +109,13 @@ def fts_search(
     db_url: Optional[str] = None,
 ) -> List[SearchResult]:
     """Full-text search using the soul_nodes tsvector index."""
-    if not _HAS_PSYCOPG2:
-        raise RuntimeError("psycopg2 not available; install it to use fts_search")
+    if not _HAS_PSYCOPG:
+        raise RuntimeError("psycopg not available; install it to use fts_search")
 
     db_url = db_url or os.environ.get("AGENT_BRAIN_URL", DEFAULT_DB_URL)
-    conn = psycopg2.connect(db_url)
+    conn = psycopg.connect(db_url, row_factory=dict_row)
     try:
-        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        with conn.cursor() as cur:
             sql = """
                 SELECT id, agent, content, tags,
                        ts_rank_cd(search_vec, plainto_tsquery('english', %s)) AS rank_score
@@ -158,8 +158,8 @@ def semantic_search(
 
     Nodes without embeddings are excluded (embedding IS NOT NULL).
     """
-    if not _HAS_PSYCOPG2:
-        raise RuntimeError("psycopg2 not available; install it to use semantic_search")
+    if not _HAS_PSYCOPG:
+        raise RuntimeError("psycopg not available; install it to use semantic_search")
 
     db_url = db_url or os.environ.get("AGENT_BRAIN_URL", DEFAULT_DB_URL)
     hub_url = hub_url or os.environ.get("MAC_HUB_URL", DEFAULT_HUB_URL)
@@ -170,9 +170,9 @@ def semantic_search(
     vec = _embed(query, hub_url, token)
     vec_literal = "[" + ",".join(str(v) for v in vec) + "]"
 
-    conn = psycopg2.connect(db_url)
+    conn = psycopg.connect(db_url, row_factory=dict_row)
     try:
-        with conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor) as cur:
+        with conn.cursor() as cur:
             sql = """
                 SELECT id, agent, content, tags,
                        1 - (embedding <=> %s::vector) AS similarity

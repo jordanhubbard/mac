@@ -1,26 +1,25 @@
 """Unit tests for mac.semantic_world_search.
 
-All database and HTTP calls are mocked — these tests run without
-a Postgres connection or a live hub endpoint.
+Unit tests mock database and HTTP calls. The FTS integration test uses
+the configured test PostgreSQL with an isolated, automatically removed schema.
 """
 
 from __future__ import annotations
 
 import json
 import sys
-import types
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 
 # ---------------------------------------------------------------------------
-# Helpers to build a fake psycopg2 environment
+# Helpers to build a fake psycopg environment
 # ---------------------------------------------------------------------------
 
 
-def _make_psycopg2_mock(rows: list[dict]) -> tuple[MagicMock, MagicMock]:
-    """Return a (psycopg2_mod, conn_mock) pair that returns *rows* from fetchall."""
+def _make_psycopg_mock(rows: list[dict]) -> tuple[MagicMock, MagicMock]:
+    """Return a (psycopg_mod, conn_mock) pair that returns *rows* from fetchall."""
     cur = MagicMock()
     cur.__enter__ = lambda s: s
     cur.__exit__ = MagicMock(return_value=False)
@@ -31,13 +30,10 @@ def _make_psycopg2_mock(rows: list[dict]) -> tuple[MagicMock, MagicMock]:
     conn.__exit__ = MagicMock(return_value=False)
     conn.cursor.return_value = cur
 
-    extras_mod = types.SimpleNamespace(RealDictCursor=dict)
+    psycopg_mod = MagicMock()
+    psycopg_mod.connect.return_value = conn
 
-    psycopg2_mod = MagicMock()
-    psycopg2_mod.connect.return_value = conn
-    psycopg2_mod.extras = extras_mod
-
-    return psycopg2_mod, conn
+    return psycopg_mod, conn
 
 
 def _sws():
@@ -116,18 +112,14 @@ class TestFtsSearch:
                 "rank_score": 0.4,
             },
         ]
-        psycopg2_mock, _ = _make_psycopg2_mock(rows)
+        psycopg_mock, _ = _make_psycopg_mock(rows)
 
-        with patch.dict(
-            sys.modules, {"psycopg2": psycopg2_mock, "psycopg2.extras": psycopg2_mock.extras}
+        sws = _sws()
+        with (
+            patch.object(sws, "psycopg", psycopg_mock),
+            patch.object(sws, "_HAS_PSYCOPG", True),
         ):
-            sws = _sws()
-            # Patch the module-level psycopg2 reference
-            with (
-                patch.object(sws, "psycopg2", psycopg2_mock),
-                patch.object(sws, "_HAS_PSYCOPG2", True),
-            ):
-                results = sws.fts_search("soul graph", db_url="postgresql://test/db")
+            results = sws.fts_search("soul graph", db_url="postgresql://test/db")
 
         assert len(results) == 2
         assert results[0].id == "node1"
@@ -138,20 +130,20 @@ class TestFtsSearch:
 
     def test_empty_tags_normalized(self):
         rows = [{"id": "n", "agent": "a", "content": "c", "tags": None, "rank_score": 0.1}]
-        psycopg2_mock, _ = _make_psycopg2_mock(rows)
+        psycopg_mock, _ = _make_psycopg_mock(rows)
 
         with (
-            patch.object(_sws(), "psycopg2", psycopg2_mock),
-            patch.object(_sws(), "_HAS_PSYCOPG2", True),
+            patch.object(_sws(), "psycopg", psycopg_mock),
+            patch.object(_sws(), "_HAS_PSYCOPG", True),
         ):
             results = _sws().fts_search("anything", db_url="postgresql://test/db")
 
         assert results[0].tags == []
 
-    def test_raises_when_psycopg2_unavailable(self):
+    def test_raises_when_psycopg_unavailable(self):
         sws = _sws()
-        with patch.object(sws, "_HAS_PSYCOPG2", False):
-            with pytest.raises(RuntimeError, match="psycopg2 not available"):
+        with patch.object(sws, "_HAS_PSYCOPG", False):
+            with pytest.raises(RuntimeError, match="psycopg not available"):
                 sws.fts_search("query", db_url="postgresql://test/db")
 
     def test_agent_filter_applied(self):
@@ -162,12 +154,11 @@ class TestFtsSearch:
         cur.fetchall.return_value = []
         conn = MagicMock()
         conn.cursor.return_value = cur
-        psycopg2_mock = MagicMock()
-        psycopg2_mock.connect.return_value = conn
-        psycopg2_mock.extras = types.SimpleNamespace(RealDictCursor=dict)
+        psycopg_mock = MagicMock()
+        psycopg_mock.connect.return_value = conn
 
         sws = _sws()
-        with patch.object(sws, "psycopg2", psycopg2_mock), patch.object(sws, "_HAS_PSYCOPG2", True):
+        with patch.object(sws, "psycopg", psycopg_mock), patch.object(sws, "_HAS_PSYCOPG", True):
             sws.fts_search("query", db_url="postgresql://test/db", agent="bullwinkle")
 
         # Should have been called with agent in params
@@ -230,12 +221,12 @@ class TestHybridSearchFallback:
                 "rank_score": 0.9,
             },
         ]
-        psycopg2_mock, _ = _make_psycopg2_mock(fts_rows)
+        psycopg_mock, _ = _make_psycopg_mock(fts_rows)
 
         sws = _sws()
         with (
-            patch.object(sws, "psycopg2", psycopg2_mock),
-            patch.object(sws, "_HAS_PSYCOPG2", True),
+            patch.object(sws, "psycopg", psycopg_mock),
+            patch.object(sws, "_HAS_PSYCOPG", True),
             patch.object(sws, "semantic_search", side_effect=RuntimeError("No token")),
         ):
             results = sws.hybrid_search("soul graph", db_url="postgresql://test/db", limit=5)
@@ -356,6 +347,699 @@ class TestModuleStructure:
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
 
 
+def test_search_works_without_undeclared_legacy_driver():
+    """FTS supports psycopg3 without importing the legacy psycopg2 driver."""
+    import subprocess
+
+    script = r"""
+import importlib.abc
+import sys
+from unittest.mock import MagicMock, patch
+
+import psycopg
+from psycopg.rows import dict_row
+
+class BlockLegacyDriver(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'psycopg2' or fullname.startswith('psycopg2.'):
+            raise ModuleNotFoundError(fullname)
+
+sys.meta_path.insert(0, BlockLegacyDriver())
+from mac.semantic_world_search import fts_search, semantic_search
+
+conn = MagicMock()
+conn.cursor.return_value.__enter__.return_value.fetchall.return_value = [
+    {'id': 'n1', 'agent': 'a', 'content': 'fleet memory', 'tags': [], 'rank_score': 0.7}
+]
+with patch.object(psycopg, 'connect', return_value=conn) as connect:
+    results = fts_search('fleet', db_url='postgresql://test/db')
+    assert [r.id for r in results] == ['n1']
+    connect.assert_called_once_with('postgresql://test/db', row_factory=dict_row)
+conn.close.assert_called_once_with()
+
+conn.reset_mock()
+conn.cursor.return_value.__enter__.return_value.fetchall.return_value = [
+    {'id': 'n2', 'agent': 'a', 'content': 'vector hit', 'tags': None, 'similarity': 0.9}
+]
+with patch.object(psycopg, 'connect', return_value=conn) as connect:
+    with patch('mac.semantic_world_search._embed', return_value=[0.1]):
+        results = semantic_search('fleet', db_url='postgresql://test/db', token='test')
+    assert [r.id for r in results] == ['n2']
+    assert results[0].tags == []
+    assert results[0].method == 'semantic'
+    connect.assert_called_once_with('postgresql://test/db', row_factory=dict_row)
+conn.close.assert_called_once_with()
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=10
+    )
+    assert completed.returncode == 0, completed.stderr
+
+
+@pytest.mark.parametrize("agent", [None, "target_agent"])
+def test_psycopg3_fts_retrieves_real_postgres_rows(agent):
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "fts_driver_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES "
+                    "(%s, %s, %s, %s, to_tsvector(%s)), "
+                    "(%s, %s, %s, %s, to_tsvector(%s)), "
+                    "(%s, %s, %s, %s, to_tsvector(%s))"
+                ).format(sql.Identifier(schema)),
+                (
+                    "other",
+                    "other_agent",
+                    "fleet memory",
+                    [],
+                    "fleet memory",
+                    "target",
+                    "target_agent",
+                    "fleet retrieval",
+                    ["retrieval"],
+                    "fleet retrieval",
+                    "null_tags",
+                    "target_agent",
+                    "fleet operations",
+                    None,
+                    "fleet operations",
+                ),
+            )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            results = _sws().fts_search("fleet", agent=agent, limit=5, db_url=scoped_dsn)
+            assert {r.id for r in results} == (
+                {"target", "null_tags"} if agent else {"other", "target", "null_tags"}
+            )
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "fts" and r.score > 0 for r in results)
+            if agent:
+                assert all(r.agent == agent for r in results)
+            assert next(r for r in results if r.id == "null_tags").tags == []
+            limited = _sws().fts_search("retrieval", agent=agent, limit=1, db_url=scoped_dsn)
+            assert len(limited) == 1 and limited[0].id == "target"
+            assert limited[0].content == "fleet retrieval"
+            assert limited[0].tags == ["retrieval"]
+            assert _sws().fts_search("nonexistentlexeme", db_url=scoped_dsn) == []
+            assert [r.score for r in results] == sorted((r.score for r in results), reverse=True)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_psycopg3_semantic_retrieves_real_pgvector_rows(limit):
+    """The production-sized vector query returns dict rows through psycopg3."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "semantic_driver_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            query_vec = [1.0] + [0.0] * 1535
+            far_vec = [0.0, 1.0] + [0.0] * 1534
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL("INSERT INTO {}.soul_nodes VALUES (%s, %s, %s, %s, %s)").format(
+                        sql.Identifier(schema)
+                    ),
+                    [
+                        (
+                            "near",
+                            "target_agent",
+                            "near target",
+                            ["retrieval"],
+                            json.dumps(query_vec),
+                        ),
+                        ("far", "other_agent", "far target", None, json.dumps(far_vec)),
+                        ("unembedded", "target_agent", "not indexed", [], None),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with patch.object(_sws(), "_embed", return_value=query_vec):
+                results = _sws().semantic_search(
+                    "neighbors", limit=limit, db_url=scoped_dsn, token="test"
+                )
+            assert [r.id for r in results] == (["near"] if limit == 1 else ["near", "far"])
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "semantic" for r in results)
+            assert results[0].score == pytest.approx(1.0)
+            assert results[0].agent == "target_agent"
+            assert results[0].content == "near target"
+            assert results[0].tags == ["retrieval"]
+            if limit > 1:
+                assert results[1].score == pytest.approx(0.0)
+                assert results[1].tags == []
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_psycopg3_hybrid_fuses_real_postgres_search_paths(limit):
+    """Real FTS and vector rows contribute their ranks to one fused result."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "hybrid_driver_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            query_vec = [1.0] + [0.0] * 1535
+            overlap_vec = [1.0, 0.1] + [0.0] * 1534
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s), %s)"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "overlap",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                            json.dumps(overlap_vec),
+                        ),
+                        (
+                            "semantic_only",
+                            "test_agent",
+                            "paraphrase",
+                            None,
+                            "paraphrase",
+                            json.dumps(query_vec),
+                        ),
+                        ("fts_only", "test_agent", "fleet", [], "fleet", None),
+                        ("neither", "test_agent", "unindexed", [], "unindexed", None),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with patch.object(_sws(), "_embed", return_value=query_vec):
+                results = _sws().hybrid_search(
+                    "fleet", limit=limit, db_url=scoped_dsn, token="test"
+                )
+            assert [r.id for r in results] == ["overlap", "semantic_only", "fts_only"][:limit]
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "hybrid" for r in results)
+            assert results[0].score == pytest.approx(0.4 / 61 + 0.6 / 62)
+            assert results[0].content == "fleet fleet fleet"
+            assert results[0].tags == ["retrieval"]
+            if limit > 1:
+                assert results[1].score == pytest.approx(0.6 / 61)
+                assert results[1].tags == []
+                assert results[2].score == pytest.approx(0.4 / 62)
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_hybrid_http_outage_returns_real_postgres_fts(limit, capsys):
+    # An actual HTTP 503 must preserve real FTS ranking and limits.
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    requests = []
+
+    class UnavailableEmbedding(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            self.send_response(503)
+            self.end_headers()
+            self.wfile.write(b"embedding maintenance")
+
+        def log_message(self, *args):
+            pass
+
+    schema = "hybrid_outage_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s))"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "strong",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                        ),
+                        ("weak", "test_agent", "fleet", None, "fleet"),
+                        ("miss", "test_agent", "unrelated", [], "unrelated"),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with HTTPServer(("127.0.0.1", 0), UnavailableEmbedding) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    results = _sws().hybrid_search(
+                        "fleet",
+                        limit=limit,
+                        db_url=scoped_dsn,
+                        hub_url=f"http://127.0.0.1:{server.server_port}",
+                        token="outage-test-token",
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert [r.id for r in results] == ["strong", "weak"][:limit]
+            assert [r.rank for r in results] == list(range(1, len(results) + 1))
+            assert all(r.method == "fts" and r.score > 0 for r in results)
+            assert results[0].content == "fleet fleet fleet"
+            assert results[0].tags == ["retrieval"]
+            if limit > 1:
+                assert results[1].tags == []
+                assert results[0].score > results[1].score
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer outage-test-token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+            stderr = capsys.readouterr().err
+            assert "semantic path unavailable" in stderr
+            assert "503" in stderr and "embedding maintenance" in stderr
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_search_cli_fuses_real_http_embeddings_and_postgres(limit):
+    """A fresh CLI process traverses HTTP JSON, pgvector, FTS and JSON output."""
+    import subprocess
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    vector = [1.0] + [0.0] * 1535
+    requests = []
+
+    class EmbeddingHandler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            payload = json.dumps({"data": [{"embedding": vector}]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+        def log_message(self, *args):
+            pass
+
+    schema = "search_cli_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        if not conn.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone():
+            pytest.skip("test PostgreSQL does not provide pgvector")
+        conn.execute("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public")
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector, embedding public.vector(1536))"
+                ).format(sql.Identifier(schema))
+            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s), %s)"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "overlap",
+                            "test_agent",
+                            "fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet",
+                            json.dumps([1.0, 0.1] + [0.0] * 1534),
+                        ),
+                        (
+                            "semantic_only",
+                            "test_agent",
+                            "paraphrase",
+                            None,
+                            "paraphrase",
+                            json.dumps(vector),
+                        ),
+                        ("fts_only", "test_agent", "fleet", [], "fleet", None),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with HTTPServer(("127.0.0.1", 0), EmbeddingHandler) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    completed = subprocess.run(
+                        [
+                            sys.executable,
+                            "-m",
+                            "mac.semantic_world_search",
+                            "fleet",
+                            "--json",
+                            "--limit",
+                            str(limit),
+                            "--db-url",
+                            scoped_dsn,
+                            "--hub-url",
+                            f"http://127.0.0.1:{server.server_port}",
+                            "--token",
+                            "cli-test-token",
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert completed.returncode == 0, completed.stderr
+            assert completed.stderr == ""
+            results = json.loads(completed.stdout)
+            assert [r["id"] for r in results] == ["overlap", "semantic_only", "fts_only"][:limit]
+            assert [r["rank"] for r in results] == list(range(1, len(results) + 1))
+            assert all(r["method"] == "hybrid" and r["agent"] == "test_agent" for r in results)
+            assert results[0]["score"] == pytest.approx(0.4 / 61 + 0.6 / 62)
+            assert results[0]["tags"] == ["retrieval"]
+            assert results[0]["content"] == "fleet fleet"
+            if limit > 1:
+                assert results[1]["tags"] == []
+                assert results[1]["score"] == pytest.approx(0.6 / 61)
+                assert results[2]["score"] == pytest.approx(0.4 / 62)
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer cli-test-token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("search_name", ["fts_search", "semantic_search"])
+def test_psycopg3_search_closes_connection_after_query_error(search_name):
+    """Failed SQL must not leak a database connection or hide the cause."""
+    import psycopg
+
+    sws = _sws()
+    driver, conn = _make_psycopg_mock([])
+    failure = psycopg.OperationalError("query failed")
+    conn.cursor.return_value.execute.side_effect = failure
+    with (
+        patch.object(sws, "psycopg", driver),
+        patch.object(sws, "_HAS_PSYCOPG", True),
+        patch.object(sws, "_embed", return_value=[1.0]),
+    ):
+        kwargs = {"db_url": "postgresql://test/db"}
+        if search_name == "semantic_search":
+            kwargs["token"] = "test-token"
+        with pytest.raises(psycopg.OperationalError) as caught:
+            getattr(sws, search_name)("fleet", **kwargs)
+    assert caught.value is failure
+    conn.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("failure_stage", ["fetchall", "cursor"])
+@pytest.mark.parametrize("search_name", ["fts_search", "semantic_search"])
+def test_psycopg3_search_closes_connection_after_cursor_failure(search_name, failure_stage):
+    """Failed SQL must not leak a database connection or hide the cause."""
+    import psycopg
+
+    sws = _sws()
+    driver, conn = _make_psycopg_mock([])
+    failure = psycopg.OperationalError("query failed")
+    if failure_stage == "cursor":
+        conn.cursor.side_effect = failure
+    else:
+        getattr(conn.cursor.return_value, failure_stage).side_effect = failure
+    with (
+        patch.object(sws, "psycopg", driver),
+        patch.object(sws, "_HAS_PSYCOPG", True),
+        patch.object(sws, "_embed", return_value=[1.0]),
+    ):
+        kwargs = {"db_url": "postgresql://test/db"}
+        if search_name == "semantic_search":
+            kwargs["token"] = "test-token"
+        with pytest.raises(psycopg.OperationalError) as caught:
+            getattr(sws, search_name)("fleet", **kwargs)
+    assert caught.value is failure
+    conn.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("search_name", ["fts_search", "semantic_search"])
+def test_search_closes_real_postgres_connection_after_sql_error(search_name):
+    """A real missing-table error escapes unchanged without an open connection."""
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    schema = "search_error_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    connections = []
+    connect = psycopg.connect
+
+    def track_connection(*args, **kwargs):
+        connection = connect(*args, **kwargs)
+        connections.append(connection)
+        return connection
+
+    with connect(base_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema}")
+            with (
+                patch.object(_sws().psycopg, "connect", side_effect=track_connection),
+                patch.object(_sws(), "_embed", return_value=[1.0]),
+            ):
+                kwargs = {"db_url": scoped_dsn}
+                if search_name == "semantic_search":
+                    kwargs["token"] = "test-token"
+                with pytest.raises(psycopg.errors.UndefinedTable) as caught:
+                    getattr(_sws(), search_name)("fleet", **kwargs)
+            assert caught.value.sqlstate == "42P01"
+            assert len(connections) == 1
+            assert connections[0].closed
+        finally:
+            for connection in connections:
+                connection.close()
+            admin.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("limit", [1, 3])
+def test_search_cli_http_outage_preserves_fts_json(limit):
+    # CLI stdout remains valid FTS JSON while HTTP diagnostics go to stderr.
+    import os
+    import subprocess
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    requests = []
+
+    class UnavailableEmbedding(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            self.send_response(503)
+            self.end_headers()
+            self.wfile.write(b"embedding maintenance")
+
+        def log_message(self, *args):
+            pass
+
+    schema = "hybrid_outage_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            with conn.cursor() as cur:
+                cur.executemany(
+                    sql.SQL(
+                        "INSERT INTO {}.soul_nodes VALUES "
+                        "(%s, %s, %s, %s, to_tsvector('english', %s))"
+                    ).format(sql.Identifier(schema)),
+                    [
+                        (
+                            "strong",
+                            "test_agent",
+                            "fleet fleet fleet",
+                            ["retrieval"],
+                            "fleet fleet fleet",
+                        ),
+                        ("weak", "test_agent", "fleet", None, "fleet"),
+                        ("miss", "test_agent", "unrelated", [], "unrelated"),
+                    ],
+                )
+            scoped_dsn = make_conninfo(base_dsn, options=f"-csearch_path={schema},public")
+            with HTTPServer(("127.0.0.1", 0), UnavailableEmbedding) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    completed = subprocess.run(
+                        [
+                            sys.executable,
+                            "-m",
+                            "mac.semantic_world_search",
+                            "fleet",
+                            "--json",
+                            "--limit",
+                            str(limit),
+                            "--db-url",
+                            scoped_dsn,
+                            "--hub-url",
+                            f"http://127.0.0.1:{server.server_port}",
+                            "--token",
+                            "outage-test-token",
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                        env={**os.environ, "NO_PROXY": "127.0.0.1"},
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert completed.returncode == 0, completed.stderr
+            results = json.loads(completed.stdout)
+            assert [r["id"] for r in results] == ["strong", "weak"][:limit]
+            assert [r["rank"] for r in results] == list(range(1, len(results) + 1))
+            assert all(r["method"] == "fts" and r["score"] > 0 for r in results)
+            assert results[0]["content"] == "fleet fleet fleet"
+            assert results[0]["tags"] == ["retrieval"]
+            if limit > 1:
+                assert results[1]["tags"] == []
+                assert results[0]["score"] > results[1]["score"]
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer outage-test-token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+            stderr = completed.stderr
+            assert "semantic path unavailable" in stderr
+            assert "503" in stderr and "embedding maintenance" in stderr
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
 def test_hybrid_fusion_preserves_backend_results():
     from dataclasses import asdict
     from mac.semantic_world_search import SearchResult
@@ -422,3 +1106,188 @@ def test_hybrid_fallback_preserves_backend_results():
     assert results[0].rank == 1
     assert results[0].score == 0.8
     assert results[0].method == "fts"
+
+
+@pytest.mark.parametrize("limit", [1, 2])
+@pytest.mark.parametrize("outage", [False, True])
+def test_pg_search_mcp_stdio_persists_touch(limit, outage, tmp_path):
+    import os
+    import subprocess
+    import threading
+    import uuid
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    vector = [1.0] + [0.0] * 1535
+    requests = []
+
+    class Embeddings(BaseHTTPRequestHandler):
+        def do_POST(self):
+            requests.append(
+                (
+                    self.path,
+                    self.headers.get("Authorization"),
+                    json.loads(self.rfile.read(int(self.headers["Content-Length"]))),
+                )
+            )
+            body = (
+                b"embedding maintenance"
+                if outage
+                else json.dumps({"data": [{"embedding": vector}]}).encode()
+            )
+            self.send_response(503 if outage else 200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    database = "mcp_search_" + uuid.uuid4().hex
+    base_dsn = test_dsn()
+    dsn = make_conninfo(base_dsn, dbname=database)
+    with psycopg.connect(base_dsn, autocommit=True) as admin:
+        assert admin.execute(
+            "SELECT 1 FROM pg_available_extensions WHERE name = %s", ("vector",)
+        ).fetchone(), "pgvector required"
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+        try:
+            with psycopg.connect(dsn, autocommit=True) as setup:
+                setup.execute("CREATE EXTENSION vector")
+                setup.execute(
+                    "CREATE TABLE soul_nodes (id text PRIMARY KEY, content text, tags text[], "
+                    "parents text[], pinned boolean, score float8, created_at timestamptz, "
+                    "updated_at timestamptz, last_accessed timestamptz, access_count int, "
+                    "metadata jsonb, agent text, search_vec tsvector, embedding vector(1536))"
+                )
+                setup.execute(
+                    "CREATE TABLE soul_edges (parent_id text, child_id text, relation text)"
+                )
+                with setup.cursor() as cur:
+                    cur.executemany(
+                        "INSERT INTO soul_nodes VALUES (%s, %s, %s, %s, false, 1, now(), "
+                        "now(), now(), 0, %s, %s, to_tsvector(%s), %s)",
+                        [
+                            (
+                                "overlap",
+                                "fleet fleet",
+                                ["retrieval"],
+                                [],
+                                "{}",
+                                "test_agent",
+                                "fleet fleet",
+                                json.dumps([1.0, 0.1] + [0.0] * 1534),
+                            ),
+                            (
+                                "semantic_only",
+                                "paraphrase",
+                                None,
+                                [],
+                                "{}",
+                                "test_agent",
+                                "paraphrase",
+                                json.dumps(vector),
+                            ),
+                            ("fts_only", "fleet", [], [], "{}", "test_agent", "fleet", None),
+                        ],
+                    )
+            rpc = [
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}},
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": {"query": "fleet", "limit": limit, "token": "mcp-test-token"},
+                    },
+                },
+            ]
+            with HTTPServer(("127.0.0.1", 0), Embeddings) as server:
+                thread = threading.Thread(target=server.serve_forever, daemon=True)
+                thread.start()
+                try:
+                    env = dict(
+                        os.environ,
+                        MAC_HUB_URL=f"http://127.0.0.1:{server.server_port}",
+                        HERMES_HOME=str(tmp_path),
+                    )
+                    completed = subprocess.run(
+                        [
+                            sys.executable,
+                            "-u",
+                            "-m",
+                            "mac.soul_mcp",
+                            "--pg-url",
+                            dsn,
+                            "--agent",
+                            "test_agent",
+                        ],
+                        input="\n".join(json.dumps(r) for r in rpc) + "\n",
+                        capture_output=True,
+                        text=True,
+                        timeout=20,
+                        env=env,
+                    )
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+                assert not thread.is_alive()
+            assert completed.returncode == 0, completed.stderr
+            if outage:
+                assert "semantic path unavailable" in completed.stderr
+                assert "503" in completed.stderr
+                assert "embedding maintenance" in completed.stderr
+            else:
+                assert completed.stderr == ""
+            replies = [json.loads(line) for line in completed.stdout.splitlines()]
+            assert [r["id"] for r in replies] == [1, 2, 3]
+            assert replies[0]["result"]["serverInfo"]["name"] == "mac-soul"
+            specs = [s for s in replies[1]["result"]["tools"] if s["name"] == "soul_search"]
+            assert len(specs) == 1
+            assert specs[0]["inputSchema"]["required"] == ["query"]
+            result = replies[2]["result"]
+            assert not result.get("isError"), result
+            assert "_hybrid_unavailable" not in result, result
+            hits = json.loads(result["content"][0]["text"])
+            if isinstance(hits, dict):
+                hits = hits["result"]
+            expected_ids = ["overlap", "fts_only"] if outage else ["overlap", "semantic_only"]
+            assert [r["id"] for r in hits] == expected_ids[:limit]
+            assert [r["rank"] for r in hits] == list(range(1, limit + 1))
+            expected_method = "fts" if outage else "hybrid"
+            assert all(r["method"] == expected_method and r["agent"] == "test_agent" for r in hits)
+            if outage:
+                assert all(r["score"] > 0 for r in hits)
+                if limit == 2:
+                    assert hits[0]["score"] > hits[1]["score"]
+            else:
+                assert hits[0]["score"] == pytest.approx(0.4 / 61 + 0.6 / 62, abs=1e-6)
+            assert hits[0]["content"] == "fleet fleet"
+            assert hits[0]["tags"] == ["retrieval"]
+            if limit == 2:
+                assert hits[1]["tags"] == []
+                if not outage:
+                    assert hits[1]["score"] == pytest.approx(0.6 / 61, abs=1e-6)
+                assert hits[1]["content"] == ("fleet" if outage else "paraphrase")
+            assert requests == [
+                (
+                    "/v1/embeddings",
+                    "Bearer mcp-test-token",
+                    {"model": _sws().EMBEDDING_MODEL, "input": "fleet", "dimensions": 1536},
+                )
+            ]
+            with psycopg.connect(dsn) as verify:
+                touches = dict(verify.execute("SELECT id, access_count FROM soul_nodes").fetchall())
+            assert touches == {
+                node: int(node in [r["id"] for r in hits])
+                for node in ("overlap", "semantic_only", "fts_only")
+            }
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database)))
