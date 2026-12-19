@@ -356,6 +356,42 @@ class TestModuleStructure:
         assert {"id", "agent", "content", "tags", "score", "method", "rank", "extra"} == field_names
 
 
+@pytest.mark.parametrize(
+    "weight", [-0.1, 1.1, float("nan"), float("inf"), -float("inf"), True, False, None, "0.6"]
+)
+def test_hybrid_rejects_invalid_weights_before_retrieval(weight):
+    sws = _sws()
+    with (
+        patch.object(sws, "fts_search", return_value=[]) as fts,
+        patch.object(sws, "semantic_search", return_value=[]) as semantic,
+    ):
+        with pytest.raises(
+            ValueError, match="semantic_weight must be a finite number between 0 and 1"
+        ):
+            sws.hybrid_search("query", semantic_weight=weight)
+        fts.assert_not_called()
+        semantic.assert_not_called()
+
+
+@pytest.mark.parametrize("weight", [0, 0.0, 0.6, 1.0, 1])
+def test_hybrid_accepts_endpoint_weights_and_preserves_fusion(weight):
+    sws = _sws()
+    fts_result = sws.SearchResult("fts", "a", "text", [], 0.8, "fts", rank=1)
+    semantic_result = sws.SearchResult("semantic", "a", "text", [], 0.9, "semantic", rank=1)
+    with (
+        patch.object(sws, "fts_search", return_value=[fts_result]),
+        patch.object(sws, "semantic_search", return_value=[semantic_result]),
+    ):
+        results = sws.hybrid_search("query", semantic_weight=weight)
+    scores = {r.id: r.score for r in results}
+    assert scores == pytest.approx({"fts": (1 - weight) / 61, "semantic": weight / 61})
+    assert [r.id for r in results] == (
+        ["fts", "semantic"] if weight <= 0.5 else ["semantic", "fts"]
+    )
+    assert [r.rank for r in results] == [1, 2]
+    assert all(r.method == "hybrid" for r in results)
+
+
 def test_hybrid_fusion_preserves_backend_results():
     from dataclasses import asdict
     from mac.semantic_world_search import SearchResult
