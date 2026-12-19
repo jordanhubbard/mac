@@ -1577,3 +1577,291 @@ def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(
     assert payload["id"] == "l1"
     after = {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()}
     assert after == {**before, "l1": before["l1"] + 1}
+
+
+def test_soul_add_does_not_confuse_retrieval_rank_with_similarity():
+    g = _cross_agent_graph()
+    content = (
+        "Verified canonical memory retrieval after PostgreSQL query parameter repair. "
+        "The regression preserves filtered vector neighbors and validates ranking."
+    )
+    hit, rank = g.semantic_search(content, top_k=1)[0]
+    assert hit.id == "rocky_ax1"
+    assert rank > SoulTools._DEDUP_THRESHOLD
+    before = hit.access_count
+    result = _payload(SoulTools(g).soul_add(content, id="coding_evidence"))
+    assert "deduped" not in result
+    assert g.nodes["coding_evidence"].content == content
+    assert hit.access_count == before
+
+
+def test_soul_add_reports_bounded_content_similarity_despite_recency():
+    from mac.soul_graph import tokens
+
+    g = _cross_agent_graph()
+    content = "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID on every mention."
+    for i in range(30):
+        g.add(f"Background observation number {i}", node_id=f"noise_{i}")
+    for _ in range(20):
+        g.touch("rocky_ax1")
+    expected = len(tokens(content) & tokens(g.nodes["rocky_ax1"].content)) / len(
+        tokens(content) | tokens(g.nodes["rocky_ax1"].content)
+    )
+    result = _payload(SoulTools(g).soul_add(content, pinned=True))
+    assert result["deduped"] is True
+    assert result["existing_node"] == "rocky_ax1"
+    assert result["similarity"] == round(expected, 4)
+    assert 0.7 <= result["similarity"] <= 1.0
+
+
+def test_canonical_dedup_over_stdio_preserves_distinct_evidence_after_reload(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    graph = _cross_agent_graph()
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    evidence = (
+        "Verified canonical memory retrieval after PostgreSQL query parameter repair. "
+        "The regression preserves filtered vector neighbors and validates ranking."
+    )
+    near_duplicate = (
+        "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID "
+        "on every mention."
+    )
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {
+                "name": "soul_add",
+                "arguments": {
+                    "content": evidence,
+                    "id": "coding_evidence",
+                    "parents": ["rocky_i1"],
+                    "tags": ["verification_result"],
+                },
+            },
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "soul_add",
+                "arguments": {
+                    "content": near_duplicate,
+                    "pinned": True,
+                },
+            },
+        },
+    ]
+    env = dict(os.environ)
+    for key in ("SOUL_PG_URL", "SOUL_PG_AGENT", "MAC_AGENT_ID"):
+        env.pop(key, None)
+    env["HERMES_HOME"] = str(tmp_path / "hermes")
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2, 3]
+    minted = _payload(replies[1]["result"])
+    if isinstance(minted, dict) and "result" in minted:
+        minted = minted["result"]
+    assert "deduped" not in minted
+    assert minted["id"] == "coding_evidence"
+    duplicate = _payload(replies[2]["result"])
+    if isinstance(duplicate, dict) and "result" in duplicate:
+        duplicate = duplicate["result"]
+    assert duplicate["deduped"] is True
+    assert duplicate["existing_node"] == "rocky_ax1"
+    assert 0.7 <= duplicate["similarity"] <= 1.0
+    restored = SoulGraph.load(path)
+    assert set(restored.nodes) == {"rocky_ax1", "rocky_i1", "coding_evidence"}
+    assert restored.nodes["coding_evidence"].content == evidence
+    assert restored.nodes["coding_evidence"].parents == ["rocky_i1"]
+    assert "coding_evidence" in restored.nodes["rocky_i1"].children
+    assert restored.nodes["rocky_ax1"].access_count == 1
+
+
+def test_canonical_dedup_decides_at_exact_similarity_boundary():
+    """Seven of ten shared tokens dedup; six of ten remain distinct."""
+    vocabulary = [
+        "amber",
+        "birch",
+        "cedar",
+        "delta",
+        "ember",
+        "fjord",
+        "granite",
+        "hazel",
+        "indigo",
+        "juniper",
+    ]
+    for shared in (6, 7, 8):
+        graph = SoulGraph(name="boundary")
+        canonical = graph.add(
+            " ".join(vocabulary),
+            tags={"visibility:fleet-canonical"},
+            pinned=True,
+            node_id="canonical",
+        )
+        # Repetition and case do not increase set overlap.
+        content = " ".join(word.upper() + "! " + word for word in vocabulary[:shared])
+        result = _payload(SoulTools(graph).soul_add(content, id="candidate"))
+        if shared < 7:
+            assert "deduped" not in result
+            assert graph.nodes["candidate"].content == content
+            assert canonical.access_count == 0
+        else:
+            assert result["deduped"] is True
+            assert result["existing_node"] == "canonical"
+            assert result["similarity"] == shared / 10
+            assert "candidate" not in graph.nodes
+            assert canonical.access_count == 1
+
+
+def test_canonical_dedup_over_pg_stdio_preserves_distinct_evidence(tmp_path):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.soul_graph_pg import SoulGraphPG
+
+    base_dsn = os.environ["MAC_TEST_PG_URL"]
+    database = "soul_dedup_" + uuid.uuid4().hex
+    dsn = make_conninfo(base_dsn, dbname=database)
+    evidence = (
+        "Verified canonical memory retrieval after PostgreSQL query parameter repair. "
+        "The regression preserves filtered vector neighbors and validates ranking."
+    )
+    near_duplicate = (
+        "AXIOM — hyperlinked memory: every addressable thing gets its canonical ID "
+        "on every mention."
+    )
+    with psycopg.connect(base_dsn, autocommit=True) as admin:
+        admin.execute(sql.SQL("CREATE DATABASE {}").format(sql.Identifier(database)))
+        try:
+            with psycopg.connect(dsn, autocommit=True) as conn:
+                conn.execute("""
+                    CREATE TABLE soul_nodes (
+                        id text PRIMARY KEY, content text NOT NULL, tags text[],
+                        parents text[], pinned boolean, score double precision,
+                        created_at timestamptz, updated_at timestamptz,
+                        last_accessed timestamptz, access_count integer,
+                        metadata jsonb, agent text NOT NULL
+                    );
+                    CREATE TABLE soul_edges (
+                        parent_id text, child_id text, relation text,
+                        PRIMARY KEY (parent_id, child_id, relation)
+                    )
+                """)
+            seed = SoulGraphPG(pg_url=dsn, agent="peer", name="peer")
+            for node in _cross_agent_graph().nodes.values():
+                seed.add(
+                    node.content,
+                    tags=node.tags,
+                    pinned=node.pinned,
+                    node_id=node.id,
+                )
+            seed.save_pg()
+            seed._pg_conn.close()
+            requests = [
+                {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_add",
+                        "arguments": {
+                            "content": evidence,
+                            "id": "coding_evidence",
+                            "parents": ["rocky_i1"],
+                            "tags": ["verification_result"],
+                        },
+                    },
+                },
+                {
+                    "jsonrpc": "2.0",
+                    "id": 3,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_add",
+                        "arguments": {
+                            "content": near_duplicate,
+                            "pinned": True,
+                        },
+                    },
+                },
+            ]
+            env = {
+                k: v
+                for k, v in os.environ.items()
+                if not k.startswith(("SOUL_", "MAC_", "HERMES_"))
+            }
+            env.update(
+                HOME=str(tmp_path),
+                HERMES_HOME=str(tmp_path / "hermes"),
+                PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+            )
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-u",
+                    "-m",
+                    "mac.soul_mcp",
+                    "--pg-url",
+                    dsn,
+                    "--agent",
+                    "writer",
+                    "--cross-agent",
+                ],
+                input="\n".join(json.dumps(r) for r in requests) + "\n",
+                capture_output=True,
+                text=True,
+                timeout=15,
+                env=env,
+                check=True,
+            )
+            replies = [json.loads(line) for line in completed.stdout.splitlines()]
+            assert [r["id"] for r in replies] == [1, 2, 3]
+            minted = _payload(replies[1]["result"])
+            duplicate = _payload(replies[2]["result"])
+            if "result" in minted:
+                minted = minted["result"]
+            if "result" in duplicate:
+                duplicate = duplicate["result"]
+            assert "deduped" not in minted
+            assert minted["id"] == "coding_evidence"
+            assert duplicate["deduped"] is True
+            assert duplicate["existing_node"] == "rocky_ax1"
+            assert 0.7 <= duplicate["similarity"] <= 1.0
+            with psycopg.connect(dsn) as conn:
+                rows = conn.execute(
+                    "SELECT id, content, agent, access_count FROM soul_nodes ORDER BY id"
+                ).fetchall()
+                assert {r[0] for r in rows} == {"rocky_ax1", "rocky_i1", "coding_evidence"}
+                by_id = {r[0]: r for r in rows}
+                assert by_id["coding_evidence"][1:3] == (evidence, "writer")
+                assert by_id["rocky_ax1"][2:] == ("peer", 1)
+                assert conn.execute(
+                    "SELECT parent_id, child_id, relation FROM soul_edges"
+                ).fetchall() == [("rocky_i1", "coding_evidence", "child")]
+        finally:
+            admin.execute(sql.SQL("DROP DATABASE {} WITH (FORCE)").format(sql.Identifier(database)))
