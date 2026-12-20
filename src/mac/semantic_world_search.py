@@ -30,7 +30,9 @@ Environment variables (all optional when db_url / hub_url are passed explicitly)
 from __future__ import annotations
 
 import json
+import math
 import os
+import struct
 import sys
 import urllib.request
 import urllib.error
@@ -53,6 +55,8 @@ DEFAULT_HUB_URL = "http://100.72.16.110:8789"
 # 1536-dim to match the soul_nodes.embedding column
 EMBEDDING_MODEL = "azure/openai/text-embedding-3-small"
 EMBEDDING_DIMS = 1536
+# Largest finite single-precision component accepted by pgvector.
+_FLOAT32_MAX = float.fromhex("0x1.fffffep+127")
 
 # ── result type ──────────────────────────────────────────────────────────────
 
@@ -93,7 +97,37 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             body = json.loads(resp.read())
-            return body["data"][0]["embedding"]
+            if (
+                not isinstance(body, dict)
+                or not isinstance(body.get("data"), list)
+                or not body["data"]
+                or not isinstance(body["data"][0], dict)
+                or "embedding" not in body["data"][0]
+            ):
+                raise ValueError("Invalid embedding response: expected data[0].embedding")
+            vector = body["data"][0]["embedding"]
+            valid = isinstance(vector, list) and len(vector) == EMBEDDING_DIMS
+            if valid:
+                try:
+                    valid = all(
+                        type(value) in (int, float)
+                        and math.isfinite(value)
+                        and abs(value) <= _FLOAT32_MAX
+                        for value in vector
+                    )
+                except OverflowError:
+                    valid = False
+            # pgvector stores finite float32 components, not Python float64.
+            # Check cosine nonzero after storage rounding: tiny float64 values
+            # can all become signed zero in pgvector.
+            valid = valid and any(
+                struct.unpack("f", struct.pack("f", value))[0] != 0 for value in vector
+            )
+            if not valid:
+                raise ValueError(
+                    f"Invalid embedding vector: expected {EMBEDDING_DIMS} finite numbers with a nonzero component"
+                )
+            return vector
     except urllib.error.HTTPError as e:
         body = e.read().decode(errors="replace")
         raise RuntimeError(f"Embedding request failed {e.code}: {body}") from e
