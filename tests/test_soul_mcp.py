@@ -1587,7 +1587,8 @@ def test_soul_search_real_postgres_empty_result_ignores_stale_local_hit(monkeypa
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
-def test_stdio_empty_database_result_never_revives_stale_local_match(tmp_path):
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_stdio_empty_database_result_never_revives_stale_local_match(tmp_path, holdout_percent):
     """Real JSON-RPC pipes preserve authoritative misses and later recovery."""
     import os
     import subprocess
@@ -1660,6 +1661,7 @@ with patch("mac.semantic_world_search._embed", side_effect=RuntimeError("offline
             env.update(
                 HOME=str(tmp_path),
                 HERMES_HOME=str(tmp_path / "hermes"),
+                MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
                 TEST_SEARCH_DSN=make_conninfo(base_dsn, options=f"-csearch_path={schema},public"),
             )
             completed = subprocess.run(
