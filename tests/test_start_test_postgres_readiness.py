@@ -117,6 +117,31 @@ def test_dead_port_forward_is_reported_as_a_forward_not_a_broken_database(helper
     assert "storage" not in stderr
 
 
+@pytest.mark.parametrize(
+    "complaint",
+    [
+        "fe_sendauth: no password supplied",
+        "FATAL: password authentication failed for user probe",
+        "FATAL: no pg_hba.conf entry for host 127.0.0.1, user probe",
+        "fe_sendauth: error sending password authentication",
+    ],
+)
+def test_authentication_failure_is_not_a_dead_port_forward(helper, complaint):
+    run, log, _ = helper
+    error = f"psql: error: connection to server at localhost, port 15432 failed: {complaint}"
+    result = run(PROBE_SQL_RC="2", PROBE_SQL_ERROR=error)
+    assert result.returncode != 0
+    assert not result.stdout
+    assert error in result.stderr
+    assert "authentication" in result.stderr.lower()
+    assert "Restart Docker" not in result.stderr
+    assert "dead port forward" not in result.stderr
+    commands = log.read_text()
+    assert "docker" not in commands
+    assert "podman" not in commands
+    assert "initdb" not in commands
+
+
 def test_native_pg_ctl_start_gets_a_utf8_locale(helper):
     """Homebrew postgresql@17 refuses pg_ctl start under an unset/invalid
     LC_ALL ("postmaster became multithreaded during startup"). The postmaster
