@@ -99,6 +99,11 @@ def _embed(query: str, hub_url: str, token: str) -> List[float]:
         raise RuntimeError(f"Embedding request failed {e.code}: {body}") from e
 
 
+def _validate_limit(limit: int) -> None:
+    if isinstance(limit, bool) or not isinstance(limit, int) or limit < 1:
+        raise ValueError("limit must be a positive integer")
+
+
 # ── search ───────────────────────────────────────────────────────────────────
 
 
@@ -109,6 +114,7 @@ def fts_search(
     db_url: Optional[str] = None,
 ) -> List[SearchResult]:
     """Full-text search using the soul_nodes tsvector index."""
+    _validate_limit(limit)
     if not _HAS_PSYCOPG2:
         raise RuntimeError("psycopg2 not available; install it to use fts_search")
 
@@ -158,6 +164,7 @@ def semantic_search(
 
     Nodes without embeddings are excluded (embedding IS NOT NULL).
     """
+    _validate_limit(limit)
     if not _HAS_PSYCOPG2:
         raise RuntimeError("psycopg2 not available; install it to use semantic_search")
 
@@ -216,6 +223,7 @@ def hybrid_search(
 
     Falls back to FTS-only if the embedding call fails (no token, model error).
     """
+    _validate_limit(limit)
     fts_results = fts_search(query, limit=limit * 2, agent=agent, db_url=db_url)
 
     try:
