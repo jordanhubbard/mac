@@ -45,14 +45,14 @@ def _make_psycopg2_stub():
 
 
 @pytest.fixture(autouse=True)
-def fresh_pg_memory():
+def fresh_pg_memory(monkeypatch):
     """
     Reload pg_memory fresh with a clean psycopg2 stub for each test.
     This ensures module-level globals (_conn, _AGENT_ID) are reset.
     """
     stub, extras_stub = _make_psycopg2_stub()
-    sys.modules["psycopg2"] = stub
-    sys.modules["psycopg2.extras"] = extras_stub
+    monkeypatch.setitem(sys.modules, "psycopg2", stub)
+    monkeypatch.setitem(sys.modules, "psycopg2.extras", extras_stub)
 
     # Remove any cached module so importlib re-executes top-level code
     for key in list(sys.modules.keys()):
@@ -479,3 +479,27 @@ def test_read_fetch_or_commit_failure_is_not_reported_as_success(fresh_pg_memory
     cur.close.assert_called_once_with()
     conn.close.assert_called_once_with()
     assert pg._conn is None
+
+
+def test_pg_memory_fixture_restores_driver_modules():
+    """Mocked legacy drivers must not replace later integration-test drivers."""
+    import subprocess
+
+    script = """
+import sys
+import types
+import pytest
+
+driver = types.ModuleType("psycopg2")
+extras = types.ModuleType("psycopg2.extras")
+sys.modules[driver.__name__] = driver
+sys.modules[extras.__name__] = extras
+rc = pytest.main(["-q", "tests/test_pg_memory.py::test_set_agent_changes_agent_id"])
+assert rc == 0
+assert sys.modules["psycopg2"] is driver, "fixture leaked mock driver"
+assert sys.modules["psycopg2.extras"] is extras, "fixture leaked mock extras"
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", script], capture_output=True, text=True, timeout=30
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
