@@ -6,6 +6,8 @@ import io
 import json
 import sys
 
+import pytest
+
 from mac.cli import main
 
 
@@ -64,3 +66,97 @@ def test_reconcile_merged_prs_scans_live_active_tasks_without_json_file(monkeypa
     assert rc in (None, 0)
     assert report["scanned_task_count"] == 1
     assert report["candidates"] == []
+
+
+def test_reconcile_file_filters_terminal_tasks_before_url_and_identity_queries(
+    tmp_path, monkeypatch
+):
+    active_url = "https://github.com/example/project/pull/1"
+    tasks = tmp_path / "tasks.json"
+    tasks.write_text(
+        json.dumps(
+            [
+                {"id": "task_open", "state": "open", "description": active_url},
+                {
+                    "id": "task_done",
+                    "state": "COMPLETED",
+                    "description": "https://github.com/example/project/pull/2",
+                },
+                {"id": "task_cancelled", "state": "cancelled", "description": active_url},
+            ]
+        ),
+        encoding="utf-8",
+    )
+    calls = []
+
+    def run(command):
+        calls.append(command)
+        if command[:3] == ["gh", "pr", "view"]:
+            assert command[3] == active_url
+            return json.dumps({"state": "MERGED", "mergedAt": "2026-12-19T00:00:00Z"})
+        assert command[:3] == ["gh", "pr", "list"]
+        assert command[command.index("--search") + 1] == "task_open"
+        return "[]"
+
+    monkeypatch.setattr("mac.task_pr_reconcile._run_command", run)
+    rc, report = _run(
+        tmp_path,
+        "task",
+        "reconcile-merged-prs",
+        str(tasks),
+        "--repository",
+        "example/project",
+    )
+
+    assert rc in (None, 0)
+    assert len(calls) == 2
+    assert report == {
+        "schema": "mac.task_pr_reconcile.v1",
+        "scanned_task_count": 3,
+        "queried_pull_request_count": 1,
+        "candidates": [
+            {
+                "task_id": "task_open",
+                "task_state": "open",
+                "pull_request_url": active_url,
+                "merged_at": "2026-12-19T00:00:00Z",
+            }
+        ],
+    }
+
+
+@pytest.mark.parametrize("repository", [None, "example/project"])
+def test_reconcile_terminal_only_file_never_invokes_github(tmp_path, monkeypatch, repository):
+    tasks = tmp_path / "tasks.json"
+    tasks.write_text(
+        json.dumps(
+            {
+                "tasks": [
+                    {
+                        "id": f"task_{state}",
+                        "state": state,
+                        "description": "https://github.com/example/project/pull/1",
+                    }
+                    for state in ("completed", "cancelled", "COMPLETED", "CANCELLED")
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    def unexpected_query(command):
+        pytest.fail(f"Terminal-only CLI input invoked GitHub: {command}")
+
+    monkeypatch.setattr("mac.task_pr_reconcile._run_command", unexpected_query)
+    args = ["task", "reconcile-merged-prs", str(tasks)]
+    if repository:
+        args.extend(["--repository", repository])
+    rc, report = _run(tmp_path, *args)
+
+    assert rc in (None, 0)
+    assert report == {
+        "schema": "mac.task_pr_reconcile.v1",
+        "scanned_task_count": 4,
+        "queried_pull_request_count": 0,
+        "candidates": [],
+    }
