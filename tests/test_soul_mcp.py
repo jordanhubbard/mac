@@ -1787,3 +1787,79 @@ with patch("mac.semantic_world_search._embed", side_effect=offline):
             }
         finally:
             conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
+
+
+@pytest.mark.parametrize("cross_agent", [False, True], ids=["private-default", "fleet-opt-in"])
+def test_pg_cli_cross_agent_scope_over_real_stdio(tmp_path, cross_agent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    # Replace only the unavailable database boundary. CLI parsing, graph queries,
+    # JSON-RPC framing and process startup are the real implementation.
+    script = """
+import runpy
+from mac.soul_graph import SoulGraph
+from mac.soul_graph_pg import SoulGraphPG
+
+def fixture_graph(pg_url, agent, cross_agent=False):
+    assert pg_url == 'postgresql://fixture/soul'
+    assert agent == 'scope_owner'
+    graph = SoulGraph(name=agent)
+    graph.add('scopeprobe own memory', node_id='own')
+    if cross_agent:
+        graph.add('scopeprobe peer memory', node_id='peer')
+    return graph
+
+SoulGraphPG.from_pg = staticmethod(fixture_graph)
+runpy.run_module('mac.soul_mcp', run_name='__main__')
+"""
+    command = [
+        sys.executable,
+        "-u",
+        "-c",
+        script,
+        "--pg-url",
+        "postgresql://fixture/soul",
+        "--agent",
+        "agent_scope_owner",
+        "--soul-file",
+        str(tmp_path / "backup.json"),
+    ]
+    if cross_agent:
+        command.append("--cross-agent")
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "soul_query", "arguments": {"query": "scopeprobe"}},
+        },
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    completed = subprocess.run(
+        command,
+        input="\n".join(json.dumps(r) for r in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+        env=env,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2]
+    payload = _payload(replies[1]["result"])
+    if isinstance(payload, dict):
+        payload = payload["result"]
+    assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
