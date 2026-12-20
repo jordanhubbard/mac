@@ -186,3 +186,51 @@ def test_failed_load_closes_its_database_connection(soul_database):
         time.sleep(0.01)
     else:
         raise AssertionError("failed load retained its database connection")
+
+
+def test_canonical_dedup_preserves_distinct_evidence_across_pg_reload(soul_database):
+    from mac.soul_mcp import SoulTools
+
+    observer, dsn = soul_database
+    canonical = (
+        "AXIOM hyperlinked memory every addressable thing gets its canonical ID on every mention"
+    )
+    observer.execute(
+        "UPDATE soul_nodes SET content=%s, tags=%s WHERE id='peer'",
+        (canonical, ["principle", "visibility:fleet-canonical"]),
+    )
+    evidence = (
+        "Verified canonical memory retrieval after PostgreSQL query parameter repair. "
+        "The regression preserves filtered vector neighbors and validates ranking."
+    )
+    graph = SoulGraphPG.from_pg(dsn, "agent-a", cross_agent=True)
+    try:
+        tools = SoulTools(graph)
+        result = json.loads(
+            tools.soul_add(evidence, id="coding-evidence", parents=["root"])["content"][0]["text"]
+        )
+        result = result.get("result", result)
+        assert "deduped" not in result
+        assert result["id"] == "coding-evidence"
+        duplicate = json.loads(
+            tools.soul_add(canonical + " always", pinned=True)["content"][0]["text"]
+        )
+        assert duplicate["deduped"] is True
+        assert duplicate["existing_node"] == "peer"
+        assert 0.7 <= duplicate["similarity"] <= 1.0
+        graph.save_pg()
+    finally:
+        graph._pg_conn.close()
+
+    assert observer.execute(
+        "SELECT content, agent, parents FROM soul_nodes WHERE id='coding-evidence'"
+    ).fetchone() == (evidence, "agent-a", ["root"])
+    assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (4,)
+    restored = SoulGraphPG.from_pg(dsn, "agent-a", cross_agent=True)
+    try:
+        assert restored.nodes["coding-evidence"].content == evidence
+        assert restored.nodes["coding-evidence"].parents == ["root"]
+        assert "coding-evidence" in restored.nodes["root"].children
+        assert restored.nodes["peer"].access_count == 1
+    finally:
+        restored._pg_conn.close()
