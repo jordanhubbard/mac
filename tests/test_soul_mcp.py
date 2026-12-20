@@ -1679,3 +1679,111 @@ def test_failed_tool_over_real_stdio_preserves_diagnostic_and_allows_recovery(
     assert payload["id"] == "l1"
     after = {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()}
     assert after == {**before, "l1": before["l1"] + 1}
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_pg_search_rejects_json_limits_before_backend_over_stdio(tmp_path, holdout_percent):
+    """A real SQL recovery proves invalid calls never reached the PG backend."""
+    import os
+    import subprocess
+    import sys
+    import uuid
+
+    import psycopg
+    from psycopg import sql
+    from psycopg.conninfo import make_conninfo
+
+    from mac.test_support import test_dsn
+
+    path = tmp_path / "soul.json"
+    graph = _graph()
+    graph.save(path)
+    before = path.read_bytes()
+    schema = "limit_stdio_" + uuid.uuid4().hex
+    invalid_limits = [0, -1, True, False, 1.5, "2", None]
+    script = r"""
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+from mac.soul_graph import SoulGraph
+from mac.soul_mcp import _run_server
+path = Path(sys.argv[1])
+graph = SoulGraph.load(path)
+graph._pg_url = os.environ["TEST_SEARCH_DSN"]
+def offline(*args, **kwargs):
+    print("EMBED_BACKEND_ENTERED", file=sys.stderr)
+    raise RuntimeError("offline fixture")
+with patch("mac.semantic_world_search._embed", side_effect=offline):
+    _run_server(graph, path, sys.stdin, sys.stdout)
+"""
+    requests = [{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}}]
+    for rid, limit in enumerate([*invalid_limits, 1], start=2):
+        requests.append(
+            {
+                "jsonrpc": "2.0",
+                "id": rid,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {"query": "retrieval", "limit": limit, "token": "fixture"},
+                },
+            }
+        )
+    base_dsn = test_dsn()
+    with psycopg.connect(base_dsn, autocommit=True) as conn:
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            conn.execute(
+                sql.SQL(
+                    "CREATE TABLE {}.soul_nodes (id text, agent text, content text, "
+                    "tags text[], search_vec tsvector)"
+                ).format(sql.Identifier(schema))
+            )
+            conn.execute(
+                sql.SQL(
+                    "INSERT INTO {}.soul_nodes VALUES (%s, %s, %s, %s, to_tsvector(%s))"
+                ).format(sql.Identifier(schema)),
+                ("remote", "fixture_agent", "remote retrieval", [], "remote retrieval"),
+            )
+            env = {
+                key: value
+                for key, value in os.environ.items()
+                if not key.startswith(("MAC_", "SOUL_", "HERMES_", "AGENT_BRAIN"))
+            }
+            env.update(
+                HOME=str(tmp_path),
+                HERMES_HOME=str(tmp_path / "hermes"),
+                MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+                TEST_SEARCH_DSN=make_conninfo(base_dsn, options=f"-csearch_path={schema},public"),
+            )
+            completed = subprocess.run(
+                [sys.executable, "-u", "-c", script, str(path)],
+                input="".join(json.dumps(request) + "\n" for request in requests),
+                capture_output=True,
+                text=True,
+                timeout=20,
+                env=env,
+            )
+            assert completed.returncode == 0, completed.stderr
+            replies = [json.loads(line) for line in completed.stdout.splitlines()]
+            assert [reply["id"] for reply in replies] == list(range(1, len(requests) + 1))
+            for reply, limit in zip(replies[1:-1], invalid_limits, strict=True):
+                result = reply["result"]
+                assert result.get("isError") is True, (limit, result)
+                assert result["content"][0]["text"] == "limit must be a positive integer"
+            valid = replies[-1]["result"]
+            assert not valid.get("isError"), valid
+            assert "_hybrid_unavailable" not in valid
+            payload = _payload(valid)
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            assert [row["id"] for row in payload] == ["remote"]
+            assert completed.stderr.count("EMBED_BACKEND_ENTERED") == 1
+            # Successful requests may reserialize, but cannot touch local nodes.
+            persisted = SoulGraph.load(path)
+            assert {nid: node.access_count for nid, node in persisted.nodes.items()} == {
+                nid: node["access_count"] for nid, node in json.loads(before)["nodes"].items()
+            }
+        finally:
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
