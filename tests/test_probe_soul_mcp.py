@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "probe-soul-mcp.py"
 
 
@@ -107,3 +109,17 @@ def test_probe_times_out_when_server_only_writes_partial_reply(tmp_path: Path) -
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "timed out" in payload["error"]
+
+
+@pytest.mark.parametrize("timeout", ["nan", "inf", "-inf"])
+def test_probe_rejects_nonfinite_timeout_before_launch(timeout: str) -> None:
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), f"--timeout={timeout}", "--", "missing-mcp-command"],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 2
+    assert "--timeout must be finite and positive" in completed.stderr
+    assert "Traceback" not in completed.stderr

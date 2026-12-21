@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import selectors
 import subprocess
@@ -112,8 +113,8 @@ def main() -> int:
     if not command:
         parser.error("a command is required after --")
     try:
-        if args.timeout <= 0:
-            parser.error("--timeout must be positive")
+        if not math.isfinite(args.timeout) or args.timeout <= 0:
+            parser.error("--timeout must be finite and positive")
         print(json.dumps(probe(command, timeout=args.timeout), sort_keys=True))
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc), "status": "broken"}, sort_keys=True))
