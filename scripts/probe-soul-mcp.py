@@ -38,6 +38,8 @@ def request(
     if not line:
         raise RuntimeError("MCP transport closed before replying")
     reply = json.loads(line)
+    if reply.get("jsonrpc") != "2.0":
+        raise RuntimeError("MCP response jsonrpc must be 2.0")
     reply_id = reply.get("id")
     if type(reply_id) is not type(request_id) or reply_id != request_id:
         raise RuntimeError(f"MCP reply id {reply_id!r} does not match request id {request_id!r}")
