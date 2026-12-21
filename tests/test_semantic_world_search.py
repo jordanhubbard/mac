@@ -746,3 +746,70 @@ def test_hybrid_fallback_preserves_backend_results():
     assert results[0].rank == 1
     assert results[0].score == 0.8
     assert results[0].method == "fts"
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, False, 1.5, "2", None])
+def test_fts_rejects_invalid_limits_before_database(limit):
+    sws = _sws()
+    driver, connection = _make_psycopg2_mock([])
+    with patch.object(sws, "psycopg2", driver), patch.object(sws, "_HAS_PSYCOPG2", True):
+        with pytest.raises(ValueError, match="^limit must be a positive integer$"):
+            sws.fts_search("fleet", limit=limit, db_url="postgresql://unused/test")
+    driver.connect.assert_not_called()
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, False, 1.5, "2", None])
+def test_semantic_rejects_invalid_limits_before_embedding(limit):
+    sws = _sws()
+    driver, connection = _make_psycopg2_mock([])
+    with (
+        patch.object(sws, "psycopg2", driver),
+        patch.object(sws, "_HAS_PSYCOPG2", True),
+        patch.object(sws, "_embed", return_value=[0.1, 0.2]) as embed,
+    ):
+        with pytest.raises(ValueError, match="^limit must be a positive integer$"):
+            sws.semantic_search(
+                "fleet", limit=limit, db_url="postgresql://unused/test", token="fixture"
+            )
+    embed.assert_not_called()
+    driver.connect.assert_not_called()
+
+
+@pytest.mark.parametrize("limit", [0, -1, True, False, 1.5, "2", None])
+def test_hybrid_rejects_invalid_limits_before_either_search(limit):
+    sws = _sws()
+    with (
+        patch.object(sws, "fts_search", return_value=[]) as fts,
+        patch.object(sws, "semantic_search", return_value=[]) as semantic,
+    ):
+        with pytest.raises(ValueError, match="^limit must be a positive integer$"):
+            sws.hybrid_search("fleet", limit=limit, db_url="postgresql://unused/test")
+    fts.assert_not_called()
+    semantic.assert_not_called()
+
+
+@pytest.mark.parametrize("limit", ["0", "-1"])
+def test_cli_rejects_nonpositive_limit_as_usage_error(limit):
+    import os
+    import subprocess
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mac.semantic_world_search",
+            "fleet",
+            "--limit",
+            limit,
+            "--db-url",
+            "postgresql://127.0.0.1:1/unused",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=5,
+        env={**os.environ, "PYTHONPATH": "src"},
+    )
+    assert completed.returncode == 2, completed.stderr
+    assert "limit must be a positive integer" in completed.stderr
+    assert "Traceback" not in completed.stderr
+    assert completed.stdout == ""
