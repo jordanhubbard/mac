@@ -38,6 +38,9 @@ def request(
     if not line:
         raise RuntimeError("MCP transport closed before replying")
     reply = json.loads(line)
+    reply_id = reply.get("id")
+    if type(reply_id) is not type(request_id) or reply_id != request_id:
+        raise RuntimeError(f"MCP reply id {reply_id!r} does not match request id {request_id!r}")
     if "error" in reply:
         raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
     return reply["result"]

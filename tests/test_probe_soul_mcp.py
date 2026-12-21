@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import sys
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "probe-soul-mcp.py"
 
 
@@ -115,3 +117,32 @@ for line in sys.stdin:
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "summary backend unavailable" in payload["error"]
+
+
+@pytest.mark.parametrize("reply_id", [0, None, "1", True])
+def test_probe_rejects_mismatched_reply_id(tmp_path: Path, reply_id: object) -> None:
+    server = tmp_path / "wrong_id_server.py"
+    server.write_text(
+        "import json, sys\n"
+        f"reply_id = {reply_id!r}\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        "    if request['method'] == 'initialize':\n"
+        "        result = {'protocolVersion': '2024-11-05'}\n"
+        "    elif request['method'] == 'tools/list':\n"
+        "        result = {'tools': [{'name': 'soul_summary'}]}\n"
+        "    else:\n"
+        "        result = {'content': [{'type': 'text', 'text': '{\"nodes\": 3}'}]}\n"
+        "    print(json.dumps({'jsonrpc': '2.0', 'id': reply_id, 'result': result}), flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert completed.returncode == 1, completed.stdout
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "reply id" in payload["error"]
