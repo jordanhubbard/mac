@@ -1653,3 +1653,102 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_percent):
+    """A persistent MCP client must receive each reply without closing stdin."""
+    import os
+    from pathlib import Path
+    from queue import Empty, Queue
+    import subprocess
+    import sys
+    import threading
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+
+    def exchange(request):
+        assert process.poll() is None
+        assert not process.stdin.closed
+        process.stdin.write(json.dumps(request) + "\n")
+        process.stdin.flush()
+        try:
+            reply = json.loads(replies.get(timeout=5))
+        except Empty:
+            pytest.fail("MCP did not reply while stdin remained open")
+        assert reply["id"] == request["id"]
+        assert process.poll() is None
+        assert not process.stdin.closed
+        return reply["result"]
+
+    try:
+        initialized = exchange({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        assert initialized["serverInfo"]["name"] == "mac-soul"
+        listed = exchange({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        specs = [tool for tool in listed["tools"] if tool["name"] == "soul_search"]
+        assert len(specs) == 1
+        assert specs[0]["inputSchema"]["required"] == ["query"]
+        assert specs[0]["inputSchema"]["properties"]["limit"]["default"] == 10
+        result = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {"query": "urllib", "limit": 1},
+                },
+            }
+        )
+        payload = _payload(result)
+        if isinstance(payload, dict):
+            payload = payload["result"]
+        assert [hit["id"] for hit in payload] == ["l1"]
+        # Persistence must precede the response, not merely happen on shutdown.
+        assert {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()} == {
+            "a1": 0,
+            "i1": 0,
+            "i2": 0,
+            "l1": 1,
+        }
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
