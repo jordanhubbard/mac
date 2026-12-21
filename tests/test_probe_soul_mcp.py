@@ -89,3 +89,29 @@ def test_probe_times_out_when_server_never_replies(tmp_path: Path) -> None:
     payload = json.loads(result.stdout)
     assert payload["status"] == "broken"
     assert "timed out" in payload["error"]
+
+
+def test_probe_reports_broken_when_summary_tool_returns_error(tmp_path: Path) -> None:
+    server = tmp_path / "server.py"
+    server.write_text("""import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    if request["method"] == "initialize":
+        result = {"protocolVersion": "2024-11-05"}
+    elif request["method"] == "tools/list":
+        result = {"tools": [{"name": "soul_summary"}]}
+    else:
+        result = {"isError": True, "content": [{"type": "text", "text": json.dumps({"error": "summary backend unavailable"})}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": result}), flush=True)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert completed.returncode == 1, completed.stdout
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "summary backend unavailable" in payload["error"]

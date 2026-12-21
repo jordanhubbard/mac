@@ -45,6 +45,8 @@ def request(
 
 def tool_text(result: dict) -> object:
     content = result.get("content", [])
+    if result.get("isError"):
+        raise RuntimeError(f"MCP tool failed: {json.dumps(content)}")
     if not content or content[0].get("type") != "text":
         raise RuntimeError("MCP tool returned no text content")
     return json.loads(content[0]["text"])
