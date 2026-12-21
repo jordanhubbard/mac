@@ -786,3 +786,30 @@ def test_hybrid_rejects_invalid_limits_before_either_search(limit):
             sws.hybrid_search("fleet", limit=limit, db_url="postgresql://unused/test")
     fts.assert_not_called()
     semantic.assert_not_called()
+
+
+@pytest.mark.parametrize("limit", ["0", "-1"])
+def test_cli_rejects_nonpositive_limit_as_usage_error(limit):
+    import os
+    import subprocess
+
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "mac.semantic_world_search",
+            "fleet",
+            "--limit",
+            limit,
+            "--db-url",
+            "postgresql://127.0.0.1:1/unused",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=5,
+        env={**os.environ, "PYTHONPATH": "src"},
+    )
+    assert completed.returncode == 2, completed.stderr
+    assert "limit must be a positive integer" in completed.stderr
+    assert "Traceback" not in completed.stderr
+    assert completed.stdout == ""

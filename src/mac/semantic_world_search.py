@@ -278,6 +278,10 @@ def _cli() -> None:
     parser.add_argument("--token", default=None)
     parser.add_argument("--json", action="store_true", help="Output JSON")
     args = parser.parse_args()
+    try:
+        _validate_limit(args.limit)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     kwargs = dict(
         query=args.query,
