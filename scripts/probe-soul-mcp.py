@@ -46,6 +46,9 @@ def request(
     finally:
         selector.close()
     reply = json.loads(line)
+    response_id = reply.get("id")
+    if response_id != request_id:
+        raise RuntimeError(f"MCP response id {response_id!r} does not match request {request_id}")
     if "error" in reply:
         raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
     return reply["result"]

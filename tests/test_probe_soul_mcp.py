@@ -123,3 +123,29 @@ def test_probe_rejects_nonfinite_timeout_before_launch(timeout: str) -> None:
     assert completed.returncode == 2
     assert "--timeout must be finite and positive" in completed.stderr
     assert "Traceback" not in completed.stderr
+
+
+def test_probe_rejects_reply_for_a_different_request(tmp_path: Path) -> None:
+    server = tmp_path / "wrong_id_server.py"
+    server.write_text("""import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    if request["method"] == "initialize":
+        result = {"protocolVersion": "2024-11-05"}
+    elif request["method"] == "tools/list":
+        result = {"tools": [{"name": "soul_summary"}]}
+    else:
+        result = {"content": [{"type": "text", "text": "{}"}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"] + 1, "result": result}), flush=True)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "response id" in payload["error"]
