@@ -89,3 +89,21 @@ def test_probe_times_out_when_server_never_replies(tmp_path: Path) -> None:
     payload = json.loads(result.stdout)
     assert payload["status"] == "broken"
     assert "timed out" in payload["error"]
+
+
+def test_probe_times_out_when_server_only_writes_partial_reply(tmp_path: Path) -> None:
+    server = tmp_path / "partial_server.py"
+    server.write_text(
+        'import sys, time\nsys.stdin.readline()\nsys.stdout.write("{")\nsys.stdout.flush()\ntime.sleep(2)\n'
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--timeout", "0.1", "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=1,
+    )
+
+    assert completed.returncode == 1
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "timed out" in payload["error"]

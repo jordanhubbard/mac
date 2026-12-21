@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import selectors
 import subprocess
 import sys
+import time
 
 
 def classify(*, process_running: bool, probe_ok: bool) -> str:
@@ -27,16 +29,21 @@ def request(
         json.dumps({"jsonrpc": "2.0", "id": request_id, "method": method, "params": params}) + "\n"
     )
     process.stdin.flush()
+    deadline = time.monotonic() + timeout
+    line = bytearray()
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
     try:
-        if not selector.select(timeout):
-            raise RuntimeError(f"MCP request {method} timed out after {timeout:g}s")
+        while not line.endswith(b"\n"):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                raise RuntimeError(f"MCP request {method} timed out after {timeout:g}s")
+            chunk = os.read(process.stdout.fileno(), 1)
+            if not chunk:
+                raise RuntimeError("MCP transport closed before replying")
+            line.extend(chunk)
     finally:
         selector.close()
-    line = process.stdout.readline()
-    if not line:
-        raise RuntimeError("MCP transport closed before replying")
     reply = json.loads(line)
     if "error" in reply:
         raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
