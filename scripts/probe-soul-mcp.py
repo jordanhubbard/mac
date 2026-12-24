@@ -72,7 +72,10 @@ def tool_text(result: dict) -> object:
         or content[0].get("type") != "text"
     ):
         raise RuntimeError("MCP tool returned no text content")
-    return json.loads(content[0]["text"])
+    text = content[0].get("text")
+    if not isinstance(text, str):
+        raise RuntimeError("MCP tool text must be a string")
+    return json.loads(text)
 
 
 def process_running() -> bool:

@@ -305,3 +305,42 @@ def test_probe_reports_broken_for_malformed_tool_content(tmp_path: Path, content
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "MCP tool returned no text content" in payload["error"]
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        {"type": "text"},
+        {"type": "text", "text": None},
+        {"type": "text", "text": 7},
+        {"type": "text", "text": []},
+    ],
+)
+def test_probe_reports_broken_for_invalid_text_field(tmp_path: Path, block: dict) -> None:
+    server = tmp_path / "invalid_content_server.py"
+    server.write_text(
+        "import json, sys\n"
+        f"content = {[block]!r}\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        '    method = request.get("method")\n'
+        '    if method == "initialize":\n'
+        '        result = {"protocolVersion": "2024-11-05"}\n'
+        '    elif method == "tools/list":\n'
+        '        result = {"tools": [{"name": "soul_summary"}]}\n'
+        "    else:\n"
+        '        result = {"content": content}\n'
+        '    print(json.dumps({"jsonrpc": "2.0", "id": request.get("id"), "result": result}), flush=True)\n'
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "MCP tool text must be a string" in payload["error"]
