@@ -46,6 +46,8 @@ def request(
     finally:
         selector.close()
     reply = json.loads(line)
+    if not isinstance(reply, dict):
+        raise RuntimeError("MCP response must be an object")
     if reply.get("jsonrpc") != "2.0":
         raise RuntimeError("MCP response jsonrpc must be 2.0")
     reply_id = reply.get("id")

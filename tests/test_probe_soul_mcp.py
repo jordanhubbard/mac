@@ -207,3 +207,23 @@ def test_probe_rejects_mismatched_protocol(tmp_path: Path, protocol: object) -> 
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "jsonrpc" in payload["error"]
+
+
+@pytest.mark.parametrize("reply", [None, [], 7, "invalid"])
+def test_probe_reports_broken_for_nonobject_reply(tmp_path: Path, reply: object) -> None:
+    server = tmp_path / "nonobject_server.py"
+    server.write_text(
+        f"import sys\nsys.stdin.readline()\nprint({json.dumps(reply)!r}, flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "response must be an object" in payload["error"]
