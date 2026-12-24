@@ -125,8 +125,8 @@ def test_probe_rejects_nonfinite_timeout_before_launch(timeout: str) -> None:
     assert "Traceback" not in completed.stderr
 
 
-def test_probe_rejects_reply_for_a_different_request(tmp_path: Path) -> None:
-    server = tmp_path / "wrong_id_server.py"
+def test_probe_reports_broken_when_summary_tool_returns_error(tmp_path: Path) -> None:
+    server = tmp_path / "server.py"
     server.write_text("""import json, sys
 for line in sys.stdin:
     request = json.loads(line)
@@ -135,17 +135,75 @@ for line in sys.stdin:
     elif request["method"] == "tools/list":
         result = {"tools": [{"name": "soul_summary"}]}
     else:
-        result = {"content": [{"type": "text", "text": "{}"}]}
-    print(json.dumps({"jsonrpc": "2.0", "id": request["id"] + 1, "result": result}), flush=True)
+        result = {"isError": True, "content": [{"type": "text", "text": json.dumps({"error": "summary backend unavailable"})}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": result}), flush=True)
 """)
     completed = subprocess.run(
         [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
         capture_output=True,
         text=True,
-        timeout=3,
+        timeout=10,
     )
 
-    assert completed.returncode == 1
+    assert completed.returncode == 1, completed.stdout
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
-    assert "response id" in payload["error"]
+    assert "summary backend unavailable" in payload["error"]
+
+
+@pytest.mark.parametrize("reply_id", [0, None, "1", True])
+def test_probe_rejects_mismatched_reply_id(tmp_path: Path, reply_id: object) -> None:
+    server = tmp_path / "wrong_id_server.py"
+    server.write_text(
+        "import json, sys\n"
+        f"reply_id = {reply_id!r}\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        "    if request['method'] == 'initialize':\n"
+        "        result = {'protocolVersion': '2024-11-05'}\n"
+        "    elif request['method'] == 'tools/list':\n"
+        "        result = {'tools': [{'name': 'soul_summary'}]}\n"
+        "    else:\n"
+        "        result = {'content': [{'type': 'text', 'text': '{\"nodes\": 3}'}]}\n"
+        "    print(json.dumps({'jsonrpc': '2.0', 'id': reply_id, 'result': result}), flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert completed.returncode == 1, completed.stdout
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "reply id" in payload["error"]
+
+
+@pytest.mark.parametrize("protocol", [None, "1.0", 2.0])
+def test_probe_rejects_mismatched_protocol(tmp_path: Path, protocol: object) -> None:
+    server = tmp_path / "wrong_protocol_server.py"
+    server.write_text(
+        "import json, sys\n"
+        f"protocol = {protocol!r}\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        "    if request['method'] == 'initialize':\n"
+        "        result = {'protocolVersion': '2024-11-05'}\n"
+        "    elif request['method'] == 'tools/list':\n"
+        "        result = {'tools': [{'name': 'soul_summary'}]}\n"
+        "    else:\n"
+        "        result = {'content': [{'type': 'text', 'text': '{\"nodes\": 3}'}]}\n"
+        "    print(json.dumps({'jsonrpc': protocol, 'id': request['id'], 'result': result}), flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert completed.returncode == 1, completed.stdout
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "jsonrpc" in payload["error"]
