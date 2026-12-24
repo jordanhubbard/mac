@@ -92,8 +92,9 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
     )
     try:
         initialized = request(process, 1, "initialize", {}, timeout=timeout)
-        if not initialized.get("protocolVersion"):
-            raise RuntimeError("initialize response omitted protocolVersion")
+        version = initialized.get("protocolVersion")
+        if not isinstance(version, str) or not version:
+            raise RuntimeError("initialize protocolVersion must be a non-empty string")
         tools = request(process, 2, "tools/list", {}, timeout=timeout)
         tool_list = tools.get("tools")
         if not isinstance(tool_list, list) or any(

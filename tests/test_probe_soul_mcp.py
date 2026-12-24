@@ -373,3 +373,34 @@ def test_probe_rejects_invalid_tool_names(tmp_path: Path, name: object) -> None:
         "tools/list must return a list of tool objects with non-empty string names"
         in payload["error"]
     )
+
+
+@pytest.mark.parametrize("version", [True, 7, ["2024-11-05"], {"version": "2024-11-05"}])
+def test_probe_rejects_nonstring_protocol_version(tmp_path: Path, version: object) -> None:
+    server = tmp_path / "invalid_version_server.py"
+    server.write_text(
+        f"version = {version!r}\n"
+        + """import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    if request["method"] == "initialize":
+        result = {"protocolVersion": version}
+    elif request["method"] == "tools/list":
+        result = {"tools": [{"name": "soul_summary"}]}
+    else:
+        result = {"content": [{"type": "text", "text": "{}"}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": result}), flush=True)
+"""
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1, completed.stdout
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "protocolVersion must be a non-empty string" in payload["error"]
