@@ -249,3 +249,28 @@ def test_probe_reports_broken_for_invalid_result(tmp_path: Path, result_fields: 
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "result must be an object" in payload["error"]
+
+
+@pytest.mark.parametrize("tools", [None, 7, {}, [None], [7], ["soul_summary"]])
+def test_probe_reports_broken_for_malformed_tool_list(tmp_path: Path, tools: object) -> None:
+    server = tmp_path / "invalid_tools_server.py"
+    server.write_text(
+        "import json, sys\n"
+        f"tools = {tools!r}\n"
+        "for line in sys.stdin:\n"
+        "    request = json.loads(line)\n"
+        "    result = ({'protocolVersion': '2024-11-05'} if request['method'] == 'initialize' else {'tools': tools})\n"
+        "    print(json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': result}), flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "tools/list must return a list of tool objects" in payload["error"]

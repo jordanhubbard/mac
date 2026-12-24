@@ -87,7 +87,10 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
         if not initialized.get("protocolVersion"):
             raise RuntimeError("initialize response omitted protocolVersion")
         tools = request(process, 2, "tools/list", {}, timeout=timeout)
-        names = {tool.get("name") for tool in tools.get("tools", [])}
+        tool_list = tools.get("tools")
+        if not isinstance(tool_list, list) or any(not isinstance(tool, dict) for tool in tool_list):
+            raise RuntimeError("tools/list must return a list of tool objects")
+        names = {tool.get("name") for tool in tool_list}
         if "soul_summary" not in names:
             raise RuntimeError("missing required tool: soul_summary")
         summary = tool_text(
