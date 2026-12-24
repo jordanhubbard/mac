@@ -55,7 +55,10 @@ def request(
         raise RuntimeError(f"MCP reply id {reply_id!r} does not match request id {request_id!r}")
     if "error" in reply:
         raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
-    return reply["result"]
+    result = reply.get("result")
+    if not isinstance(result, dict):
+        raise RuntimeError("MCP response result must be an object")
+    return result
 
 
 def tool_text(result: dict) -> object:

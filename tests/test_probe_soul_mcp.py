@@ -227,3 +227,25 @@ def test_probe_reports_broken_for_nonobject_reply(tmp_path: Path, reply: object)
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "response must be an object" in payload["error"]
+
+
+@pytest.mark.parametrize("result_fields", [{}, {"result": None}, {"result": []}, {"result": 7}])
+def test_probe_reports_broken_for_invalid_result(tmp_path: Path, result_fields: dict) -> None:
+    server = tmp_path / "invalid_result_server.py"
+    server.write_text(
+        "import json, sys\nrequest = json.loads(sys.stdin.readline())\n"
+        f"reply = {result_fields!r}\n"
+        "reply.update(jsonrpc='2.0', id=request['id'])\nprint(json.dumps(reply), flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "result must be an object" in payload["error"]
