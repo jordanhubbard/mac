@@ -834,3 +834,32 @@ def test_probe_reports_broken_for_invalid_utf8_reply(tmp_path: Path) -> None:
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "utf-8" in payload["error"]
+
+
+def test_probe_rejects_response_with_request_method(tmp_path: Path) -> None:
+    server = tmp_path / "hybrid_envelope.py"
+    server.write_text("""import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    method = request["method"]
+    if method == "notifications/initialized":
+        continue
+    if method == "initialize":
+        result = {"protocolVersion": "2024-11-05"}
+    elif method == "tools/list":
+        result = {"tools": [{"name": "soul_summary"}]}
+    else:
+        result = {"content": [{"type": "text", "text": json.dumps({"nodes": 3})}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "method": method, "result": result}), flush=True)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "response must not contain a method" in payload["error"]

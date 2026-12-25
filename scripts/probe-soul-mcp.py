@@ -69,6 +69,8 @@ def request(
                 )
                 process.stdin.flush()
                 continue
+            if "method" in reply:
+                raise RuntimeError("MCP response must not contain a method")
             reply_id = reply.get("id")
             if type(reply_id) is not type(request_id) or reply_id != request_id:
                 raise RuntimeError(
