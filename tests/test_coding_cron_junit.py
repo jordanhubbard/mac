@@ -95,3 +95,12 @@ def test_nested_aggregate_counts_match_all_descendants(tmp_path):
         "</testsuites>",
     )
     assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 0}
+
+
+@pytest.mark.parametrize("outcome", ["failure", "skipped"])
+@pytest.mark.parametrize("wrapper", ["{outcome}", "<system-out>{outcome}</system-out>"])
+def test_orphan_outcomes_cannot_become_passing_evidence(tmp_path, outcome, wrapper):
+    orphan = wrapper.format(outcome=f"<{outcome}/>")
+    path = report(tmp_path, f"<testsuite><testcase/>{orphan}</testsuite>")
+    with pytest.raises(ValueError, match="orphan_testcase_outcome"):
+        junit.counts_from_junit(path)

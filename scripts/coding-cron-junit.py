@@ -41,6 +41,11 @@ def counts_from_junit(path):
     nested_errors = sum(1 for case in cases for child in case if child.tag == "error")
     if sum(1 for _ in root.iter("error")) != nested_errors:
         raise ValueError("suite_collection_error")
+    # Malformed suite or nested output elements must not hide non-pass outcomes.
+    for tag in ("failure", "skipped"):
+        direct = sum(1 for case in cases for child in case if child.tag == tag)
+        if sum(1 for _ in root.iter(tag)) != direct:
+            raise ValueError("orphan_testcase_outcome")
     # Aggregate testsuites counters are evidence too, not decorative metadata.
     for suite in root.iter():
         if suite.tag not in {"testsuite", "testsuites"}:
