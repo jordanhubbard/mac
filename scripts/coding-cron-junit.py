@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Convert bounded pytest JUnit evidence to planner counts, never to authority.
+
+Run only against a report produced by the completed test command. Counts alone
+are not proof of a clean worktree, exit status, environment, or artifact identity.
+No checkpoint or live configuration is written.
+"""
+
+import argparse
+import json
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+MAX_REPORT_BYTES = 8_000_000
+
+
+def counts_from_junit(path):
+    """Count actual testcase outcomes; reject inconsistent summary-only reports."""
+    with Path(path).open("rb") as stream:
+        raw = stream.read(MAX_REPORT_BYTES + 1)
+    if len(raw) > MAX_REPORT_BYTES:
+        raise ValueError("report_too_large")
+    # ElementTree expands internal entities. JUnit needs neither DTD nor entities.
+    if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper() or b"\x00" in raw:
+        raise ValueError("unsupported_xml_declaration_or_encoding")
+    root = ET.fromstring(raw)
+    if root.tag not in {"testsuite", "testsuites"}:
+        raise ValueError("invalid_junit_root")
+    counts = {"passed": 0, "failed": 0, "skipped": 0}
+    cases = list(root.iter("testcase"))
+    if not cases:
+        raise ValueError("empty_or_collection_error_report")
+    for case in cases:
+        outcomes = [child.tag for child in case if child.tag in {"failure", "error", "skipped"}]
+        if len(outcomes) > 1:
+            raise ValueError("ambiguous_testcase")
+        outcome = outcomes[0] if outcomes else "passed"
+        key = "failed" if outcome in {"failure", "error"} else outcome
+        counts[key] += 1
+    # Collection errors can appear directly on a suite, not inside a testcase.
+    nested_errors = sum(1 for case in cases for child in case if child.tag == "error")
+    if sum(1 for _ in root.iter("error")) != nested_errors:
+        raise ValueError("suite_collection_error")
+    for suite in root.iter("testsuite"):
+        suite_cases = list(suite.iter("testcase"))
+        actual = {
+            "tests": len(suite_cases),
+            "failures": sum(case.find("failure") is not None for case in suite_cases),
+            "errors": sum(case.find("error") is not None for case in suite_cases),
+            "skipped": sum(case.find("skipped") is not None for case in suite_cases),
+        }
+        for key, value in actual.items():
+            if key in suite.attrib and int(suite.attrib[key]) != value:
+                raise ValueError("inconsistent_suite_counts")
+    return counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path)
+    args = parser.parse_args()
+    try:
+        result = {"counts": counts_from_junit(args.report)}
+    except (OSError, ValueError, ET.ParseError) as exc:
+        print(json.dumps({"error": type(exc).__name__, "usable": False}))
+        return 2
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
