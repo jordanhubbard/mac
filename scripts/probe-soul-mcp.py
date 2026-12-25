@@ -134,6 +134,8 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
         version = initialized.get("protocolVersion")
         if not isinstance(version, str) or not version:
             raise RuntimeError("initialize protocolVersion must be a non-empty string")
+        if version != "2024-11-05":
+            raise RuntimeError(f"initialize returned unsupported protocolVersion: {version!r}")
         assert process.stdin is not None
         process.stdin.write(
             json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"

@@ -538,3 +538,36 @@ for line in sys.stdin:
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert json.loads(completed.stdout)["summary"] == {"nodes": 3}
+
+
+@pytest.mark.parametrize("version", ["1900-01-01", "not-a-version"])
+def test_probe_rejects_unsupported_protocol_version(tmp_path: Path, version: object) -> None:
+    server = tmp_path / "invalid_version_server.py"
+    server.write_text(
+        f"version = {version!r}\n"
+        + """import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    if request.get("method") == "notifications/initialized":
+        continue
+    if request["method"] == "initialize":
+        result = {"protocolVersion": version}
+    elif request["method"] == "tools/list":
+        result = {"tools": [{"name": "soul_summary"}]}
+    else:
+        result = {"content": [{"type": "text", "text": "{}"}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": result}), flush=True)
+"""
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1, completed.stdout
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "unsupported protocolVersion" in payload["error"]
