@@ -88,14 +88,12 @@ def tool_text(result: dict) -> object:
     content = result.get("content", [])
     if result.get("isError"):
         raise RuntimeError(f"MCP tool failed: {json.dumps(content)}")
-    if (
-        not isinstance(content, list)
-        or not content
-        or not isinstance(content[0], dict)
-        or content[0].get("type") != "text"
-    ):
+    if not isinstance(content, list) or any(not isinstance(block, dict) for block in content):
         raise RuntimeError("MCP tool returned no text content")
-    text = content[0].get("text")
+    block = next((block for block in content if block.get("type") == "text"), None)
+    if block is None:
+        raise RuntimeError("MCP tool returned no text content")
+    text = block.get("text")
     if not isinstance(text, str):
         raise RuntimeError("MCP tool text must be a string")
     return json.loads(text)
