@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/coding-cron-checkpoint.py"
 spec = importlib.util.spec_from_file_location("cron_checkpoint", SCRIPT)
@@ -162,6 +163,72 @@ class CheckpointTests(unittest.TestCase):
         self.assertFalse(
             json.loads(planner.render({"oversized": "x" * 7000}))["reuse_verification"]
         )
+
+    def test_live_repository_checks_head_tracked_and_untracked_changes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-C", str(root), *args], check=True, capture_output=True, text=True
+                ).stdout.strip()
+
+            git("init", "--quiet")
+            tracked = root / "tracked.txt"
+            tracked.write_text("initial\n")
+            git("add", "tracked.txt")
+            git(
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "--quiet",
+                "-m",
+                "initial",
+            )
+            head = git("rev-parse", "HEAD")
+            self.request["context"]["head"] = head
+            self.checkpoint["verification"]["context"]["head"] = head
+            index = (root / ".git/index").read_bytes()
+            self.assertTrue(planner.plan(self.request, self.checkpoint, root)["reuse_verification"])
+            self.assertEqual((root / ".git/index").read_bytes(), index)
+            for change in ("tracked", "untracked", "head", "missing"):
+                with self.subTest(change=change):
+                    tracked.write_text("changed\n" if change == "tracked" else "initial\n")
+                    extra = root / "extra.txt"
+                    if extra.exists():
+                        extra.unlink()
+                    if change == "untracked":
+                        extra.write_text("new\n")
+                    self.request["context"]["head"] = "b" * 40 if change == "head" else head
+                    repository = root / "missing" if change == "missing" else root
+                    result = planner.plan(self.request, self.checkpoint, repository)
+                    self.assertFalse(result["reuse_verification"])
+                    self.assertEqual(result["reason"], "live_worktree_mismatch_or_unavailable")
+
+    def test_live_mismatch_preserves_escalation_history_and_duplicate_suppression(self):
+        escalation = {"peer": "agent_rocky", "blocker": "held", "question": "scope?"}
+        self.request["escalation"] = escalation
+        self.checkpoint["escalations"] = [
+            {"request": escalation, "context": self.context, "sent": True}
+        ]
+        with mock.patch.object(planner, "worktree_matches", return_value=False):
+            result = planner.plan(self.request, self.checkpoint, Path("unused"))
+        self.assertFalse(result["reuse_verification"])
+        self.assertEqual(result["reason"], "live_worktree_mismatch_or_unavailable")
+        self.assertEqual(result["escalation"], "suppress_unchanged")
+        self.assertEqual(result["prior_escalations"], [escalation])
+
+    def test_live_repository_errors_fail_closed(self):
+        for error in (OSError("git unavailable"), subprocess.TimeoutExpired("git", 10)):
+            with self.subTest(error=type(error).__name__):
+                with mock.patch.object(planner.subprocess, "run", side_effect=error):
+                    result = planner.plan(self.request, self.checkpoint, Path("unused"))
+                self.assertFalse(result["reuse_verification"])
+                self.assertEqual(result["reason"], "live_worktree_mismatch_or_unavailable")
 
     def test_cli_read_only_and_missing_corrupt_or_oversized_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:
