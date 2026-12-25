@@ -138,3 +138,31 @@ def test_counts_real_pytest_junit_report(tmp_path):
     )
     assert result.returncode == 1, result.stdout + result.stderr
     assert junit.counts_from_junit(path) == {"passed": 1, "failed": 2, "skipped": 1}
+
+
+def test_counts_real_pytest_expected_failure_outcomes(tmp_path):
+    suite = tmp_path / "test_expected_outcomes.py"
+    suite.write_text(
+        'import pytest\n@pytest.mark.xfail(reason="expected failure")\ndef test_xfail():\n    assert False\n@pytest.mark.xfail(reason="unexpected pass")\ndef test_xpass():\n    pass\n@pytest.mark.xfail(strict=True, reason="strict unexpected pass")\ndef test_strict_xpass():\n    pass\n'
+    )
+    path = tmp_path / "expected.xml"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 1}
