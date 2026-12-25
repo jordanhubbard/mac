@@ -475,3 +475,19 @@ def test_probe_accepts_server_notifications_before_replies(tmp_path: Path) -> No
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert json.loads(completed.stdout)["summary"] == {"nodes": 3}
+
+
+def test_probe_does_not_block_on_verbose_server_stderr(tmp_path: Path) -> None:
+    server = tmp_path / "verbose_server.py"
+    server.write_text(
+        "import sys\nsys.stderr.write(\"startup diagnostic\\n\" * 16384)\nsys.stderr.flush()\nimport json, sys\nfor line in sys.stdin:\n    request = json.loads(line)\n    if request.get(\"method\") == \"notifications/initialized\":\n        continue\n    method = request['method']\n    if method == 'initialize':\n        result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}}}\n    elif method == 'tools/list':\n        result = {'tools': [{'name': 'soul_summary'}]}\n    else:\n        result = {'content': [{'type': 'text', 'text': json.dumps({'nodes': 3})}]}\n    print(json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': result}), flush=True)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--timeout", "0.5", "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert json.loads(completed.stdout)["summary"] == {"nodes": 3}

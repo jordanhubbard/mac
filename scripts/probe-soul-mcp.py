@@ -100,7 +100,13 @@ def process_running() -> bool:
 def probe(command: list[str], *, timeout: float = 5.0) -> dict:
     running = process_running()
     process = subprocess.Popen(
-        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        # Diagnostics are not consumed by this probe; an unread pipe can fill
+        # and block a healthy server before it writes its protocol response.
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
     )
     try:
         initialized = request(
