@@ -1,6 +1,7 @@
 """Actual JUnit accounting for advisory cron checkpoints."""
 
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -227,3 +228,38 @@ def test_real_pytest_teardown_errors_never_become_passes(tmp_path, body):
     # either direction. Unsupported accounting must fail closed.
     with pytest.raises(ValueError, match="inconsistent_suite_counts"):
         junit.counts_from_junit(path)
+
+
+def test_real_pytest_empty_collection_is_unusable_evidence(tmp_path):
+    suite = tmp_path / "test_empty.py"
+    suite.write_text("# No collected tests is not passing evidence.\n")
+    path = tmp_path / "empty.xml"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 5, result.stdout + result.stderr
+    with pytest.raises(ValueError, match="empty_or_collection_error_report"):
+        junit.counts_from_junit(path)
+    parsed = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert parsed.returncode == 2, parsed.stdout + parsed.stderr
+    assert json.loads(parsed.stdout) == {"error": "ValueError", "usable": False}
