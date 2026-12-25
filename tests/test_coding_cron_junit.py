@@ -166,3 +166,29 @@ def test_counts_real_pytest_expected_failure_outcomes(tmp_path):
     )
     assert result.returncode == 1, result.stdout + result.stderr
     assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 1}
+
+
+def test_counts_real_pytest_collection_error(tmp_path):
+    suite = tmp_path / "test_collection_error.py"
+    suite.write_text("raise RuntimeError('fixture collection error')\n")
+    path = tmp_path / "collection.xml"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert junit.counts_from_junit(path) == {"passed": 0, "failed": 1, "skipped": 0}
