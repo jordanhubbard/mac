@@ -107,6 +107,8 @@ def process_running() -> bool:
 
 
 def probe(command: list[str], *, timeout: float = 5.0) -> dict:
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise ValueError("timeout must be finite and positive")
     running = process_running()
     process = subprocess.Popen(
         # Diagnostics are not consumed by this probe; an unread pipe can fill

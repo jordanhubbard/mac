@@ -748,3 +748,11 @@ def test_probe_notification_stream_cannot_extend_request_deadline(tmp_path: Path
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "initialize timed out" in payload["error"]
+
+
+@pytest.mark.parametrize("timeout", [float("nan"), float("inf"), -float("inf"), 0, -1])
+def test_probe_api_rejects_invalid_timeout_before_launch(timeout: float) -> None:
+    module = _load_module()
+
+    with pytest.raises(ValueError, match="timeout must be finite and positive"):
+        module.probe(["missing-mcp-command"], timeout=timeout)
