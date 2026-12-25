@@ -192,3 +192,38 @@ def test_counts_real_pytest_collection_error(tmp_path):
     )
     assert result.returncode == 2, result.stdout + result.stderr
     assert junit.counts_from_junit(path) == {"passed": 0, "failed": 1, "skipped": 0}
+
+
+@pytest.mark.parametrize("body", ["pass", "assert False"])
+def test_real_pytest_teardown_errors_never_become_passes(tmp_path, body):
+    suite = tmp_path / "test_teardown_error.py"
+    suite.write_text(
+        "import pytest\n"
+        "@pytest.fixture\ndef cleanup():\n    yield\n"
+        "    raise RuntimeError('fixture teardown error')\n"
+        f"def test_body(cleanup):\n    {body}\n"
+    )
+    path = tmp_path / "teardown.xml"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    # Pytest teardown reports can disagree with testcase cardinality in
+    # either direction. Unsupported accounting must fail closed.
+    with pytest.raises(ValueError, match="inconsistent_suite_counts"):
+        junit.counts_from_junit(path)
