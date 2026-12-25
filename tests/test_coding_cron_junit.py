@@ -263,3 +263,99 @@ def test_real_pytest_empty_collection_is_unusable_evidence(tmp_path):
     )
     assert parsed.returncode == 2, parsed.stdout + parsed.stderr
     assert json.loads(parsed.stdout) == {"error": "ValueError", "usable": False}
+
+
+@pytest.mark.parametrize(
+    ("body", "expected_counts", "reuse"),
+    [
+        ("pass", {"passed": 1, "failed": 0, "skipped": 1}, True),
+        ("assert False", {"passed": 0, "failed": 1, "skipped": 1}, False),
+        ("pytest.skip()", {"passed": 0, "failed": 0, "skipped": 2}, False),
+    ],
+)
+def test_real_report_to_checkpoint_reuse(tmp_path, body, expected_counts, reuse):
+    suite = tmp_path / "test_checkpoint_outcomes.py"
+    suite.write_text(
+        "import pytest\n"
+        f"def test_body():\n    {body}\n"
+        "@pytest.mark.skip(reason='fixture skip')\ndef test_skip():\n    pass\n"
+    )
+    path = tmp_path / "checkpoint.xml"
+    command = [
+        sys.executable,
+        "-m",
+        "pytest",
+        str(suite),
+        "-q",
+        "-o",
+        "addopts=",
+        "--confcutdir",
+        str(tmp_path),
+        f"--junitxml={path}",
+    ]
+    tested = subprocess.run(
+        command,
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert tested.returncode == (1 if expected_counts["failed"] else 0), (
+        tested.stdout + tested.stderr
+    )
+    parsed = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert parsed.returncode == 0, parsed.stdout + parsed.stderr
+    counts = json.loads(parsed.stdout)["counts"]
+    assert counts == expected_counts
+    context = {
+        "head": "a" * 40,
+        "command": command,
+        "environment": {
+            "class": "hermetic",
+            "capabilities": {"postgres": False, "pgvector": False},
+        },
+        "peer_request": "",
+    }
+    request = tmp_path / "request.json"
+    request.write_text(json.dumps({"context": context, "clean": True}))
+    checkpoint = tmp_path / "checkpoint.json"
+    checkpoint.write_text(
+        json.dumps(
+            {
+                "verification": {
+                    "context": context,
+                    "clean": True,
+                    "counts": counts,
+                    "artifact": str(path),
+                },
+                "escalations": [],
+            }
+        )
+    )
+    before = {p: p.read_bytes() for p in (path, request, checkpoint)}
+    planner_script = SCRIPT.with_name("coding-cron-checkpoint.py")
+    planned = subprocess.run(
+        [
+            sys.executable,
+            str(planner_script),
+            "--request",
+            str(request),
+            "--checkpoint",
+            str(checkpoint),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert planned.returncode == (0 if reuse else 10), planned.stdout + planned.stderr
+    result = json.loads(planned.stdout)
+    assert result["reuse_verification"] is reuse
+    assert result["merge_gate_required"] is True
+    assert result["dispatch_holds_unchanged"] is True
+    assert result["reason"] == ("exact_context" if reuse else "failed_or_empty_verification")
+    assert before == {p: p.read_bytes() for p in before}
