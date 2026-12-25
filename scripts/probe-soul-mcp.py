@@ -91,10 +91,25 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
         command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
     )
     try:
-        initialized = request(process, 1, "initialize", {}, timeout=timeout)
+        initialized = request(
+            process,
+            1,
+            "initialize",
+            {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "soul-health-probe", "version": "1.0"},
+            },
+            timeout=timeout,
+        )
         version = initialized.get("protocolVersion")
         if not isinstance(version, str) or not version:
             raise RuntimeError("initialize protocolVersion must be a non-empty string")
+        assert process.stdin is not None
+        process.stdin.write(
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        )
+        process.stdin.flush()
         tools = request(process, 2, "tools/list", {}, timeout=timeout)
         tool_list = tools.get("tools")
         if not isinstance(tool_list, list) or any(

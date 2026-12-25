@@ -36,6 +36,8 @@ def test_probe_verifies_initialize_tools_and_soul_summary(tmp_path: Path) -> Non
     server.write_text("""import json, sys
 for line in sys.stdin:
     request = json.loads(line)
+    if request.get("method") == "notifications/initialized":
+        continue
     method = request['method']
     if method == 'initialize':
         result = {'protocolVersion': '2024-11-05', 'capabilities': {'tools': {}}}
@@ -130,6 +132,8 @@ def test_probe_reports_broken_when_summary_tool_returns_error(tmp_path: Path) ->
     server.write_text("""import json, sys
 for line in sys.stdin:
     request = json.loads(line)
+    if request.get("method") == "notifications/initialized":
+        continue
     if request["method"] == "initialize":
         result = {"protocolVersion": "2024-11-05"}
     elif request["method"] == "tools/list":
@@ -159,6 +163,8 @@ def test_probe_rejects_mismatched_reply_id(tmp_path: Path, reply_id: object) -> 
         f"reply_id = {reply_id!r}\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
+        "    if request.get('method') == 'notifications/initialized':\n"
+        "        continue\n"
         "    if request['method'] == 'initialize':\n"
         "        result = {'protocolVersion': '2024-11-05'}\n"
         "    elif request['method'] == 'tools/list':\n"
@@ -188,6 +194,8 @@ def test_probe_rejects_mismatched_protocol(tmp_path: Path, protocol: object) -> 
         f"protocol = {protocol!r}\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
+        "    if request.get('method') == 'notifications/initialized':\n"
+        "        continue\n"
         "    if request['method'] == 'initialize':\n"
         "        result = {'protocolVersion': '2024-11-05'}\n"
         "    elif request['method'] == 'tools/list':\n"
@@ -259,6 +267,8 @@ def test_probe_reports_broken_for_malformed_tool_list(tmp_path: Path, tools: obj
         f"tools = {tools!r}\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
+        "    if request.get('method') == 'notifications/initialized':\n"
+        "        continue\n"
         "    result = ({'protocolVersion': '2024-11-05'} if request['method'] == 'initialize' else {'tools': tools})\n"
         "    print(json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': result}), flush=True)\n"
     )
@@ -284,6 +294,8 @@ def test_probe_reports_broken_for_malformed_tool_content(tmp_path: Path, content
         f"content = {content!r}\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
+        "    if request.get('method') == 'notifications/initialized':\n"
+        "        continue\n"
         '    method = request.get("method")\n'
         '    if method == "initialize":\n'
         '        result = {"protocolVersion": "2024-11-05"}\n'
@@ -323,6 +335,8 @@ def test_probe_reports_broken_for_invalid_text_field(tmp_path: Path, block: dict
         f"content = {[block]!r}\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
+        "    if request.get('method') == 'notifications/initialized':\n"
+        "        continue\n"
         '    method = request.get("method")\n'
         '    if method == "initialize":\n'
         '        result = {"protocolVersion": "2024-11-05"}\n'
@@ -355,6 +369,8 @@ def test_probe_rejects_invalid_tool_names(tmp_path: Path, name: object) -> None:
         f"tools = {tools!r}\n"
         "for line in sys.stdin:\n"
         "    request = json.loads(line)\n"
+        "    if request.get('method') == 'notifications/initialized':\n"
+        "        continue\n"
         "    result = ({'protocolVersion': '2024-11-05'} if request['method'] == 'initialize' else {'tools': tools})\n"
         "    print(json.dumps({'jsonrpc': '2.0', 'id': request['id'], 'result': result}), flush=True)\n"
     )
@@ -383,6 +399,8 @@ def test_probe_rejects_nonstring_protocol_version(tmp_path: Path, version: objec
         + """import json, sys
 for line in sys.stdin:
     request = json.loads(line)
+    if request.get("method") == "notifications/initialized":
+        continue
     if request["method"] == "initialize":
         result = {"protocolVersion": version}
     elif request["method"] == "tools/list":
@@ -404,3 +422,40 @@ for line in sys.stdin:
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "protocolVersion must be a non-empty string" in payload["error"]
+
+
+def test_probe_completes_mcp_initialization_before_listing_tools(tmp_path: Path) -> None:
+    server = tmp_path / "strict_lifecycle_server.py"
+    server.write_text("""import json, sys
+initialized = False
+for line in sys.stdin:
+    request = json.loads(line)
+    method = request["method"]
+    if method == "notifications/initialized":
+        assert "id" not in request
+        initialized = True
+        continue
+    if method == "initialize":
+        params = request["params"]
+        if not (params.get("protocolVersion") == "2024-11-05" and isinstance(params.get("capabilities"), dict) and params.get("clientInfo", {}).get("name") and params.get("clientInfo", {}).get("version")):
+            reply = {"error": {"code": -32602, "message": "missing initialization parameters"}}
+        else:
+            reply = {"result": {"protocolVersion": "2024-11-05"}}
+    elif not initialized:
+        reply = {"error": {"code": -32600, "message": "client not initialized"}}
+    elif method == "tools/list":
+        reply = {"result": {"tools": [{"name": "soul_summary"}]}}
+    else:
+        reply = {"result": {"content": [{"type": "text", "text": json.dumps({"nodes": 3})}]}}
+    reply.update(jsonrpc="2.0", id=request["id"])
+    print(json.dumps(reply), flush=True)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert json.loads(completed.stdout)["summary"] == {"nodes": 3}
