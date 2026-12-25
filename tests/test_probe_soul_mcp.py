@@ -637,3 +637,31 @@ for line in sys.stdin:
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert json.loads(completed.stdout)["summary"] == {"nodes": 3}
+
+
+def test_probe_reaps_server_that_ignores_termination(tmp_path: Path, monkeypatch) -> None:
+    module = _load_module()
+    server = tmp_path / "stubborn_server.py"
+    server.write_text(
+        "import signal, sys, time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\nsys.stdin.readline()\ntime.sleep(30)\n"
+    )
+    children = []
+    real_popen = subprocess.Popen
+
+    def capture_child(*args, **kwargs):
+        child = real_popen(*args, **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(module, "process_running", lambda: False)
+    monkeypatch.setattr(module.subprocess, "Popen", capture_child)
+    try:
+        with pytest.raises(RuntimeError, match="timed out"):
+            module.probe([sys.executable, "-u", str(server)], timeout=0.5)
+        assert children[0].returncode is not None, "killed MCP server was not reaped"
+    finally:
+        for child in children:
+            child.kill()
+            child.wait(timeout=3)
+            child.stdin.close()
+            child.stdout.close()
