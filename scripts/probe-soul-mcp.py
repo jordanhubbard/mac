@@ -128,22 +128,39 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
             json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
         )
         process.stdin.flush()
-        tools = request(process, 2, "tools/list", {}, timeout=timeout)
-        tool_list = tools.get("tools")
-        if not isinstance(tool_list, list) or any(
-            not isinstance(tool, dict) or not isinstance(tool.get("name"), str) or not tool["name"]
-            for tool in tool_list
-        ):
-            raise RuntimeError(
-                "tools/list must return a list of tool objects with non-empty string names"
-            )
-        names = {tool.get("name") for tool in tool_list}
-        if "soul_summary" not in names:
-            raise RuntimeError("missing required tool: soul_summary")
+        discovery_deadline = time.monotonic() + timeout
+        params = {}
+        seen_cursors = set()
+        request_id = 2
+        while True:
+            remaining = discovery_deadline - time.monotonic()
+            if remaining <= 0:
+                raise RuntimeError(f"MCP tool discovery timed out after {timeout:g}s")
+            tools = request(process, request_id, "tools/list", params, timeout=remaining)
+            request_id += 1
+            tool_list = tools.get("tools")
+            if not isinstance(tool_list, list) or any(
+                not isinstance(tool, dict)
+                or not isinstance(tool.get("name"), str)
+                or not tool["name"]
+                for tool in tool_list
+            ):
+                raise RuntimeError(
+                    "tools/list must return a list of tool objects with non-empty string names"
+                )
+            if any(tool["name"] == "soul_summary" for tool in tool_list):
+                break
+            cursor = tools.get("nextCursor")
+            if cursor is None:
+                raise RuntimeError("missing required tool: soul_summary")
+            if not isinstance(cursor, str) or not cursor or cursor in seen_cursors:
+                raise RuntimeError("tools/list returned an invalid or repeated nextCursor")
+            seen_cursors.add(cursor)
+            params = {"cursor": cursor}
         summary = tool_text(
             request(
                 process,
-                3,
+                request_id,
                 "tools/call",
                 {"name": "soul_summary", "arguments": {}},
                 timeout=timeout,
