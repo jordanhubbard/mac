@@ -815,3 +815,22 @@ for line in sys.stdin:
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "invalid or repeated nextCursor" in payload["error"]
+
+
+def test_probe_reports_broken_for_invalid_utf8_reply(tmp_path: Path) -> None:
+    server = tmp_path / "invalid_encoding.py"
+    server.write_text(
+        "import sys\nsys.stdin.readline()\nsys.stdout.buffer.write(bytes([255, 10]))\nsys.stdout.buffer.flush()\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 1
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "utf-8" in payload["error"]
