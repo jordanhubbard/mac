@@ -35,30 +35,42 @@ def request(
     selector = selectors.DefaultSelector()
     selector.register(process.stdout, selectors.EVENT_READ)
     try:
-        while not line.endswith(b"\n"):
-            remaining = deadline - time.monotonic()
-            if remaining <= 0 or not selector.select(remaining):
-                raise RuntimeError(f"MCP request {method} timed out after {timeout:g}s")
-            chunk = os.read(process.stdout.fileno(), 1)
-            if not chunk:
-                raise RuntimeError("MCP transport closed before replying")
-            line.extend(chunk)
+        while True:
+            line.clear()
+            while not line.endswith(b"\n"):
+                remaining = deadline - time.monotonic()
+                if remaining <= 0 or not selector.select(remaining):
+                    raise RuntimeError(f"MCP request {method} timed out after {timeout:g}s")
+                chunk = os.read(process.stdout.fileno(), 1)
+                if not chunk:
+                    raise RuntimeError("MCP transport closed before replying")
+                line.extend(chunk)
+            reply = json.loads(line)
+            if not isinstance(reply, dict):
+                raise RuntimeError("MCP response must be an object")
+            if reply.get("jsonrpc") != "2.0":
+                raise RuntimeError("MCP response jsonrpc must be 2.0")
+            if (
+                "id" not in reply
+                and isinstance(reply.get("method"), str)
+                and reply["method"].startswith("notifications/")
+                and "result" not in reply
+                and "error" not in reply
+            ):
+                continue
+            reply_id = reply.get("id")
+            if type(reply_id) is not type(request_id) or reply_id != request_id:
+                raise RuntimeError(
+                    f"MCP reply id {reply_id!r} does not match request id {request_id!r}"
+                )
+            if "error" in reply:
+                raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
+            result = reply.get("result")
+            if not isinstance(result, dict):
+                raise RuntimeError("MCP response result must be an object")
+            return result
     finally:
         selector.close()
-    reply = json.loads(line)
-    if not isinstance(reply, dict):
-        raise RuntimeError("MCP response must be an object")
-    if reply.get("jsonrpc") != "2.0":
-        raise RuntimeError("MCP response jsonrpc must be 2.0")
-    reply_id = reply.get("id")
-    if type(reply_id) is not type(request_id) or reply_id != request_id:
-        raise RuntimeError(f"MCP reply id {reply_id!r} does not match request id {request_id!r}")
-    if "error" in reply:
-        raise RuntimeError(f"MCP request {method} failed: {reply['error']}")
-    result = reply.get("result")
-    if not isinstance(result, dict):
-        raise RuntimeError("MCP response result must be an object")
-    return result
 
 
 def tool_text(result: dict) -> object:
