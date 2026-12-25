@@ -104,3 +104,37 @@ def test_orphan_outcomes_cannot_become_passing_evidence(tmp_path, outcome, wrapp
     path = report(tmp_path, f"<testsuite><testcase/>{orphan}</testsuite>")
     with pytest.raises(ValueError, match="orphan_testcase_outcome"):
         junit.counts_from_junit(path)
+
+
+def test_counts_real_pytest_junit_report(tmp_path):
+    suite = tmp_path / "test_outcomes.py"
+    suite.write_text(
+        "import pytest\n"
+        "def test_pass():\n    pass\n"
+        "def test_fail():\n    assert False\n"
+        "@pytest.mark.skip(reason='fixture skip')\n"
+        "def test_skip():\n    pass\n"
+        "@pytest.fixture\ndef broken():\n    raise RuntimeError('fixture setup error')\n"
+        "def test_error(broken):\n    pass\n"
+    )
+    path = tmp_path / "actual.xml"
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 2, "skipped": 1}
