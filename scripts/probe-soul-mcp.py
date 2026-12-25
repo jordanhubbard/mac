@@ -197,8 +197,10 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
                 process.kill()
                 process.wait(timeout=2)
         finally:
-            process.stdin.close()
-            process.stdout.close()
+            try:
+                process.stdin.close()
+            finally:
+                process.stdout.close()
 
 
 def main() -> int:

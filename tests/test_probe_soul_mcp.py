@@ -690,3 +690,37 @@ def test_probe_closes_transport_pipes_after_failure(tmp_path: Path, monkeypatch)
         for child in children:
             child.stdin.close()
             child.stdout.close()
+
+
+def test_probe_closes_stdout_when_stdin_close_fails(tmp_path: Path, monkeypatch) -> None:
+    module = _load_module()
+    server = tmp_path / "closed_input_server.py"
+    server.write_text(
+        "import json, os, sys, time\n"
+        "request = json.loads(sys.stdin.readline())\n"
+        "os.close(0)\n"
+        'print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": {"protocolVersion": "2024-11-05"}}), flush=True)\n'
+        "time.sleep(30)\n"
+    )
+    children = []
+    real_popen = subprocess.Popen
+
+    def capture_child(*args, **kwargs):
+        child = real_popen(*args, **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(module, "process_running", lambda: False)
+    monkeypatch.setattr(module.subprocess, "Popen", capture_child)
+    try:
+        with pytest.raises(BrokenPipeError):
+            module.probe([sys.executable, "-u", str(server)], timeout=0.5)
+        assert children[0].returncode is not None
+        assert children[0].stdout.closed, "MCP stdout leaked when closing broken stdin"
+    finally:
+        for child in children:
+            try:
+                child.stdin.close()
+            except BrokenPipeError:
+                pass
+            child.stdout.close()
