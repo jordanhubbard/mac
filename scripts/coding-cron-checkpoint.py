@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import subprocess
 from pathlib import Path
 
 PEERS = frozenset({"agent_natasha", "agent_rocky", "agent_bullwinkle"})
@@ -58,7 +59,30 @@ def valid_escalation(value):
     )
 
 
-def plan(request, checkpoint):
+def worktree_matches(request, repository):
+    """Check live HEAD and tracked/untracked changes without refreshing the index."""
+    command = ["git", "--no-optional-locks", "-c", "core.fsmonitor=false", "-C", str(repository)]
+    try:
+        head = subprocess.run(
+            [*command, "rev-parse", "--verify", "HEAD"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        ).stdout.strip()
+        status = subprocess.run(
+            [*command, "status", "--porcelain=v1", "--untracked-files=normal"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        ).stdout
+    except (OSError, subprocess.SubprocessError, UnicodeError):
+        return False
+    return head == request["context"]["head"] and not status
+
+
+def plan(request, checkpoint, repository=None):
     """Exact-context reuse is advisory; failures and missing data never reuse."""
     result = {
         "schema": "mac.coding_cron_plan.v1",
@@ -101,6 +125,9 @@ def plan(request, checkpoint):
                 r["request"] == escalation and r.get("context") == context for r in sent
             )
             result["escalation"] = "suppress_unchanged" if duplicate else "send"
+    if repository is not None and not worktree_matches(request, repository):
+        result["reason"] = "live_worktree_mismatch_or_unavailable"
+        return result
     verification = checkpoint.get("verification")
     if not isinstance(verification, dict):
         result["reason"] = "missing_verification"
@@ -166,6 +193,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", required=True, type=Path)
     parser.add_argument("--checkpoint", required=True, type=Path)
+    parser.add_argument(
+        "--repository",
+        type=Path,
+        help="Optionally require live clean Git state matching the request HEAD (read-only)",
+    )
     args = parser.parse_args()
     try:
         request = load(args.request)
@@ -173,7 +205,7 @@ def main():
             checkpoint = load(args.checkpoint)
         except (OSError, ValueError, RecursionError):
             checkpoint = {}
-        result = plan(request, checkpoint)
+        result = plan(request, checkpoint, args.repository)
     except (OSError, ValueError, RecursionError):
         result = {
             "schema": "mac.coding_cron_plan.v1",
