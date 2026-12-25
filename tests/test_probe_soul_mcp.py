@@ -756,3 +756,34 @@ def test_probe_api_rejects_invalid_timeout_before_launch(timeout: float) -> None
 
     with pytest.raises(ValueError, match="timeout must be finite and positive"):
         module.probe(["missing-mcp-command"], timeout=timeout)
+
+
+def test_probe_tool_pages_share_one_discovery_deadline(tmp_path: Path) -> None:
+    server = tmp_path / "slow_pages.py"
+    server.write_text("""import json, sys, time
+page = 0
+for line in sys.stdin:
+    request = json.loads(line)
+    method = request["method"]
+    if method == "notifications/initialized":
+        continue
+    if method == "initialize":
+        result = {"protocolVersion": "2024-11-05"}
+    else:
+        time.sleep(0.06)
+        page += 1
+        result = {"tools": [], "nextCursor": str(page)}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": result}), flush=True)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--timeout", "0.2", "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=1.5,
+    )
+
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "timed out" in payload["error"]
