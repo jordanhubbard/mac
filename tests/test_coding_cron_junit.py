@@ -71,3 +71,27 @@ def test_cli_reads_without_writing(tmp_path):
     )
     assert result.returncode == 2
     assert '"usable": false' in result.stdout
+
+
+@pytest.mark.parametrize(
+    "summary",
+    ['tests="2"', 'failures="1"', 'errors="1"', 'skipped="1"'],
+)
+def test_contradictory_aggregate_counts_are_rejected(tmp_path, summary):
+    path = report(
+        tmp_path,
+        f"<testsuites {summary}><testsuite><testcase/></testsuite></testsuites>",
+    )
+    with pytest.raises(ValueError, match="inconsistent_suite_counts"):
+        junit.counts_from_junit(path)
+
+
+def test_nested_aggregate_counts_match_all_descendants(tmp_path):
+    path = report(
+        tmp_path,
+        '<testsuites tests="2" failures="1" errors="0" skipped="0">'
+        '<testsuites tests="1"><testsuite tests="1"><testcase/></testsuite></testsuites>'
+        '<testsuite tests="1" failures="1"><testcase><failure/></testcase></testsuite>'
+        "</testsuites>",
+    )
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 0}

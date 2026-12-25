@@ -41,7 +41,10 @@ def counts_from_junit(path):
     nested_errors = sum(1 for case in cases for child in case if child.tag == "error")
     if sum(1 for _ in root.iter("error")) != nested_errors:
         raise ValueError("suite_collection_error")
-    for suite in root.iter("testsuite"):
+    # Aggregate testsuites counters are evidence too, not decorative metadata.
+    for suite in root.iter():
+        if suite.tag not in {"testsuite", "testsuites"}:
+            continue
         suite_cases = list(suite.iter("testcase"))
         actual = {
             "tests": len(suite_cases),
