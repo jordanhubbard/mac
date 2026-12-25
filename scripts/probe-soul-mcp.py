@@ -58,6 +58,17 @@ def request(
                 and "error" not in reply
             ):
                 continue
+            if (
+                reply.get("method") == "ping"
+                and type(reply.get("id")) in (int, str)
+                and "result" not in reply
+                and "error" not in reply
+            ):
+                process.stdin.write(
+                    json.dumps({"jsonrpc": "2.0", "id": reply["id"], "result": {}}) + "\n"
+                )
+                process.stdin.flush()
+                continue
             reply_id = reply.get("id")
             if type(reply_id) is not type(request_id) or reply_id != request_id:
                 raise RuntimeError(

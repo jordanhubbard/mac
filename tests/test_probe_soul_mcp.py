@@ -507,3 +507,34 @@ def test_probe_finds_summary_on_later_tool_page(tmp_path: Path) -> None:
 
     assert completed.returncode == 0, completed.stdout + completed.stderr
     assert json.loads(completed.stdout)["summary"] == {"nodes": 3}
+
+
+def test_probe_answers_server_ping_while_waiting_for_reply(tmp_path: Path) -> None:
+    server = tmp_path / "pinging_server.py"
+    server.write_text("""import json, sys
+for line in sys.stdin:
+    request = json.loads(line)
+    method = request["method"]
+    if method == "notifications/initialized":
+        continue
+    if method == "initialize":
+        result = {"protocolVersion": "2024-11-05"}
+    elif method == "tools/list":
+        print(json.dumps({"jsonrpc": "2.0", "id": "server-ping", "method": "ping"}), flush=True)
+        pong = json.loads(sys.stdin.readline())
+        if pong != {"jsonrpc": "2.0", "id": "server-ping", "result": {}}:
+            sys.exit(2)
+        result = {"tools": [{"name": "soul_summary"}]}
+    else:
+        result = {"content": [{"type": "text", "text": json.dumps({"nodes": 3})}]}
+    print(json.dumps({"jsonrpc": "2.0", "id": request["id"], "result": result}), flush=True)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=3,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert json.loads(completed.stdout)["summary"] == {"nodes": 3}
