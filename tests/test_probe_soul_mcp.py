@@ -724,3 +724,27 @@ def test_probe_closes_stdout_when_stdin_close_fails(tmp_path: Path, monkeypatch)
             except BrokenPipeError:
                 pass
             child.stdout.close()
+
+
+def test_probe_notification_stream_cannot_extend_request_deadline(tmp_path: Path) -> None:
+    server = tmp_path / "notifying_forever.py"
+    server.write_text(
+        "import json, sys, time\n"
+        "sys.stdin.readline()\n"
+        "for _ in range(100):\n"
+        '    print(json.dumps({"jsonrpc": "2.0", "method": "notifications/message", "params": {"level": "info", "data": "still starting"}}), flush=True)\n'
+        "    time.sleep(0.01)\n"
+        "time.sleep(2)\n"
+    )
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--timeout", "0.1", "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=0.8,
+    )
+
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "initialize timed out" in payload["error"]
