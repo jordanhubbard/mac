@@ -665,3 +665,28 @@ def test_probe_reaps_server_that_ignores_termination(tmp_path: Path, monkeypatch
             child.wait(timeout=3)
             child.stdin.close()
             child.stdout.close()
+
+
+def test_probe_closes_transport_pipes_after_failure(tmp_path: Path, monkeypatch) -> None:
+    module = _load_module()
+    server = tmp_path / "closed_server.py"
+    server.write_text("pass\n")
+    children = []
+    real_popen = subprocess.Popen
+
+    def capture_child(*args, **kwargs):
+        child = real_popen(*args, **kwargs)
+        children.append(child)
+        return child
+
+    monkeypatch.setattr(module, "process_running", lambda: False)
+    monkeypatch.setattr(module.subprocess, "Popen", capture_child)
+    try:
+        with pytest.raises(RuntimeError, match="transport closed"):
+            module.probe([sys.executable, "-u", str(server)], timeout=0.5)
+        assert children[0].stdin.closed, "MCP stdin pipe leaked after probe failure"
+        assert children[0].stdout.closed, "MCP stdout pipe leaked after probe failure"
+    finally:
+        for child in children:
+            child.stdin.close()
+            child.stdout.close()

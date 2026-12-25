@@ -189,12 +189,16 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
             "tools": "ok",
         }
     finally:
-        process.terminate()
         try:
-            process.wait(timeout=2)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=2)
+            process.terminate()
+            try:
+                process.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=2)
+        finally:
+            process.stdin.close()
+            process.stdout.close()
 
 
 def main() -> int:
