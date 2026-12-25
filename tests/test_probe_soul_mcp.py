@@ -571,3 +571,39 @@ for line in sys.stdin:
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "unsupported protocolVersion" in payload["error"]
+
+
+@pytest.mark.parametrize("brainstem", [True, False])
+def test_probe_accepts_real_soul_server_summary(tmp_path: Path, brainstem: bool) -> None:
+    soul_file = tmp_path / "probe-fixture.json"
+    server = tmp_path / "real_server.py"
+    server.write_text(
+        "import sys\n"
+        + ("" if brainstem else 'sys.modules["mac.soul_brainstem"] = None\n')
+        + "from mac.soul_mcp import main\nmain()\n"
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPT),
+            "--",
+            sys.executable,
+            "-u",
+            str(server),
+            "--soul-file",
+            str(soul_file),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] in {"healthy_active", "healthy_lazy"}
+    summary = payload["summary"]
+    if isinstance(summary, dict):
+        summary = summary["result"]
+    assert "SoulGraph" in summary
+    assert "0 nodes" in summary
+    assert not soul_file.exists()

@@ -179,8 +179,10 @@ def probe(command: list[str], *, timeout: float = 5.0) -> dict:
                 timeout=timeout,
             )
         )
-        if not isinstance(summary, dict):
-            raise RuntimeError("soul_summary returned a non-object payload")
+        # The base tool returns a JSON-encoded report string; the optional
+        # brainstem wraps that report in an object. Both are valid replies.
+        if not isinstance(summary, (dict, str)) or not summary:
+            raise RuntimeError("soul_summary returned an invalid payload")
         return {
             "initialize": "ok",
             "process_running": running,
