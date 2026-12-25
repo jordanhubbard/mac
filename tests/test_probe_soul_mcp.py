@@ -863,3 +863,28 @@ for line in sys.stdin:
     payload = json.loads(completed.stdout)
     assert payload["status"] == "broken"
     assert "response must not contain a method" in payload["error"]
+
+
+def test_probe_ping_stream_cannot_extend_request_deadline(tmp_path: Path) -> None:
+    server = tmp_path / "pinging_until_timeout.py"
+    server.write_text("""import json, sys, time
+sys.stdin.readline()
+for number in range(100):
+    print(json.dumps({"jsonrpc": "2.0", "id": f"ping-{number}", "method": "ping"}), flush=True)
+    pong = json.loads(sys.stdin.readline())
+    assert pong == {"jsonrpc": "2.0", "id": f"ping-{number}", "result": {}}
+    time.sleep(0.01)
+time.sleep(2)
+""")
+    completed = subprocess.run(
+        [sys.executable, str(SCRIPT), "--timeout", "0.1", "--", sys.executable, "-u", str(server)],
+        capture_output=True,
+        text=True,
+        timeout=0.8,
+    )
+
+    assert completed.returncode == 1, completed.stdout + completed.stderr
+    assert "Traceback" not in completed.stderr
+    payload = json.loads(completed.stdout)
+    assert payload["status"] == "broken"
+    assert "initialize timed out" in payload["error"]
