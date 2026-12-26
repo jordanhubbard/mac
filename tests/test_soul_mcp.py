@@ -1656,7 +1656,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
 
 
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
-def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_percent):
+@pytest.mark.parametrize("string_ids", [False, True], ids=["integer-ids", "string-ids"])
+def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_percent, string_ids):
     """A persistent MCP client must receive each reply without closing stdin."""
     import os
     from pathlib import Path
@@ -1696,6 +1697,8 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
     reader.start()
 
     def exchange(request, *, wire=None):
+        if string_ids and request["id"] is not None:
+            request = {**request, "id": "request-" + str(request["id"])}
         assert process.poll() is None
         assert not process.stdin.closed
         process.stdin.write(wire if wire is not None else json.dumps(request) + "\n")
