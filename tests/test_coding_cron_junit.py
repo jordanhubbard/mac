@@ -359,3 +359,52 @@ def test_real_report_to_checkpoint_reuse(tmp_path, body, expected_counts, reuse)
     assert result["dispatch_holds_unchanged"] is True
     assert result["reason"] == ("exact_context" if reuse else "failed_or_empty_verification")
     assert before == {p: p.read_bytes() for p in before}
+
+
+def test_real_pytest_failfast_counts_only_executed_cases(tmp_path):
+    suite = tmp_path / "test_failfast.py"
+    suite.write_text(
+        "import pytest\n"
+        "def test_first_pass():\n    pass\n"
+        "def test_second_fail():\n    assert False\n"
+        "def test_unexecuted_pass():\n    pass\n"
+        "@pytest.mark.skip(reason='unexecuted skip')\n"
+        "def test_unexecuted_skip():\n    pass\n"
+    )
+    path = tmp_path / "failfast.xml"
+    tested = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            "--maxfail=1",
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert tested.returncode == 1, tested.stdout + tested.stderr
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 0}
+    cases = list(ET.parse(path).getroot().iter("testcase"))
+    assert [case.attrib["name"] for case in cases] == [
+        "test_first_pass",
+        "test_second_fail",
+    ]
+    before = path.read_bytes()
+    parsed = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert parsed.returncode == 0, parsed.stdout + parsed.stderr
+    assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 1, "skipped": 0}}
+    assert path.read_bytes() == before
