@@ -1043,6 +1043,15 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
                 continue
+            if not isinstance(req, dict):
+                send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32600, "message": "Invalid Request"},
+                    }
+                )
+                continue
             rid = req.get("id")
             method = req.get("method", "")
             params = req.get("params") or {}
