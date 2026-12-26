@@ -1718,6 +1718,7 @@ def test_search_replies_before_stdin_eof_over_live_pipes(
             reply = json.loads(replies.get(timeout=5))
         except Empty:
             pytest.fail("MCP did not reply while stdin remained open")
+        assert reply["jsonrpc"] == "2.0"
         assert reply["id"] == request["id"]
         assert process.poll() is None
         assert not process.stdin.closed
