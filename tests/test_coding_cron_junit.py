@@ -129,3 +129,28 @@ def test_misplaced_testcases_are_unusable_evidence(tmp_path, xml):
     assert result.returncode == 2, result.stdout + result.stderr
     assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [
+        "<testsuite><system-out><testsuite><testcase/></testsuite></system-out></testsuite>",
+        "<testsuite><testcase><testsuite><testcase/></testsuite></testcase></testsuite>",
+        "<testsuites><properties><testsuites><testsuite><testcase/></testsuite>"
+        "</testsuites></properties></testsuites>",
+    ],
+)
+def test_misplaced_suites_are_unusable_evidence(tmp_path, xml):
+    path = report(tmp_path, xml)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="invalid_suite_parent"):
+        junit.counts_from_junit(path)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
+    assert path.read_bytes() == before
