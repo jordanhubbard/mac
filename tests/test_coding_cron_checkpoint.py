@@ -261,6 +261,17 @@ class CheckpointTests(unittest.TestCase):
                 "-m",
                 "initial",
             )
+            not_repository = root / "not-repository"
+            not_repository.mkdir()
+            unborn = root / "unborn"
+            unborn.mkdir()
+            subprocess.run(
+                ["git", "-C", str(unborn), "init", "--quiet"],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
             head = git("rev-parse", "HEAD")
             self.request["context"]["head"] = head
             self.checkpoint["verification"]["context"]["head"] = head
@@ -280,6 +291,8 @@ class CheckpointTests(unittest.TestCase):
                 "staged_new",
                 "head",
                 "missing",
+                "not_repository",
+                "unborn",
             ):
                 with self.subTest(state=state):
                     git("reset", "--quiet", "HEAD")
@@ -318,7 +331,13 @@ class CheckpointTests(unittest.TestCase):
                             "--checkpoint",
                             str(checkpoint),
                             "--repository",
-                            str(root / "missing" if state == "missing" else repository),
+                            str(
+                                {
+                                    "missing": root / "missing",
+                                    "not_repository": not_repository,
+                                    "unborn": unborn,
+                                }.get(state, repository)
+                            ),
                         ],
                         capture_output=True,
                         text=True,
