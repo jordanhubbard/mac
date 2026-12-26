@@ -230,6 +230,105 @@ class CheckpointTests(unittest.TestCase):
                 self.assertFalse(result["reuse_verification"])
                 self.assertEqual(result["reason"], "live_worktree_mismatch_or_unavailable")
 
+    def test_cli_repository_guard_preserves_hold_suppression(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            repository = root / "repository"
+            repository.mkdir()
+
+            def git(*args):
+                return subprocess.run(
+                    ["git", "-C", str(repository), *args],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                ).stdout.strip()
+
+            git("init", "--quiet")
+            tracked = repository / "tracked.txt"
+            tracked.write_text("initial\n")
+            git("add", "tracked.txt")
+            git(
+                "-c",
+                "user.name=Test",
+                "-c",
+                "user.email=test@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "--quiet",
+                "-m",
+                "initial",
+            )
+            head = git("rev-parse", "HEAD")
+            self.request["context"]["head"] = head
+            self.checkpoint["verification"]["context"]["head"] = head
+            escalation = {"peer": "agent_rocky", "blocker": "held", "question": "scope?"}
+            self.request["escalation"] = escalation
+            self.checkpoint["escalations"] = [
+                {"request": escalation, "context": self.context, "sent": True}
+            ]
+            request = root / "request.json"
+            checkpoint = root / "checkpoint.json"
+            checkpoint.write_text(json.dumps(self.checkpoint))
+            for state in ("clean", "tracked", "untracked", "head", "missing"):
+                with self.subTest(state=state):
+                    tracked.write_text("changed\n" if state == "tracked" else "initial\n")
+                    extra = repository / "extra.txt"
+                    extra.unlink(missing_ok=True)
+                    if state == "untracked":
+                        extra.write_text("untracked\n")
+                    self.request["context"]["head"] = "b" * 40 if state == "head" else head
+                    # Keep stored and requested evidence mutually consistent: only live
+                    # Git state, not stale checkpoint comparison, should reject reuse.
+                    self.checkpoint["verification"]["context"]["head"] = self.request["context"][
+                        "head"
+                    ]
+                    self.checkpoint["escalations"][0]["context"] = copy.deepcopy(
+                        self.request["context"]
+                    )
+                    request.write_text(json.dumps(self.request))
+                    checkpoint.write_text(json.dumps(self.checkpoint))
+                    before = {
+                        p: p.read_bytes()
+                        for p in (request, checkpoint, tracked, repository / ".git/index")
+                    }
+                    result = subprocess.run(
+                        [
+                            sys.executable,
+                            str(SCRIPT),
+                            "--request",
+                            str(request),
+                            "--checkpoint",
+                            str(checkpoint),
+                            "--repository",
+                            str(root / "missing" if state == "missing" else repository),
+                        ],
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                    )
+                    self.assertEqual(
+                        result.returncode,
+                        0 if state == "clean" else 10,
+                        result.stdout + result.stderr,
+                    )
+                    output = json.loads(result.stdout)
+                    self.assertEqual(output["reuse_verification"], state == "clean")
+                    self.assertEqual(
+                        output["reason"],
+                        "exact_context"
+                        if state == "clean"
+                        else "live_worktree_mismatch_or_unavailable",
+                    )
+                    self.assertEqual(output["escalation"], "suppress_unchanged")
+                    self.assertEqual(output["prior_escalations"], [escalation])
+                    self.assertTrue(output["merge_gate_required"])
+                    self.assertTrue(output["dispatch_holds_unchanged"])
+                    self.assertEqual(result.stderr, "")
+                    self.assertEqual(before, {p: p.read_bytes() for p in before})
+
     def test_cli_read_only_and_missing_corrupt_or_oversized_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
