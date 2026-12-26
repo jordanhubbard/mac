@@ -163,6 +163,39 @@ class CheckpointTests(unittest.TestCase):
             json.loads(planner.render({"oversized": "x" * 7000}))["reuse_verification"]
         )
 
+    def test_cli_output_bound_rejection_returns_nonzero(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            request = root / "request.json"
+            checkpoint = root / "checkpoint.json"
+            request.write_text(json.dumps(self.request))
+            # JSON escaping expands valid artifact text beyond the output budget.
+            self.checkpoint["verification"]["artifact"] = chr(1) * 1000
+            checkpoint.write_text(json.dumps(self.checkpoint))
+            before = {p: p.read_bytes() for p in (request, checkpoint)}
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(SCRIPT),
+                    "--request",
+                    str(request),
+                    "--checkpoint",
+                    str(checkpoint),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            output = json.loads(result.stdout)
+            self.assertEqual(output["reason"], "output_too_large")
+            self.assertFalse(output["reuse_verification"])
+            self.assertTrue(output["merge_gate_required"])
+            self.assertTrue(output["dispatch_holds_unchanged"])
+            self.assertLessEqual(len(result.stdout.strip()), planner.MAX_OUTPUT)
+            self.assertEqual(result.stderr, "")
+            self.assertEqual(before, {p: p.read_bytes() for p in before})
+            self.assertEqual(result.returncode, 10, result.stdout)
+
     def test_cli_read_only_and_missing_corrupt_or_oversized_checkpoint(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

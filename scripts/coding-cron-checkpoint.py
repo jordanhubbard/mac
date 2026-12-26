@@ -182,8 +182,9 @@ def main():
             "merge_gate_required": True,
             "dispatch_holds_unchanged": True,
         }
-    print(render(result))
-    return 0 if result["reason"] == "exact_context" else 10
+    output = render(result)
+    print(output)
+    return 0 if json.loads(output)["reason"] == "exact_context" else 10
 
 
 if __name__ == "__main__":
