@@ -23,7 +23,10 @@ def counts_from_junit(path):
     # ElementTree expands internal entities. JUnit needs neither DTD nor entities.
     if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper() or b"\x00" in raw:
         raise ValueError("unsupported_xml_declaration_or_encoding")
-    root = ET.fromstring(raw)
+    try:
+        root = ET.fromstring(raw)
+    except LookupError as exc:
+        raise ValueError("unsupported_xml_encoding") from exc
     if root.tag not in {"testsuite", "testsuites"}:
         raise ValueError("invalid_junit_root")
     # This parser supports unnamespaced JUnit only; never silently ignore outcomes.

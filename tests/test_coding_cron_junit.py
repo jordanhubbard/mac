@@ -174,3 +174,23 @@ def test_namespaced_outcomes_are_unusable_evidence(tmp_path, outcome):
     assert result.returncode == 2, result.stdout + result.stderr
     assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
     assert path.read_bytes() == before
+
+
+def test_unknown_xml_encoding_is_unusable_evidence(tmp_path):
+    path = report(
+        tmp_path,
+        '<?xml version="1.0" encoding="not-a-codec"?><testsuite><testcase/></testsuite>',
+    )
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="unsupported_xml_encoding"):
+        junit.counts_from_junit(path)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
+    assert result.stderr == ""
+    assert path.read_bytes() == before
