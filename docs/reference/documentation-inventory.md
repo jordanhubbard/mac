@@ -210,7 +210,6 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`investigations/world4d-owned-child-guardian.md`](../investigations/world4d-owned-child-guardian.md) | World4D Linux owned-child guardian |
 | supplemental reference | [`macos-shared-services.md`](../macos-shared-services.md) | macOS shared services |
 | supplemental reference | [`memory-fisheye-convention.md`](../memory-fisheye-convention.md) | Memory fisheye convention |
-| supplemental reference | [`natasha-coding-cron.md`](../natasha-coding-cron.md) | Default-profile Natasha coding cron |
 | supplemental reference | [`notifier-configuration-guide.md`](../notifier-configuration-guide.md) | Notifier Configuration Guide |
 | supplemental reference | [`oneshot-isolation-gate-verification.md`](../oneshot-isolation-gate-verification.md) | Oneshot isolation — contract gate verification |
 | supplemental reference | [`openshell-nemo-relay-e2e.md`](../openshell-nemo-relay-e2e.md) | OpenShell + NeMo Relay: container-contract verification |
@@ -253,5 +252,6 @@ marked `historical archive` and must not be read as current behaviour.
 | supplemental reference | [`task-throughput-observability.md`](../task-throughput-observability.md) | Task throughput observability |
 | supplemental reference | [`testing-strategy.md`](../testing-strategy.md) | Test portfolio strategy |
 | supplemental reference | [`worker-admission.md`](../worker-admission.md) | Heavy worker admission |
+| supplemental reference | [`worker-coding-cron.md`](../worker-coding-cron.md) | Default-profile Worker coding cron |
 | supplemental reference | [`world4d-coordinate-protocol.md`](../world4d-coordinate-protocol.md) | World4D Coordinate Protocol |
 | supplemental reference | [`world4d.md`](../world4d.md) | World4D — Shared 4D World Engine |
