@@ -26,6 +26,9 @@ def counts_from_junit(path):
     root = ET.fromstring(raw)
     if root.tag not in {"testsuite", "testsuites"}:
         raise ValueError("invalid_junit_root")
+    # This parser supports unnamespaced JUnit only; never silently ignore outcomes.
+    if any(element.tag.startswith("{") for element in root.iter()):
+        raise ValueError("unsupported_junit_namespace")
     counts = {"passed": 0, "failed": 0, "skipped": 0}
     cases = list(root.iter("testcase"))
     if not cases:

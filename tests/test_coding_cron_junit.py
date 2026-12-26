@@ -154,3 +154,23 @@ def test_misplaced_suites_are_unusable_evidence(tmp_path, xml):
     assert result.returncode == 2, result.stdout + result.stderr
     assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("outcome", ["failure", "error", "skipped"])
+def test_namespaced_outcomes_are_unusable_evidence(tmp_path, outcome):
+    path = report(
+        tmp_path,
+        f'<testsuite xmlns:j="urn:junit"><testcase><j:{outcome}/></testcase></testsuite>',
+    )
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="unsupported_junit_namespace"):
+        junit.counts_from_junit(path)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
+    assert path.read_bytes() == before
