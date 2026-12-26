@@ -1717,10 +1717,21 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
         assert len(specs) == 1
         assert specs[0]["inputSchema"]["required"] == ["query"]
         assert specs[0]["inputSchema"]["properties"]["limit"]["default"] == 10
-        result = exchange(
+        failed = exchange(
             {
                 "jsonrpc": "2.0",
                 "id": 3,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "missing"}},
+            }
+        )
+        assert failed == SoulTools(_graph()).dispatch("soul_splay", {"node_id": "missing"})
+        assert failed["isError"] is True
+        assert all(node.access_count == 0 for node in SoulGraph.load(path).nodes.values())
+        result = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": 4,
                 "method": "tools/call",
                 "params": {
                     "name": "soul_search",
