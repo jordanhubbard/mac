@@ -1714,6 +1714,13 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
     try:
         initialized = exchange({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
         assert initialized["serverInfo"]["name"] == "mac-soul"
+        # MCP clients complete initialization with a notification, not a request.
+        # The following correlated reply must not be displaced by an unsolicited
+        # notification response while this persistent input stream stays open.
+        process.stdin.write(
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+        )
+        process.stdin.flush()
         listed = exchange({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         specs = [tool for tool in listed["tools"] if tool["name"] == "soul_search"]
         assert len(specs) == 1
