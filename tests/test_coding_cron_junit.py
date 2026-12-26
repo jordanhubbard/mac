@@ -549,3 +549,46 @@ def test_real_xdist_junit_counts_each_worker_outcome_once(tmp_path):
     assert parsed.returncode == 0, parsed.stdout + parsed.stderr
     assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 2, "skipped": 1}}
     assert path.read_bytes() == raw
+
+
+def test_real_pytest_deselected_cases_are_not_checkpoint_evidence(tmp_path):
+    suite = tmp_path / "test_selection.py"
+    suite.write_text(
+        "def test_selected():\n    pass\ndef test_deselected_failure():\n    assert False\n"
+    )
+    path = tmp_path / "selected.xml"
+    tested = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            "-k",
+            "test_selected",
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert tested.returncode == 0, tested.stdout + tested.stderr
+    assert "1 deselected" in tested.stdout
+    raw = path.read_bytes()
+    cases = list(ET.fromstring(raw).iter("testcase"))
+    assert [case.attrib["name"] for case in cases] == ["test_selected"]
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 0, "skipped": 0}
+    parsed = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert parsed.returncode == 0, parsed.stdout + parsed.stderr
+    assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 0, "skipped": 0}}
+    assert path.read_bytes() == raw
