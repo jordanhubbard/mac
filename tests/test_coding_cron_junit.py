@@ -449,3 +449,49 @@ def test_real_pytest_junit_families_ignore_markup_in_captured_output(tmp_path, f
     assert b"&lt;testcase/&gt;" in raw
     assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 0}
     assert path.read_bytes() == raw
+
+
+def test_real_unittest_outcomes_via_pytest_junit(tmp_path):
+    suite = tmp_path / "test_unittest_outcomes.py"
+    suite.write_text(
+        "import unittest\n"
+        "class Outcomes(unittest.TestCase):\n"
+        "    def test_pass(self):\n        pass\n"
+        "    @unittest.expectedFailure\n"
+        "    def test_expected_failure(self):\n        self.fail('expected')\n"
+        "    @unittest.expectedFailure\n"
+        "    def test_unexpected_success(self):\n        pass\n"
+        "    @unittest.skip('fixture skip')\n"
+        "    def test_skip(self):\n        pass\n"
+    )
+    path = tmp_path / "unittest.xml"
+    tested = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert tested.returncode == 1, tested.stdout + tested.stderr
+    before = path.read_bytes()
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 2}
+    parsed = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert parsed.returncode == 0, parsed.stdout + parsed.stderr
+    assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 1, "skipped": 2}}
+    assert path.read_bytes() == before
