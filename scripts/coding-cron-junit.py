@@ -23,13 +23,26 @@ def counts_from_junit(path):
     # ElementTree expands internal entities. JUnit needs neither DTD nor entities.
     if b"<!DOCTYPE" in raw.upper() or b"<!ENTITY" in raw.upper() or b"\x00" in raw:
         raise ValueError("unsupported_xml_declaration_or_encoding")
-    root = ET.fromstring(raw)
+    try:
+        root = ET.fromstring(raw)
+    except LookupError as exc:
+        raise ValueError("unsupported_xml_encoding") from exc
     if root.tag not in {"testsuite", "testsuites"}:
         raise ValueError("invalid_junit_root")
+    # This parser supports unnamespaced JUnit only; never silently ignore outcomes.
+    if any(element.tag.startswith("{") for element in root.iter()):
+        raise ValueError("unsupported_junit_namespace")
     counts = {"passed": 0, "failed": 0, "skipped": 0}
     cases = list(root.iter("testcase"))
     if not cases:
         raise ValueError("empty_or_collection_error_report")
+    for parent in root.iter():
+        if parent.tag not in {"testsuite", "testsuites"} and any(
+            child.tag in {"testsuite", "testsuites"} for child in parent
+        ):
+            raise ValueError("invalid_suite_parent")
+        if parent.tag != "testsuite" and any(child.tag == "testcase" for child in parent):
+            raise ValueError("invalid_testcase_parent")
     for case in cases:
         outcomes = [child.tag for child in case if child.tag in {"failure", "error", "skipped"}]
         if len(outcomes) > 1:
