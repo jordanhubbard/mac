@@ -408,3 +408,44 @@ def test_real_pytest_failfast_counts_only_executed_cases(tmp_path):
     assert parsed.returncode == 0, parsed.stdout + parsed.stderr
     assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 1, "skipped": 0}}
     assert path.read_bytes() == before
+
+
+@pytest.mark.parametrize("family", ["xunit1", "xunit2"])
+def test_real_pytest_junit_families_ignore_markup_in_captured_output(tmp_path, family):
+    suite = tmp_path / "test_markup.py"
+    suite.write_text(
+        "def test_pass():\n"
+        '    print("<failure/><error/><skipped/>")\n'
+        "def test_fail():\n"
+        '    assert False, "<testcase/> is literal text"\n'
+    )
+    path = tmp_path / "markup.xml"
+    tested = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "-o",
+            f"junit_family={family}",
+            "-o",
+            "junit_logging=all",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert tested.returncode == 1, tested.stdout + tested.stderr
+    raw = path.read_bytes()
+    # Both producers escape XML-looking diagnostics. Count structure, not text.
+    assert b"&lt;failure/&gt;&lt;error/&gt;&lt;skipped/&gt;" in raw
+    assert b"&lt;testcase/&gt;" in raw
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 1, "skipped": 0}
+    assert path.read_bytes() == raw
