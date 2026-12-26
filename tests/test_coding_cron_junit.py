@@ -495,3 +495,57 @@ def test_real_unittest_outcomes_via_pytest_junit(tmp_path):
     assert parsed.returncode == 0, parsed.stdout + parsed.stderr
     assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 1, "skipped": 2}}
     assert path.read_bytes() == before
+
+
+def test_real_xdist_junit_counts_each_worker_outcome_once(tmp_path):
+    suite = tmp_path / "test_worker_outcomes.py"
+    suite.write_text(
+        "import pytest\n"
+        "def test_pass():\n    pass\n"
+        "def test_fail():\n    assert False\n"
+        "@pytest.mark.skip(reason='worker skip')\n"
+        "def test_skip():\n    pass\n"
+        "@pytest.fixture\ndef broken():\n    raise RuntimeError('worker setup error')\n"
+        "def test_error(broken):\n    pass\n"
+    )
+    path = tmp_path / "workers.xml"
+    tested = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            str(suite),
+            "-q",
+            "-o",
+            "addopts=",
+            "-n",
+            "2",
+            "--confcutdir",
+            str(tmp_path),
+            f"--junitxml={path}",
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+    assert tested.returncode == 1, tested.stdout + tested.stderr
+    assert "[gw0]" in tested.stdout and "[gw1]" in tested.stdout, tested.stdout
+    raw = path.read_bytes()
+    cases = list(ET.fromstring(raw).iter("testcase"))
+    assert sorted(case.attrib["name"] for case in cases) == [
+        "test_error",
+        "test_fail",
+        "test_pass",
+        "test_skip",
+    ]
+    assert junit.counts_from_junit(path) == {"passed": 1, "failed": 2, "skipped": 1}
+    parsed = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert parsed.returncode == 0, parsed.stdout + parsed.stderr
+    assert json.loads(parsed.stdout) == {"counts": {"passed": 1, "failed": 2, "skipped": 1}}
+    assert path.read_bytes() == raw
