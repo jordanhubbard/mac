@@ -1726,6 +1726,9 @@ def test_search_replies_before_stdin_eof_over_live_pipes(
         return reply["result"]
 
     try:
+        # Blank and whitespace-only CRLF lines must not displace the next reply.
+        process.stdin.write("\n \t\r\n")
+        process.stdin.flush()
         initialized = exchange({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
         assert initialized["serverInfo"]["name"] == "mac-soul"
         # MCP clients complete initialization with a notification, not a request.
