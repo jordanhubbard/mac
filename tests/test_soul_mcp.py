@@ -1732,6 +1732,9 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
         assert len(specs) == 1
         assert specs[0]["inputSchema"]["required"] == ["query"]
         assert specs[0]["inputSchema"]["properties"]["limit"]["default"] == 10
+        unknown = exchange({"jsonrpc": "2.0", "id": 7, "method": "unknown/method", "params": {}})
+        assert unknown == {"code": -32601, "message": "Method not found: unknown/method"}
+        assert all(node.access_count == 0 for node in SoulGraph.load(path).nodes.values())
         malformed = exchange({"id": None}, wire="{invalid-json\n")
         assert malformed == {"code": -32700, "message": "parse error"}
         assert all(node.access_count == 0 for node in SoulGraph.load(path).nodes.values())
