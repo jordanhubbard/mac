@@ -1750,6 +1750,48 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
             "i2": 0,
             "l1": 1,
         }
+        empty = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": 5,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {"query": "no_match_live_pipe_58c7", "limit": 1},
+                },
+            }
+        )
+        empty_payload = _payload(empty)
+        if isinstance(empty_payload, dict):
+            empty_payload = empty_payload["result"]
+        assert empty_payload == []
+        assert {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()} == {
+            "a1": 0,
+            "i1": 0,
+            "i2": 0,
+            "l1": 1,
+        }
+        repeated = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": 6,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {"query": "urllib", "limit": 1},
+                },
+            }
+        )
+        repeated_payload = _payload(repeated)
+        if isinstance(repeated_payload, dict):
+            repeated_payload = repeated_payload["result"]
+        assert [hit["id"] for hit in repeated_payload] == ["l1"]
+        assert {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()} == {
+            "a1": 0,
+            "i1": 0,
+            "i2": 0,
+            "l1": 2,
+        }
         process.stdin.close()
         assert process.wait(timeout=5) == 0
         assert process.stderr.read() == ""
