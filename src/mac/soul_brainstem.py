@@ -778,6 +778,11 @@ def _hints_for_prime(args: Dict, graph: Any) -> List[str]:
         hints.append(
             "⚠ No identity prime is configured for this agent graph; identity links cannot be measured."
         )
+    elif prime_id not in graph.nodes:
+        hints.append(
+            f"⚠ Identity prime [{prime_id}] is missing from this graph; "
+            "verify the configured anchor and graph backend before adding crosslinks."
+        )
     elif prime_links < IDENTITY_PRIME_MIN_LINKS:
         hints.append(
             f"⚠ Identity prime [{prime_id}] has {prime_links} links "

@@ -211,6 +211,20 @@ def test_identity_link_hint_uses_resolved_agent_prime():
     assert "bw_identity_prime" not in joined
 
 
+def test_prime_reports_missing_configured_anchor_without_crosslink_advice():
+    g = SoulGraph(name="bullwinkle")
+    g._agent = "bullwinkle"
+    g.add("Existing knowledge.", node_id="knowledge")
+
+    joined = " ".join(_hints_for_prime({}, g))
+
+    assert f"Identity prime [{IDENTITY_PRIME_ID}] is missing" in joined
+    assert "verify the configured anchor and graph backend" in joined
+    assert "Add crosslinks" not in joined
+    assert "sticky note is thin" not in joined
+    assert "Identity mesh:" not in joined
+
+
 class TestIdentityPrimeLinks:
     def test_absent_node_returns_zero(self):
         g = _graph()
