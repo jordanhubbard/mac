@@ -1695,10 +1695,10 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
     reader = threading.Thread(target=read_replies, daemon=True)
     reader.start()
 
-    def exchange(request):
+    def exchange(request, *, wire=None):
         assert process.poll() is None
         assert not process.stdin.closed
-        process.stdin.write(json.dumps(request) + "\n")
+        process.stdin.write(wire if wire is not None else json.dumps(request) + "\n")
         process.stdin.flush()
         try:
             reply = json.loads(replies.get(timeout=5))
@@ -1707,6 +1707,8 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
         assert reply["id"] == request["id"]
         assert process.poll() is None
         assert not process.stdin.closed
+        if "error" in reply:
+            return reply["error"]
         return reply["result"]
 
     try:
@@ -1717,6 +1719,9 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
         assert len(specs) == 1
         assert specs[0]["inputSchema"]["required"] == ["query"]
         assert specs[0]["inputSchema"]["properties"]["limit"]["default"] == 10
+        malformed = exchange({"id": None}, wire="{invalid-json\n")
+        assert malformed == {"code": -32700, "message": "parse error"}
+        assert all(node.access_count == 0 for node in SoulGraph.load(path).nodes.values())
         failed = exchange(
             {
                 "jsonrpc": "2.0",
