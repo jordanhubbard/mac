@@ -1655,9 +1655,12 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
 
 
+@pytest.mark.parametrize("unbuffered", [False, True], ids=["buffered", "unbuffered"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 @pytest.mark.parametrize("id_style", ["integer", "string", "zero-based"])
-def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_percent, id_style):
+def test_search_replies_before_stdin_eof_over_live_pipes(
+    tmp_path, holdout_percent, id_style, unbuffered
+):
     """A persistent MCP client must receive each reply without closing stdin."""
     import os
     from pathlib import Path
@@ -1679,8 +1682,13 @@ def test_search_replies_before_stdin_eof_over_live_pipes(tmp_path, holdout_perce
         PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
         MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
     )
+    # Default Python pipe buffering must work too: each response explicitly flushes.
+    command = [sys.executable]
+    if unbuffered:
+        command.append("-u")
+    command.extend(["-m", "mac.soul_mcp", "--soul-file", str(path)])
     process = subprocess.Popen(
-        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        command,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
