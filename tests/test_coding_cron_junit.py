@@ -1,6 +1,7 @@
 """Actual JUnit accounting for advisory cron checkpoints."""
 
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -104,3 +105,27 @@ def test_orphan_outcomes_cannot_become_passing_evidence(tmp_path, outcome, wrapp
     path = report(tmp_path, f"<testsuite><testcase/>{orphan}</testsuite>")
     with pytest.raises(ValueError, match="orphan_testcase_outcome"):
         junit.counts_from_junit(path)
+
+
+@pytest.mark.parametrize(
+    "xml",
+    [
+        "<testsuites><testcase/></testsuites>",
+        "<testsuite><system-out><testcase/></system-out></testsuite>",
+        "<testsuite><testcase><testcase/></testcase></testsuite>",
+    ],
+)
+def test_misplaced_testcases_are_unusable_evidence(tmp_path, xml):
+    path = report(tmp_path, xml)
+    before = path.read_bytes()
+    with pytest.raises(ValueError, match="invalid_testcase_parent"):
+        junit.counts_from_junit(path)
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), str(path)],
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 2, result.stdout + result.stderr
+    assert json.loads(result.stdout) == {"error": "ValueError", "usable": False}
+    assert path.read_bytes() == before

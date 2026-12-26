@@ -30,6 +30,9 @@ def counts_from_junit(path):
     cases = list(root.iter("testcase"))
     if not cases:
         raise ValueError("empty_or_collection_error_report")
+    for parent in root.iter():
+        if parent.tag != "testsuite" and any(child.tag == "testcase" for child in parent):
+            raise ValueError("invalid_testcase_parent")
     for case in cases:
         outcomes = [child.tag for child in case if child.tag in {"failure", "error", "skipped"}]
         if len(outcomes) > 1:
