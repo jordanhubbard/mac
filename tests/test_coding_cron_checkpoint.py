@@ -272,13 +272,28 @@ class CheckpointTests(unittest.TestCase):
             request = root / "request.json"
             checkpoint = root / "checkpoint.json"
             checkpoint.write_text(json.dumps(self.checkpoint))
-            for state in ("clean", "tracked", "untracked", "head", "missing"):
+            for state in (
+                "clean",
+                "tracked",
+                "untracked",
+                "staged_edit",
+                "staged_new",
+                "head",
+                "missing",
+            ):
                 with self.subTest(state=state):
-                    tracked.write_text("changed\n" if state == "tracked" else "initial\n")
+                    git("reset", "--quiet", "HEAD")
+                    tracked.write_text(
+                        "changed\n" if state in {"tracked", "staged_edit"} else "initial\n"
+                    )
                     extra = repository / "extra.txt"
                     extra.unlink(missing_ok=True)
-                    if state == "untracked":
+                    if state in {"untracked", "staged_new"}:
                         extra.write_text("untracked\n")
+                    if state == "staged_edit":
+                        git("add", "tracked.txt")
+                    elif state == "staged_new":
+                        git("add", "extra.txt")
                     self.request["context"]["head"] = "b" * 40 if state == "head" else head
                     # Keep stored and requested evidence mutually consistent: only live
                     # Git state, not stale checkpoint comparison, should reject reuse.
