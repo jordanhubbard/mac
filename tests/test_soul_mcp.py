@@ -1653,3 +1653,149 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_successful_hybrid_search_roundtrips_over_persistent_stdio(tmp_path, holdout_percent):
+    """Exercise the advertised PG search path without a network or live graph."""
+    import os
+    from pathlib import Path
+    from queue import Empty, Queue
+    import subprocess
+    import sys
+    import threading
+
+    backup = tmp_path / "backup.json"
+    script = """
+import runpy
+from mac.soul_graph import SoulGraph
+from mac.soul_graph_pg import SoulGraphPG
+from mac import semantic_world_search as search
+
+def fixture_graph(pg_url, agent, cross_agent=False):
+    assert pg_url == 'postgresql://fixture/hybrid'
+    assert agent == 'search_owner'
+    graph = SoulGraph(name=agent)
+    graph.add('hybrid fixture memory', node_id='hybrid-hit')
+    graph.add('untouched memory', node_id='other')
+    graph._pg_url = pg_url
+    return graph
+
+def fixture_search(query, *, limit, db_url, token):
+    assert query == 'paraphrase query'
+    assert limit == 1
+    assert db_url == 'postgresql://fixture/hybrid'
+    assert token == 'fixture-token'
+    return [search.SearchResult(
+        id='hybrid-hit', agent='search_owner', content='memory \u03bb ' * 100,
+        tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
+    )]
+
+SoulGraphPG.from_pg = staticmethod(fixture_graph)
+search.hybrid_search = fixture_search
+runpy.run_module('mac.soul_mcp', run_name='__main__')
+"""
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            script,
+            "--pg-url",
+            "postgresql://fixture/hybrid",
+            "--agent",
+            "search_owner",
+            "--soul-file",
+            str(backup),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+
+    def exchange(request):
+        assert process.poll() is None
+        process.stdin.write(json.dumps(request) + "\n")
+        process.stdin.flush()
+        try:
+            reply = json.loads(replies.get(timeout=5))
+        except Empty:
+            pytest.fail("Hybrid MCP response did not arrive before stdin EOF")
+        assert reply["id"] == request["id"]
+        assert reply["jsonrpc"] == "2.0"
+        assert process.poll() is None
+        assert not process.stdin.closed
+        return reply["result"]
+
+    try:
+        listed = exchange({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        spec = next(tool for tool in listed["tools"] if tool["name"] == "soul_search")
+        assert spec["inputSchema"]["required"] == ["query"]
+        for request_id in [2, 3]:
+            result = exchange(
+                {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": {
+                            "query": "paraphrase query",
+                            "limit": 1,
+                            "token": "fixture-token",
+                        },
+                    },
+                }
+            )
+            assert "_hybrid_unavailable" not in result
+            payload = _payload(result)
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            assert len(payload) == 1
+            fields = ("id", "agent", "content", "tags", "score", "method", "rank")
+            assert [{key: hit[key] for key in fields} for hit in payload] == [
+                {
+                    "id": "hybrid-hit",
+                    "agent": "search_owner",
+                    "content": ("memory λ " * 100)[:600],
+                    "tags": ["pattern", "fleet"],
+                    "score": 0.123457,
+                    "method": "hybrid",
+                    "rank": 1,
+                }
+            ]
+            assert {
+                nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
+            } == {
+                "hybrid-hit": request_id - 1,
+                "other": 0,
+            }
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
