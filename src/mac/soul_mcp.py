@@ -1054,7 +1054,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 continue
             rid = req.get("id")
             method = req.get("method", "")
-            params = req.get("params") or {}
+            params = req.get("params", {})
             if method == "initialize":
                 send(
                     {
@@ -1070,6 +1070,15 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
             elif method == "tools/list":
                 send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
             elif method == "tools/call":
+                if not isinstance(params, dict):
+                    send(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": rid,
+                            "error": {"code": -32602, "message": "Invalid params"},
+                        }
+                    )
+                    continue
                 name = params.get("name", "")
                 result = tools.dispatch(name, params.get("arguments") or {})
                 if name not in READ_ONLY_TOOLS and not result.get("isError"):
