@@ -1685,6 +1685,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     followup_limit=None,
     initialize_session=False,
     followup_expected_token=None,
+    omit_followup_limit=False,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1757,7 +1758,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             ),
         )
         .replace("FOLLOWUP_QUERY", repr(followup_query))
-        .replace("FOLLOWUP_LIMIT", repr(followup_limit))
+        .replace("FOLLOWUP_LIMIT", repr(10 if omit_followup_limit else followup_limit))
         .replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
         .replace("RESULT_AGENT", repr(result_agent))
@@ -1889,6 +1890,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             if followup_token is not None and request_id == 3:
                 current_arguments["token"] = followup_token
             current_result_count = result_count
+            if omit_followup_limit and request_id == 3:
+                current_arguments.pop("limit", None)
             if followup_limit is not None and request_id == 3:
                 current_arguments["limit"] = followup_limit
                 current_result_count = min(result_count, followup_limit)
@@ -2106,4 +2109,19 @@ def test_hybrid_empty_followup_token_does_not_reuse_previous_credential(
         result_count=1,
         followup_token="",
         followup_expected_token=environment_token or "",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_omitted_followup_limit_restores_advertised_default(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        omit_followup_limit=True,
     )
