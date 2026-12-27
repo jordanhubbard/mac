@@ -1655,6 +1655,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
 
 
+@pytest.mark.parametrize("result_id", ["hybrid-hit", "uncached-hit"])
 @pytest.mark.parametrize("outage_mode", ["none", "empty-fallback", "local-hit"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 @pytest.mark.parametrize(
@@ -1673,6 +1674,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     environment_token,
     expected_token,
     outage_mode,
+    result_id,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1683,7 +1685,8 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     import threading
 
     backup = tmp_path / "backup.json"
-    script = """
+    script = (
+        """
 import runpy
 from mac.soul_graph import SoulGraph
 from mac.soul_graph_pg import SoulGraphPG
@@ -1710,15 +1713,16 @@ def fixture_search(query, *, limit, db_url, token=""):
     assert db_url == 'postgresql://fixture/hybrid'
     assert token == EXPECTED_TOKEN
     return [search.SearchResult(
-        id='hybrid-hit', agent='search_owner', content='memory \u03bb ' * 100,
+        id=RESULT_ID, agent='search_owner', content='memory \u03bb ' * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
     )]
 
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
-""".replace("EXPECTED_TOKEN", repr(expected_token)).replace(
-        "RECOVER_AFTER_OUTAGE", repr(outage_mode != "none")
+""".replace("RESULT_ID", repr(result_id))
+        .replace("EXPECTED_TOKEN", repr(expected_token))
+        .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode != "none"))
     )
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
@@ -1826,7 +1830,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             fields = ("id", "agent", "content", "tags", "score", "method", "rank")
             assert [{key: hit[key] for key in fields} for hit in payload] == [
                 {
-                    "id": "hybrid-hit",
+                    "id": result_id,
                     "agent": "search_owner",
                     "content": ("memory λ " * 100)[:600],
                     "tags": ["pattern", "fleet"],
@@ -1838,7 +1842,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             assert {
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
             } == {
-                "hybrid-hit": request_id - 1,
+                "hybrid-hit": (request_id - 1) if result_id == "hybrid-hit" else 0,
                 "other": int(outage_mode == "local-hit"),
             }
         process.stdin.close()
