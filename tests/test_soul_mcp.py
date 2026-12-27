@@ -1840,7 +1840,10 @@ def test_search_replies_before_stdin_eof_over_live_pipes(
     assert replies.empty()
 
 
-def test_advertised_search_default_limits_real_stdio_results(tmp_path):
+@pytest.mark.parametrize(
+    "limit", [None, 1, 3, 12, 20], ids=["default", "one", "three", "all", "above-total"]
+)
+def test_advertised_search_default_limits_real_stdio_results(tmp_path, limit):
     import os
     from pathlib import Path
     import subprocess
@@ -1860,6 +1863,8 @@ def test_advertised_search_default_limits_real_stdio_results(tmp_path):
             "params": {"name": "soul_search", "arguments": {"query": "defaultlimitprobe"}},
         },
     ]
+    if limit is not None:
+        requests[1]["params"]["arguments"]["limit"] = limit
     env = {
         key: value
         for key, value in os.environ.items()
@@ -1887,9 +1892,10 @@ def test_advertised_search_default_limits_real_stdio_results(tmp_path):
     payload = _payload(replies[1]["result"])
     if isinstance(payload, dict):
         payload = payload["result"]
-    assert len(payload) == default
+    expected_count = min(12, default if limit is None else limit)
+    assert len(payload) == expected_count
     selected = {hit["id"] for hit in payload}
-    assert len(selected) == default
+    assert len(selected) == expected_count
     assert {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()} == {
         nid: int(nid in selected) for nid in graph.nodes
     }
