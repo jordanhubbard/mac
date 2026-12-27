@@ -1679,6 +1679,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     result_count,
     touch_error_id=None,
     omit_limit=False,
+    result_agent="search_owner",
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1725,7 +1726,7 @@ def fixture_search(query, *, limit, db_url, token=""):
     assert db_url == 'postgresql://fixture/hybrid'
     assert token == EXPECTED_TOKEN
     hits = [search.SearchResult(
-        id=RESULT_ID, agent='search_owner', content='memory \u03bb ' * 100,
+        id=RESULT_ID, agent=RESULT_AGENT, content='memory \u03bb ' * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
     )]
     if RESULT_COUNT == 2:
@@ -1740,6 +1741,7 @@ search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
+        .replace("RESULT_AGENT", repr(result_agent))
         .replace("EXPECTED_LIMIT", repr(10 if omit_limit else result_count))
         .replace("TOUCH_ERROR_ID", repr(touch_error_id))
         .replace("EXPECTED_TOKEN", repr(expected_token))
@@ -1861,7 +1863,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             expected_hits = [
                 {
                     "id": result_id,
-                    "agent": "search_owner",
+                    "agent": result_agent,
                     "content": ("memory λ " * 100)[:600],
                     "tags": ["pattern", "fleet"],
                     "score": 0.123457,
@@ -1958,4 +1960,19 @@ def test_hybrid_empty_token_uses_environment_over_stdio(tmp_path, holdout_percen
         outage_mode="none",
         result_id="hybrid-hit",
         result_count=2,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_preserves_peer_authorship_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="uncached-hit",
+        result_count=2,
+        result_agent="peer_owner",
     )
