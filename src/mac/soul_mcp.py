@@ -1081,7 +1081,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     continue
                 name = params.get("name", "")
                 arguments = params.get("arguments", {})
-                if not isinstance(arguments, dict):
+                if not isinstance(name, str) or not isinstance(arguments, dict):
                     send(
                         {
                             "jsonrpc": "2.0",
