@@ -1684,6 +1684,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     followup_token=None,
     followup_limit=None,
     initialize_session=False,
+    followup_expected_token=None,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1731,7 +1732,7 @@ def fixture_search(query, *, limit, db_url, token=""):
     expected_limit = followup_limit if followup_limit is not None and search_calls == 2 else EXPECTED_LIMIT
     assert limit == expected_limit
     assert db_url == 'postgresql://fixture/hybrid'
-    expected_token = (FOLLOWUP_TOKEN or EXPECTED_TOKEN) if search_calls == 2 else EXPECTED_TOKEN
+    expected_token = FOLLOWUP_EXPECTED_TOKEN if search_calls == 2 else EXPECTED_TOKEN
     assert token == expected_token
     hits = [search.SearchResult(
         id=RESULT_ID, agent=RESULT_AGENT, content=(query + ' \u03bb ') * 100,
@@ -1747,8 +1748,15 @@ def fixture_search(query, *, limit, db_url, token=""):
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
-""".replace("FOLLOWUP_QUERY", repr(followup_query))
-        .replace("FOLLOWUP_TOKEN", repr(followup_token))
+""".replace(
+            "FOLLOWUP_EXPECTED_TOKEN",
+            repr(
+                followup_expected_token
+                if followup_expected_token is not None
+                else (followup_token or expected_token)
+            ),
+        )
+        .replace("FOLLOWUP_QUERY", repr(followup_query))
         .replace("FOLLOWUP_LIMIT", repr(followup_limit))
         .replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
@@ -2080,4 +2088,22 @@ def test_hybrid_search_after_mcp_initialization_over_stdio(tmp_path, holdout_per
         result_id="hybrid-hit",
         result_count=2,
         initialize_session=True,
+    )
+
+
+@pytest.mark.parametrize("environment_token", [None, "environment-token"])
+def test_hybrid_empty_followup_token_does_not_reuse_previous_credential(
+    tmp_path, environment_token
+):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=100,
+        argument_token="first-request-token",
+        environment_token=environment_token,
+        expected_token="first-request-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        followup_token="",
+        followup_expected_token=environment_token or "",
     )
