@@ -1945,3 +1945,17 @@ def test_hybrid_search_uses_advertised_default_limit_over_stdio(tmp_path, holdou
         result_count=2,
         omit_limit=True,
     )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_empty_token_uses_environment_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token="",
+        environment_token="environment-token",
+        expected_token="environment-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+    )
