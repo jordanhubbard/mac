@@ -1677,6 +1677,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     outage_mode,
     result_id,
     result_count,
+    touch_error_id=None,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1701,6 +1702,12 @@ def fixture_graph(pg_url, agent, cross_agent=False):
     graph.add('hybrid fixture memory', node_id='hybrid-hit')
     graph.add('localfallbackprobe memory', node_id='other')
     graph._pg_url = pg_url
+    real_touch = graph.touch
+    def touch(node_id):
+        if node_id == TOUCH_ERROR_ID:
+            raise RuntimeError("fixture touch temporarily unavailable")
+        return real_touch(node_id)
+    graph.touch = touch
     return graph
 
 search_calls = 0
@@ -1732,6 +1739,7 @@ search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
+        .replace("TOUCH_ERROR_ID", repr(touch_error_id))
         .replace("EXPECTED_TOKEN", repr(expected_token))
         .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode != "none"))
         .replace("EMPTY_FIRST_RESULT", repr(outage_mode == "empty-result"))
@@ -1871,9 +1879,13 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             assert {
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
             } == {
-                "hybrid-hit": (request_id - 1) if result_id == "hybrid-hit" else 0,
+                "hybrid-hit": (
+                    (request_id - 1)
+                    if result_id == "hybrid-hit" and touch_error_id != "hybrid-hit"
+                    else 0
+                ),
                 "other": int(outage_mode in {"local-hit", "empty-result"})
-                + ((request_id - 1) if result_count == 2 else 0),
+                + ((request_id - 1) if result_count == 2 and touch_error_id != "other" else 0),
             }
         process.stdin.close()
         assert process.wait(timeout=5) == 0
@@ -1897,3 +1909,18 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         process.stderr.close()
     assert not reader.is_alive()
     assert replies.empty()
+
+
+@pytest.mark.parametrize("touch_error_id", ["hybrid-hit", "other"])
+def test_hybrid_touch_failure_preserves_ranked_reply_and_other_touches(tmp_path, touch_error_id):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=100,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        touch_error_id=touch_error_id,
+    )
