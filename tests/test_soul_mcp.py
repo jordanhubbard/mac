@@ -1656,7 +1656,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
 
 
 @pytest.mark.parametrize("invalid", [None, [], "text", 1, True])
-def test_non_object_json_over_live_pipe_returns_invalid_request_and_recovers(tmp_path, invalid):
+@pytest.mark.parametrize("layer", ["request", "params"])
+def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
+    tmp_path, invalid, layer
+):
     import os
     from pathlib import Path
     from queue import Empty, Queue
@@ -1705,10 +1708,17 @@ def test_non_object_json_over_live_pipe_returns_invalid_request_and_recovers(tmp
         return json.loads(line)
 
     try:
-        assert exchange(invalid) == {
+        request = invalid
+        expected_id = None
+        expected_error = {"code": -32600, "message": "Invalid Request"}
+        if layer == "params":
+            request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": invalid}
+            expected_id = 7
+            expected_error = {"code": -32602, "message": "Invalid params"}
+        assert exchange(request) == {
             "jsonrpc": "2.0",
-            "id": None,
-            "error": {"code": -32600, "message": "Invalid Request"},
+            "id": expected_id,
+            "error": expected_error,
         }
         assert all(node.access_count == 0 for node in SoulGraph.load(path).nodes.values())
         reply = exchange(
