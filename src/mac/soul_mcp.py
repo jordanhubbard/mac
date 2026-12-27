@@ -1043,9 +1043,27 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
                 continue
+            if not isinstance(req, dict):
+                send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32600, "message": "Invalid Request"},
+                    }
+                )
+                continue
             rid = req.get("id")
             method = req.get("method", "")
-            params = req.get("params") or {}
+            if not isinstance(method, str):
+                send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32600, "message": "Invalid Request"},
+                    }
+                )
+                continue
+            params = req.get("params", {})
             if method == "initialize":
                 send(
                     {
@@ -1061,8 +1079,27 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
             elif method == "tools/list":
                 send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
             elif method == "tools/call":
+                if not isinstance(params, dict):
+                    send(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": rid,
+                            "error": {"code": -32602, "message": "Invalid params"},
+                        }
+                    )
+                    continue
                 name = params.get("name", "")
-                result = tools.dispatch(name, params.get("arguments") or {})
+                arguments = params.get("arguments", {})
+                if not isinstance(name, str) or not isinstance(arguments, dict):
+                    send(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": rid,
+                            "error": {"code": -32602, "message": "Invalid params"},
+                        }
+                    )
+                    continue
+                result = tools.dispatch(name, arguments)
                 if name not in READ_ONLY_TOOLS and not result.get("isError"):
                     if soul_path is not None:
                         soul_path.parent.mkdir(parents=True, exist_ok=True)

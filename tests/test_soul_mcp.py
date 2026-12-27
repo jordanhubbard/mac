@@ -1653,3 +1653,130 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize(
+    ("layer", "invalid"),
+    [
+        (layer, invalid)
+        for layer in ["request", "params", "arguments", "name", "method"]
+        for invalid in (
+            [None, [], {}, 1, True] if layer in {"name", "method"} else [None, [], "text", 1, True]
+        )
+    ],
+)
+def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
+    tmp_path, invalid, layer
+):
+    import os
+    from pathlib import Path
+    from queue import Empty, Queue
+    import subprocess
+    import sys
+    import threading
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+        replies.put(None)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+
+    def exchange(request):
+        process.stdin.write(json.dumps(request) + "\n")
+        process.stdin.flush()
+        try:
+            line = replies.get(timeout=5)
+        except Empty:
+            pytest.fail("No reply before stdin EOF")
+        assert line is not None, "Server exited instead of rejecting non-object JSON"
+        return json.loads(line)
+
+    try:
+        request = invalid
+        expected_id = None
+        expected_error = {"code": -32600, "message": "Invalid Request"}
+        if layer == "method":
+            request = {"jsonrpc": "2.0", "id": 7, "method": invalid}
+        elif layer == "params":
+            request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": invalid}
+            expected_id = 7
+            expected_error = {"code": -32602, "message": "Invalid params"}
+        elif layer == "arguments":
+            request = {
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": invalid},
+            }
+            expected_id = 7
+            expected_error = {"code": -32602, "message": "Invalid params"}
+        elif layer == "name":
+            request = {
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "tools/call",
+                "params": {"name": invalid, "arguments": {}},
+            }
+            expected_id = 7
+            expected_error = {"code": -32602, "message": "Invalid params"}
+        assert exchange(request) == {
+            "jsonrpc": "2.0",
+            "id": expected_id,
+            "error": expected_error,
+        }
+        assert all(node.access_count == 0 for node in SoulGraph.load(path).nodes.values())
+        reply = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": 0,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "l1"}},
+            }
+        )
+        assert reply["jsonrpc"] == "2.0"
+        assert reply["id"] == 0
+        assert _payload(reply["result"])["id"] == "l1"
+        assert {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()} == {
+            "a1": 0,
+            "i1": 0,
+            "i2": 0,
+            "l1": 1,
+        }
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.get(timeout=1) is None
+    assert replies.empty()
