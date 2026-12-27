@@ -1683,6 +1683,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     followup_query=None,
     followup_token=None,
     followup_limit=None,
+    initialize_session=False,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1814,6 +1815,26 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         return reply["result"]
 
     try:
+        if initialize_session:
+            initialized = exchange(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 0,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {},
+                        "clientInfo": {"name": "fixture-client", "version": "1.0"},
+                    },
+                }
+            )
+            assert initialized["protocolVersion"] == "2024-11-05"
+            assert initialized["serverInfo"]["name"] == "mac-soul"
+            assert initialized["capabilities"] == {"tools": {}}
+            process.stdin.write(
+                json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+            )
+            process.stdin.flush()
         listed = exchange({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         spec = next(tool for tool in listed["tools"] if tool["name"] == "soul_search")
         assert spec["inputSchema"]["required"] == ["query"]
@@ -2044,4 +2065,19 @@ def test_hybrid_followup_request_uses_its_own_limit(tmp_path, holdout_percent):
         result_id="hybrid-hit",
         result_count=2,
         followup_limit=1,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_after_mcp_initialization_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        initialize_session=True,
     )
