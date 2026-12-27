@@ -1838,3 +1838,59 @@ def test_search_replies_before_stdin_eof_over_live_pipes(
         process.stderr.close()
     assert not reader.is_alive()
     assert replies.empty()
+
+
+def test_advertised_search_default_limits_real_stdio_results(tmp_path):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    graph = SoulGraph(name="search-default")
+    for index in range(12):
+        graph.add(f"defaultlimitprobe memory {index}", node_id=f"hit-{index}")
+    graph.save(path)
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 2,
+            "method": "tools/call",
+            "params": {"name": "soul_search", "arguments": {"query": "defaultlimitprobe"}},
+        },
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    completed = subprocess.run(
+        [sys.executable, "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="".join(json.dumps(request) + "\n" for request in requests),
+        text=True,
+        capture_output=True,
+        timeout=10,
+        check=True,
+        env=env,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [1, 2]
+    spec = next(tool for tool in replies[0]["result"]["tools"] if tool["name"] == "soul_search")
+    default = spec["inputSchema"]["properties"]["limit"]["default"]
+    assert default == 10
+    payload = _payload(replies[1]["result"])
+    if isinstance(payload, dict):
+        payload = payload["result"]
+    assert len(payload) == default
+    selected = {hit["id"] for hit in payload}
+    assert len(selected) == default
+    assert {nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()} == {
+        nid: int(nid in selected) for nid in graph.nodes
+    }
+    assert completed.stderr == ""
