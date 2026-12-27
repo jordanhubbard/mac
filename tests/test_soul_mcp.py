@@ -1680,6 +1680,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     touch_error_id=None,
     omit_limit=False,
     result_agent="search_owner",
+    followup_query=None,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1721,12 +1722,13 @@ def fixture_search(query, *, limit, db_url, token=""):
         return []
     if RECOVER_AFTER_OUTAGE and search_calls == 1:
         raise RuntimeError("fixture backend temporarily unavailable")
-    assert query == 'paraphrase query'
+    expected_query = FOLLOWUP_QUERY if FOLLOWUP_QUERY and search_calls == 2 else 'paraphrase query'
+    assert query == expected_query
     assert limit == EXPECTED_LIMIT
     assert db_url == 'postgresql://fixture/hybrid'
     assert token == EXPECTED_TOKEN
     hits = [search.SearchResult(
-        id=RESULT_ID, agent=RESULT_AGENT, content='memory \u03bb ' * 100,
+        id=RESULT_ID, agent=RESULT_AGENT, content=(query + ' \u03bb ') * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
     )]
     if RESULT_COUNT == 2:
@@ -1739,7 +1741,8 @@ def fixture_search(query, *, limit, db_url, token=""):
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
-""".replace("RESULT_ID", repr(result_id))
+""".replace("FOLLOWUP_QUERY", repr(followup_query))
+        .replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
         .replace("RESULT_AGENT", repr(result_agent))
         .replace("EXPECTED_LIMIT", repr(10 if omit_limit else result_count))
@@ -1843,6 +1846,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
             } == {"hybrid-hit": 0, "other": int(outage_mode in {"local-hit", "empty-result"})}
         for request_id in [2, 3]:
+            current_query = (
+                followup_query if followup_query and request_id == 3 else arguments["query"]
+            )
             result = exchange(
                 {
                     "jsonrpc": "2.0",
@@ -1850,7 +1856,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     "method": "tools/call",
                     "params": {
                         "name": "soul_search",
-                        "arguments": arguments,
+                        "arguments": {**arguments, "query": current_query},
                     },
                 }
             )
@@ -1864,7 +1870,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 {
                     "id": result_id,
                     "agent": result_agent,
-                    "content": ("memory λ " * 100)[:600],
+                    "content": ((current_query + " λ ") * 100)[:600],
                     "tags": ["pattern", "fleet"],
                     "score": 0.123457,
                     "method": "hybrid",
@@ -1975,4 +1981,19 @@ def test_hybrid_search_preserves_peer_authorship_over_stdio(tmp_path, holdout_pe
         result_id="uncached-hit",
         result_count=2,
         result_agent="peer_owner",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_followup_query_does_not_reuse_previous_reply(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        followup_query="distinct followup query",
     )
