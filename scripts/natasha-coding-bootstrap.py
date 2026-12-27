@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only, fail-closed native MAC discovery for Natasha's coding cron."""
+
 from __future__ import annotations
 
 import argparse
@@ -45,8 +46,12 @@ def task_projection(task):
         raise BootstrapError("task identity invalid")
     if type(task.get("priority")) is not int:
         raise BootstrapError("task priority missing or invalid")
-    return {"id": task["id"], "title": task["title"][:250],
-            "state": task["state"][:80], "priority": task["priority"]}
+    return {
+        "id": task["id"],
+        "title": task["title"][:250],
+        "state": task["state"][:80],
+        "priority": task["priority"],
+    }
 
 
 def bootstrap(agent_id="agent_natasha", instance_id="hermes_natasha", read=read_mac):
@@ -62,10 +67,17 @@ def bootstrap(agent_id="agent_natasha", instance_id="hermes_natasha", read=read_
     if agent.get("status") not in {"idle", "busy", "offline"}:
         raise BootstrapError("agent status missing or invalid")
     current = agent["current_task_id"]
-    result = {"ownership": "known", "agent_id": agent_id, "instance_id": instance_id,
-              "status": agent["status"], "dispatch_hold": agent["dispatch_hold"],
-              "current_task_id": current, "owned_active": None, "ready": [],
-              "claim_allowed": False}
+    result = {
+        "ownership": "known",
+        "agent_id": agent_id,
+        "instance_id": instance_id,
+        "status": agent["status"],
+        "dispatch_hold": agent["dispatch_hold"],
+        "current_task_id": current,
+        "owned_active": None,
+        "ready": [],
+        "claim_allowed": False,
+    }
     if current is not None:
         if not isinstance(current, str) or not current.startswith("task_") or len(current) > 100:
             raise BootstrapError("authoritative current_task_id invalid")
@@ -74,7 +86,16 @@ def bootstrap(agent_id="agent_natasha", instance_id="hermes_natasha", read=read_
         selected = task_projection(task)
         if selected["id"] != current or task.get("owner_agent_id") != agent_id:
             raise BootstrapError("owned task identity or owner mismatch")
-        if task["state"] not in {"claimed", "running", "reviewing", "blocked", "waiting", "needs_input"}:
+        if task["state"] not in {
+            "claimed",
+            "running",
+            "needs_review",
+            "stopped",
+            "reviewing",
+            "blocked",
+            "waiting",
+            "needs_input",
+        }:
             raise BootstrapError("owned task is not active; reconcile before claiming")
         result["owned_active"] = selected
     else:
@@ -85,10 +106,13 @@ def bootstrap(agent_id="agent_natasha", instance_id="hermes_natasha", read=read_
     # This is discovery, NEVER dispatch authorization. Re-read agent state and
     # task why-unclaimed immediately before using native claim/start commands.
     result["next_step"] = (
-        "continue_owned_work_preserving_holds" if current else
-        "preserve_hold_safe_independent_work" if agent["dispatch_hold"] else
-        "agent_unavailable_safe_independent_work" if agent["status"] != "idle" else
-        "inspect_eligibility_before_claim"
+        "continue_owned_work_preserving_holds"
+        if current
+        else "preserve_hold_safe_independent_work"
+        if agent["dispatch_hold"]
+        else "agent_unavailable_safe_independent_work"
+        if agent["status"] != "idle"
+        else "inspect_eligibility_before_claim"
     )
     return result
 
@@ -100,17 +124,27 @@ def main(argv=None):
     parser.add_argument("--artifact-dir", type=Path)
     args = parser.parse_args(argv)
     try:
-        result = bootstrap(args.agent_id, args.instance_id,
-                           lambda cmd: read_mac(cmd, args.artifact_dir))
+        result = bootstrap(
+            args.agent_id, args.instance_id, lambda cmd: read_mac(cmd, args.artifact_dir)
+        )
         status = 0
     except BootstrapError as exc:
-        result = {"ownership": "ownership_unknown", "claim_allowed": False,
-                  "error": str(exc)[:300], "next_step": "preserve_holds_do_not_claim"}
+        result = {
+            "ownership": "ownership_unknown",
+            "claim_allowed": False,
+            "error": str(exc)[:300],
+            "next_step": "preserve_holds_do_not_claim",
+        }
         status = 1
     encoded = json.dumps(result, ensure_ascii=True, separators=(",", ":"))
     if len(encoded) > 6000:
-        encoded = json.dumps({"ownership": "ownership_unknown", "claim_allowed": False,
-                              "error": "projected output exceeds 6000 characters"})
+        encoded = json.dumps(
+            {
+                "ownership": "ownership_unknown",
+                "claim_allowed": False,
+                "error": "projected output exceeds 6000 characters",
+            }
+        )
         status = 1
     print(encoded)
     return status
