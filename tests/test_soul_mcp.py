@@ -1656,7 +1656,18 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
 
 
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
-def test_successful_hybrid_search_roundtrips_over_persistent_stdio(tmp_path, holdout_percent):
+@pytest.mark.parametrize(
+    ("argument_token", "environment_token", "expected_token"),
+    [
+        ("fixture-token", "shadowed-token", "fixture-token"),
+        (None, "environment-token", "environment-token"),
+        (None, None, ""),
+    ],
+    ids=["explicit-token-wins", "environment-token", "no-token"],
+)
+def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+    tmp_path, holdout_percent, argument_token, environment_token, expected_token
+):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
     from pathlib import Path
@@ -1681,11 +1692,11 @@ def fixture_graph(pg_url, agent, cross_agent=False):
     graph._pg_url = pg_url
     return graph
 
-def fixture_search(query, *, limit, db_url, token):
+def fixture_search(query, *, limit, db_url, token=""):
     assert query == 'paraphrase query'
     assert limit == 1
     assert db_url == 'postgresql://fixture/hybrid'
-    assert token == 'fixture-token'
+    assert token == EXPECTED_TOKEN
     return [search.SearchResult(
         id='hybrid-hit', agent='search_owner', content='memory \u03bb ' * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
@@ -1694,7 +1705,7 @@ def fixture_search(query, *, limit, db_url, token):
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
-"""
+""".replace("EXPECTED_TOKEN", repr(expected_token))
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
         HOME=str(tmp_path),
@@ -1702,6 +1713,11 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
         MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
     )
+    if environment_token is not None:
+        env["MAC_WORKER_TOKEN"] = environment_token
+    arguments = {"query": "paraphrase query", "limit": 1}
+    if argument_token is not None:
+        arguments["token"] = argument_token
     process = subprocess.Popen(
         [
             sys.executable,
@@ -1755,11 +1771,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     "method": "tools/call",
                     "params": {
                         "name": "soul_search",
-                        "arguments": {
-                            "query": "paraphrase query",
-                            "limit": 1,
-                            "token": "fixture-token",
-                        },
+                        "arguments": arguments,
                     },
                 }
             )
@@ -1788,7 +1800,16 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             }
         process.stdin.close()
         assert process.wait(timeout=5) == 0
-        assert process.stderr.read() == ""
+        stderr = process.stderr.read()
+        if environment_token is None:
+            assert stderr == ""
+        else:
+            # Startup legitimately warns once about this legacy variable.
+            assert stderr == (
+                "using legacy flat env var MAC_WORKER_TOKEN; switch to <base>__<FLEET> "
+                "to avoid cross-fleet collisions (see mac-g55y; run "
+                "`mac admin config migrate-env-namespace` to migrate)\n"
+            )
     finally:
         if process.poll() is None:
             process.kill()
