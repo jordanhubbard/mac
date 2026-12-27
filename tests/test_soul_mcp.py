@@ -1656,7 +1656,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
 
 
 @pytest.mark.parametrize("invalid", [None, [], "text", 1, True])
-@pytest.mark.parametrize("layer", ["request", "params"])
+@pytest.mark.parametrize("layer", ["request", "params", "arguments"])
 def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
     tmp_path, invalid, layer
 ):
@@ -1713,6 +1713,15 @@ def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
         expected_error = {"code": -32600, "message": "Invalid Request"}
         if layer == "params":
             request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": invalid}
+            expected_id = 7
+            expected_error = {"code": -32602, "message": "Invalid params"}
+        elif layer == "arguments":
+            request = {
+                "jsonrpc": "2.0",
+                "id": 7,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": invalid},
+            }
             expected_id = 7
             expected_error = {"code": -32602, "message": "Invalid params"}
         assert exchange(request) == {

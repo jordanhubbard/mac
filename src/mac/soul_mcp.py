@@ -1080,7 +1080,17 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     )
                     continue
                 name = params.get("name", "")
-                result = tools.dispatch(name, params.get("arguments") or {})
+                arguments = params.get("arguments", {})
+                if not isinstance(arguments, dict):
+                    send(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": rid,
+                            "error": {"code": -32602, "message": "Invalid params"},
+                        }
+                    )
+                    continue
+                result = tools.dispatch(name, arguments)
                 if name not in READ_ONLY_TOOLS and not result.get("isError"):
                     if soul_path is not None:
                         soul_path.parent.mkdir(parents=True, exist_ok=True)
