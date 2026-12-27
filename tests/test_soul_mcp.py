@@ -1655,6 +1655,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
 
 
+@pytest.mark.parametrize("result_count", [1, 2], ids=["single-hit", "ranked-hits"])
 @pytest.mark.parametrize("result_id", ["hybrid-hit", "uncached-hit"])
 @pytest.mark.parametrize("outage_mode", ["none", "empty-fallback", "local-hit", "empty-result"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
@@ -1675,6 +1676,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     expected_token,
     outage_mode,
     result_id,
+    result_count,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1711,18 +1713,25 @@ def fixture_search(query, *, limit, db_url, token=""):
     if RECOVER_AFTER_OUTAGE and search_calls == 1:
         raise RuntimeError("fixture backend temporarily unavailable")
     assert query == 'paraphrase query'
-    assert limit == 1
+    assert limit == RESULT_COUNT
     assert db_url == 'postgresql://fixture/hybrid'
     assert token == EXPECTED_TOKEN
-    return [search.SearchResult(
+    hits = [search.SearchResult(
         id=RESULT_ID, agent='search_owner', content='memory \u03bb ' * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
     )]
+    if RESULT_COUNT == 2:
+        hits.append(search.SearchResult(
+            id='other', agent='search_owner', content='second ranked memory',
+            tags=['lesson'], score=0.100000009, method='fts', rank=2,
+        ))
+    return hits
 
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("RESULT_ID", repr(result_id))
+        .replace("RESULT_COUNT", repr(result_count))
         .replace("EXPECTED_TOKEN", repr(expected_token))
         .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode != "none"))
         .replace("EMPTY_FIRST_RESULT", repr(outage_mode == "empty-result"))
@@ -1736,7 +1745,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     )
     if environment_token is not None:
         env["MAC_WORKER_TOKEN"] = environment_token
-    arguments = {"query": "paraphrase query", "limit": 1}
+    arguments = {"query": "paraphrase query", "limit": result_count}
     if argument_token is not None:
         arguments["token"] = argument_token
     process = subprocess.Popen(
@@ -1833,9 +1842,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             payload = _payload(result)
             if isinstance(payload, dict):
                 payload = payload["result"]
-            assert len(payload) == 1
+            assert len(payload) == result_count
             fields = ("id", "agent", "content", "tags", "score", "method", "rank")
-            assert [{key: hit[key] for key in fields} for hit in payload] == [
+            expected_hits = [
                 {
                     "id": result_id,
                     "agent": "search_owner",
@@ -1846,11 +1855,25 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     "rank": 1,
                 }
             ]
+            if result_count == 2:
+                expected_hits.append(
+                    {
+                        "id": "other",
+                        "agent": "search_owner",
+                        "content": "second ranked memory",
+                        "tags": ["lesson"],
+                        "score": 0.1,
+                        "method": "fts",
+                        "rank": 2,
+                    }
+                )
+            assert [{key: hit[key] for key in fields} for hit in payload] == expected_hits
             assert {
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
             } == {
                 "hybrid-hit": (request_id - 1) if result_id == "hybrid-hit" else 0,
-                "other": int(outage_mode in {"local-hit", "empty-result"}),
+                "other": int(outage_mode in {"local-hit", "empty-result"})
+                + ((request_id - 1) if result_count == 2 else 0),
             }
         process.stdin.close()
         assert process.wait(timeout=5) == 0
