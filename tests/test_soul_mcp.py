@@ -1681,6 +1681,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     omit_limit=False,
     result_agent="search_owner",
     followup_query=None,
+    followup_token=None,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1726,7 +1727,8 @@ def fixture_search(query, *, limit, db_url, token=""):
     assert query == expected_query
     assert limit == EXPECTED_LIMIT
     assert db_url == 'postgresql://fixture/hybrid'
-    assert token == EXPECTED_TOKEN
+    expected_token = (FOLLOWUP_TOKEN or EXPECTED_TOKEN) if search_calls == 2 else EXPECTED_TOKEN
+    assert token == expected_token
     hits = [search.SearchResult(
         id=RESULT_ID, agent=RESULT_AGENT, content=(query + ' \u03bb ') * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
@@ -1742,6 +1744,7 @@ SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("FOLLOWUP_QUERY", repr(followup_query))
+        .replace("FOLLOWUP_TOKEN", repr(followup_token))
         .replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
         .replace("RESULT_AGENT", repr(result_agent))
@@ -1849,6 +1852,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             current_query = (
                 followup_query if followup_query and request_id == 3 else arguments["query"]
             )
+            current_arguments = {**arguments, "query": current_query}
+            if followup_token is not None and request_id == 3:
+                current_arguments["token"] = followup_token
             result = exchange(
                 {
                     "jsonrpc": "2.0",
@@ -1856,7 +1862,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     "method": "tools/call",
                     "params": {
                         "name": "soul_search",
-                        "arguments": {**arguments, "query": current_query},
+                        "arguments": current_arguments,
                     },
                 }
             )
@@ -1996,4 +2002,19 @@ def test_hybrid_followup_query_does_not_reuse_previous_reply(tmp_path, holdout_p
         result_id="hybrid-hit",
         result_count=1,
         followup_query="distinct followup query",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_followup_request_uses_its_own_token(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token="first-request-token",
+        environment_token="shadowed-environment-token",
+        expected_token="first-request-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        followup_token="second-request-token",
     )
