@@ -1682,6 +1682,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     result_agent="search_owner",
     followup_query=None,
     followup_token=None,
+    followup_limit=None,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1725,7 +1726,9 @@ def fixture_search(query, *, limit, db_url, token=""):
         raise RuntimeError("fixture backend temporarily unavailable")
     expected_query = FOLLOWUP_QUERY if FOLLOWUP_QUERY and search_calls == 2 else 'paraphrase query'
     assert query == expected_query
-    assert limit == EXPECTED_LIMIT
+    followup_limit = FOLLOWUP_LIMIT
+    expected_limit = followup_limit if followup_limit is not None and search_calls == 2 else EXPECTED_LIMIT
+    assert limit == expected_limit
     assert db_url == 'postgresql://fixture/hybrid'
     expected_token = (FOLLOWUP_TOKEN or EXPECTED_TOKEN) if search_calls == 2 else EXPECTED_TOKEN
     assert token == expected_token
@@ -1733,7 +1736,7 @@ def fixture_search(query, *, limit, db_url, token=""):
         id=RESULT_ID, agent=RESULT_AGENT, content=(query + ' \u03bb ') * 100,
         tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
     )]
-    if RESULT_COUNT == 2:
+    if min(RESULT_COUNT, limit) == 2:
         hits.append(search.SearchResult(
             id='other', agent='search_owner', content='second ranked memory',
             tags=['lesson'], score=0.100000009, method='fts', rank=2,
@@ -1745,6 +1748,7 @@ search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("FOLLOWUP_QUERY", repr(followup_query))
         .replace("FOLLOWUP_TOKEN", repr(followup_token))
+        .replace("FOLLOWUP_LIMIT", repr(followup_limit))
         .replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
         .replace("RESULT_AGENT", repr(result_agent))
@@ -1855,6 +1859,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             current_arguments = {**arguments, "query": current_query}
             if followup_token is not None and request_id == 3:
                 current_arguments["token"] = followup_token
+            current_result_count = result_count
+            if followup_limit is not None and request_id == 3:
+                current_arguments["limit"] = followup_limit
+                current_result_count = min(result_count, followup_limit)
             result = exchange(
                 {
                     "jsonrpc": "2.0",
@@ -1870,7 +1878,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             payload = _payload(result)
             if isinstance(payload, dict):
                 payload = payload["result"]
-            assert len(payload) == result_count
+            assert len(payload) == current_result_count
             fields = ("id", "agent", "content", "tags", "score", "method", "rank")
             expected_hits = [
                 {
@@ -1883,7 +1891,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     "rank": 1,
                 }
             ]
-            if result_count == 2:
+            if current_result_count == 2:
                 expected_hits.append(
                     {
                         "id": "other",
@@ -1905,7 +1913,11 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     else 0
                 ),
                 "other": int(outage_mode in {"local-hit", "empty-result"})
-                + ((request_id - 1) if result_count == 2 and touch_error_id != "other" else 0),
+                + (
+                    (int(result_count == 2) + int(request_id == 3 and current_result_count == 2))
+                    if touch_error_id != "other"
+                    else 0
+                ),
             }
         process.stdin.close()
         assert process.wait(timeout=5) == 0
@@ -2017,4 +2029,19 @@ def test_hybrid_followup_request_uses_its_own_token(tmp_path, holdout_percent):
         result_id="hybrid-hit",
         result_count=1,
         followup_token="second-request-token",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_followup_request_uses_its_own_limit(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        followup_limit=1,
     )
