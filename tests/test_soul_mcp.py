@@ -1656,7 +1656,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
 
 
 @pytest.mark.parametrize("result_id", ["hybrid-hit", "uncached-hit"])
-@pytest.mark.parametrize("outage_mode", ["none", "empty-fallback", "local-hit"])
+@pytest.mark.parametrize("outage_mode", ["none", "empty-fallback", "local-hit", "empty-result"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 @pytest.mark.parametrize(
     ("argument_token", "environment_token", "expected_token"),
@@ -1706,6 +1706,8 @@ search_calls = 0
 def fixture_search(query, *, limit, db_url, token=""):
     global search_calls
     search_calls += 1
+    if EMPTY_FIRST_RESULT and search_calls == 1:
+        return []
     if RECOVER_AFTER_OUTAGE and search_calls == 1:
         raise RuntimeError("fixture backend temporarily unavailable")
     assert query == 'paraphrase query'
@@ -1723,6 +1725,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("RESULT_ID", repr(result_id))
         .replace("EXPECTED_TOKEN", repr(expected_token))
         .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode != "none"))
+        .replace("EMPTY_FIRST_RESULT", repr(outage_mode == "empty-result"))
     )
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
@@ -1793,23 +1796,27 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                             **arguments,
                             "query": (
                                 "localfallbackprobe"
-                                if outage_mode == "local-hit"
+                                if outage_mode in {"local-hit", "empty-result"}
                                 else arguments["query"]
                             ),
                         },
                     },
                 }
             )
-            assert outage["_hybrid_unavailable"] == "fixture backend temporarily unavailable"
+            assert outage["_hybrid_unavailable"] == (
+                "hybrid_search returned empty; fallback to FTS"
+                if outage_mode == "empty-result"
+                else "fixture backend temporarily unavailable"
+            )
             payload = _payload(outage)
             if isinstance(payload, dict):
                 payload = payload["result"]
             assert [hit["id"] for hit in payload] == (
-                ["other"] if outage_mode == "local-hit" else []
+                ["other"] if outage_mode in {"local-hit", "empty-result"} else []
             )
             assert {
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
-            } == {"hybrid-hit": 0, "other": int(outage_mode == "local-hit")}
+            } == {"hybrid-hit": 0, "other": int(outage_mode in {"local-hit", "empty-result"})}
         for request_id in [2, 3]:
             result = exchange(
                 {
@@ -1843,7 +1850,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
             } == {
                 "hybrid-hit": (request_id - 1) if result_id == "hybrid-hit" else 0,
-                "other": int(outage_mode == "local-hit"),
+                "other": int(outage_mode in {"local-hit", "empty-result"}),
             }
         process.stdin.close()
         assert process.wait(timeout=5) == 0
