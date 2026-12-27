@@ -1,0 +1,855 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "CXWWHGGJX0",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "496ae7878d4d130d83eb87e61effb45b730c8dfb7bb57f2c817489502781d2ba",
+  "contexts": [
+    {
+      "identity": "82b0141f4be0",
+      "head": "51faa9f31aae4f1d2f3dbbb76f4ef54988db29a9",
+      "index_sha256": "47fe50e9486fe21a3595d0ad22fc494d9ef8c8f66062055a9211c36540da5fea",
+      "index_tree": "01dcb29d417af3cb98d0684477c8013272567c7b",
+      "working_tree": "01dcb29d417af3cb98d0684477c8013272567c7b",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "51faa9f31aae4f1d2f3dbbb76f4ef54988db29a9",
+      "working_public_commit": "51faa9f31aae4f1d2f3dbbb76f4ef54988db29a9",
+      "files": [],
+      "deleted": [],
+      "local_refs": [
+        {
+          "ref": "refs/heads/agent/canonical-head-reconcile",
+          "oid": "e983055e63e90e2545a1dc2d576c12abdcd559c9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/coverage-partial-label",
+          "oid": "30c1080b45f98eaeb87d76f85fa6244d8c932ffa",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/drop-leftover-wp-triggers",
+          "oid": "97ccf71ea34b3bf3d377d41138990c9236e55626",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/empty-pg-backup-args",
+          "oid": "d28ec282b13d82e25a6f5fad1841d324c41cd11f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/fix-host-python-venv-drift",
+          "oid": "3ee5da7ce9caa90229a0a044753d172bd303cf7b",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/fix-lease-telemetry-release-gate",
+          "oid": "f012119b1fa0017a3bbb276a8f9221a32bbe7897",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/git-prereq-failfast",
+          "oid": "4bb6760a0070a36f84f0eac0d0ac6a18b233f7b4",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/impact-map-explicit-dep",
+          "oid": "a6372a734732ff3ce5f21ec4d2ed163fe627e395",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/impact-openclaw-contracts",
+          "oid": "a456449494a790451822c1edc8d37a4bc8eb7608",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/mesh-bind-discover-ip",
+          "oid": "b2cc5d3db5868a7c0ea6d621f7c6d974f51f7b4f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/mesh-bind-refuse",
+          "oid": "3be7e6d0b5613fb363e45445e3ebe21910397e4f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/observe-lockfile",
+          "oid": "fd636f310dd4e6afc1cf5bb992fbebabfff9a388",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/openclaw-loopback-bind",
+          "oid": "284fc988205f165de1d93ace21142b8c4822c6e3",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/patch-v1.3.1",
+          "oid": "dda192a7f1b30eb702ba446a663e840abc9f8043",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/pg-backup-psql",
+          "oid": "9e340cc338836e1474ef1a57dfe9acb38671d59c",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/pin-docs-postgres17",
+          "oid": "80692caf255e552355fd8386e76f667fcdb54851",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/prune-noncontract-tests",
+          "oid": "7586c17cad8e8389884ed3d76c16123e70bae2a9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/reconcile-close",
+          "oid": "2cf56e734f9a09665b71e9ccfec50838fb7d5ab3",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/c931c3ad54ae2847"
+        },
+        {
+          "ref": "refs/heads/agent/release-v1.3.0",
+          "oid": "812448c7c013d70edccd6d373833984aca9ccb4c",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/release-v1.3.2",
+          "oid": "6247efe538118460bacc53edde3789181be737fa",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/release-v1.3.3",
+          "oid": "b1130c325fb124ec645269acb7fee620434507df",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/release-v1.3.4",
+          "oid": "d7dcdf3dadc3747a2cc8ce1eea301aaaa878545e",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/release-v1.3.4-lint",
+          "oid": "69febe7aaa24952681b96493a23dacd291398edc",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/remove-stale-investigation-doc",
+          "oid": "14d326f8b9f1d0f055d2c7460906a39118fb528d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/sanity-gate-self-provision",
+          "oid": "c7f5634b29545a29bcf492685b5c47518649d7ef",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/slide12-hubverify",
+          "oid": "6f4d88401d3bca6804efc8923d8ffeec5662b65d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/stop-recreating-hermes",
+          "oid": "f003ce6cf0f1a5fb9c7bbbc86c754784cd4114a0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/task-1579-resolution-fix",
+          "oid": "f92025db58d55c1b947e6a249a2558863083a109",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/agent/task-7d204942-fix",
+          "oid": "8e35150637d82495291100dfd7bf2f3c902a5788",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/attestation-fix-recovery",
+          "oid": "da15b9211a1473bf3eb4f8fb92eb71130a3ac46d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/backlog-groom-readonly-contract",
+          "oid": "80e1168a3162b11cbe0eb4ccf19e4307c3c17aea",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/backlog-ready-count",
+          "oid": "f5c4f291aa3b8b5cc13081685accd4a46d8dc245",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/bounded-verifier-profile",
+          "oid": "0fc156fb2ef25f0923eec278689a405deb71060a",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/certifier-python314",
+          "oid": "6893d54df53afc6c904fa1d4d746cdb91b92fafd",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/ci-checkpoint-save",
+          "oid": "97b6b41bc0e70f8519021e512327c99b1eb84bea",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/cli-hook-hardening",
+          "oid": "fc47255841fa0a05b9a8c1ae2957d5f6f7805f6e",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/delivery-verifier-ownership",
+          "oid": "a9eb2593afcca5a7b2a58904b189f74c5a7da20d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/docker-only-first-hub-completion",
+          "oid": "e79e31077f8fa167ae9f93a8eba78a559186ed62",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/exclude-hermes-socket-snapshots",
+          "oid": "8e4738443cc159329746d97c2dfe34c9b3620ef9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/first-hub-bootstrap",
+          "oid": "81cc8a3851771207162bea5da56644437020d331",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/first-hub-empty-openclaw-rollback",
+          "oid": "faa2b7450dccf8a62154665df563f0eb09df7b95",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/first-hub-failed-install-recovery",
+          "oid": "bfa213792ec4889cd871ca7192c6c31e97d8ee7d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/first-hub-prior-topology",
+          "oid": "86213ed8672bf90324a366f627e63eae83bfbad7",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/first-hub-runtime-context",
+          "oid": "3907f8922d41e51fc98d903a610cb618f23ce358",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/fix-private-attestation-relay",
+          "oid": "79a1886e65b3c711724ca466b9c4faad03aa03db",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/forward-rollback-snapshot-timeout",
+          "oid": "7d23a59bdab285c466b20a31da8a4343bbb64d48",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/gateway-rpc-readiness",
+          "oid": "804632bbf39bffe3f489893eff58d2b406f18dc9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/grooming-origin",
+          "oid": "3fe6533594323368e3ff8cade393553735699282",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/healthy-review-queue",
+          "oid": "7f2defba573a70883d848cbbd161f20735d938f8",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-cleanup",
+          "oid": "48a7d3e61d08555a3e82db388eed0c523cf43a0c",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-context-recovery",
+          "oid": "b4673e5e086ff2b1e2aeacfe4ca3164ada8daede",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-gateway-classifier-rollforward",
+          "oid": "ce3b234f3925b446a9304826d1492dbea8fa8302",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-openshell-prereq",
+          "oid": "60a54410bd1d2a7bc56638cbe410c46fc2b4d4a0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-projection-reconcile",
+          "oid": "06ec8cbfbf1a6eda21df447df1eba5c94d912afc",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-python314",
+          "oid": "c82b685f6689fae1b47d4b7977d2f28fcd8b9012",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-qualified-activation",
+          "oid": "ca5c583fb80554522c8aa6ce9bc71bd8f7b86f14",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-qualified-activation-fix",
+          "oid": "cac88479fa578ae744f0c3d24cac5cc6bb710db8",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-readiness",
+          "oid": "c6adbc5a9932d95fe85b03f4f779704dd91d1fe9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-rollout-60a1ee4d",
+          "oid": "60a1ee4d1f36f22dbbb56a5c038ec4ac36415c04",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-runtime-cleanup",
+          "oid": "08c6ad63ddd29a260f25d121e8011e9a8d910f58",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hermes-service-import",
+          "oid": "3360800a4180210cda6b0a7ccbae568fd20dc8dd",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hgx-bounded-phase-job-race",
+          "oid": "9316e9a204c4f1ccf181d94d596af1355aa784c9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/hgx-git-prereq",
+          "oid": "0dcfc60da30af86334a8e656496bbecc46ef7bbc",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/host-report-attestation",
+          "oid": "5640e8d164758c6706554a42f4462489d3db4051",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/host-report-executor",
+          "oid": "77cda25d820d5984afa7f0cc29a400d3d65c3ca2",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/image-gate-docs",
+          "oid": "70429476b411c67cbd5dc69b481991ce24c48381",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/judgement-reconcile-priority",
+          "oid": "944c37ca92080a5ff40d624c1a1dec45bfc8c064",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/launchd-ci-quiescence",
+          "oid": "115ecb86655b08138491936ef9ed36d308c6cd04",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/legacy-openshell-reconcile",
+          "oid": "637af316ad00a077db0634d965e03be3a93276ea",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/lifecycle-ownership",
+          "oid": "9899d185d1ea857c754c6d08f272cbf411f85ae0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/locked-bootstrap",
+          "oid": "756a1fca6cdc876d64f4424a34834da9afb40de5",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/macos-service-config",
+          "oid": "9233f50a22db6f6c11fdb2558679e74299667d6d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/native-locked-runtime",
+          "oid": "1e40c9576279f61fa2553c5c06c460c787b623be",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/no-change-evidence",
+          "oid": "6ea58dc0d33ed64045fdea57e31d4ad55c2506fc",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/nonmutating-interpreter",
+          "oid": "116d3eac2a62cdef7e2974221147f214642bdd98",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/onboarding-locked-runtime",
+          "oid": "b8468b4eb3a645cd9e7e4177d85539ed63ac4ad6",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/openclaw-disabled-finalizer",
+          "oid": "1468824c3114c9166757e3090c1e8d978887a3a0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/openshell-libffi-dev",
+          "oid": "f08519d154f66d234689cb39b20a0e4e7d1704d5",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/orphan-listener",
+          "oid": "84f0ba94759e2a4218ae7c4c33245c3ee6ec09d8",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/1e8dc2ae6776fcb0"
+        },
+        {
+          "ref": "refs/heads/codex/outcome-evidence-shapes",
+          "oid": "8c4d71efb3a77a9ce1912fa00e7cfcd2e86697cb",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pending-review-recovery",
+          "oid": "3345cc03542adbd580208b15c14498e69e141b63",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/phase1-openshell-flag",
+          "oid": "c5aa9cf2ce447448f1ce51b54f1f02aa192b6891",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/phase1-policy-route",
+          "oid": "a8ad21cbe659323d9ac1bbaea2d13111b9dde6fd",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/postgres-selected-runtime",
+          "oid": "7186975247e35bfc86d7f1ad936e54d42b5aaf75",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pr-task-ownership",
+          "oid": "e09f942aff7122c45df061f7cd13af1716ca9363",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pr785-contract-correction",
+          "oid": "af60f892c1bfa164c79f3410ec838774bc10352d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/pr785-narrow",
+          "oid": "dddbcbbb49dd9eff0dcf97d2b0106f0fd7912d61",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/e3671beee2ea364f"
+        },
+        {
+          "ref": "refs/heads/codex/prepush-linux-verification",
+          "oid": "c32fca0811e98b43163886f851f78a59b10d5726",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/publication-finalizer-recovery",
+          "oid": "c06eee22fa2b6b80c3c899bf6d01d7e83c88ff4f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/python314-baseline",
+          "oid": "923d4c4cee066e03c7174b0cae21a9a279d8924a",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/reboot-handoff-20260921",
+          "oid": "5ec71c53beb15962795b997fab2b4ed84fa5ac38",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/15fb058391a46fe3"
+        },
+        {
+          "ref": "refs/heads/codex/recovery-docs-reconcile",
+          "oid": "e0df0a8cbf7e9fa2b45a0ae459140a8c65572c53",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/recovery-supervisor-proof",
+          "oid": "98eae262d74dafc5b5848fe979dcf7fb155e0519",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/remaining-deploy-fixes",
+          "oid": "1ac41d6b651cad8c5a1cd416948c595a011f5023",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/report-execution-boundaries",
+          "oid": "10ce19e4df8ff2c2f68e7ed7e7f7adeff8603734",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/report-transport-recovery",
+          "oid": "3bdae67bee8ccf48fbc16801651b61f353f143ea",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/retained-worker-recovery",
+          "oid": "cc39c6647e64335f9705402e84e2dc732a0df0e6",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/retire-legacy-openshell",
+          "oid": "56f4355bd117037fdc33c01535495a057d233182",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/startup-attestation-decoupling",
+          "oid": "21346e9c99e2110e1582ebdc88d1d3ce95da754c",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/static-runtime-rollout",
+          "oid": "d853c6d7a08fa0bbebeba6213ff152014ab3a26b",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/stopped-merge-queue",
+          "oid": "7cdbcb198c529ff7553b681ff56fdfe54ac9fd8a",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/stopped-task-lease",
+          "oid": "9df9c96cf23c507c85cd4be94a0d756e8be72824",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/stranding-repair",
+          "oid": "df5c4a9235288588329a7ef3ace6c093925a62bb",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/task-update-routing",
+          "oid": "3f908bd1175812ca8640eca3101310c7ec379a94",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/test-pg-readiness",
+          "oid": "d786f41e8ec2e665b5a6681f7131cc1b2b2290f6",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/timeout-cleanup",
+          "oid": "de586eeb824829f97d398767c725806d3d8020b4",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/0d5695c1b0b816ab"
+        },
+        {
+          "ref": "refs/heads/codex/trust-acceptance-docs",
+          "oid": "010a340a2018c648839c20c3dc557f4d24e84e86",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/trust-canonical-rollout",
+          "oid": "a098bbaee779382b16efdbe7f832153a518a578f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/trust-deployment-link",
+          "oid": "80c8fb6cbc7067dd11c48dccd9d53e18507a3cd6",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/trust-implementation",
+          "oid": "8cdd96f2c3f1ace3b3b634fdc711c2ac8c13a772",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/venv-python-attestation",
+          "oid": "50d6d38f4e36064de340ae3b5c5b04380fbfe65d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/verifier-failure-evidence",
+          "oid": "6a62ab0d910e9733a2ea0e1ad0a5d0c9ae5fec19",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/verifier-process-ownership",
+          "oid": "3e498a6b35fd69941b57f45baee60828cb3417b0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/verifier-split-recovery",
+          "oid": "d9db77c2544e581c1b357ccc97bf744e4852737f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/virtual-reviewer-nap",
+          "oid": "ac977c2e3f0887056abc0a306a1306e49bb36512",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/worker-finalization-liveness",
+          "oid": "f10e11964a6b90f70542d90f61f5a0b1c7ffe48d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/codex/worker-verifier-profile",
+          "oid": "f805c4175b3191c750f46c8d8397439968c60965",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/cursor/task_321b8e8d-hubverify-pg",
+          "oid": "c213fe0781088f24dd5a47e3e55556045bb5963a",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/devin/1788113395-agentfabric-presentations",
+          "oid": "1b020449b0fe25160757ff2a4891ea1a3de01441",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/feat/cli-session-autojoin",
+          "oid": "b51f031a5b7d40d2ada6c11673c5596164f835b3",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/feat/cli-session-autojoin-v2",
+          "oid": "73f612f36575939656e0673def1ad54de3516044",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/feat/cli-session-autojoin-v3",
+          "oid": "73f612f36575939656e0673def1ad54de3516044",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-auto-land-contract-genericity",
+          "oid": "3f81f47c194f35898e5827dedcb2c230f23596af",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-dispatch-diff-coverage",
+          "oid": "5f2131302b667ce0c72e343942bcf1802ddacb7f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-hermes-allowlist-env",
+          "oid": "31596feec707cd905eca5831ad04e1ac748feb6d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-hermes-config-set-scoping",
+          "oid": "3356af8004d1f9934ed793030fe3bebc753f3a4f",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-hermes-home-channel",
+          "oid": "a69529c0c08156993768197fcc00bb658fd7c41b",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-hgx-onboarding-openshell-openclaw",
+          "oid": "ea0999b38f805c6bcdb7929dd462873779645f6a",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-hubverify-bootstrap",
+          "oid": "f3d853cbc15dce4a53ad6d7e0ba3cda5a492f9fe",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-hubverify-publish-bootstrap",
+          "oid": "9d703d7eb3d3678cfb865818534617adf97e36c7",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-openclaw-cron-schedule-collision",
+          "oid": "584422f81f910b9e5477ddedc855f0182c4ff056",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-openclaw-presentation-body-drop",
+          "oid": "2bf3f69f205442eaac58a46b2f76ec54ac62d657",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-opencode-auto-approve",
+          "oid": "d55517ea3e1c07b7522457fd98f06fcccf92eea0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-pr-open-retry",
+          "oid": "940c48e83a6d495fe9f98bb06bea9c3a8014ca64",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-pr-reuse-branch-mismatch",
+          "oid": "92f755ff875bc192a5e05efab865f5d37aa9dbb6",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-readme-operator-identity-leak",
+          "oid": "6ce4619ef956a10344b5d16834f0fcc796813657",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-repo-lease-host-path-prompt",
+          "oid": "326970ef34042c4c260d0ace8ceb4d0861e55bde",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-review-advance-race",
+          "oid": "a1119a2ced1122c1f672ac41fd4e49a4680f0f82",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-review-advance-scope",
+          "oid": "15e18f239476cfe3e4aaae97435f94e49f73f2b0",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-rocky-execution-boundary",
+          "oid": "70ea45ad266d430412564e4a858f2805752fced3",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-rocky-startup-selftest",
+          "oid": "df9dc922ad8b752e08baa4d5700209cfc7ef4e6d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-rocky-startup-selftest-local",
+          "oid": "c748a11fa6e0b5e1031d6950824c987c27118cc4",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-stale-pr-reference-detection",
+          "oid": "4962e9ccae8635443d73309687144658d17db1b1",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix-task-lifecycle-concurrency",
+          "oid": "2fd7375ab9b3df86e4f9e33e7ad6fc87e4c7784e",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix/mergequeue-cancel-evict",
+          "oid": "b5f7790e733498607a4499041e643c0d347a7170",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/fix/mergequeue-stalled-reaper",
+          "oid": "77f059619509aca4bfe76a881ef4177e37ea4918",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/flock-sandbox-cli-mutex",
+          "oid": "8b66a561bbbdbed37afdd932f2c9fc27f099b716",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/hermes-fleet-orchestration",
+          "oid": "25444d5a3bc6b97524bc510e08d6c4170e446eb5",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/hermes-gateway-cutover",
+          "oid": "4982e27f3139b3cf15d6c6653ebe703f44e77fe4",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/hermes-lifecycle-automation",
+          "oid": "fb5edb00136b2c6246a771950ce2293d7a50f78e",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/jordanh/observe-mission-control",
+          "oid": "eb592ddd9344343cfe37bb0faecc1a8741ab7abb",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/main",
+          "oid": "51faa9f31aae4f1d2f3dbbb76f4ef54988db29a9",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/opencode/release-wheel-runtime",
+          "oid": "62df6e8d290d8b3adc1bb3e32aa79db4412789be",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/opencode/task_26e524c4-gitlab-review-checks",
+          "oid": "145ec7c0083636c324bc0e81d85e7e994e5be928",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/openshell-status-sandbox-id-check",
+          "oid": "90647a18a0ac57eb5931cf14a3a37d6a86f05b6d",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/pin-openshell-gateway-endpoint",
+          "oid": "3cacdd7b4109b31fbb771eeb4bc289a2d7f1344c",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/pr-764-fix",
+          "oid": "d8190fbefa043f8370cd392a331ab8ac895d6ef8",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/release-prep",
+          "oid": "b13a365133bea1d1b94e409934f23d8f9a7a7281",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/release-v1.3.5",
+          "oid": "48877111edc6bb8dc909ada2f5269fa7e48ac041",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/release-v1.4.0",
+          "oid": "69b7211c5d558985346196d18bac0a2c5d636f59",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/cf1648736e721b51"
+        },
+        {
+          "ref": "refs/heads/release-v1.4.0-clean",
+          "oid": "f6fa8d1672ce71afda260ef66fec2cad20b0d589",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/verify-main",
+          "oid": "6724f43c95d742a043742b90b96f8d59d91fe9f4",
+          "publicly_retained": true
+        },
+        {
+          "ref": "refs/heads/worktree-update-claude-config",
+          "oid": "4e32a541d71eb844504e7d0a2de70e3748d7acf9",
+          "publicly_retained": false,
+          "recovery_ref": "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/316094f115362d74"
+        }
+      ]
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/c931c3ad54ae2847",
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/1e8dc2ae6776fcb0",
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/e3671beee2ea364f",
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/15fb058391a46fe3",
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/0d5695c1b0b816ab",
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/cf1648736e721b51",
+    "refs/recovery/CXWWHGGJX0/82b0141f4be0/local/316094f115362d74"
+  ]
+}
