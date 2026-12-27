@@ -1678,6 +1678,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     result_id,
     result_count,
     touch_error_id=None,
+    omit_limit=False,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1720,7 +1721,7 @@ def fixture_search(query, *, limit, db_url, token=""):
     if RECOVER_AFTER_OUTAGE and search_calls == 1:
         raise RuntimeError("fixture backend temporarily unavailable")
     assert query == 'paraphrase query'
-    assert limit == RESULT_COUNT
+    assert limit == EXPECTED_LIMIT
     assert db_url == 'postgresql://fixture/hybrid'
     assert token == EXPECTED_TOKEN
     hits = [search.SearchResult(
@@ -1739,6 +1740,7 @@ search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace("RESULT_ID", repr(result_id))
         .replace("RESULT_COUNT", repr(result_count))
+        .replace("EXPECTED_LIMIT", repr(10 if omit_limit else result_count))
         .replace("TOUCH_ERROR_ID", repr(touch_error_id))
         .replace("EXPECTED_TOKEN", repr(expected_token))
         .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode != "none"))
@@ -1753,7 +1755,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     )
     if environment_token is not None:
         env["MAC_WORKER_TOKEN"] = environment_token
-    arguments = {"query": "paraphrase query", "limit": result_count}
+    arguments = {"query": "paraphrase query"}
+    if not omit_limit:
+        arguments["limit"] = result_count
     if argument_token is not None:
         arguments["token"] = argument_token
     process = subprocess.Popen(
@@ -1801,6 +1805,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         listed = exchange({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         spec = next(tool for tool in listed["tools"] if tool["name"] == "soul_search")
         assert spec["inputSchema"]["required"] == ["query"]
+        if omit_limit:
+            assert spec["inputSchema"]["properties"]["limit"]["default"] == 10
         if outage_mode != "none":
             outage = exchange(
                 {
@@ -1923,4 +1929,19 @@ def test_hybrid_touch_failure_preserves_ranked_reply_and_other_touches(tmp_path,
         result_id="hybrid-hit",
         result_count=2,
         touch_error_id=touch_error_id,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_uses_advertised_default_limit_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        omit_limit=True,
     )
