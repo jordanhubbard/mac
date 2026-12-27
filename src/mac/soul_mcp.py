@@ -1054,6 +1054,15 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 continue
             rid = req.get("id")
             method = req.get("method", "")
+            if not isinstance(method, str):
+                send(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": None,
+                        "error": {"code": -32600, "message": "Invalid Request"},
+                    }
+                )
+                continue
             params = req.get("params", {})
             if method == "initialize":
                 send(
