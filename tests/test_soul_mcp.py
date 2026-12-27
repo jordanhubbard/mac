@@ -1655,6 +1655,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
 
 
+@pytest.mark.parametrize("recover_after_outage", [False, True], ids=["healthy", "recovery"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 @pytest.mark.parametrize(
     ("argument_token", "environment_token", "expected_token"),
@@ -1666,7 +1667,12 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     ids=["explicit-token-wins", "environment-token", "no-token"],
 )
 def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
-    tmp_path, holdout_percent, argument_token, environment_token, expected_token
+    tmp_path,
+    holdout_percent,
+    argument_token,
+    environment_token,
+    expected_token,
+    recover_after_outage,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1692,7 +1698,13 @@ def fixture_graph(pg_url, agent, cross_agent=False):
     graph._pg_url = pg_url
     return graph
 
+search_calls = 0
+
 def fixture_search(query, *, limit, db_url, token=""):
+    global search_calls
+    search_calls += 1
+    if RECOVER_AFTER_OUTAGE and search_calls == 1:
+        raise RuntimeError("fixture backend temporarily unavailable")
     assert query == 'paraphrase query'
     assert limit == 1
     assert db_url == 'postgresql://fixture/hybrid'
@@ -1705,7 +1717,9 @@ def fixture_search(query, *, limit, db_url, token=""):
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
 runpy.run_module('mac.soul_mcp', run_name='__main__')
-""".replace("EXPECTED_TOKEN", repr(expected_token))
+""".replace("EXPECTED_TOKEN", repr(expected_token)).replace(
+        "RECOVER_AFTER_OUTAGE", repr(recover_after_outage)
+    )
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
         HOME=str(tmp_path),
@@ -1763,6 +1777,23 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         listed = exchange({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         spec = next(tool for tool in listed["tools"] if tool["name"] == "soul_search")
         assert spec["inputSchema"]["required"] == ["query"]
+        if recover_after_outage:
+            outage = exchange(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "method": "tools/call",
+                    "params": {"name": "soul_search", "arguments": arguments},
+                }
+            )
+            assert outage["_hybrid_unavailable"] == "fixture backend temporarily unavailable"
+            payload = _payload(outage)
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            assert payload == []
+            assert {
+                nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
+            } == {"hybrid-hit": 0, "other": 0}
         for request_id in [2, 3]:
             result = exchange(
                 {
