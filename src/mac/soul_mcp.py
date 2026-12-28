@@ -1043,7 +1043,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
                 continue
-            if not isinstance(req, dict):
+            if not isinstance(req, dict) or req.get("jsonrpc") != "2.0":
                 send(
                     {
                         "jsonrpc": "2.0",
