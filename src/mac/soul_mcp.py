@@ -1053,7 +1053,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 )
                 continue
             rid = req.get("id")
-            method = req.get("method", "")
+            method = req.get("method")
             if not isinstance(method, str):
                 send(
                     {

@@ -1663,7 +1663,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         for invalid in (
             [None, [], {}, 1, True] if layer in {"name", "method"} else [None, [], "text", 1, True]
         )
-    ],
+    ]
+    + [("missing_method", True), ("missing_method", False)],
 )
 def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
     tmp_path, invalid, layer
@@ -1719,7 +1720,11 @@ def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
         request = invalid
         expected_id = None
         expected_error = {"code": -32600, "message": "Invalid Request"}
-        if layer == "method":
+        if layer == "missing_method":
+            request = {"jsonrpc": "2.0"}
+            if invalid:
+                request["id"] = 7
+        elif layer == "method":
             request = {"jsonrpc": "2.0", "id": 7, "method": invalid}
         elif layer == "params":
             request = {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": invalid}
