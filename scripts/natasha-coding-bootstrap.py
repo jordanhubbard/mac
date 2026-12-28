@@ -64,7 +64,11 @@ def bootstrap(agent_id="agent_natasha", instance_id="hermes_natasha", read=read_
         raise BootstrapError("authoritative current_task_id missing")
     if type(agent.get("dispatch_hold")) is not bool:
         raise BootstrapError("authoritative dispatch hold missing or invalid")
-    if agent.get("status") not in {"idle", "busy", "offline"}:
+    if not isinstance(agent.get("status"), str) or agent["status"] not in {
+        "idle",
+        "busy",
+        "offline",
+    }:
         raise BootstrapError("agent status missing or invalid")
     current = agent["current_task_id"]
     result = {

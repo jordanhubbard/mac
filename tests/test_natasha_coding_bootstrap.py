@@ -68,6 +68,8 @@ def test_unavailable_agent_does_not_authorize_claim(status, held):
         {"hermes_instance_id": "hermes_other"},
         {"current_task_id": ""},
         {"status": "invented"},
+        {"status": []},
+        {"status": {}},
         {"dispatch_hold": "false"},
     ],
 )
@@ -223,3 +225,18 @@ def test_owned_nonterminal_states_preserve_work_without_discovery(state):
         ["agent", "show", "agent_natasha"],
         ["task", "show", "task_selected", "--json"],
     ]
+
+
+@pytest.mark.parametrize("status", [[], {}])
+def test_structured_agent_status_emits_unknown_json(monkeypatch, capsys, status):
+    monkeypatch.setattr(
+        bootstrap.subprocess,
+        "run",
+        lambda *a, **k: subprocess.CompletedProcess(a, 0, json.dumps(agent(status=status)), ""),
+    )
+    assert bootstrap.main([]) == 1
+    result = json.loads(capsys.readouterr().out)
+    assert result["ownership"] == "ownership_unknown"
+    assert result["claim_allowed"] is False
+    assert result["error"] == "agent status missing or invalid"
+    assert "ready" not in result
