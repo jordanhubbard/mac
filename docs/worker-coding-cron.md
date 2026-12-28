@@ -16,13 +16,13 @@ set -a && source /home/<user>/.mac/mac.env && set +a
 
 ## Phase 0: Bootstrap + peer signals
 
-Call `world4d_receive_signals(consume=true)` at the start of this run. Handle urgent peer requests or escalate before proceeding. World4D signals are the ephemeral peer coordination channel; fleet Postgres holds durable findings. Do not invoke legacy soul-injecting inbox scripts, create inbox memory nodes, or use retired AgentBus peer messaging. If World4D is unavailable, report the exact blocker and continue safe independent task-ledger work.
+Call `world4d_receive_signals(consume=false)` at the start of this run. Handle urgent peer requests and send responses before acknowledging with `consume=true`. If handling or responding fails, leave signals unconsumed for retry. World4D signals are the ephemeral peer coordination channel; fleet Postgres holds durable findings. Do not invoke legacy soul-injecting inbox scripts, create inbox memory nodes, or use retired AgentBus peer messaging. If World4D is unavailable, report the exact blocker and continue safe independent task-ledger work.
 
 ## Phase 1: Fleet + native task state
 
 Run the read-only bootstrap before ready-task selection:
 ```console
-python3 /home/<user>/.hermes/scripts/worker_coding_bootstrap.py --artifact-dir /tmp/worker-coding-bootstrap
+python3 /home/<user>/.hermes/scripts/worker_coding_bootstrap.py --agent-id agent_worker --instance-id hermes_worker --artifact-dir /tmp/worker-coding-bootstrap
 ```
 Install the version-controlled native coding bootstrap from the MAC repository. It resolves `agent_worker` through `mac agent show`, verifies `hermes_instance_id=hermes_worker`, and checks authoritative `current_task_id` BEFORE discovering ready work. It emits complete JSON under 6000 characters; task discovery includes only id/title/state/priority. Full native CLI responses stay in local artifacts. A nonzero exit or `ownership_unknown` means ownership is UNKNOWN, not an empty queue: preserve holds, do not claim, diagnose the exact supported-read failure, and continue safe independent work.
 
@@ -60,7 +60,7 @@ If no claimable work exists and the fleet is healthy:
 - Identify missing skills, broken tools, or stale configs
 - Fix them directly (write the skill, patch the config, install the tool)
 - File a MAC task for anything requiring human review
-- Check `world4d_receive_signals(consume=true)` again for new peer requests; include a self-contained summary of at least 50 words when signaling a peer.
+- Check `world4d_receive_signals(consume=false)` again for new peer requests; respond before acknowledging with `consume=true`, and leave signals unconsumed if handling fails. Include a self-contained summary of at least 50 words when signaling a peer.
 
 ## Phase 5b: Minimum output check
 

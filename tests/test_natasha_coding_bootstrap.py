@@ -240,3 +240,32 @@ def test_structured_agent_status_emits_unknown_json(monkeypatch, capsys, status)
     assert result["claim_allowed"] is False
     assert result["error"] == "agent status missing or invalid"
     assert "ready" not in result
+
+
+def test_documented_bootstrap_command_uses_substituted_worker_identity(
+    monkeypatch, capsys, tmp_path
+):
+    import shlex
+
+    document = (PATH.parents[1] / "docs/worker-coding-cron.md").read_text()
+    command = next(
+        line
+        for line in document.splitlines()
+        if line.startswith("python3 /home/<user>/.hermes/scripts/worker_coding_bootstrap.py ")
+    )
+    calls = []
+    pending = iter([agent(id="agent_worker", hermes_instance_id="hermes_worker"), []])
+
+    def run(args, **kwargs):
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, json.dumps(next(pending)), "")
+
+    monkeypatch.setattr(bootstrap.subprocess, "run", run)
+    args = shlex.split(command)[2:]
+    args[args.index("--artifact-dir") + 1] = str(tmp_path)
+    assert bootstrap.main(args) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["agent_id"] == "agent_worker"
+    assert result["instance_id"] == "hermes_worker"
+    assert calls[0] == ["mac", "agent", "show", "agent_worker"]
+    assert result["claim_allowed"] is False
