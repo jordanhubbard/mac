@@ -1861,6 +1861,12 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         listed = exchange({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         spec = next(tool for tool in listed["tools"] if tool["name"] == "soul_search")
         assert spec["inputSchema"]["required"] == ["query"]
+        properties = spec["inputSchema"]["properties"]
+        assert {name: properties[name]["type"] for name in ("query", "limit", "token")} == {
+            "query": "string",
+            "limit": "integer",
+            "token": "string",
+        }
         if omit_limit:
             assert spec["inputSchema"]["properties"]["limit"]["default"] == 10
         if outage_mode != "none":
