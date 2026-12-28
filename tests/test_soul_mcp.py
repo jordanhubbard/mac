@@ -1713,6 +1713,8 @@ def fixture_graph(pg_url, agent, cross_agent=False):
     graph.add('hybrid fixture memory', node_id='hybrid-hit')
     graph.add('localfallbackprobe memory', node_id='other')
     setattr(graph, GRAPH_URL_ATTRIBUTE, pg_url)
+    if GRAPH_URL_ATTRIBUTE == "_pg_url":
+        graph.pg_url = "postgresql://decoy/must-not-be-used"
     real_touch = graph.touch
     def touch(node_id):
         if node_id == TOUCH_ERROR_ID:
@@ -2220,4 +2222,19 @@ def test_hybrid_search_accepts_public_graph_pg_url_over_stdio(tmp_path, holdout_
         result_id="hybrid-hit",
         result_count=2,
         graph_url_attribute="pg_url",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_prefers_private_graph_url_over_public_decoy(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        initialize_session=True,
     )
