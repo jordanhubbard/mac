@@ -1687,6 +1687,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     followup_expected_token=None,
     omit_followup_limit=False,
     interleave_outage=False,
+    graph_url_attribute="_pg_url",
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1711,7 +1712,7 @@ def fixture_graph(pg_url, agent, cross_agent=False):
     graph = SoulGraph(name=agent)
     graph.add('hybrid fixture memory', node_id='hybrid-hit')
     graph.add('localfallbackprobe memory', node_id='other')
-    graph._pg_url = pg_url
+    setattr(graph, GRAPH_URL_ATTRIBUTE, pg_url)
     real_touch = graph.touch
     def touch(node_id):
         if node_id == TOUCH_ERROR_ID:
@@ -1769,6 +1770,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 else (followup_token or expected_token)
             ),
         )
+        .replace("GRAPH_URL_ATTRIBUTE", repr(graph_url_attribute))
         .replace("IMPORT_FAILURE", repr(outage_mode == "import-error"))
         .replace("INTERLEAVE_OUTAGE", repr(interleave_outage))
         .replace("FOLLOWUP_QUERY", repr(followup_query))
@@ -2203,4 +2205,19 @@ def test_hybrid_optional_import_failure_recovers_over_stdio(tmp_path, holdout_pe
         outage_mode="import-error",
         result_id="hybrid-hit",
         result_count=2,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_accepts_public_graph_pg_url_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        graph_url_attribute="pg_url",
     )
