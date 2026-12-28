@@ -1699,6 +1699,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     backup = tmp_path / "backup.json"
     script = (
         """
+import builtins
 import runpy
 from mac.soul_graph import SoulGraph
 from mac.soul_graph_pg import SoulGraphPG
@@ -1751,6 +1752,14 @@ def fixture_search(query, *, limit, db_url, token=""):
 
 SoulGraphPG.from_pg = staticmethod(fixture_graph)
 search.hybrid_search = fixture_search
+if IMPORT_FAILURE:
+    original_import = builtins.__import__
+    def import_once_unavailable(name, *args, **kwargs):
+        if name == "mac.semantic_world_search":
+            builtins.__import__ = original_import
+            raise ImportError("fixture optional search module unavailable")
+        return original_import(name, *args, **kwargs)
+    builtins.__import__ = import_once_unavailable
 runpy.run_module('mac.soul_mcp', run_name='__main__')
 """.replace(
             "FOLLOWUP_EXPECTED_TOKEN",
@@ -1760,6 +1769,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 else (followup_token or expected_token)
             ),
         )
+        .replace("IMPORT_FAILURE", repr(outage_mode == "import-error"))
         .replace("INTERLEAVE_OUTAGE", repr(interleave_outage))
         .replace("FOLLOWUP_QUERY", repr(followup_query))
         .replace("FOLLOWUP_LIMIT", repr(10 if omit_followup_limit else followup_limit))
@@ -1769,7 +1779,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         .replace("EXPECTED_LIMIT", repr(10 if omit_limit else result_count))
         .replace("TOUCH_ERROR_ID", repr(touch_error_id))
         .replace("EXPECTED_TOKEN", repr(expected_token))
-        .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode != "none"))
+        .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode not in {"none", "import-error"}))
         .replace("EMPTY_FIRST_RESULT", repr(outage_mode == "empty-result"))
     )
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
@@ -1865,7 +1875,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                             **arguments,
                             "query": (
                                 "localfallbackprobe"
-                                if outage_mode in {"local-hit", "empty-result"}
+                                if outage_mode in {"local-hit", "empty-result", "import-error"}
                                 else arguments["query"]
                             ),
                         },
@@ -1875,17 +1885,24 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             assert outage["_hybrid_unavailable"] == (
                 "hybrid_search returned empty; fallback to FTS"
                 if outage_mode == "empty-result"
-                else "fixture backend temporarily unavailable"
+                else (
+                    "fixture optional search module unavailable"
+                    if outage_mode == "import-error"
+                    else "fixture backend temporarily unavailable"
+                )
             )
             payload = _payload(outage)
             if isinstance(payload, dict):
                 payload = payload["result"]
             assert [hit["id"] for hit in payload] == (
-                ["other"] if outage_mode in {"local-hit", "empty-result"} else []
+                ["other"] if outage_mode in {"local-hit", "empty-result", "import-error"} else []
             )
             assert {
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
-            } == {"hybrid-hit": 0, "other": int(outage_mode in {"local-hit", "empty-result"})}
+            } == {
+                "hybrid-hit": 0,
+                "other": int(outage_mode in {"local-hit", "empty-result", "import-error"}),
+            }
         for request_id in [2, 3]:
             if interleave_outage and request_id == 3:
                 outage = exchange(
@@ -1968,7 +1985,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     if result_id == "hybrid-hit" and touch_error_id != "hybrid-hit"
                     else 0
                 ),
-                "other": int(outage_mode in {"local-hit", "empty-result"})
+                "other": int(outage_mode in {"local-hit", "empty-result", "import-error"})
                 + int(interleave_outage and request_id == 3)
                 + (
                     (int(result_count == 2) + int(request_id == 3 and current_result_count == 2))
@@ -2164,4 +2181,18 @@ def test_hybrid_mid_session_outage_recovers_after_local_fallback(tmp_path, holdo
         result_id="hybrid-hit",
         result_count=2,
         interleave_outage=True,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_optional_import_failure_recovers_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="import-error",
+        result_id="hybrid-hit",
+        result_count=2,
     )
