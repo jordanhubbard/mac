@@ -1686,6 +1686,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     initialize_session=False,
     followup_expected_token=None,
     omit_followup_limit=False,
+    interleave_outage=False,
 ):
     """Exercise the advertised PG search path without a network or live graph."""
     import os
@@ -1727,6 +1728,8 @@ def fixture_search(query, *, limit, db_url, token=""):
         return []
     if RECOVER_AFTER_OUTAGE and search_calls == 1:
         raise RuntimeError("fixture backend temporarily unavailable")
+    if INTERLEAVE_OUTAGE and search_calls == 2:
+        raise RuntimeError("fixture backend temporarily unavailable")
     expected_query = FOLLOWUP_QUERY if FOLLOWUP_QUERY and search_calls == 2 else 'paraphrase query'
     assert query == expected_query
     followup_limit = FOLLOWUP_LIMIT
@@ -1757,6 +1760,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 else (followup_token or expected_token)
             ),
         )
+        .replace("INTERLEAVE_OUTAGE", repr(interleave_outage))
         .replace("FOLLOWUP_QUERY", repr(followup_query))
         .replace("FOLLOWUP_LIMIT", repr(10 if omit_followup_limit else followup_limit))
         .replace("RESULT_ID", repr(result_id))
@@ -1883,6 +1887,26 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
             } == {"hybrid-hit": 0, "other": int(outage_mode in {"local-hit", "empty-result"})}
         for request_id in [2, 3]:
+            if interleave_outage and request_id == 3:
+                outage = exchange(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 20,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "soul_search",
+                            "arguments": {**arguments, "query": "localfallbackprobe"},
+                        },
+                    }
+                )
+                assert outage["_hybrid_unavailable"] == "fixture backend temporarily unavailable"
+                fallback_hits = _payload(outage)
+                if isinstance(fallback_hits, dict):
+                    fallback_hits = fallback_hits["result"]
+                assert [hit["id"] for hit in fallback_hits] == ["other"]
+                assert {
+                    nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
+                } == {"hybrid-hit": 1, "other": 2}
             current_query = (
                 followup_query if followup_query and request_id == 3 else arguments["query"]
             )
@@ -1945,6 +1969,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                     else 0
                 ),
                 "other": int(outage_mode in {"local-hit", "empty-result"})
+                + int(interleave_outage and request_id == 3)
                 + (
                     (int(result_count == 2) + int(request_id == 3 and current_result_count == 2))
                     if touch_error_id != "other"
@@ -2124,4 +2149,19 @@ def test_hybrid_omitted_followup_limit_restores_advertised_default(tmp_path, hol
         result_id="hybrid-hit",
         result_count=2,
         omit_followup_limit=True,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_mid_session_outage_recovers_after_local_fallback(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        interleave_outage=True,
     )
