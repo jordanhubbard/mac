@@ -188,10 +188,10 @@ def test_failed_load_closes_its_database_connection(soul_database):
         raise AssertionError("failed load retained its database connection")
 
 
-@pytest.mark.parametrize("backend_unavailable", [False, True], ids=["hybrid", "local-fallback"])
+@pytest.mark.parametrize("backend_mode", ["hybrid", "local-fallback", "recovery"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 def test_hybrid_stdio_commits_touches_to_real_postgres(
-    soul_database, tmp_path, holdout_percent, backend_unavailable
+    soul_database, tmp_path, holdout_percent, backend_mode
 ):
     import subprocess
     import sys
@@ -203,11 +203,15 @@ def test_hybrid_stdio_commits_touches_to_real_postgres(
 import runpy
 from mac import semantic_world_search as search
 
+calls = 0
+
 def fixture_search(query, *, limit, db_url, token=""):
+    global calls
+    calls += 1
     assert query == "child"
     assert limit == 1
     assert not token
-    if BACKEND_UNAVAILABLE:
+    if BACKEND_MODE == "local-fallback" or (BACKEND_MODE == "recovery" and calls == 2):
         raise RuntimeError("fixture search backend temporarily unavailable")
     return [search.SearchResult(
         id="child", agent="agent-a", content="Child observation",
@@ -216,7 +220,7 @@ def fixture_search(query, *, limit, db_url, token=""):
 
 search.hybrid_search = fixture_search
 runpy.run_module("mac.soul_mcp", run_name="__main__")
-""".replace("BACKEND_UNAVAILABLE", repr(backend_unavailable))
+""".replace("BACKEND_MODE", repr(backend_mode))
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
         HOME=str(tmp_path),
@@ -241,7 +245,8 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
     reader = threading.Thread(target=read_replies, daemon=True)
     reader.start()
     try:
-        for request_id in [1, 2]:
+        request_ids = [1, 2, 3] if backend_mode == "recovery" else [1, 2]
+        for request_id in request_ids:
             request = {
                 "jsonrpc": "2.0",
                 "id": request_id,
@@ -264,7 +269,10 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
             assert reply["jsonrpc"] == "2.0"
             result = reply["result"]
             assert not result.get("isError"), result
-            if backend_unavailable:
+            fallback_expected = backend_mode == "local-fallback" or (
+                backend_mode == "recovery" and request_id == 2
+            )
+            if fallback_expected:
                 assert result["_hybrid_unavailable"] == (
                     "fixture search backend temporarily unavailable"
                 )
@@ -273,7 +281,7 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
             payload = json.loads(result["content"][0]["text"])
             if isinstance(payload, dict):
                 payload = payload["result"]
-            if backend_unavailable:
+            if fallback_expected:
                 assert [hit["id"] for hit in payload] == ["child"]
                 assert payload[0]["content"] == "Child observation"
                 assert payload[0]["tags"] == ["test"]
