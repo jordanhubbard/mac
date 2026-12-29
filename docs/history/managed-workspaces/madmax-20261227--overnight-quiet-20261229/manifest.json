@@ -1,0 +1,48 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "madmax",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "b6939337fc03417837c2c5b21aa5fa00ab48dd8aeef3e86c6f1655c1ad6f2b34",
+  "contexts": [
+    {
+      "identity": "d07db339e654",
+      "head": "d35dd70dd4bf6517742eb39ded61ca0024a7eb7a",
+      "index_sha256": "bfed98be073b2f92dee885c061194387905ea6f4be7a5353aaf8bd4741e50ed9",
+      "index_tree": "18f9ebd79fb9590f759e555c4f51a250aa18d894",
+      "working_tree": "18f9ebd79fb9590f759e555c4f51a250aa18d894",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "ba28499470386efe38cd1c011cef03019ffccbfa",
+      "working_recovery_commit": "ba28499470386efe38cd1c011cef03019ffccbfa"
+    },
+    {
+      "identity": "5a5b9540fc6e",
+      "head": "7d505c262f169d937101412bb700fe800d857098",
+      "index_sha256": "2eacb989abbae05e3f9ab282f9bd9ad3f0fda158a8896dcbade73574e80a8835",
+      "index_tree": "8c950ae763e062e57a2c1204d4f6610bda2f8332",
+      "working_tree": "8c950ae763e062e57a2c1204d4f6610bda2f8332",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "7d505c262f169d937101412bb700fe800d857098",
+      "working_public_commit": "7d505c262f169d937101412bb700fe800d857098",
+      "files": [],
+      "deleted": []
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/madmax/d07db339e654/original-head",
+    "refs/recovery/madmax/d07db339e654/index"
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle",
+      "bytes": 53087,
+      "sha256": "b6939337fc03417837c2c5b21aa5fa00ab48dd8aeef3e86c6f1655c1ad6f2b34"
+    }
+  ]
+}
