@@ -186,3 +186,171 @@ def test_failed_load_closes_its_database_connection(soul_database):
         time.sleep(0.01)
     else:
         raise AssertionError("failed load retained its database connection")
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_stdio_notifications_commit_to_postgres_without_replies(
+    soul_database, tmp_path, holdout_percent
+):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    before = observer.execute(
+        "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+    ).fetchall()
+    messages = [
+        {
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {"name": "missing_tool"},
+        },
+        {
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {"name": "soul_pin", "arguments": {"node_id": "child"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 0,
+            "method": "tools/call",
+            "params": {"name": "soul_splay", "arguments": {"node_id": "child"}},
+        },
+    ]
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-u",
+            "-m",
+            "mac.soul_mcp",
+            "--pg-url",
+            dsn,
+            "--agent",
+            "agent-a",
+        ],
+        input="".join(json.dumps(message) + "\n" for message in messages),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=10,
+        env=env,
+    )
+    assert completed.stderr == ""
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [0]
+    result = replies[0]["result"]
+    assert not result.get("isError"), result
+    payload = json.loads(result["content"][0]["text"])
+    assert payload["id"] == "child"
+    after = observer.execute(
+        "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+    ).fetchall()
+    assert after == [
+        (node_id, True, count + 1) if node_id == "child" else (node_id, pinned, count)
+        for node_id, pinned, count in before
+    ]
+    assert not (tmp_path / "soul.json").exists()
+
+
+@pytest.mark.parametrize(
+    "barrier_method", ["tools/call", "tools/list"], ids=["mutating-barrier", "read-only-barrier"]
+)
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_notification_postgres_commit_is_visible_before_stdio_eof(
+    soul_database, tmp_path, holdout_percent, barrier_method
+):
+    from queue import Queue
+    import subprocess
+    import sys
+    import threading
+
+    observer, dsn = soul_database
+    before = observer.execute(
+        "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+    ).fetchall()
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--pg-url", dsn, "--agent", "agent-a"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(json.loads(line))
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+    try:
+        messages = [
+            {
+                "jsonrpc": "2.0",
+                "method": "tools/call",
+                "params": {"name": "soul_pin", "arguments": {"node_id": "child"}},
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": "pg-commit-barrier",
+                "method": barrier_method,
+                **(
+                    {"params": {"name": "soul_splay", "arguments": {"node_id": "child"}}}
+                    if barrier_method == "tools/call"
+                    else {}
+                ),
+            },
+        ]
+        for message in messages:
+            process.stdin.write(json.dumps(message) + "\n")
+        process.stdin.flush()
+        reply = replies.get(timeout=5)
+        assert reply["id"] == "pg-commit-barrier"
+        assert not reply["result"].get("isError"), reply
+        if barrier_method == "tools/call":
+            payload = json.loads(reply["result"]["content"][0]["text"])
+            assert payload["id"] == "child"
+        else:
+            assert reply["result"]["tools"]
+        assert process.poll() is None
+        assert not process.stdin.closed
+        # A separate connection sees committed writes while the server is
+        # waiting for another message, not just after EOF/shutdown flushing.
+        after = observer.execute(
+            "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+        ).fetchall()
+        assert after == [
+            (node_id, True, count + (barrier_method == "tools/call"))
+            if node_id == "child"
+            else (node_id, pinned, count)
+            for node_id, pinned, count in before
+        ]
+        assert not (tmp_path / "soul.json").exists()
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
