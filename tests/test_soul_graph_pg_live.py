@@ -188,8 +188,11 @@ def test_failed_load_closes_its_database_connection(soul_database):
         raise AssertionError("failed load retained its database connection")
 
 
+@pytest.mark.parametrize("backend_unavailable", [False, True], ids=["hybrid", "local-fallback"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
-def test_hybrid_stdio_commits_touches_to_real_postgres(soul_database, tmp_path, holdout_percent):
+def test_hybrid_stdio_commits_touches_to_real_postgres(
+    soul_database, tmp_path, holdout_percent, backend_unavailable
+):
     import subprocess
     import sys
     import threading
@@ -201,9 +204,11 @@ import runpy
 from mac import semantic_world_search as search
 
 def fixture_search(query, *, limit, db_url, token=""):
-    assert query == "child observation"
+    assert query == "child"
     assert limit == 1
     assert not token
+    if BACKEND_UNAVAILABLE:
+        raise RuntimeError("fixture search backend temporarily unavailable")
     return [search.SearchResult(
         id="child", agent="agent-a", content="Child observation",
         tags=["test"], score=0.25, method="hybrid", rank=1,
@@ -211,7 +216,7 @@ def fixture_search(query, *, limit, db_url, token=""):
 
 search.hybrid_search = fixture_search
 runpy.run_module("mac.soul_mcp", run_name="__main__")
-"""
+""".replace("BACKEND_UNAVAILABLE", repr(backend_unavailable))
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
         HOME=str(tmp_path),
@@ -244,7 +249,7 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
                 "params": {
                     "name": "soul_search",
                     "arguments": {
-                        "query": "child observation",
+                        "query": "child",
                         "limit": 1,
                     },
                 },
@@ -259,22 +264,32 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
             assert reply["jsonrpc"] == "2.0"
             result = reply["result"]
             assert not result.get("isError"), result
-            assert "_hybrid_unavailable" not in result
+            if backend_unavailable:
+                assert result["_hybrid_unavailable"] == (
+                    "fixture search backend temporarily unavailable"
+                )
+            else:
+                assert "_hybrid_unavailable" not in result
             payload = json.loads(result["content"][0]["text"])
             if isinstance(payload, dict):
                 payload = payload["result"]
-            assert [
-                {key: hit[key] for key in ("id", "agent", "score", "method", "rank")}
-                for hit in payload
-            ] == [
-                {
-                    "id": "child",
-                    "agent": "agent-a",
-                    "score": 0.25,
-                    "method": "hybrid",
-                    "rank": 1,
-                }
-            ]
+            if backend_unavailable:
+                assert [hit["id"] for hit in payload] == ["child"]
+                assert payload[0]["content"] == "Child observation"
+                assert payload[0]["tags"] == ["test"]
+            else:
+                assert [
+                    {key: hit[key] for key in ("id", "agent", "score", "method", "rank")}
+                    for hit in payload
+                ] == [
+                    {
+                        "id": "child",
+                        "agent": "agent-a",
+                        "score": 0.25,
+                        "method": "hybrid",
+                        "rank": 1,
+                    }
+                ]
             assert process.poll() is None
             assert not process.stdin.closed
             assert observer.execute(
