@@ -676,3 +676,19 @@ class TestContradictRepulsion:
             assert ids.index(c.id) < ids.index(b.id), (
                 "neutral child must precede contradicts child in results"
             )
+
+
+@pytest.mark.parametrize(
+    ("query", "content", "other"),
+    [
+        ("記憶検索", "記憶検索 保存された記憶", "無関係"),
+        ("CAFÉ", "café meeting", "cafè meeting"),
+        ("ПАМЯТЬ", "память агента", "другой"),
+    ],
+    ids=["cjk", "accented", "cyrillic"],
+)
+def test_unicode_words_are_searchable_without_ascii_prefix_collisions(query, content, other):
+    graph = SoulGraph(name="unicode")
+    graph.add(content, node_id="match")
+    graph.add(other, node_id="other")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]

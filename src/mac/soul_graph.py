@@ -73,7 +73,7 @@ _STOPWORDS = frozenset(
         "without",
     }
 )
-_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_]*")
+_TOKEN_RE = re.compile(r"[^\W_]\w*")
 
 
 def tokens(text: str) -> set[str]:
