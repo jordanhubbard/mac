@@ -1664,7 +1664,13 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
             [None, [], {}, 1, True] if layer in {"name", "method"} else [None, [], "text", 1, True]
         )
     ]
-    + [("missing_method", True), ("missing_method", False)],
+    + [
+        ("missing_method", True),
+        ("missing_method", False),
+        *[("version", value) for value in [None, "1.0", 2.0, True, [], {}]],
+        ("missing_version", None),
+        *[("id", value) for value in [True, False, [], {}]],
+    ],
 )
 def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
     tmp_path, invalid, layer
@@ -1720,7 +1726,27 @@ def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
         request = invalid
         expected_id = None
         expected_error = {"code": -32600, "message": "Invalid Request"}
-        if layer == "missing_method":
+        if layer == "id":
+            request = {
+                "jsonrpc": "2.0",
+                "id": invalid,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "l1"}},
+            }
+        elif layer == "missing_version":
+            request = {
+                "id": 7,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "l1"}},
+            }
+        elif layer == "version":
+            request = {
+                "jsonrpc": invalid,
+                "id": 7,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "l1"}},
+            }
+        elif layer == "missing_method":
             request = {"jsonrpc": "2.0"}
             if invalid:
                 request["id"] = 7
@@ -1785,3 +1811,66 @@ def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
     assert not reader.is_alive()
     assert replies.get(timeout=1) is None
     assert replies.empty()
+
+
+@pytest.mark.parametrize(
+    ("method", "params", "touches"),
+    [
+        ("initialize", {}, 0),
+        ("tools/list", {}, 0),
+        ("tools/call", {"name": "soul_splay", "arguments": {"node_id": "l1"}}, 1),
+        ("tools/call", {"name": "soul_splay", "arguments": {"node_id": "missing"}}, 0),
+        ("tools/call", [], 0),
+        ("tools/call", {"name": "soul_splay", "arguments": []}, 0),
+        ("unknown", {}, 0),
+    ],
+    ids=[
+        "initialize",
+        "list",
+        "mutation",
+        "tool-error",
+        "params-error",
+        "arguments-error",
+        "unknown",
+    ],
+)
+def test_notification_over_stdio_has_no_reply_but_null_id_request_does(
+    tmp_path, method, params, touches
+):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    notification = {"jsonrpc": "2.0", "method": method, "params": params}
+    requests = [
+        notification,
+        {"jsonrpc": "2.0", "id": None, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": "after-notification", "method": "tools/list"},
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+        env=env,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [None, "after-notification"]
+    assert all("tools" in reply["result"] for reply in replies)
+    assert SoulGraph.load(path).nodes["l1"].access_count == touches
+    assert completed.stderr == ""

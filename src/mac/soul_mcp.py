@@ -1043,7 +1043,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
                 continue
-            if not isinstance(req, dict):
+            if not isinstance(req, dict) or req.get("jsonrpc") != "2.0":
                 send(
                     {
                         "jsonrpc": "2.0",
@@ -1054,7 +1054,10 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 continue
             rid = req.get("id")
             method = req.get("method")
-            if not isinstance(method, str):
+            if not isinstance(method, str) or (
+                rid is not None
+                and (isinstance(rid, bool) or not isinstance(rid, (str, int, float)))
+            ):
                 send(
                     {
                         "jsonrpc": "2.0",
@@ -1063,9 +1066,15 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
                 continue
+
+            def respond(obj: JsonDict) -> None:
+                # An absent ID is a notification; an explicit null is a request.
+                if "id" in req:
+                    send(obj)
+
             params = req.get("params", {})
             if method == "initialize":
-                send(
+                respond(
                     {
                         "jsonrpc": "2.0",
                         "id": rid,
@@ -1077,10 +1086,10 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
             elif method == "tools/list":
-                send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
+                respond({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
             elif method == "tools/call":
                 if not isinstance(params, dict):
-                    send(
+                    respond(
                         {
                             "jsonrpc": "2.0",
                             "id": rid,
@@ -1091,7 +1100,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 name = params.get("name", "")
                 arguments = params.get("arguments", {})
                 if not isinstance(name, str) or not isinstance(arguments, dict):
-                    send(
+                    respond(
                         {
                             "jsonrpc": "2.0",
                             "id": rid,
@@ -1104,9 +1113,9 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     if soul_path is not None:
                         soul_path.parent.mkdir(parents=True, exist_ok=True)
                     graph.save(soul_path)  # type: ignore[arg-type]
-                send({"jsonrpc": "2.0", "id": rid, "result": result})
-            elif rid is not None:
-                send(
+                respond({"jsonrpc": "2.0", "id": rid, "result": result})
+            elif "id" in req:
+                respond(
                     {
                         "jsonrpc": "2.0",
                         "id": rid,
