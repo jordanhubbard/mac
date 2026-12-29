@@ -1669,6 +1669,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         ("missing_method", False),
         *[("version", value) for value in [None, "1.0", 2.0, True, [], {}]],
         ("missing_version", None),
+        *[("id", value) for value in [True, False, [], {}]],
     ],
 )
 def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
@@ -1725,7 +1726,14 @@ def test_non_object_json_over_live_pipe_returns_protocol_error_and_recovers(
         request = invalid
         expected_id = None
         expected_error = {"code": -32600, "message": "Invalid Request"}
-        if layer == "missing_version":
+        if layer == "id":
+            request = {
+                "jsonrpc": "2.0",
+                "id": invalid,
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "l1"}},
+            }
+        elif layer == "missing_version":
             request = {
                 "id": 7,
                 "method": "tools/call",

@@ -1054,7 +1054,10 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                 continue
             rid = req.get("id")
             method = req.get("method")
-            if not isinstance(method, str):
+            if not isinstance(method, str) or (
+                rid is not None
+                and (isinstance(rid, bool) or not isinstance(rid, (str, int, float)))
+            ):
                 send(
                     {
                         "jsonrpc": "2.0",
