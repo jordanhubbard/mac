@@ -257,3 +257,88 @@ def test_stdio_notifications_commit_to_postgres_without_replies(
         for node_id, pinned, count in before
     ]
     assert not (tmp_path / "soul.json").exists()
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_notification_postgres_commit_is_visible_before_stdio_eof(
+    soul_database, tmp_path, holdout_percent
+):
+    from queue import Queue
+    import subprocess
+    import sys
+    import threading
+
+    observer, dsn = soul_database
+    before = observer.execute(
+        "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+    ).fetchall()
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--pg-url", dsn, "--agent", "agent-a"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(json.loads(line))
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+    try:
+        messages = [
+            {
+                "jsonrpc": "2.0",
+                "method": "tools/call",
+                "params": {"name": "soul_pin", "arguments": {"node_id": "child"}},
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": "pg-commit-barrier",
+                "method": "tools/call",
+                "params": {"name": "soul_splay", "arguments": {"node_id": "child"}},
+            },
+        ]
+        for message in messages:
+            process.stdin.write(json.dumps(message) + "\n")
+        process.stdin.flush()
+        reply = replies.get(timeout=5)
+        assert reply["id"] == "pg-commit-barrier"
+        assert not reply["result"].get("isError"), reply
+        payload = json.loads(reply["result"]["content"][0]["text"])
+        assert payload["id"] == "child"
+        assert process.poll() is None
+        assert not process.stdin.closed
+        # A separate connection sees committed writes while the server is
+        # waiting for another message, not just after EOF/shutdown flushing.
+        after = observer.execute(
+            "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+        ).fetchall()
+        assert after == [
+            (node_id, True, count + 1) if node_id == "child" else (node_id, pinned, count)
+            for node_id, pinned, count in before
+        ]
+        assert not (tmp_path / "soul.json").exists()
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
