@@ -1686,6 +1686,7 @@ def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
     initialize_session=False,
     followup_expected_token=None,
     omit_followup_limit=False,
+    omit_followup_token=False,
     interleave_outage=False,
     graph_url_attribute="_pg_url",
 ):
@@ -1940,6 +1941,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
                 followup_query if followup_query and request_id == 3 else arguments["query"]
             )
             current_arguments = {**arguments, "query": current_query}
+            if omit_followup_token and request_id == 3:
+                current_arguments.pop("token", None)
             if followup_token is not None and request_id == 3:
                 current_arguments["token"] = followup_token
             current_result_count = result_count
@@ -2237,4 +2240,22 @@ def test_hybrid_search_prefers_private_graph_url_over_public_decoy(tmp_path, hol
         result_id="hybrid-hit",
         result_count=2,
         initialize_session=True,
+    )
+
+
+@pytest.mark.parametrize("environment_token", [None, "environment-token"])
+def test_hybrid_omitted_followup_token_does_not_reuse_previous_credential(
+    tmp_path, environment_token
+):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=100,
+        argument_token="first-request-token",
+        environment_token=environment_token,
+        expected_token="first-request-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        omit_followup_token=True,
+        followup_expected_token=environment_token or "",
     )
