@@ -1653,3 +1653,47 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+def test_ping_over_real_stdio_returns_empty_result_without_mutating_graph(tmp_path):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    before = path.read_bytes()
+    requests = [
+        {"jsonrpc": "2.0", "id": "ping-before-init", "method": "ping"},
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "ping", "params": {}},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/list"},
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="\n".join(json.dumps(request) for request in requests) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        check=True,
+        env=env,
+    )
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert replies[0] == {"jsonrpc": "2.0", "id": "ping-before-init", "result": {}}
+    assert replies[2] == {"jsonrpc": "2.0", "id": 2, "result": {}}
+    assert [reply["id"] for reply in replies] == ["ping-before-init", 1, 2, 3]
+    assert "protocolVersion" in replies[1]["result"]
+    assert "tools" in replies[3]["result"]
+    assert path.read_bytes() == before
+    assert completed.stderr == ""

@@ -1058,6 +1058,8 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                         },
                     }
                 )
+            elif method == "ping":
+                send({"jsonrpc": "2.0", "id": rid, "result": {}})
             elif method == "tools/list":
                 send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
             elif method == "tools/call":
