@@ -1653,3 +1653,73 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_discovered_search_default_and_touches_survive_stdio_restart(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "discovery-soul.json"
+    graph = SoulGraph(name="discovery-fixture")
+    for index in range(13):
+        graph.add("discoveryprobe shared observation", node_id=f"match-{index:02d}")
+    graph.add("Unrelated observation", node_id="unrelated")
+    graph.save(path)
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    requests = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "soul_search", "arguments": {"query": "discoveryprobe"}},
+        },
+    ]
+    previous_counts = {nid: 0 for nid in graph.nodes}
+    for _ in range(2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input="\n".join(json.dumps(request) for request in requests) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+            check=True,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1, 2, 3]
+        assert all(reply["jsonrpc"] == "2.0" for reply in replies)
+        assert replies[0]["result"]["serverInfo"]["name"] == "mac-soul"
+        specs = [s for s in replies[1]["result"]["tools"] if s["name"] == "soul_search"]
+        assert len(specs) == 1
+        schema = specs[0]["inputSchema"]
+        assert schema["required"] == ["query"]
+        assert schema["properties"]["query"]["type"] == "string"
+        assert schema["properties"]["token"]["type"] == "string"
+        assert schema["properties"]["limit"]["type"] == "integer"
+        default_limit = schema["properties"]["limit"]["default"]
+        assert default_limit == 10
+        result = replies[2]["result"]
+        assert "_hybrid_unavailable" in result
+        hits = _payload(result)
+        if isinstance(hits, dict):
+            hits = hits["result"]
+        ids = [hit["id"] for hit in hits]
+        assert len(ids) == default_limit
+        assert len(set(ids)) == default_limit
+        assert all(nid.startswith("match-") for nid in ids)
+        expected_counts = {nid: count + int(nid in ids) for nid, count in previous_counts.items()}
+        restored = SoulGraph.load(path)
+        assert {nid: node.access_count for nid, node in restored.nodes.items()} == expected_counts
+        previous_counts = expected_counts
