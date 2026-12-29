@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "sparky",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "cce0a9e05d8001f3324f434d93732f6c668370ec97881567c10997fc11040d43",
+  "contexts": [
+    {
+      "identity": "76a3e110ac83",
+      "head": "42a714e78150a59e1e037e87852366480649eaec",
+      "index_sha256": "b4a955eeebc5d43d6b8acbdb32a88d951c0ff79d12d8c58618f7e1e2539a8abd",
+      "index_tree": "9196ae7f79ae69b52ec87d612b5c9608c67b79a6",
+      "working_tree": "9196ae7f79ae69b52ec87d612b5c9608c67b79a6",
+      "status_z": "",
+      "head_publicly_retained": false,
+      "index_public_commit": null,
+      "working_public_commit": null,
+      "files": [],
+      "deleted": [],
+      "index_recovery_commit": "5232837aeedf5d0a5fed09e2f64717c418da9f09",
+      "working_recovery_commit": "5232837aeedf5d0a5fed09e2f64717c418da9f09"
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/sparky/76a3e110ac83/original-head",
+    "refs/recovery/sparky/76a3e110ac83/index"
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle",
+      "bytes": 8054,
+      "sha256": "cce0a9e05d8001f3324f434d93732f6c668370ec97881567c10997fc11040d43"
+    }
+  ]
+}
