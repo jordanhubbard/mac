@@ -412,40 +412,43 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
             "arguments": {"query": "peer", "limit": 1},
         },
     }
-    completed = subprocess.run(
-        [
-            sys.executable,
-            "-u",
-            "-c",
-            script,
-            "--pg-url",
-            dsn,
-            "--agent",
-            "agent-a",
-            "--cross-agent",
-        ],
-        input=json.dumps(request) + "\n",
-        capture_output=True,
-        text=True,
-        timeout=10,
-        env=env,
-        check=True,
-    )
-    assert completed.stderr == ""
-    replies = [json.loads(line) for line in completed.stdout.splitlines()]
-    assert len(replies) == 1
-    assert replies[0]["id"] == 1
-    result = replies[0]["result"]
-    assert not result.get("isError"), result
-    assert "_hybrid_unavailable" not in result
-    payload = json.loads(result["content"][0]["text"])
-    if isinstance(payload, dict):
-        payload = payload["result"]
-    assert [(hit["id"], hit["agent"]) for hit in payload] == [("peer", "agent-b")]
-    assert observer.execute(
-        "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
-    ).fetchall() == [
-        ("child", 0, "agent-a"),
-        ("peer", 1, "agent-b"),
-        ("root", 0, "agent-a"),
-    ]
+    # Each invocation reloads from Postgres; no JSON backup participates.
+    for request_id in (1, 2):
+        request["id"] = request_id
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-u",
+                "-c",
+                script,
+                "--pg-url",
+                dsn,
+                "--agent",
+                "agent-a",
+                "--cross-agent",
+            ],
+            input=json.dumps(request) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+            check=True,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert len(replies) == 1
+        assert replies[0]["id"] == request_id
+        result = replies[0]["result"]
+        assert not result.get("isError"), result
+        assert "_hybrid_unavailable" not in result
+        payload = json.loads(result["content"][0]["text"])
+        if isinstance(payload, dict):
+            payload = payload["result"]
+        assert [(hit["id"], hit["agent"]) for hit in payload] == [("peer", "agent-b")]
+        assert observer.execute(
+            "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+        ).fetchall() == [
+            ("child", 0, "agent-a"),
+            ("peer", request_id, "agent-b"),
+            ("root", 0, "agent-a"),
+        ]
