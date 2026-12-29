@@ -370,3 +370,82 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         ("peer", 0, "agent-b"),
         ("root", 0, "agent-a"),
     ]
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_cross_agent_search_commits_peer_touch_without_claiming_authorship(
+    soul_database, tmp_path, holdout_percent
+):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    script = """
+import runpy
+from mac import semantic_world_search as search
+
+def fixture_search(query, *, limit, db_url, token=""):
+    assert query == "peer"
+    assert limit == 1
+    assert not token
+    return [search.SearchResult(
+        id="peer", agent="agent-b", content="Peer observation",
+        tags=["test"], score=0.25, method="hybrid", rank=1,
+    )]
+
+search.hybrid_search = fixture_search
+runpy.run_module("mac.soul_mcp", run_name="__main__")
+"""
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_search",
+            "arguments": {"query": "peer", "limit": 1},
+        },
+    }
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-u",
+            "-c",
+            script,
+            "--pg-url",
+            dsn,
+            "--agent",
+            "agent-a",
+            "--cross-agent",
+        ],
+        input=json.dumps(request) + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    assert completed.stderr == ""
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert len(replies) == 1
+    assert replies[0]["id"] == 1
+    result = replies[0]["result"]
+    assert not result.get("isError"), result
+    assert "_hybrid_unavailable" not in result
+    payload = json.loads(result["content"][0]["text"])
+    if isinstance(payload, dict):
+        payload = payload["result"]
+    assert [(hit["id"], hit["agent"]) for hit in payload] == [("peer", "agent-b")]
+    assert observer.execute(
+        "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+    ).fetchall() == [
+        ("child", 0, "agent-a"),
+        ("peer", 1, "agent-b"),
+        ("root", 0, "agent-a"),
+    ]
