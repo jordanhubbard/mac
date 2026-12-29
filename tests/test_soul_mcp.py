@@ -1653,3 +1653,59 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("request_id", [None, 0, "missing-method"])
+def test_unknown_method_preserves_explicit_request_id(tmp_path, request_id):
+    requests = [
+        {"jsonrpc": "2.0", "method": "not/a/method"},
+        {"jsonrpc": "2.0", "id": request_id, "method": "not/a/method"},
+        {"jsonrpc": "2.0", "id": "barrier", "method": "tools/list"},
+    ]
+    out = io.StringIO()
+    path = tmp_path / "soul.json"
+    serve(path, io.StringIO("".join(json.dumps(r) + "\n" for r in requests)), out)
+    replies = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert [reply["id"] for reply in replies] == [request_id, "barrier"]
+    assert replies[0]["error"] == {"code": -32601, "message": "Method not found: not/a/method"}
+    assert replies[1]["result"]["tools"] == SoulTools.TOOL_SPECS
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_unknown_method_null_id_over_real_stdio_recovers(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    env = {k: v for k, v in os.environ.items() if k in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    requests = [
+        {"jsonrpc": "2.0", "method": "not/a/method"},
+        {"jsonrpc": "2.0", "id": None, "method": "not/a/method"},
+        {"jsonrpc": "2.0", "id": 0, "method": "not/a/method"},
+        {"jsonrpc": "2.0", "id": "barrier", "method": "tools/list"},
+    ]
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="".join(json.dumps(r) + "\n" for r in requests),
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+        env=env,
+    )
+    assert completed.stderr == ""
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [None, 0, "barrier"]
+    for reply in replies[:2]:
+        assert reply["error"] == {"code": -32601, "message": "Method not found: not/a/method"}
+    assert replies[2]["result"]["tools"] == SoulTools.TOOL_SPECS
+    assert not path.exists()

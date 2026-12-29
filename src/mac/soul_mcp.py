@@ -1068,7 +1068,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                         soul_path.parent.mkdir(parents=True, exist_ok=True)
                     graph.save(soul_path)  # type: ignore[arg-type]
                 send({"jsonrpc": "2.0", "id": rid, "result": result})
-            elif rid is not None:
+            elif "id" in req:
                 send(
                     {
                         "jsonrpc": "2.0",
