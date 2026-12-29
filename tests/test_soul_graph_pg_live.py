@@ -186,3 +186,74 @@ def test_failed_load_closes_its_database_connection(soul_database):
         time.sleep(0.01)
     else:
         raise AssertionError("failed load retained its database connection")
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_stdio_notifications_commit_to_postgres_without_replies(
+    soul_database, tmp_path, holdout_percent
+):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    before = observer.execute(
+        "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+    ).fetchall()
+    messages = [
+        {
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {"name": "missing_tool"},
+        },
+        {
+            "jsonrpc": "2.0",
+            "method": "tools/call",
+            "params": {"name": "soul_pin", "arguments": {"node_id": "child"}},
+        },
+        {
+            "jsonrpc": "2.0",
+            "id": 0,
+            "method": "tools/call",
+            "params": {"name": "soul_splay", "arguments": {"node_id": "child"}},
+        },
+    ]
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-u",
+            "-m",
+            "mac.soul_mcp",
+            "--pg-url",
+            dsn,
+            "--agent",
+            "agent-a",
+        ],
+        input="".join(json.dumps(message) + "\n" for message in messages),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=10,
+        env=env,
+    )
+    assert completed.stderr == ""
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [0]
+    result = replies[0]["result"]
+    assert not result.get("isError"), result
+    payload = json.loads(result["content"][0]["text"])
+    assert payload["id"] == "child"
+    after = observer.execute(
+        "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
+    ).fetchall()
+    assert after == [
+        (node_id, True, count + 1) if node_id == "child" else (node_id, pinned, count)
+        for node_id, pinned, count in before
+    ]
+    assert not (tmp_path / "soul.json").exists()
