@@ -2036,3 +2036,63 @@ def test_new_memory_is_searchable_without_restarting_stdio(tmp_path, holdout_per
         process.stderr.close()
     assert not reader.is_alive()
     assert replies.empty()
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    graph = _graph()
+    graph.save(path)
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    content = "restartsearchprobe memory survives process shutdown"
+    search = {
+        "jsonrpc": "2.0",
+        "id": "search",
+        "method": "tools/call",
+        "params": {"name": "soul_search", "arguments": {"query": "restartsearchprobe"}},
+    }
+    add = {
+        "jsonrpc": "2.0",
+        "id": "add",
+        "method": "tools/call",
+        "params": {"name": "soul_add", "arguments": {"content": content, "tags": ["lesson"]}},
+    }
+    expected_id = None
+    for session in range(2):
+        requests = [add, search] if session == 0 else [search]
+        completed = subprocess.run(
+            [sys.executable, "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input="".join(json.dumps(request) + "\n" for request in requests),
+            text=True,
+            capture_output=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [request["id"] for request in requests]
+        if session == 0:
+            expected_id = _payload(replies[0]["result"])["id"]
+        hits = _payload(replies[-1]["result"])
+        if isinstance(hits, dict):
+            hits = hits["result"]
+        assert [(hit["id"], hit["content"]) for hit in hits] == [(expected_id, content)]
+        persisted = SoulGraph.load(path)
+        assert set(persisted.nodes) == set(graph.nodes) | {expected_id}
+        assert persisted.nodes[expected_id].content == content
+        assert {nid: node.access_count for nid, node in persisted.nodes.items()} == {
+            **{nid: 0 for nid in graph.nodes},
+            expected_id: session + 1,
+        }
