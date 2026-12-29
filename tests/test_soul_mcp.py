@@ -1740,8 +1740,13 @@ def test_notification_writes_over_real_stdio_return_only_request_replies(tmp_pat
     assert persisted.nodes[hits[0]["id"]].access_count == 1
 
 
+@pytest.mark.parametrize(
+    "barrier_method", ["tools/call", "tools/list"], ids=["mutating-barrier", "read-only-barrier"]
+)
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
-def test_notification_write_is_searchable_before_stdio_eof(tmp_path, holdout_percent):
+def test_notification_write_is_searchable_before_stdio_eof(
+    tmp_path, holdout_percent, barrier_method
+):
     import os
     from pathlib import Path
     from queue import Queue
@@ -1786,8 +1791,12 @@ def test_notification_write_is_searchable_before_stdio_eof(tmp_path, holdout_per
             {
                 "jsonrpc": "2.0",
                 "id": "search-barrier",
-                "method": "tools/call",
-                "params": {"name": "soul_search", "arguments": {"query": "streamnotice"}},
+                "method": barrier_method,
+                **(
+                    {"params": {"name": "soul_search", "arguments": {"query": "streamnotice"}}}
+                    if barrier_method == "tools/call"
+                    else {}
+                ),
             },
         ]
         for message in messages:
@@ -1797,13 +1806,22 @@ def test_notification_write_is_searchable_before_stdio_eof(tmp_path, holdout_per
         assert reply["id"] == "search-barrier"
         assert process.poll() is None
         assert not process.stdin.closed
-        hits = _payload(reply["result"])
-        if isinstance(hits, dict):
-            hits = hits["result"]
-        assert [hit["content"] for hit in hits] == ["streamnotice persisted while stdin stays open"]
+        if barrier_method == "tools/call":
+            hits = _payload(reply["result"])
+            if isinstance(hits, dict):
+                hits = hits["result"]
+            assert [hit["content"] for hit in hits] == [
+                "streamnotice persisted while stdin stays open"
+            ]
+        else:
+            assert reply["result"]["tools"] == SoulTools.TOOL_SPECS
+        # A read-only barrier cannot mask a missing notification save by
+        # flushing the earlier mutation as part of its own graph.save().
         persisted = SoulGraph.load(path)
-        assert list(persisted.nodes) == [hits[0]["id"]]
-        assert persisted.nodes[hits[0]["id"]].access_count == 1
+        assert len(persisted.nodes) == 1
+        node = next(iter(persisted.nodes.values()))
+        assert node.content == "streamnotice persisted while stdin stays open"
+        assert node.access_count == (barrier_method == "tools/call")
         process.stdin.close()
         assert process.wait(timeout=5) == 0
         assert process.stderr.read() == ""
