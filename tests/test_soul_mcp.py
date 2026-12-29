@@ -1900,3 +1900,139 @@ def test_advertised_search_default_limits_real_stdio_results(tmp_path, limit):
         nid: int(nid in selected) for nid in graph.nodes
     }
     assert completed.stderr == ""
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_new_memory_is_searchable_without_restarting_stdio(tmp_path, holdout_percent):
+    """New writes must be searchable on the same still-open MCP process."""
+    import os
+    from pathlib import Path
+    from queue import Empty, Queue
+    import subprocess
+    import sys
+    import threading
+
+    path = tmp_path / "soul.json"
+    _graph().save(path)
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+
+    def exchange(request):
+        assert process.poll() is None
+        assert not process.stdin.closed
+        process.stdin.write(json.dumps(request) + "\n")
+        process.stdin.flush()
+        try:
+            reply = json.loads(replies.get(timeout=5))
+        except Empty:
+            pytest.fail("MCP did not reply while stdin remained open")
+        assert reply["id"] == request["id"]
+        assert process.poll() is None
+        assert not process.stdin.closed
+        return reply["result"]
+
+    try:
+        initialized = exchange({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
+        assert initialized["serverInfo"]["name"] == "mac-soul"
+        listed = exchange({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        specs = [tool for tool in listed["tools"] if tool["name"] == "soul_search"]
+        assert len(specs) == 1
+        assert specs[0]["inputSchema"]["required"] == ["query"]
+        assert specs[0]["inputSchema"]["properties"]["limit"]["default"] == 10
+        expected_id = "l1"
+        query = "urllib"
+        added = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": "add-memory",
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_add",
+                    "arguments": {
+                        "content": "freshsessionprobe memory created after startup",
+                        "tags": ["lesson"],
+                    },
+                },
+            }
+        )
+        expected_id = _payload(added)["id"]
+        query = "freshsessionprobe"
+        assert expected_id in SoulGraph.load(path).nodes
+        result = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {"query": query, "limit": 1},
+                },
+            }
+        )
+        payload = _payload(result)
+        if isinstance(payload, dict):
+            payload = payload["result"]
+        assert [hit["id"] for hit in payload] == [expected_id]
+        # Persistence must precede the response, not merely happen on shutdown.
+        expected_counts = {"a1": 0, "i1": 0, "i2": 0, "l1": 0}
+        expected_counts[expected_id] = 1
+        assert {
+            nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()
+        } == expected_counts
+        repeated = exchange(
+            {
+                "jsonrpc": "2.0",
+                "id": "repeat-search",
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {"query": query, "limit": 1},
+                },
+            }
+        )
+        repeated_payload = _payload(repeated)
+        if isinstance(repeated_payload, dict):
+            repeated_payload = repeated_payload["result"]
+        assert [hit["id"] for hit in repeated_payload] == [expected_id]
+        expected_counts[expected_id] = 2
+        assert {
+            nid: node.access_count for nid, node in SoulGraph.load(path).nodes.items()
+        } == expected_counts
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
