@@ -186,3 +186,114 @@ def test_failed_load_closes_its_database_connection(soul_database):
         time.sleep(0.01)
     else:
         raise AssertionError("failed load retained its database connection")
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_stdio_commits_touches_to_real_postgres(soul_database, tmp_path, holdout_percent):
+    import subprocess
+    import sys
+    import threading
+    from queue import Empty, Queue
+
+    observer, dsn = soul_database
+    script = """
+import runpy
+from mac import semantic_world_search as search
+
+def fixture_search(query, *, limit, db_url, token=""):
+    assert query == "child observation"
+    assert limit == 1
+    assert not token
+    return [search.SearchResult(
+        id="child", agent="agent-a", content="Child observation",
+        tags=["test"], score=0.25, method="hybrid", rank=1,
+    )]
+
+search.hybrid_search = fixture_search
+runpy.run_module("mac.soul_mcp", run_name="__main__")
+"""
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-c", script, "--pg-url", dsn, "--agent", "agent-a"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+    try:
+        for request_id in [1, 2]:
+            request = {
+                "jsonrpc": "2.0",
+                "id": request_id,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {
+                        "query": "child observation",
+                        "limit": 1,
+                    },
+                },
+            }
+            process.stdin.write(json.dumps(request) + "\n")
+            process.stdin.flush()
+            try:
+                reply = json.loads(replies.get(timeout=10))
+            except Empty:
+                pytest.fail("PG search response did not arrive before stdin EOF")
+            assert reply["id"] == request_id
+            assert reply["jsonrpc"] == "2.0"
+            result = reply["result"]
+            assert not result.get("isError"), result
+            assert "_hybrid_unavailable" not in result
+            payload = json.loads(result["content"][0]["text"])
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            assert [
+                {key: hit[key] for key in ("id", "agent", "score", "method", "rank")}
+                for hit in payload
+            ] == [
+                {
+                    "id": "child",
+                    "agent": "agent-a",
+                    "score": 0.25,
+                    "method": "hybrid",
+                    "rank": 1,
+                }
+            ]
+            assert process.poll() is None
+            assert not process.stdin.closed
+            assert observer.execute(
+                "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+            ).fetchall() == [
+                ("child", request_id, "agent-a"),
+                ("peer", 0, "agent-b"),
+                ("root", 0, "agent-a"),
+            ]
+        process.stdin.close()
+        assert process.wait(timeout=10) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=10)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
