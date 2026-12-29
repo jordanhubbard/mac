@@ -1,0 +1,80 @@
+{
+  "format": 1,
+  "purpose": "Exact recovery data for quiescent managed workspaces; no implementation integration claim",
+  "host": "puck",
+  "repository": "jordanhubbard/mac",
+  "bundle_sha256": "49ad076067e831a51637db2a6d19e753f0504c311aefe5fb2e436e491b4cb23a",
+  "contexts": [
+    {
+      "identity": "c170099c6eb7",
+      "head": "01bbf51cbec55fcb8370f129e3e20a1a498c4896",
+      "index_sha256": "5e590256a7e1b4dbef21f63aafdd21a946740746bc8ba2f15ee8d4c7088d7ded",
+      "index_tree": "501c5f9cf267168d04b1e1c09dd8d57db72248aa",
+      "working_tree": "501c5f9cf267168d04b1e1c09dd8d57db72248aa",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "01bbf51cbec55fcb8370f129e3e20a1a498c4896",
+      "working_public_commit": "01bbf51cbec55fcb8370f129e3e20a1a498c4896",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "b9d9d2fdb5cc",
+      "head": "dc685d6a1f863cf00cd6f65152235c2b7ea5edec",
+      "index_sha256": "a6d065c51c4b56487433f093572bc9ad022b312323f7c740c6481c9368e85542",
+      "index_tree": "ebbf33ec8bf038ee7473793b240ff64a23fec7bf",
+      "working_tree": "26c5c5c8f4725505c98016c420beb73b167150b9",
+      "status_z": " M src/mac/soul_mcp.py\u0000",
+      "head_publicly_retained": true,
+      "index_public_commit": "dc685d6a1f863cf00cd6f65152235c2b7ea5edec",
+      "working_public_commit": null,
+      "files": [
+        {
+          "path": "src/mac/soul_mcp.py",
+          "mode": "100644",
+          "blob": "4359446fb9355e9da2618fe605012f3ec649c1a3",
+          "sha256": "978d096d190f527863ef9119427994ffcecee6cacb535a2a2e17c3a166e3a4df",
+          "size": 52356
+        }
+      ],
+      "deleted": [],
+      "working_recovery_commit": "8d3d89504ef7f88a85a01c3dc9f6ebeeae71de7f"
+    },
+    {
+      "identity": "1f15ddc3a393",
+      "head": "431b2cc32a59db001c0cd68c3d4cea6a7ea59c95",
+      "index_sha256": "6254a78c092244ff4f3e71bcd7b6e1e8dbde72420a15ac7aa5a14b967ebe8d74",
+      "index_tree": "e7c49bf1c08f77e64655ea7bf975983669a7848d",
+      "working_tree": "e7c49bf1c08f77e64655ea7bf975983669a7848d",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "431b2cc32a59db001c0cd68c3d4cea6a7ea59c95",
+      "working_public_commit": "431b2cc32a59db001c0cd68c3d4cea6a7ea59c95",
+      "files": [],
+      "deleted": []
+    },
+    {
+      "identity": "7caa6b6614bf",
+      "head": "99883866ba84d1b0227ec2af144c30ab5ff01671",
+      "index_sha256": "a439d119191a1fa64948c228477b9eee1f5929781d5d2bbdbe421bc340560d6f",
+      "index_tree": "5d45c8b9ce4706fb84db30d18e1148b2358305ac",
+      "working_tree": "5d45c8b9ce4706fb84db30d18e1148b2358305ac",
+      "status_z": "",
+      "head_publicly_retained": true,
+      "index_public_commit": "32952a3cbc3ab0bb4594b99e7434d8328f8c0502",
+      "working_public_commit": "32952a3cbc3ab0bb4594b99e7434d8328f8c0502",
+      "files": [],
+      "deleted": []
+    }
+  ],
+  "new_refs": [
+    "refs/recovery/puck/b9d9d2fdb5cc/working"
+  ],
+  "bundle_parts": [
+    {
+      "name": "recovered.bundle",
+      "bytes": 23150,
+      "sha256": "49ad076067e831a51637db2a6d19e753f0504c311aefe5fb2e436e491b4cb23a"
+    }
+  ]
+}
