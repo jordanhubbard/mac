@@ -1023,7 +1023,9 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
     except Exception:
         tools = base_tools  # brainstem unavailable — degrade silently
 
-    def send(obj: JsonDict) -> None:
+    def send(obj: JsonDict, *, notification: bool = False) -> None:
+        if notification:
+            return
         out.write(json.dumps(obj) + "\n")
         out.flush()
 
@@ -1043,6 +1045,7 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     }
                 )
                 continue
+            notification = "id" not in req
             rid = req.get("id")
             method = req.get("method", "")
             params = req.get("params") or {}
@@ -1056,10 +1059,14 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                             "serverInfo": {"name": SERVER_NAME, "version": "0.2.0"},
                             "capabilities": {"tools": {}},
                         },
-                    }
+                    },
+                    notification=notification,
                 )
             elif method == "tools/list":
-                send({"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}})
+                send(
+                    {"jsonrpc": "2.0", "id": rid, "result": {"tools": SoulTools.TOOL_SPECS}},
+                    notification=notification,
+                )
             elif method == "tools/call":
                 name = params.get("name", "")
                 result = tools.dispatch(name, params.get("arguments") or {})
@@ -1067,7 +1074,10 @@ def _run_server(graph: SoulGraph, soul_path: Optional[Path], inp: Any, out: Any)
                     if soul_path is not None:
                         soul_path.parent.mkdir(parents=True, exist_ok=True)
                     graph.save(soul_path)  # type: ignore[arg-type]
-                send({"jsonrpc": "2.0", "id": rid, "result": result})
+                send(
+                    {"jsonrpc": "2.0", "id": rid, "result": result},
+                    notification=notification,
+                )
             elif rid is not None:
                 send(
                     {

@@ -1653,3 +1653,88 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("method", ["initialize", "tools/list", "tools/call"])
+def test_stdio_notifications_are_silent_but_execute_writes(tmp_path, method):
+    path = tmp_path / "soul.json"
+    notice = {"jsonrpc": "2.0", "method": method}
+    if method == "tools/call":
+        notice["params"] = {
+            "name": "soul_add",
+            "arguments": {"content": "notification persistence probe", "tags": ["lesson"]},
+        }
+    requests = [
+        json.dumps(notice),
+        "{",
+        json.dumps({"jsonrpc": "2.0", "id": None, "method": "tools/list"}),
+        json.dumps({"jsonrpc": "2.0", "id": 0, "method": "tools/list"}),
+    ]
+    out = io.StringIO()
+    serve(path, io.StringIO("\n".join(requests) + "\n"), out)
+    replies = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert len(replies) == 3
+    assert replies[0]["error"]["code"] == -32700
+    assert [reply["id"] for reply in replies] == [None, None, 0]
+    assert replies[1]["result"]["tools"] == SoulTools.TOOL_SPECS
+    assert replies[2]["result"]["tools"] == SoulTools.TOOL_SPECS
+    if method == "tools/call":
+        assert [node.content for node in SoulGraph.load(path).nodes.values()] == [
+            "notification persistence probe"
+        ]
+    else:
+        assert not path.exists()
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_notification_writes_over_real_stdio_return_only_request_replies(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    content = "notificationstdio memory persists without a response"
+    notices = [
+        {"method": "initialize"},
+        {"method": "tools/list"},
+        {"method": "notifications/initialized"},
+        {"method": "tools/call", "params": {"name": "missing_tool"}},
+        {
+            "method": "tools/call",
+            "params": {"name": "soul_add", "arguments": {"content": content}},
+        },
+    ]
+    request = {
+        "id": 0,
+        "method": "tools/call",
+        "params": {"name": "soul_search", "arguments": {"query": "notificationstdio"}},
+    }
+    completed = subprocess.run(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        input="".join(
+            json.dumps({"jsonrpc": "2.0", **message}) + "\n" for message in [*notices, request]
+        ),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=10,
+        env=env,
+    )
+    assert completed.stderr == ""
+    replies = [json.loads(line) for line in completed.stdout.splitlines()]
+    assert [reply["id"] for reply in replies] == [0]
+    hits = _payload(replies[0]["result"])
+    if isinstance(hits, dict):
+        hits = hits["result"]
+    assert [hit["content"] for hit in hits] == [content]
+    persisted = SoulGraph.load(path)
+    assert list(persisted.nodes) == [hits[0]["id"]]
+    assert persisted.nodes[hits[0]["id"]].access_count == 1
