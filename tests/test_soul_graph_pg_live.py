@@ -259,9 +259,12 @@ def test_stdio_notifications_commit_to_postgres_without_replies(
     assert not (tmp_path / "soul.json").exists()
 
 
+@pytest.mark.parametrize(
+    "barrier_method", ["tools/call", "tools/list"], ids=["mutating-barrier", "read-only-barrier"]
+)
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 def test_notification_postgres_commit_is_visible_before_stdio_eof(
-    soul_database, tmp_path, holdout_percent
+    soul_database, tmp_path, holdout_percent, barrier_method
 ):
     from queue import Queue
     import subprocess
@@ -305,8 +308,12 @@ def test_notification_postgres_commit_is_visible_before_stdio_eof(
             {
                 "jsonrpc": "2.0",
                 "id": "pg-commit-barrier",
-                "method": "tools/call",
-                "params": {"name": "soul_splay", "arguments": {"node_id": "child"}},
+                "method": barrier_method,
+                **(
+                    {"params": {"name": "soul_splay", "arguments": {"node_id": "child"}}}
+                    if barrier_method == "tools/call"
+                    else {}
+                ),
             },
         ]
         for message in messages:
@@ -315,8 +322,11 @@ def test_notification_postgres_commit_is_visible_before_stdio_eof(
         reply = replies.get(timeout=5)
         assert reply["id"] == "pg-commit-barrier"
         assert not reply["result"].get("isError"), reply
-        payload = json.loads(reply["result"]["content"][0]["text"])
-        assert payload["id"] == "child"
+        if barrier_method == "tools/call":
+            payload = json.loads(reply["result"]["content"][0]["text"])
+            assert payload["id"] == "child"
+        else:
+            assert reply["result"]["tools"]
         assert process.poll() is None
         assert not process.stdin.closed
         # A separate connection sees committed writes while the server is
@@ -325,7 +335,9 @@ def test_notification_postgres_commit_is_visible_before_stdio_eof(
             "SELECT id, pinned, access_count FROM soul_nodes ORDER BY id"
         ).fetchall()
         assert after == [
-            (node_id, True, count + 1) if node_id == "child" else (node_id, pinned, count)
+            (node_id, True, count + (barrier_method == "tools/call"))
+            if node_id == "child"
+            else (node_id, pinned, count)
             for node_id, pinned, count in before
         ]
         assert not (tmp_path / "soul.json").exists()
