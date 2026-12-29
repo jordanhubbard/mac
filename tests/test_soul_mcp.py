@@ -1738,3 +1738,82 @@ def test_notification_writes_over_real_stdio_return_only_request_replies(tmp_pat
     persisted = SoulGraph.load(path)
     assert list(persisted.nodes) == [hits[0]["id"]]
     assert persisted.nodes[hits[0]["id"]].access_count == 1
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_notification_write_is_searchable_before_stdio_eof(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    from queue import Queue
+    import subprocess
+    import sys
+    import threading
+
+    path = tmp_path / "soul.json"
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(json.loads(line))
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+    try:
+        messages = [
+            {
+                "jsonrpc": "2.0",
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_add",
+                    "arguments": {"content": "streamnotice persisted while stdin stays open"},
+                },
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": "search-barrier",
+                "method": "tools/call",
+                "params": {"name": "soul_search", "arguments": {"query": "streamnotice"}},
+            },
+        ]
+        for message in messages:
+            process.stdin.write(json.dumps(message) + "\n")
+        process.stdin.flush()
+        reply = replies.get(timeout=5)
+        assert reply["id"] == "search-barrier"
+        assert process.poll() is None
+        assert not process.stdin.closed
+        hits = _payload(reply["result"])
+        if isinstance(hits, dict):
+            hits = hits["result"]
+        assert [hit["content"] for hit in hits] == ["streamnotice persisted while stdin stays open"]
+        persisted = SoulGraph.load(path)
+        assert list(persisted.nodes) == [hits[0]["id"]]
+        assert persisted.nodes[hits[0]["id"]].access_count == 1
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
