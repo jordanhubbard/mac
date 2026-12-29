@@ -320,3 +320,53 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         process.stderr.close()
     assert not reader.is_alive()
     assert replies.empty()
+
+    # A fresh CLI process must read the committed counts, not just retain them
+    # in the original in-memory graph. No JSON backup participates in restart.
+    restarted = subprocess.run(
+        [sys.executable, "-u", "-c", script, "--pg-url", dsn, "--agent", "agent-a"],
+        input="\n".join(
+            json.dumps(request)
+            for request in [
+                {
+                    "jsonrpc": "2.0",
+                    "id": 11,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": {"query": "child", "limit": 1},
+                    },
+                },
+            ]
+        )
+        + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    assert restarted.stderr == ""
+    restarted_replies = [json.loads(line) for line in restarted.stdout.splitlines()]
+    assert [reply["id"] for reply in restarted_replies] == [11]
+    for reply in restarted_replies:
+        assert reply["jsonrpc"] == "2.0"
+        assert not reply["result"].get("isError"), reply
+    # The next search persists the increment on top of the prior process,
+    # proving load/save roundtrip rather than only database writes.
+    result = restarted_replies[0]["result"]
+    if backend_mode == "local-fallback":
+        assert result["_hybrid_unavailable"] == "fixture search backend temporarily unavailable"
+    else:
+        assert "_hybrid_unavailable" not in result
+    payload = json.loads(result["content"][0]["text"])
+    if isinstance(payload, dict):
+        payload = payload["result"]
+    assert [hit["id"] for hit in payload] == ["child"]
+    assert observer.execute(
+        "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+    ).fetchall() == [
+        ("child", len(request_ids) + 1, "agent-a"),
+        ("peer", 0, "agent-b"),
+        ("root", 0, "agent-a"),
+    ]
