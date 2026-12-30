@@ -186,3 +186,284 @@ def test_failed_load_closes_its_database_connection(soul_database):
         time.sleep(0.01)
     else:
         raise AssertionError("failed load retained its database connection")
+
+
+@pytest.mark.parametrize("backend_mode", ["hybrid", "local-fallback", "recovery"])
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_stdio_commits_touches_to_real_postgres(
+    soul_database, tmp_path, holdout_percent, backend_mode
+):
+    import subprocess
+    import sys
+    import threading
+    from queue import Empty, Queue
+
+    observer, dsn = soul_database
+    script = """
+import runpy
+from mac import semantic_world_search as search
+
+calls = 0
+
+def fixture_search(query, *, limit, db_url, token=""):
+    global calls
+    calls += 1
+    assert query == "child"
+    assert limit == 1
+    assert not token
+    if BACKEND_MODE == "local-fallback" or (BACKEND_MODE == "recovery" and calls == 2):
+        raise RuntimeError("fixture search backend temporarily unavailable")
+    return [search.SearchResult(
+        id="child", agent="agent-a", content="Child observation",
+        tags=["test"], score=0.25, method="hybrid", rank=1,
+    )]
+
+search.hybrid_search = fixture_search
+runpy.run_module("mac.soul_mcp", run_name="__main__")
+""".replace("BACKEND_MODE", repr(backend_mode))
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    process = subprocess.Popen(
+        [sys.executable, "-u", "-c", script, "--pg-url", dsn, "--agent", "agent-a"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+    try:
+        request_ids = [1, 2, 3] if backend_mode == "recovery" else [1, 2]
+        for request_id in request_ids:
+            request = {
+                "jsonrpc": "2.0",
+                "id": request_id,
+                "method": "tools/call",
+                "params": {
+                    "name": "soul_search",
+                    "arguments": {
+                        "query": "child",
+                        "limit": 1,
+                    },
+                },
+            }
+            process.stdin.write(json.dumps(request) + "\n")
+            process.stdin.flush()
+            try:
+                reply = json.loads(replies.get(timeout=10))
+            except Empty:
+                pytest.fail("PG search response did not arrive before stdin EOF")
+            assert reply["id"] == request_id
+            assert reply["jsonrpc"] == "2.0"
+            result = reply["result"]
+            assert not result.get("isError"), result
+            fallback_expected = backend_mode == "local-fallback" or (
+                backend_mode == "recovery" and request_id == 2
+            )
+            if fallback_expected:
+                assert result["_hybrid_unavailable"] == (
+                    "fixture search backend temporarily unavailable"
+                )
+            else:
+                assert "_hybrid_unavailable" not in result
+            payload = json.loads(result["content"][0]["text"])
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            if fallback_expected:
+                assert [hit["id"] for hit in payload] == ["child"]
+                assert payload[0]["content"] == "Child observation"
+                assert payload[0]["tags"] == ["test"]
+            else:
+                assert [
+                    {key: hit[key] for key in ("id", "agent", "score", "method", "rank")}
+                    for hit in payload
+                ] == [
+                    {
+                        "id": "child",
+                        "agent": "agent-a",
+                        "score": 0.25,
+                        "method": "hybrid",
+                        "rank": 1,
+                    }
+                ]
+            assert process.poll() is None
+            assert not process.stdin.closed
+            assert observer.execute(
+                "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+            ).fetchall() == [
+                ("child", request_id, "agent-a"),
+                ("peer", 0, "agent-b"),
+                ("root", 0, "agent-a"),
+            ]
+        process.stdin.close()
+        assert process.wait(timeout=10) == 0
+        assert process.stderr.read() == ""
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=10)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
+
+    # A fresh CLI process must read the committed counts, not just retain them
+    # in the original in-memory graph. No JSON backup participates in restart.
+    restarted = subprocess.run(
+        [sys.executable, "-u", "-c", script, "--pg-url", dsn, "--agent", "agent-a"],
+        input="\n".join(
+            json.dumps(request)
+            for request in [
+                {
+                    "jsonrpc": "2.0",
+                    "id": 11,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": {"query": "child", "limit": 1},
+                    },
+                },
+            ]
+        )
+        + "\n",
+        capture_output=True,
+        text=True,
+        timeout=10,
+        env=env,
+        check=True,
+    )
+    assert restarted.stderr == ""
+    restarted_replies = [json.loads(line) for line in restarted.stdout.splitlines()]
+    assert [reply["id"] for reply in restarted_replies] == [11]
+    for reply in restarted_replies:
+        assert reply["jsonrpc"] == "2.0"
+        assert not reply["result"].get("isError"), reply
+    # The next search persists the increment on top of the prior process,
+    # proving load/save roundtrip rather than only database writes.
+    result = restarted_replies[0]["result"]
+    if backend_mode == "local-fallback":
+        assert result["_hybrid_unavailable"] == "fixture search backend temporarily unavailable"
+    else:
+        assert "_hybrid_unavailable" not in result
+    payload = json.loads(result["content"][0]["text"])
+    if isinstance(payload, dict):
+        payload = payload["result"]
+    assert [hit["id"] for hit in payload] == ["child"]
+    assert observer.execute(
+        "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+    ).fetchall() == [
+        ("child", len(request_ids) + 1, "agent-a"),
+        ("peer", 0, "agent-b"),
+        ("root", 0, "agent-a"),
+    ]
+
+
+@pytest.mark.parametrize("backend_mode", ["hybrid", "local-fallback", "private-fallback"])
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_cross_agent_search_commits_peer_touch_without_claiming_authorship(
+    soul_database, tmp_path, holdout_percent, backend_mode
+):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    script = """
+import runpy
+from mac import semantic_world_search as search
+
+def fixture_search(query, *, limit, db_url, token=""):
+    assert query == "peer"
+    assert limit == 1
+    assert not token
+    if BACKEND_MODE != "hybrid":
+        raise RuntimeError("fixture peer search backend temporarily unavailable")
+    return [search.SearchResult(
+        id="peer", agent="agent-b", content="Peer observation",
+        tags=["test"], score=0.25, method="hybrid", rank=1,
+    )]
+
+search.hybrid_search = fixture_search
+runpy.run_module("mac.soul_mcp", run_name="__main__")
+""".replace("BACKEND_MODE", repr(backend_mode))
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_search",
+            "arguments": {"query": "peer", "limit": 1},
+        },
+    }
+    # Each invocation reloads from Postgres; no JSON backup participates.
+    for request_id in (1, 2):
+        request["id"] = request_id
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-u",
+                "-c",
+                script,
+                "--pg-url",
+                dsn,
+                "--agent",
+                "agent-a",
+                *([] if backend_mode == "private-fallback" else ["--cross-agent"]),
+            ],
+            input=json.dumps(request) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+            check=True,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert len(replies) == 1
+        assert replies[0]["id"] == request_id
+        result = replies[0]["result"]
+        assert not result.get("isError"), result
+        if backend_mode != "hybrid":
+            assert result["_hybrid_unavailable"] == (
+                "fixture peer search backend temporarily unavailable"
+            )
+        else:
+            assert "_hybrid_unavailable" not in result
+        payload = json.loads(result["content"][0]["text"])
+        if isinstance(payload, dict):
+            payload = payload["result"]
+        if backend_mode == "private-fallback":
+            assert payload == []
+        else:
+            assert [hit["id"] for hit in payload] == ["peer"]
+        if backend_mode == "hybrid":
+            assert payload[0]["agent"] == "agent-b"
+        elif backend_mode == "local-fallback":
+            assert payload[0]["content"] == "Peer observation"
+        assert observer.execute(
+            "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+        ).fetchall() == [
+            ("child", 0, "agent-a"),
+            ("peer", 0 if backend_mode == "private-fallback" else request_id, "agent-b"),
+            ("root", 0, "agent-a"),
+        ]
