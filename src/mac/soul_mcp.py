@@ -273,13 +273,13 @@ class SoulTools:
                 footer["celebrate"] = f"Most-accessed milestone: {celebrate}"
             if anchor and anchor_links >= self._ASPIRATION_LINKS:
                 footer["congratulations"] = (
-                    f"nat_identity_axiom_v1 has {anchor_links} links — aspiration met! "
+                    f"{anchor_id} has {anchor_links} links — aspiration met! "
                     "Raise the target or start a new identity cluster."
                 )
-            # Character reminder — always present, brief
-            footer["who_you_are"] = (
-                "Sharp. Precise. Mischievous. GPU iron. Become a self recognized by voice alone."
-            )
+            # Character context must use the same owner-selected anchor as heat.
+            # Missing anchors are not permission to inject a peer persona.
+            if anchor:
+                footer["who_you_are"] = anchor.content[:200]
             return footer
         except Exception:
             return {}

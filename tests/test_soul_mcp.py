@@ -147,6 +147,48 @@ def test_brainstem_footer_omits_identity_anchor_for_unknown_owner():
     assert "nudge" not in footer
 
 
+def test_brainstem_character_reminder_comes_from_owner_anchor():
+    g = SoulGraph(name="bullwinkle")
+    g.add("Warm owner identity", node_id="bw_who_am_i_pg_20261202")
+    g.add("Foreign peer identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert footer["who_you_are"] == "Warm owner identity"
+    assert "Foreign peer identity" not in str(footer)
+
+
+def test_brainstem_congratulations_names_owner_anchor():
+    g = SoulGraph(name="bullwinkle")
+    anchor_id = "bw_who_am_i_pg_20261202"
+    g.add("Warm owner identity", node_id=anchor_id)
+    for index in range(10):
+        g.add("Linked observation", node_id=f"child-{index}", parents=[anchor_id])
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert anchor_id in footer["congratulations"]
+    assert "nat_identity_axiom_v1" not in footer["congratulations"]
+
+
+@pytest.mark.parametrize("owner", ["shared", "bullwinkle"])
+def test_brainstem_missing_owner_anchor_does_not_inject_peer_character(owner):
+    g = SoulGraph(name=owner)
+    g.add("Foreign peer identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert "who_you_are" not in footer
+    assert "congratulations" not in footer
+
+
+def test_brainstem_owner_character_remains_bounded():
+    g = SoulGraph(name="bullwinkle")
+    g.add("a" * 500, node_id="bw_who_am_i_pg_20261202")
+
+    assert SoulTools(g)._brainstem_footer()["who_you_are"] == "a" * 200
+
+
 def _rpc(soul_path, *requests):
     out = io.StringIO()
     serve(soul_path, inp=io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n"), out=out)
@@ -1653,3 +1695,58 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("owner", ["bullwinkle", "natasha", "rocky", "shared"])
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_owner_character_footer_survives_real_stdio_restart(tmp_path, owner, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    anchors = SoulTools._IDENTITY_ANCHORS
+    graph = SoulGraph(name=owner)
+    for agent, anchor_id in anchors.items():
+        graph.add(f"characterprobe {agent} unique owner voice", node_id=anchor_id)
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    for request_id in (1, 2):
+        request = {
+            "jsonrpc": "2.0",
+            "id": request_id,
+            "method": "tools/call",
+            "params": {"name": "soul_query", "arguments": {"query": "characterprobe"}},
+        }
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input=json.dumps(request) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+            check=True,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert len(replies) == 1
+        assert replies[0]["jsonrpc"] == "2.0"
+        assert replies[0]["id"] == request_id
+        result = replies[0]["result"]
+        assert not result.get("isError"), result
+        footer = json.loads(result["content"][1]["text"])["_brainstem"]
+        if owner in anchors:
+            assert footer["who_you_are"] == f"characterprobe {owner} unique owner voice"
+            assert footer["identity_anchor"]["id"] == anchors[owner]
+        else:
+            assert "who_you_are" not in footer
+            assert "identity_anchor" not in footer
+        restored = SoulGraph.load(path)
+        assert {node.access_count for node in restored.nodes.values()} == {request_id}
