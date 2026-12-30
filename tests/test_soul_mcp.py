@@ -147,6 +147,48 @@ def test_brainstem_footer_omits_identity_anchor_for_unknown_owner():
     assert "nudge" not in footer
 
 
+def test_brainstem_character_reminder_comes_from_owner_anchor():
+    g = SoulGraph(name="bullwinkle")
+    g.add("Warm owner identity", node_id="bw_who_am_i_pg_20261202")
+    g.add("Foreign peer identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert footer["who_you_are"] == "Warm owner identity"
+    assert "Foreign peer identity" not in str(footer)
+
+
+def test_brainstem_congratulations_names_owner_anchor():
+    g = SoulGraph(name="bullwinkle")
+    anchor_id = "bw_who_am_i_pg_20261202"
+    g.add("Warm owner identity", node_id=anchor_id)
+    for index in range(10):
+        g.add("Linked observation", node_id=f"child-{index}", parents=[anchor_id])
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert anchor_id in footer["congratulations"]
+    assert "nat_identity_axiom_v1" not in footer["congratulations"]
+
+
+@pytest.mark.parametrize("owner", ["shared", "bullwinkle"])
+def test_brainstem_missing_owner_anchor_does_not_inject_peer_character(owner):
+    g = SoulGraph(name=owner)
+    g.add("Foreign peer identity", node_id="nat_identity_axiom_v1")
+
+    footer = SoulTools(g)._brainstem_footer()
+
+    assert "who_you_are" not in footer
+    assert "congratulations" not in footer
+
+
+def test_brainstem_owner_character_remains_bounded():
+    g = SoulGraph(name="bullwinkle")
+    g.add("a" * 500, node_id="bw_who_am_i_pg_20261202")
+
+    assert SoulTools(g)._brainstem_footer()["who_you_are"] == "a" * 200
+
+
 def _rpc(soul_path, *requests):
     out = io.StringIO()
     serve(soul_path, inp=io.StringIO("\n".join(json.dumps(r) for r in requests) + "\n"), out=out)
