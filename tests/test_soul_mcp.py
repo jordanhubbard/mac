@@ -1653,3 +1653,609 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("result_count", [1, 2], ids=["single-hit", "ranked-hits"])
+@pytest.mark.parametrize("result_id", ["hybrid-hit", "uncached-hit"])
+@pytest.mark.parametrize("outage_mode", ["none", "empty-fallback", "local-hit", "empty-result"])
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+@pytest.mark.parametrize(
+    ("argument_token", "environment_token", "expected_token"),
+    [
+        ("fixture-token", "shadowed-token", "fixture-token"),
+        (None, "environment-token", "environment-token"),
+        (None, None, ""),
+    ],
+    ids=["explicit-token-wins", "environment-token", "no-token"],
+)
+def test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+    tmp_path,
+    holdout_percent,
+    argument_token,
+    environment_token,
+    expected_token,
+    outage_mode,
+    result_id,
+    result_count,
+    touch_error_id=None,
+    omit_limit=False,
+    result_agent="search_owner",
+    followup_query=None,
+    followup_token=None,
+    followup_limit=None,
+    initialize_session=False,
+    followup_expected_token=None,
+    omit_followup_limit=False,
+    omit_followup_token=False,
+    interleave_outage=False,
+    graph_url_attribute="_pg_url",
+):
+    """Exercise the advertised PG search path without a network or live graph."""
+    import os
+    from pathlib import Path
+    from queue import Empty, Queue
+    import subprocess
+    import sys
+    import threading
+
+    backup = tmp_path / "backup.json"
+    script = (
+        """
+import builtins
+import runpy
+from mac.soul_graph import SoulGraph
+from mac.soul_graph_pg import SoulGraphPG
+from mac import semantic_world_search as search
+
+def fixture_graph(pg_url, agent, cross_agent=False):
+    assert pg_url == 'postgresql://fixture/hybrid'
+    assert agent == 'search_owner'
+    graph = SoulGraph(name=agent)
+    graph.add('hybrid fixture memory', node_id='hybrid-hit')
+    graph.add('localfallbackprobe memory', node_id='other')
+    setattr(graph, GRAPH_URL_ATTRIBUTE, pg_url)
+    if GRAPH_URL_ATTRIBUTE == "_pg_url":
+        graph.pg_url = "postgresql://decoy/must-not-be-used"
+    real_touch = graph.touch
+    def touch(node_id):
+        if node_id == TOUCH_ERROR_ID:
+            raise RuntimeError("fixture touch temporarily unavailable")
+        return real_touch(node_id)
+    graph.touch = touch
+    return graph
+
+search_calls = 0
+
+def fixture_search(query, *, limit, db_url, token=""):
+    global search_calls
+    search_calls += 1
+    if EMPTY_FIRST_RESULT and search_calls == 1:
+        return []
+    if RECOVER_AFTER_OUTAGE and search_calls == 1:
+        raise RuntimeError("fixture backend temporarily unavailable")
+    if INTERLEAVE_OUTAGE and search_calls == 2:
+        raise RuntimeError("fixture backend temporarily unavailable")
+    expected_query = FOLLOWUP_QUERY if FOLLOWUP_QUERY and search_calls == 2 else 'paraphrase query'
+    assert query == expected_query
+    followup_limit = FOLLOWUP_LIMIT
+    expected_limit = followup_limit if followup_limit is not None and search_calls == 2 else EXPECTED_LIMIT
+    assert limit == expected_limit
+    assert db_url == 'postgresql://fixture/hybrid'
+    expected_token = FOLLOWUP_EXPECTED_TOKEN if search_calls == 2 else EXPECTED_TOKEN
+    assert token == expected_token
+    hits = [search.SearchResult(
+        id=RESULT_ID, agent=RESULT_AGENT, content=(query + ' \u03bb ') * 100,
+        tags=['pattern', 'fleet'], score=0.123456789, method='hybrid', rank=1,
+    )]
+    if min(RESULT_COUNT, limit) == 2:
+        hits.append(search.SearchResult(
+            id='other', agent='search_owner', content='second ranked memory',
+            tags=['lesson'], score=0.100000009, method='fts', rank=2,
+        ))
+    return hits
+
+SoulGraphPG.from_pg = staticmethod(fixture_graph)
+search.hybrid_search = fixture_search
+if IMPORT_FAILURE:
+    original_import = builtins.__import__
+    def import_once_unavailable(name, *args, **kwargs):
+        if name == "mac.semantic_world_search":
+            builtins.__import__ = original_import
+            raise ImportError("fixture optional search module unavailable")
+        return original_import(name, *args, **kwargs)
+    builtins.__import__ = import_once_unavailable
+runpy.run_module('mac.soul_mcp', run_name='__main__')
+""".replace(
+            "FOLLOWUP_EXPECTED_TOKEN",
+            repr(
+                followup_expected_token
+                if followup_expected_token is not None
+                else (followup_token or expected_token)
+            ),
+        )
+        .replace("GRAPH_URL_ATTRIBUTE", repr(graph_url_attribute))
+        .replace("IMPORT_FAILURE", repr(outage_mode == "import-error"))
+        .replace("INTERLEAVE_OUTAGE", repr(interleave_outage))
+        .replace("FOLLOWUP_QUERY", repr(followup_query))
+        .replace("FOLLOWUP_LIMIT", repr(10 if omit_followup_limit else followup_limit))
+        .replace("RESULT_ID", repr(result_id))
+        .replace("RESULT_COUNT", repr(result_count))
+        .replace("RESULT_AGENT", repr(result_agent))
+        .replace("EXPECTED_LIMIT", repr(10 if omit_limit else result_count))
+        .replace("TOUCH_ERROR_ID", repr(touch_error_id))
+        .replace("EXPECTED_TOKEN", repr(expected_token))
+        .replace("RECOVER_AFTER_OUTAGE", repr(outage_mode not in {"none", "import-error"}))
+        .replace("EMPTY_FIRST_RESULT", repr(outage_mode == "empty-result"))
+    )
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    if environment_token is not None:
+        env["MAC_WORKER_TOKEN"] = environment_token
+    arguments = {"query": "paraphrase query"}
+    if not omit_limit:
+        arguments["limit"] = result_count
+    if argument_token is not None:
+        arguments["token"] = argument_token
+    process = subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            script,
+            "--pg-url",
+            "postgresql://fixture/hybrid",
+            "--agent",
+            "search_owner",
+            "--soul-file",
+            str(backup),
+        ],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+    )
+    replies = Queue()
+
+    def read_replies():
+        for line in process.stdout:
+            replies.put(line)
+
+    reader = threading.Thread(target=read_replies, daemon=True)
+    reader.start()
+
+    def exchange(request):
+        assert process.poll() is None
+        process.stdin.write(json.dumps(request) + "\n")
+        process.stdin.flush()
+        try:
+            reply = json.loads(replies.get(timeout=5))
+        except Empty:
+            pytest.fail("Hybrid MCP response did not arrive before stdin EOF")
+        assert reply["id"] == request["id"]
+        assert reply["jsonrpc"] == "2.0"
+        assert process.poll() is None
+        assert not process.stdin.closed
+        return reply["result"]
+
+    try:
+        if initialize_session:
+            initialized = exchange(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 0,
+                    "method": "initialize",
+                    "params": {
+                        "protocolVersion": "2024-11-05",
+                        "capabilities": {},
+                        "clientInfo": {"name": "fixture-client", "version": "1.0"},
+                    },
+                }
+            )
+            assert initialized["protocolVersion"] == "2024-11-05"
+            assert initialized["serverInfo"]["name"] == "mac-soul"
+            assert initialized["capabilities"] == {"tools": {}}
+            process.stdin.write(
+                json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n"
+            )
+            process.stdin.flush()
+        listed = exchange({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+        search_specs = [tool for tool in listed["tools"] if tool["name"] == "soul_search"]
+        assert len(search_specs) == 1, "soul_search must be advertised exactly once"
+        spec = search_specs[0]
+        assert spec["inputSchema"]["required"] == ["query"]
+        properties = spec["inputSchema"]["properties"]
+        assert {name: properties[name]["type"] for name in ("query", "limit", "token")} == {
+            "query": "string",
+            "limit": "integer",
+            "token": "string",
+        }
+        if omit_limit:
+            assert spec["inputSchema"]["properties"]["limit"]["default"] == 10
+        if outage_mode != "none":
+            outage = exchange(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 10,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": {
+                            **arguments,
+                            "query": (
+                                "localfallbackprobe"
+                                if outage_mode in {"local-hit", "empty-result", "import-error"}
+                                else arguments["query"]
+                            ),
+                        },
+                    },
+                }
+            )
+            assert outage["_hybrid_unavailable"] == (
+                "hybrid_search returned empty; fallback to FTS"
+                if outage_mode == "empty-result"
+                else (
+                    "fixture optional search module unavailable"
+                    if outage_mode == "import-error"
+                    else "fixture backend temporarily unavailable"
+                )
+            )
+            payload = _payload(outage)
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            assert [hit["id"] for hit in payload] == (
+                ["other"] if outage_mode in {"local-hit", "empty-result", "import-error"} else []
+            )
+            assert {
+                nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
+            } == {
+                "hybrid-hit": 0,
+                "other": int(outage_mode in {"local-hit", "empty-result", "import-error"}),
+            }
+        for request_id in [2, 3]:
+            if interleave_outage and request_id == 3:
+                outage = exchange(
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 20,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "soul_search",
+                            "arguments": {**arguments, "query": "localfallbackprobe"},
+                        },
+                    }
+                )
+                assert outage["_hybrid_unavailable"] == "fixture backend temporarily unavailable"
+                fallback_hits = _payload(outage)
+                if isinstance(fallback_hits, dict):
+                    fallback_hits = fallback_hits["result"]
+                assert [hit["id"] for hit in fallback_hits] == ["other"]
+                assert {
+                    nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
+                } == {"hybrid-hit": 1, "other": 2}
+            current_query = (
+                followup_query if followup_query and request_id == 3 else arguments["query"]
+            )
+            current_arguments = {**arguments, "query": current_query}
+            if omit_followup_token and request_id == 3:
+                current_arguments.pop("token", None)
+            if followup_token is not None and request_id == 3:
+                current_arguments["token"] = followup_token
+            current_result_count = result_count
+            if omit_followup_limit and request_id == 3:
+                current_arguments.pop("limit", None)
+            if followup_limit is not None and request_id == 3:
+                current_arguments["limit"] = followup_limit
+                current_result_count = min(result_count, followup_limit)
+            result = exchange(
+                {
+                    "jsonrpc": "2.0",
+                    "id": request_id,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "soul_search",
+                        "arguments": current_arguments,
+                    },
+                }
+            )
+            assert "_hybrid_unavailable" not in result
+            payload = _payload(result)
+            if isinstance(payload, dict):
+                payload = payload["result"]
+            assert len(payload) == current_result_count
+            fields = ("id", "agent", "content", "tags", "score", "method", "rank")
+            expected_hits = [
+                {
+                    "id": result_id,
+                    "agent": result_agent,
+                    "content": ((current_query + " λ ") * 100)[:600],
+                    "tags": ["pattern", "fleet"],
+                    "score": 0.123457,
+                    "method": "hybrid",
+                    "rank": 1,
+                }
+            ]
+            if current_result_count == 2:
+                expected_hits.append(
+                    {
+                        "id": "other",
+                        "agent": "search_owner",
+                        "content": "second ranked memory",
+                        "tags": ["lesson"],
+                        "score": 0.1,
+                        "method": "fts",
+                        "rank": 2,
+                    }
+                )
+            assert [{key: hit[key] for key in fields} for hit in payload] == expected_hits
+            assert {
+                nid: node.access_count for nid, node in SoulGraph.load(backup).nodes.items()
+            } == {
+                "hybrid-hit": (
+                    (request_id - 1)
+                    if result_id == "hybrid-hit" and touch_error_id != "hybrid-hit"
+                    else 0
+                ),
+                "other": int(outage_mode in {"local-hit", "empty-result", "import-error"})
+                + int(interleave_outage and request_id == 3)
+                + (
+                    (int(result_count == 2) + int(request_id == 3 and current_result_count == 2))
+                    if touch_error_id != "other"
+                    else 0
+                ),
+            }
+        process.stdin.close()
+        assert process.wait(timeout=5) == 0
+        stderr = process.stderr.read()
+        if environment_token is None:
+            assert stderr == ""
+        else:
+            # Startup legitimately warns once about this legacy variable.
+            assert stderr == (
+                "using legacy flat env var MAC_WORKER_TOKEN; switch to <base>__<FLEET> "
+                "to avoid cross-fleet collisions (see mac-g55y; run "
+                "`mac admin config migrate-env-namespace` to migrate)\n"
+            )
+    finally:
+        if process.poll() is None:
+            process.kill()
+        process.wait(timeout=5)
+        process.stdin.close()
+        reader.join(timeout=5)
+        process.stdout.close()
+        process.stderr.close()
+    assert not reader.is_alive()
+    assert replies.empty()
+
+
+@pytest.mark.parametrize("touch_error_id", ["hybrid-hit", "other"])
+def test_hybrid_touch_failure_preserves_ranked_reply_and_other_touches(tmp_path, touch_error_id):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=100,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        touch_error_id=touch_error_id,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_uses_advertised_default_limit_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        omit_limit=True,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_empty_token_uses_environment_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token="",
+        environment_token="environment-token",
+        expected_token="environment-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_preserves_peer_authorship_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="uncached-hit",
+        result_count=2,
+        result_agent="peer_owner",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_followup_query_does_not_reuse_previous_reply(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        followup_query="distinct followup query",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_followup_request_uses_its_own_token(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token="first-request-token",
+        environment_token="shadowed-environment-token",
+        expected_token="first-request-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        followup_token="second-request-token",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_followup_request_uses_its_own_limit(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        followup_limit=1,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_after_mcp_initialization_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        initialize_session=True,
+    )
+
+
+@pytest.mark.parametrize("environment_token", [None, "environment-token"])
+def test_hybrid_empty_followup_token_does_not_reuse_previous_credential(
+    tmp_path, environment_token
+):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=100,
+        argument_token="first-request-token",
+        environment_token=environment_token,
+        expected_token="first-request-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        followup_token="",
+        followup_expected_token=environment_token or "",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_omitted_followup_limit_restores_advertised_default(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        omit_followup_limit=True,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_mid_session_outage_recovers_after_local_fallback(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        interleave_outage=True,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_optional_import_failure_recovers_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="import-error",
+        result_id="hybrid-hit",
+        result_count=2,
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_accepts_public_graph_pg_url_over_stdio(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        graph_url_attribute="pg_url",
+    )
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_hybrid_search_prefers_private_graph_url_over_public_decoy(tmp_path, holdout_percent):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=holdout_percent,
+        argument_token=None,
+        environment_token=None,
+        expected_token="",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=2,
+        initialize_session=True,
+    )
+
+
+@pytest.mark.parametrize("environment_token", [None, "environment-token"])
+def test_hybrid_omitted_followup_token_does_not_reuse_previous_credential(
+    tmp_path, environment_token
+):
+    test_successful_hybrid_search_roundtrips_over_persistent_stdio(
+        tmp_path,
+        holdout_percent=100,
+        argument_token="first-request-token",
+        environment_token=environment_token,
+        expected_token="first-request-token",
+        outage_mode="none",
+        result_id="hybrid-hit",
+        result_count=1,
+        omit_followup_token=True,
+        followup_expected_token=environment_token or "",
+    )
