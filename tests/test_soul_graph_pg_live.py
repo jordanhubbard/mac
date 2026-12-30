@@ -372,7 +372,7 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
     ]
 
 
-@pytest.mark.parametrize("backend_mode", ["hybrid", "local-fallback"])
+@pytest.mark.parametrize("backend_mode", ["hybrid", "local-fallback", "private-fallback"])
 @pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
 def test_cross_agent_search_commits_peer_touch_without_claiming_authorship(
     soul_database, tmp_path, holdout_percent, backend_mode
@@ -389,7 +389,7 @@ def fixture_search(query, *, limit, db_url, token=""):
     assert query == "peer"
     assert limit == 1
     assert not token
-    if BACKEND_MODE == "local-fallback":
+    if BACKEND_MODE != "hybrid":
         raise RuntimeError("fixture peer search backend temporarily unavailable")
     return [search.SearchResult(
         id="peer", agent="agent-b", content="Peer observation",
@@ -428,7 +428,7 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
                 dsn,
                 "--agent",
                 "agent-a",
-                "--cross-agent",
+                *([] if backend_mode == "private-fallback" else ["--cross-agent"]),
             ],
             input=json.dumps(request) + "\n",
             capture_output=True,
@@ -443,7 +443,7 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         assert replies[0]["id"] == request_id
         result = replies[0]["result"]
         assert not result.get("isError"), result
-        if backend_mode == "local-fallback":
+        if backend_mode != "hybrid":
             assert result["_hybrid_unavailable"] == (
                 "fixture peer search backend temporarily unavailable"
             )
@@ -452,15 +452,18 @@ runpy.run_module("mac.soul_mcp", run_name="__main__")
         payload = json.loads(result["content"][0]["text"])
         if isinstance(payload, dict):
             payload = payload["result"]
-        assert [hit["id"] for hit in payload] == ["peer"]
+        if backend_mode == "private-fallback":
+            assert payload == []
+        else:
+            assert [hit["id"] for hit in payload] == ["peer"]
         if backend_mode == "hybrid":
             assert payload[0]["agent"] == "agent-b"
-        else:
+        elif backend_mode == "local-fallback":
             assert payload[0]["content"] == "Peer observation"
         assert observer.execute(
             "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
         ).fetchall() == [
             ("child", 0, "agent-a"),
-            ("peer", request_id, "agent-b"),
+            ("peer", 0 if backend_mode == "private-fallback" else request_id, "agent-b"),
             ("root", 0, "agent-a"),
         ]
