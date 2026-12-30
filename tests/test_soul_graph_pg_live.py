@@ -186,3 +186,84 @@ def test_failed_load_closes_its_database_connection(soul_database):
         time.sleep(0.01)
     else:
         raise AssertionError("failed load retained its database connection")
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_unmocked_fts_search_preserves_peer_touches_across_cli_restart(
+    soul_database, tmp_path, holdout_percent
+):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    observer.execute(
+        "ALTER TABLE soul_nodes ADD COLUMN search_vec tsvector "
+        "GENERATED ALWAYS AS (to_tsvector('english', content)) STORED"
+    )
+    # No vector extension or model endpoint is needed: an absent token selects
+    # the actual SQL FTS path. Retrieval, CLI, PG load and persistence are real.
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "soul_search", "arguments": {"query": "peer", "limit": 1}},
+    }
+    for request_id in (1, 2):
+        request["id"] = request_id
+        completed = subprocess.run(
+            [
+                sys.executable,
+                "-u",
+                "-m",
+                "mac.soul_mcp",
+                "--pg-url",
+                dsn,
+                "--agent",
+                "agent-a",
+                "--cross-agent",
+            ],
+            input=json.dumps(request) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            env=env,
+            check=True,
+        )
+        assert completed.stderr == (
+            "[semantic_world_search] semantic path unavailable: "
+            "No token: set MAC_WORKER_TOKEN or pass token=\n"
+        )
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert len(replies) == 1
+        assert replies[0]["jsonrpc"] == "2.0"
+        assert replies[0]["id"] == request_id
+        result = replies[0]["result"]
+        assert not result.get("isError"), result
+        assert "_hybrid_unavailable" not in result, result
+        payload = json.loads(result["content"][0]["text"])
+        if isinstance(payload, dict):
+            payload = payload["result"]
+        assert len(payload) == 1
+        hit = payload[0]
+        assert {key: hit[key] for key in ("id", "agent", "content", "method", "rank")} == {
+            "id": "peer",
+            "agent": "agent-b",
+            "content": "Peer observation",
+            "method": "fts",
+            "rank": 1,
+        }
+        assert hit["score"] > 0
+        assert observer.execute(
+            "SELECT id, access_count, agent FROM soul_nodes ORDER BY id"
+        ).fetchall() == [
+            ("child", 0, "agent-a"),
+            ("peer", request_id, "agent-b"),
+            ("root", 0, "agent-a"),
+        ]
