@@ -760,3 +760,27 @@ def test_search_preserves_numeric_identifier_continuations(identifier):
     graph.add(identifier, node_id="selected")
     graph.add("memory graph", node_id="decoy")
     assert [node.id for node, _ in graph.semantic_search(identifier)] == ["selected"]
+
+
+def test_merging_unicode_revision_replaces_search_index_before_and_after_reload(tmp_path):
+    graph = SoulGraph(name="unicode-revision")
+    graph.add("किताब memory_graph", node_id="revised")
+    graph.add("किरण memory graph", node_id="decoy")
+    branch = graph.branch()
+    branch.nodes["revised"].content = "שָׁלוֹם 記憶_graph"
+
+    graph.merge_from(branch, new_only=False)
+
+    def assert_current_index(current):
+        for obsolete in ("किताब", "memory_graph"):
+            assert current.semantic_search(obsolete) == []
+        for query in ("שָׁלוֹם", "記憶_graph"):
+            assert [node.id for node, _ in current.semantic_search(query)] == ["revised"]
+        assert [node.id for node, _ in current.semantic_search("किरण")] == ["decoy"]
+
+    assert_current_index(graph)
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    restored = SoulGraph.load(path)
+    assert restored.nodes["revised"].content == "שָׁלוֹם 記憶_graph"
+    assert_current_index(restored)
