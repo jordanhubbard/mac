@@ -1941,3 +1941,25 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+def test_canonical_dedup_is_not_hidden_by_noncanonical_search_hits():
+    graph = SoulGraph(name="canonical-candidates")
+    content = "amber birch cedar delta ember fjord granite hazel indigo juniper"
+    for number in range(3):
+        graph.add(content, node_id=f"private-{number}", pinned=True)
+    graph.add(
+        " ".join(content.split()[:8]),
+        node_id="canonical",
+        tags={"visibility:fleet-canonical"},
+        pinned=True,
+    )
+    # Different attributes bypass exact-local dedup; only canonical candidates
+    # are eligible to suppress this write. Three private hits must not hide one.
+    result = _payload(SoulTools(graph).soul_add(content, tags=["lesson"]))
+    assert result.get("deduped") is True
+    assert result["existing_node"] == "canonical"
+    assert result["similarity"] == 0.8
+    assert len(graph.nodes) == 4
+    assert graph.nodes["canonical"].access_count == 1
+    assert all(graph.nodes[f"private-{number}"].access_count == 0 for number in range(3))

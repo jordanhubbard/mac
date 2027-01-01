@@ -609,7 +609,11 @@ class SoulTools:
         # explicitly marked as shared axioms. We do NOT dedup arbitrary
         # operational content (agent descriptions, lessons, etc.) because
         # coincidental word overlap (e.g. "fleet") would collapse distinct ideas.
-        hits = self._g.semantic_search(content, top_k=3)
+        hits = self._g.semantic_search(
+            content,
+            top_k=3,
+            candidates=self._g.tagged("visibility:fleet-canonical"),
+        )
         query_tokens = tokens(content)
         for peer_node, _rank in hits:
             peer_tokens = tokens(peer_node.content)
