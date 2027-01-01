@@ -1662,8 +1662,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "restartsearchprobe memory survives process shutdown",
         "記憶検索 café 🫎 survives process shutdown",
         "memory_graph retrieval survives process shutdown",
+        "memory_記憶 retrieval survives process shutdown",
+        "記憶_graph retrieval survives process shutdown",
     ],
-    ids=["ascii", "unicode", "identifier"],
+    ids=["ascii", "unicode", "identifier", "unicode-suffix", "unicode-prefix"],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
     import os
@@ -1673,7 +1675,10 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
 
     path = tmp_path / "soul.json"
     graph = _graph()
-    graph.add("memory graph retrieval survives process shutdown", node_id="separate-words")
+    graph.add(
+        content.replace("_", " ") if "_" in content else "unrelated memory graph",
+        node_id="separate-words",
+    )
     graph.save(path)
     env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
     env.update(
