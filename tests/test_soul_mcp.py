@@ -1669,6 +1669,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "기억 retrieval survives process shutdown",
         "기억 retrieval survives process shutdown",
         "किताब retrieval survives process shutdown",
+        "שָׁלוֹם retrieval survives process shutdown",
+        "عَلَم retrieval survives process shutdown",
+        "a⃝ retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1681,6 +1684,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "hangul-syllables",
         "hangul-jamo",
         "devanagari",
+        "hebrew",
+        "arabic-vowels",
+        "enclosing-mark",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
@@ -1693,8 +1699,13 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
     path = tmp_path / "soul.json"
     graph = _graph()
     graph.add(
-        "किरण retrieval"
-        if content.startswith("किताब ")
+        {
+            "किताब": "किरण retrieval",
+            "שָׁלוֹם": "שָׁנָה retrieval",
+            "عَلَم": "عِلْم retrieval",
+            "a⃝": "a retrieval",
+        }[content.split()[0]]
+        if content.split()[0] in {"किताब", "שָׁלוֹם", "عَلَم", "a⃝"}
         else "cafe retrieval"
         if content.startswith(("café ", "café "))
         else content.replace("_", " ")

@@ -721,8 +721,13 @@ def test_search_matches_canonical_equivalent_unicode_words(query, content):
     assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
 
 
-def test_search_preserves_noncomposing_combining_marks():
+@pytest.mark.parametrize(
+    "query, decoy",
+    [("किताब", "किरण"), ("שָׁלוֹם", "שָׁנָה"), ("عَلَم", "عِلْم"), ("a⃝", "a")],
+    ids=["devanagari", "hebrew", "arabic-vowels", "enclosing-mark"],
+)
+def test_search_preserves_noncomposing_combining_marks(query, decoy):
     graph = SoulGraph(name="combining-marks")
-    graph.add("किताब", node_id="book")
-    graph.add("किरण", node_id="ray")
-    assert [node.id for node, _ in graph.semantic_search("किताब")] == ["book"]
+    graph.add(query, node_id="selected")
+    graph.add(decoy, node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
