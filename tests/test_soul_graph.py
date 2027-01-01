@@ -703,6 +703,16 @@ def test_unicode_tokenizer_preserves_underscore_identifier_boundaries(identifier
     assert [node.id for node, _ in graph.semantic_search(identifier)] == ["identifier"]
 
 
+@pytest.mark.parametrize(
+    "query, content", [("기억", "기억"), ("기억", "기억")], ids=["hangul-syllables", "hangul-jamo"]
+)
+def test_search_matches_hangul_canonical_equivalents(query, content):
+    graph = SoulGraph(name="hangul")
+    graph.add(content, node_id="match")
+    graph.add("기 unrelated", node_id="prefix")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
+
+
 @pytest.mark.parametrize("query, content", [("café", "cafe\u0301"), ("cafe\u0301", "café")])
 def test_search_matches_canonical_equivalent_unicode_words(query, content):
     graph = SoulGraph(name="canonical-equivalence")

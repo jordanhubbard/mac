@@ -1666,6 +1666,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "記憶_graph retrieval survives process shutdown",
         "cafe\u0301 retrieval survives process shutdown",
         "café retrieval survives process shutdown",
+        "기억 retrieval survives process shutdown",
+        "기억 retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1675,6 +1677,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "unicode-prefix",
         "decomposed",
         "composed",
+        "hangul-syllables",
+        "hangul-jamo",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
@@ -1710,7 +1714,8 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
             "name": "soul_search",
             "arguments": {
                 "query": unicodedata.normalize(
-                    "NFD" if content.startswith("café ") else "NFC", content.split()[0]
+                    "NFD" if unicodedata.is_normalized("NFC", content) else "NFC",
+                    content.split()[0],
                 )
             },
         },
