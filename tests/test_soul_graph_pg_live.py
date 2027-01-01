@@ -234,3 +234,51 @@ def test_canonical_dedup_preserves_distinct_evidence_across_pg_reload(soul_datab
         assert restored.nodes["peer"].access_count == 1
     finally:
         restored._pg_conn.close()
+
+
+def test_exact_dedup_preserves_independent_provenance_across_pg_reload(soul_database):
+    from mac.soul_mcp import SoulTools
+
+    observer, dsn = soul_database
+    content = "Independent observations share words but not provenance."
+    ids = []
+    for run in (1, 2):
+        graph = SoulGraphPG.from_pg(dsn, "agent-a", cross_agent=True)
+        try:
+            tools = SoulTools(graph)
+            for index, parent in enumerate(("root", "child")):
+                result = json.loads(
+                    tools.soul_add(
+                        content, tags=["lesson", "visibility:private"], parents=[parent]
+                    )["content"][0]["text"]
+                )
+                result = result.get("result", result)
+                if run == 1:
+                    assert "deduped" not in result
+                    ids.append(result["id"])
+                else:
+                    assert result["existing_node"] == ids[index]
+                    assert result["match"] == "normalized_content_and_attributes"
+                    assert result["dedup_efficacy"]["exact_suppressed"] == index + 1
+                    assert result["dedup_efficacy"]["canonical_suppressed"] == 0
+            graph.save_pg()
+        finally:
+            graph._pg_conn.close()
+
+        assert len(set(ids)) == 2
+        assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (5,)
+        for parent, node_id in zip(("root", "child"), ids):
+            assert observer.execute(
+                "SELECT content, agent, parents, access_count FROM soul_nodes WHERE id=%s",
+                (node_id,),
+            ).fetchone() == (content, "agent-a", [parent], run - 1)
+            assert observer.execute(
+                "SELECT parent_id, relation FROM soul_edges WHERE child_id=%s", (node_id,)
+            ).fetchall() == [(parent, "child")]
+        assert (
+            observer.execute(
+                "SELECT id FROM soul_nodes WHERE access_count <> 0 AND NOT (id = ANY(%s))",
+                (ids,),
+            ).fetchall()
+            == []
+        )
