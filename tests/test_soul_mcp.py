@@ -1963,3 +1963,30 @@ def test_canonical_dedup_is_not_hidden_by_noncanonical_search_hits():
     assert len(graph.nodes) == 4
     assert graph.nodes["canonical"].access_count == 1
     assert all(graph.nodes[f"private-{number}"].access_count == 0 for number in range(3))
+
+
+def test_canonical_dedup_is_not_hidden_by_low_similarity_canonical_hits():
+    graph = SoulGraph(name="canonical-cutoff")
+    content = "amber birch cedar delta ember fjord granite hazel indigo juniper"
+    for number in range(3):
+        graph.add(
+            content + " quartz river spruce tundra umber violet willow xenon yarrow zircon",
+            node_id=f"decoy-{number}",
+            tags={"visibility:fleet-canonical"},
+            pinned=True,
+        )
+    graph.add(
+        " ".join(content.split()[:8]),
+        node_id="canonical",
+        tags={"visibility:fleet-canonical"},
+        pinned=True,
+    )
+    hits = graph.semantic_search(content, top_k=3)
+    assert {node.id for node, _ in hits} == {f"decoy-{number}" for number in range(3)}
+    result = _payload(SoulTools(graph).soul_add(content, tags=["lesson"]))
+    assert result.get("deduped") is True
+    assert result["existing_node"] == "canonical"
+    assert result["similarity"] == 0.8
+    assert len(graph.nodes) == 4
+    assert graph.nodes["canonical"].access_count == 1
+    assert all(graph.nodes[f"decoy-{number}"].access_count == 0 for number in range(3))
