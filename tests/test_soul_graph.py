@@ -701,3 +701,11 @@ def test_unicode_tokenizer_preserves_underscore_identifier_boundaries(identifier
     separate_words = identifier.replace("_", " ")
     graph.add(f"{separate_words} retrieval", node_id="separate-words")
     assert [node.id for node, _ in graph.semantic_search(identifier)] == ["identifier"]
+
+
+@pytest.mark.parametrize("query, content", [("café", "cafe\u0301"), ("cafe\u0301", "café")])
+def test_search_matches_canonical_equivalent_unicode_words(query, content):
+    graph = SoulGraph(name="canonical-equivalence")
+    graph.add(content, node_id="match")
+    graph.add("cafe", node_id="unaccented")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]

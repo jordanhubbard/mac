@@ -18,6 +18,7 @@ import uuid
 import json
 import math
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional, Any
 from pathlib import Path
@@ -78,7 +79,8 @@ _TOKEN_RE = re.compile(r"[^\W_]\w*")
 
 def tokens(text: str) -> set[str]:
     """The searchable words of ``text``: lower-cased, punctuation-free, no stopwords."""
-    return {w for w in _TOKEN_RE.findall(text.lower()) if w not in _STOPWORDS}
+    normalized = unicodedata.normalize("NFC", text.lower())
+    return {w for w in _TOKEN_RE.findall(normalized) if w not in _STOPWORDS}
 
 
 # ---------------------------------------------------------------------------

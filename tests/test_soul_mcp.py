@@ -1664,10 +1664,12 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "memory_graph retrieval survives process shutdown",
         "memory_記憶 retrieval survives process shutdown",
         "記憶_graph retrieval survives process shutdown",
+        "cafe\u0301 retrieval survives process shutdown",
     ],
-    ids=["ascii", "unicode", "identifier", "unicode-suffix", "unicode-prefix"],
+    ids=["ascii", "unicode", "identifier", "unicode-suffix", "unicode-prefix", "decomposed"],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
+    import unicodedata
     import os
     from pathlib import Path
     import subprocess
@@ -1691,7 +1693,10 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
         "jsonrpc": "2.0",
         "id": "search",
         "method": "tools/call",
-        "params": {"name": "soul_search", "arguments": {"query": content.split()[0]}},
+        "params": {
+            "name": "soul_search",
+            "arguments": {"query": unicodedata.normalize("NFC", content.split()[0])},
+        },
     }
     add = {
         "jsonrpc": "2.0",
