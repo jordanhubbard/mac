@@ -2069,3 +2069,80 @@ def test_canonical_candidate_starvation_stays_suppressed_across_stdio_restart(
         assert restored.nodes["canonical"].access_count == expected_touches
         assert restored.nodes["canonical"].content == " ".join(content.split()[:8])
         assert all(restored.nodes[f"decoy-{i}"].access_count == 0 for i in range(3))
+
+
+@pytest.mark.parametrize("shared", [6, 7, 8], ids=["below", "at", "above"])
+def test_canonical_similarity_boundary_survives_stdio_restart(tmp_path, shared):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    vocabulary = "amber birch cedar delta ember fjord granite hazel indigo juniper"
+    content = " ".join(vocabulary.split()[:shared])
+    graph = SoulGraph(name="boundary-restart")
+    graph.add(
+        vocabulary,
+        node_id="canonical",
+        tags={"visibility:fleet-canonical"},
+        pinned=True,
+    )
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_add",
+            "arguments": {"content": content, "tags": ["lesson"]},
+        },
+    }
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    minted_id = None
+    for run in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input=json.dumps(request) + chr(10),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1]
+        result = _payload(replies[0]["result"])
+        if "result" in result:
+            result = result["result"]
+        restored = SoulGraph.load(path)
+        assert restored.nodes["canonical"].content == vocabulary
+        if shared >= 7:
+            assert result.get("deduped") is True
+            assert result["existing_node"] == "canonical"
+            assert result["similarity"] == shared / 10
+            assert set(restored.nodes) == {"canonical"}
+            assert restored.nodes["canonical"].access_count == run
+            assert result["dedup_efficacy"]["canonical_suppressed"] == 1
+        else:
+            assert restored.nodes["canonical"].access_count == 0
+            if run == 1:
+                assert "deduped" not in result
+                minted_id = result["id"]
+                assert result["dedup_efficacy"]["minted"] == 1
+            else:
+                assert result["existing_node"] == minted_id
+                assert result["match"] == "normalized_content_and_attributes"
+                assert result["dedup_efficacy"]["exact_suppressed"] == 1
+            assert set(restored.nodes) == {"canonical", minted_id}
+            assert restored.nodes[minted_id].content == content
+            assert restored.nodes[minted_id].access_count == run - 1
