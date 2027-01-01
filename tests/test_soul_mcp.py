@@ -1665,8 +1665,17 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "memory_記憶 retrieval survives process shutdown",
         "記憶_graph retrieval survives process shutdown",
         "cafe\u0301 retrieval survives process shutdown",
+        "café retrieval survives process shutdown",
     ],
-    ids=["ascii", "unicode", "identifier", "unicode-suffix", "unicode-prefix", "decomposed"],
+    ids=[
+        "ascii",
+        "unicode",
+        "identifier",
+        "unicode-suffix",
+        "unicode-prefix",
+        "decomposed",
+        "composed",
+    ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
     import unicodedata
@@ -1678,7 +1687,11 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
     path = tmp_path / "soul.json"
     graph = _graph()
     graph.add(
-        content.replace("_", " ") if "_" in content else "unrelated memory graph",
+        "cafe retrieval"
+        if content.startswith(("café ", "café "))
+        else content.replace("_", " ")
+        if "_" in content
+        else "unrelated memory graph",
         node_id="separate-words",
     )
     graph.save(path)
@@ -1695,7 +1708,11 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
         "method": "tools/call",
         "params": {
             "name": "soul_search",
-            "arguments": {"query": unicodedata.normalize("NFC", content.split()[0])},
+            "arguments": {
+                "query": unicodedata.normalize(
+                    "NFD" if content.startswith("café ") else "NFC", content.split()[0]
+                )
+            },
         },
     }
     add = {
