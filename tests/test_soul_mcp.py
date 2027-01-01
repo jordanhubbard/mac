@@ -2231,3 +2231,80 @@ def test_pinned_write_replay_is_exact_after_stdio_restart(tmp_path, content, vis
         assert node.pinned is True
         assert node.tags == expected_tags
         assert node.access_count == run - 1
+
+
+def test_exact_dedup_preserves_distinct_parent_provenance_across_stdio_restart(tmp_path):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    graph = SoulGraph(name="provenance-restart")
+    graph.add("origin amber", node_id="origin-a")
+    graph.add("origin birch", node_id="origin-b")
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    content = "The same observation can have independent provenance."
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": number,
+            "method": "tools/call",
+            "params": {
+                "name": "soul_add",
+                "arguments": {
+                    "content": content,
+                    "tags": ["lesson", "visibility:private"],
+                    "parents": [parent],
+                },
+            },
+        }
+        for number, parent in enumerate(("origin-a", "origin-b"), 1)
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    minted = []
+    for run in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input="\n".join(json.dumps(request) for request in requests) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1, 2]
+        for index, reply in enumerate(replies):
+            result = _payload(reply["result"])
+            if "result" in result:
+                result = result["result"]
+            if run == 1:
+                assert "deduped" not in result
+                minted.append(result["id"])
+                assert result["dedup_efficacy"]["minted"] == index + 1
+            else:
+                assert result["existing_node"] == minted[index]
+                assert result["match"] == "normalized_content_and_attributes"
+                assert result["dedup_efficacy"]["exact_suppressed"] == index + 1
+                assert result["dedup_efficacy"]["canonical_suppressed"] == 0
+        restored = SoulGraph.load(path)
+        assert len(set(minted)) == 2
+        assert set(restored.nodes) == {"origin-a", "origin-b", *minted}
+        for parent, node_id in zip(("origin-a", "origin-b"), minted):
+            node = restored.nodes[node_id]
+            assert node.content == content
+            assert node.tags == {"lesson", "visibility:private"}
+            assert node.parents == [parent]
+            assert restored.nodes[parent].children == [node_id]
+            assert node.access_count == run - 1
+            assert restored.nodes[parent].access_count == 0
