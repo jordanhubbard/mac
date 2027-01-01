@@ -1672,6 +1672,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "שָׁלוֹם retrieval survives process shutdown",
         "عَلَم retrieval survives process shutdown",
         "a⃝ retrieval survives process shutdown",
+        "\u0301cobalt retrieval survives process shutdown",
+        "_cobalt retrieval survives process shutdown",
+        "---\u0301cobalt retrieval survives process shutdown",
+        "---_cobalt retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1687,6 +1691,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "hebrew",
         "arabic-vowels",
         "enclosing-mark",
+        "leading-mark",
+        "leading-underscore",
+        "mark-after-punctuation",
+        "underscore-after-punctuation",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
@@ -1708,6 +1716,8 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
         if content.split()[0] in {"किताब", "שָׁלוֹם", "عَلَم", "a⃝"}
         else "cafe retrieval"
         if content.startswith(("café ", "café "))
+        else "copper retrieval"
+        if "cobalt" in content
         else content.replace("_", " ")
         if "_" in content
         else "unrelated memory graph",
@@ -1730,7 +1740,7 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
             "arguments": {
                 "query": unicodedata.normalize(
                     "NFD" if unicodedata.is_normalized("NFC", content) else "NFC",
-                    content.split()[0],
+                    "cobalt" if "cobalt" in content else content.split()[0],
                 )
             },
         },
