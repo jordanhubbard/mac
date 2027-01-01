@@ -719,3 +719,10 @@ def test_search_matches_canonical_equivalent_unicode_words(query, content):
     graph.add(content, node_id="match")
     graph.add("cafe", node_id="unaccented")
     assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
+
+
+def test_search_preserves_noncomposing_combining_marks():
+    graph = SoulGraph(name="combining-marks")
+    graph.add("किताब", node_id="book")
+    graph.add("किरण", node_id="ray")
+    assert [node.id for node, _ in graph.semantic_search("किताब")] == ["book"]

@@ -1668,6 +1668,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "café retrieval survives process shutdown",
         "기억 retrieval survives process shutdown",
         "기억 retrieval survives process shutdown",
+        "किताब retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1679,6 +1680,7 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "composed",
         "hangul-syllables",
         "hangul-jamo",
+        "devanagari",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
@@ -1691,7 +1693,9 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
     path = tmp_path / "soul.json"
     graph = _graph()
     graph.add(
-        "cafe retrieval"
+        "किरण retrieval"
+        if content.startswith("किताब ")
+        else "cafe retrieval"
         if content.startswith(("café ", "café "))
         else content.replace("_", " ")
         if "_" in content

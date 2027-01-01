@@ -74,13 +74,22 @@ _STOPWORDS = frozenset(
         "without",
     }
 )
-_TOKEN_RE = re.compile(r"[^\W_]\w*")
 
 
 def tokens(text: str) -> set[str]:
-    """The searchable words of ``text``: lower-cased, punctuation-free, no stopwords."""
+    """Lower-cased words, retaining combining marks and identifier continuations."""
     normalized = unicodedata.normalize("NFC", text.lower())
-    return {w for w in _TOKEN_RE.findall(normalized) if w not in _STOPWORDS}
+    words = set()
+    word = []
+    for char in normalized:
+        if char.isalnum() or (word and (char == "_" or unicodedata.category(char).startswith("M"))):
+            word.append(char)
+        elif word:
+            words.add("".join(word))
+            word = []
+    if word:
+        words.add("".join(word))
+    return words - _STOPWORDS
 
 
 # ---------------------------------------------------------------------------
