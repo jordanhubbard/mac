@@ -731,3 +731,24 @@ def test_search_preserves_noncomposing_combining_marks(query, decoy):
     graph.add(query, node_id="selected")
     graph.add(decoy, node_id="decoy")
     assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["\u0301cobalt", "_cobalt", "---\u0301cobalt", "---_cobalt"],
+    ids=[
+        "leading-mark",
+        "leading-underscore",
+        "mark-after-punctuation",
+        "underscore-after-punctuation",
+    ],
+)
+def test_search_ignores_orphan_identifier_continuations(text):
+    from mac.soul_graph import tokens
+
+    assert tokens(text) == {"cobalt"}
+    graph = SoulGraph(name="orphan-continuation")
+    graph.add(text, node_id="selected")
+    graph.add("copper", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search("cobalt")] == ["selected"]
+    assert [node.id for node, _ in graph.semantic_search(text)] == ["selected"]
