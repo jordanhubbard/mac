@@ -282,3 +282,49 @@ def test_exact_dedup_preserves_independent_provenance_across_pg_reload(soul_data
             ).fetchall()
             == []
         )
+
+
+def test_exact_dedup_preserves_explicit_titles_across_pg_reload(soul_database):
+    from mac.soul_mcp import SoulTools
+
+    observer, dsn = soul_database
+    content = "Identical text may carry distinct explicit recall labels."
+    titles = ["Observed constraint", "Verified exception"]
+    ids = []
+    for run in (1, 2):
+        graph = SoulGraphPG.from_pg(dsn, "agent-a", cross_agent=True)
+        try:
+            tools = SoulTools(graph)
+            for index, title in enumerate(titles):
+                result = json.loads(
+                    tools.soul_add(content, tags=["lesson", "visibility:private"], title=title)[
+                        "content"
+                    ][0]["text"]
+                )
+                result = result.get("result", result)
+                if run == 1:
+                    assert "deduped" not in result
+                    ids.append(result["id"])
+                else:
+                    assert result["existing_node"] == ids[index]
+                    assert result["match"] == "normalized_content_and_attributes"
+                    assert result["dedup_efficacy"]["exact_suppressed"] == index + 1
+                    assert result["dedup_efficacy"]["canonical_suppressed"] == 0
+            graph.save_pg()
+        finally:
+            graph._pg_conn.close()
+
+        assert len(set(ids)) == 2
+        assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (5,)
+        for title, node_id in zip(titles, ids):
+            assert observer.execute(
+                "SELECT content, metadata->>'title', agent, access_count FROM soul_nodes WHERE id=%s",
+                (node_id,),
+            ).fetchone() == (content, title, "agent-a", run - 1)
+        assert (
+            observer.execute(
+                "SELECT id FROM soul_nodes WHERE access_count <> 0 AND NOT (id = ANY(%s))",
+                (ids,),
+            ).fetchall()
+            == []
+        )

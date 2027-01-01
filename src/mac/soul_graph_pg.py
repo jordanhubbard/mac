@@ -209,6 +209,7 @@ class SoulGraphPG(SoulGraph):
                             last_accessed=float(accessed_epoch or time.time()),
                             access_count=int(access_count or 0),
                             metadata=meta,
+                            title=meta.get("title", ""),
                         )
                         g.nodes[nid] = node
                         g.splay.insert(nid, node.rank_key())
