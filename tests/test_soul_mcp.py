@@ -1785,3 +1785,68 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
             **{nid: 0 for nid in graph.nodes},
             expected_id: session + 1,
         }
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_search_reloads_unicode_revision_without_reviving_obsolete_terms(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    graph = SoulGraph(name="unicode-revision-restart")
+    graph.add("किताब memory_graph", node_id="revised")
+    graph.add("किरण memory graph", node_id="decoy")
+    branch = graph.branch()
+    content = "שָׁלוֹם 記憶_graph"
+    branch.nodes["revised"].content = content
+    graph.merge_from(branch, new_only=False)
+    tools = SoulTools(graph)
+    for obsolete in ("किताब", "memory_graph"):
+        assert _payload(tools.soul_search(obsolete)) == []
+    assert graph.nodes["revised"].access_count == 0
+    graph.save(path)
+
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    queries = ("किताब", "memory_graph", "שָׁלוֹם", "記憶_graph")
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": query,
+            "method": "tools/call",
+            "params": {"name": "soul_search", "arguments": {"query": query}},
+        }
+        for query in queries
+    ]
+    for session in range(2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input="".join(json.dumps(request) + "\n" for request in requests),
+            text=True,
+            capture_output=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == list(queries)
+        for index, reply in enumerate(replies):
+            hits = _payload(reply["result"])
+            if isinstance(hits, dict):
+                hits = hits["result"]
+            assert [(hit["id"], hit["content"]) for hit in hits] == (
+                [] if index < 2 else [("revised", content)]
+            )
+        restored = SoulGraph.load(path)
+        assert set(restored.nodes) == {"revised", "decoy"}
+        assert restored.nodes["revised"].content == content
+        assert restored.nodes["revised"].access_count == 2 * (session + 1)
+        assert restored.nodes["decoy"].access_count == 0
