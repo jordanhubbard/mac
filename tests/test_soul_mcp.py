@@ -2171,12 +2171,15 @@ def test_replayed_pinned_write_uses_effective_tags_for_exact_dedup(content):
 
 
 @pytest.mark.parametrize("content", ["the and of", "persistent replay evidence"])
-def test_pinned_write_replay_is_exact_after_stdio_restart(tmp_path, content):
+@pytest.mark.parametrize("visibility", [None, "visibility:private", "visibility:agent-local"])
+def test_pinned_write_replay_is_exact_after_stdio_restart(tmp_path, content, visibility):
     import os
     from pathlib import Path
     import subprocess
     import sys
 
+    tags = ["principle"] + ([visibility] if visibility else [])
+    expected_tags = {"principle", visibility or "visibility:fleet-canonical"}
     path = tmp_path / "soul.json"
     request = {
         "jsonrpc": "2.0",
@@ -2184,7 +2187,7 @@ def test_pinned_write_replay_is_exact_after_stdio_restart(tmp_path, content):
         "method": "tools/call",
         "params": {
             "name": "soul_add",
-            "arguments": {"content": content, "tags": ["principle"], "pinned": True},
+            "arguments": {"content": content, "tags": tags, "pinned": True},
         },
     }
     env = {
@@ -2226,5 +2229,5 @@ def test_pinned_write_replay_is_exact_after_stdio_restart(tmp_path, content):
         node = restored.nodes[original_id]
         assert node.content == content
         assert node.pinned is True
-        assert node.tags == {"principle", "visibility:fleet-canonical"}
+        assert node.tags == expected_tags
         assert node.access_count == run - 1
