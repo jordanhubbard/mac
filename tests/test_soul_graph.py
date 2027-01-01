@@ -692,3 +692,10 @@ def test_unicode_words_are_searchable_without_ascii_prefix_collisions(query, con
     graph.add(content, node_id="match")
     graph.add(other, node_id="other")
     assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
+
+
+def test_unicode_tokenizer_preserves_underscore_identifier_boundaries():
+    graph = SoulGraph(name="identifiers")
+    graph.add("memory_graph retrieval", node_id="identifier")
+    graph.add("memory graph retrieval", node_id="separate-words")
+    assert [node.id for node, _ in graph.semantic_search("memory_graph")] == ["identifier"]
