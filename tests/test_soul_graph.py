@@ -752,3 +752,11 @@ def test_search_ignores_orphan_identifier_continuations(text):
     graph.add("copper", node_id="decoy")
     assert [node.id for node, _ in graph.semantic_search("cobalt")] == ["selected"]
     assert [node.id for node, _ in graph.semantic_search(text)] == ["selected"]
+
+
+@pytest.mark.parametrize("identifier", ["memory2graph", "memory٢graph", "memory２graph"])
+def test_search_preserves_numeric_identifier_continuations(identifier):
+    graph = SoulGraph(name="numeric-continuation")
+    graph.add(identifier, node_id="selected")
+    graph.add("memory graph", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(identifier)] == ["selected"]

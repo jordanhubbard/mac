@@ -1676,6 +1676,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "_cobalt retrieval survives process shutdown",
         "---\u0301cobalt retrieval survives process shutdown",
         "---_cobalt retrieval survives process shutdown",
+        "memory2graph retrieval survives process shutdown",
+        "memory٢graph retrieval survives process shutdown",
+        "memory２graph retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1695,6 +1698,9 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "leading-underscore",
         "mark-after-punctuation",
         "underscore-after-punctuation",
+        "ascii-digit",
+        "arabic-indic-digit",
+        "fullwidth-digit",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
