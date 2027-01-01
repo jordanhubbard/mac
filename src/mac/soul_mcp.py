@@ -576,13 +576,18 @@ class SoulTools:
         if missing:
             return _error("Unknown parent node(s): %s" % ", ".join(missing))
 
+        # --- fleet-canonical auto-tagging --------------------------------
+        tag_set = set(tags or [])
+        if pinned and not any(t.startswith("visibility:") for t in tag_set):
+            tag_set.add("visibility:fleet-canonical")
+
         self._dedup_attempts += 1
         # Enforce exact local dedup here instead of asking every caller to search.
         normalized = " ".join(content.split()).casefold()
         for existing in self._g.nodes.values():
             if (
                 " ".join(existing.content.split()).casefold() == normalized
-                and existing.tags == set(tags or [])
+                and existing.tags == tag_set
                 and set(existing.parents) == set(parents or [])
                 and existing.pinned == pinned
                 and (title is None or existing.title == title[:80].strip())
@@ -647,11 +652,6 @@ class SoulTools:
                         % (score, self._DEDUP_THRESHOLD),
                     }
                 )
-
-        # --- fleet-canonical auto-tagging --------------------------------
-        tag_set = set(tags or [])
-        if pinned and not any(t.startswith("visibility:") for t in tag_set):
-            tag_set.add("visibility:fleet-canonical")
 
         # Build metadata with explicit title override if provided
         add_meta: dict = {}

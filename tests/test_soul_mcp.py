@@ -2146,3 +2146,85 @@ def test_canonical_similarity_boundary_survives_stdio_restart(tmp_path, shared):
             assert set(restored.nodes) == {"canonical", minted_id}
             assert restored.nodes[minted_id].content == content
             assert restored.nodes[minted_id].access_count == run - 1
+
+
+@pytest.mark.parametrize("content", ["the and of", "persistent replay evidence"])
+def test_replayed_pinned_write_uses_effective_tags_for_exact_dedup(content):
+    graph = SoulGraph(name="pinned-replay")
+    tools = SoulTools(graph)
+    first = _payload(tools.soul_add(content, tags=["principle"], pinned=True))
+    if "result" in first:
+        first = first["result"]
+    original_id = first["id"]
+    assert graph.nodes[original_id].tags == {"principle", "visibility:fleet-canonical"}
+
+    replay = _payload(tools.soul_add(content, tags=["principle"], pinned=True))
+    if "result" in replay:
+        replay = replay["result"]
+    assert replay.get("deduped") is True
+    assert replay["existing_node"] == original_id
+    assert replay["match"] == "normalized_content_and_attributes"
+    assert set(graph.nodes) == {original_id}
+    assert graph.nodes[original_id].access_count == 1
+    assert replay["dedup_efficacy"]["exact_suppressed"] == 1
+    assert replay["dedup_efficacy"]["canonical_suppressed"] == 0
+
+
+@pytest.mark.parametrize("content", ["the and of", "persistent replay evidence"])
+def test_pinned_write_replay_is_exact_after_stdio_restart(tmp_path, content):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_add",
+            "arguments": {"content": content, "tags": ["principle"], "pinned": True},
+        },
+    }
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    original_id = None
+    for run in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input=json.dumps(request) + chr(10),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1]
+        result = _payload(replies[0]["result"])
+        if "result" in result:
+            result = result["result"]
+        if run == 1:
+            original_id = result["id"]
+            assert result["dedup_efficacy"]["minted"] == 1
+        else:
+            assert result["existing_node"] == original_id
+            assert result["match"] == "normalized_content_and_attributes"
+            assert result["dedup_efficacy"]["exact_suppressed"] == 1
+            assert result["dedup_efficacy"]["canonical_suppressed"] == 0
+        restored = SoulGraph.load(path)
+        assert set(restored.nodes) == {original_id}
+        node = restored.nodes[original_id]
+        assert node.content == content
+        assert node.pinned is True
+        assert node.tags == {"principle", "visibility:fleet-canonical"}
+        assert node.access_count == run - 1
