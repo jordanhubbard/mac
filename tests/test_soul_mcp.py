@@ -1990,3 +1990,82 @@ def test_canonical_dedup_is_not_hidden_by_low_similarity_canonical_hits():
     assert len(graph.nodes) == 4
     assert graph.nodes["canonical"].access_count == 1
     assert all(graph.nodes[f"decoy-{number}"].access_count == 0 for number in range(3))
+
+
+@pytest.mark.parametrize(
+    "canonical_decoys", [False, True], ids=["private-decoys", "canonical-decoys"]
+)
+def test_canonical_candidate_starvation_stays_suppressed_across_stdio_restart(
+    tmp_path, canonical_decoys
+):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    graph = SoulGraph(name="canonical-restart")
+    content = "amber birch cedar delta ember fjord granite hazel indigo juniper"
+    for number in range(3):
+        graph.add(
+            content
+            + (
+                " quartz river spruce tundra umber violet willow xenon yarrow zircon"
+                if canonical_decoys
+                else ""
+            ),
+            node_id=f"decoy-{number}",
+            tags={"visibility:fleet-canonical"} if canonical_decoys else set(),
+            pinned=True,
+        )
+    graph.add(
+        " ".join(content.split()[:8]),
+        node_id="canonical",
+        tags={"visibility:fleet-canonical"},
+        pinned=True,
+    )
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_add",
+            "arguments": {"content": content, "id": "candidate", "tags": ["lesson"]},
+        },
+    }
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    # Two independent servers must both suppress the candidate, including after
+    # the first process has persisted its touch of the only eligible match.
+    for expected_touches in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input=json.dumps(request) + chr(10),
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1]
+        result = _payload(replies[0]["result"])
+        if "result" in result:
+            result = result["result"]
+        assert result.get("deduped") is True
+        assert result["existing_node"] == "canonical"
+        assert result["similarity"] == 0.8
+        restored = SoulGraph.load(path)
+        assert set(restored.nodes) == {"canonical", "decoy-0", "decoy-1", "decoy-2"}
+        assert restored.nodes["canonical"].access_count == expected_touches
+        assert restored.nodes["canonical"].content == " ".join(content.split()[:8])
+        assert all(restored.nodes[f"decoy-{i}"].access_count == 0 for i in range(3))
