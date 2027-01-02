@@ -773,3 +773,27 @@ def test_add_owns_nested_metadata_independently_of_caller(tmp_path):
     assert SoulGraph.load(path).nodes["observation"].metadata["parent_rels"] == {
         "root": "corroborates"
     }
+
+
+def test_from_dict_owns_nested_metadata_independently_of_input(tmp_path):
+    graph = SoulGraph(name="deserialization-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata={"parent_rels": {"root": "corroborates"}},
+    )
+    payload = json.loads(json.dumps(original.to_dict()))
+    restored = SoulNode.from_dict(payload)
+
+    payload["metadata"]["parent_rels"]["root"] = "contradicts"
+
+    assert restored.metadata["parent_rels"] == {"root": "corroborates"}
+    assert original.metadata["parent_rels"] == {"root": "corroborates"}
+    graph.nodes[original.id] = restored
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes[original.id].metadata["parent_rels"] == {
+        "root": "corroborates"
+    }

@@ -161,7 +161,7 @@ class SoulNode:
             created_at=d.get("created_at", time.time()),
             last_accessed=d.get("last_accessed", time.time()),
             access_count=d.get("access_count", 0),
-            metadata=d.get("metadata", {}),
+            metadata=deepcopy(d.get("metadata", {})),
             title=d.get("metadata", {}).get("title", ""),
         )
         return n
