@@ -752,3 +752,24 @@ def test_promoted_exploration_node_stays_isolated_from_later_branch_edits(tmp_pa
     path = tmp_path / "main.json"
     graph.save(path)
     assert SoulGraph.load(path).nodes["observation"].to_dict() == approved
+
+
+def test_add_owns_nested_metadata_independently_of_caller(tmp_path):
+    graph = SoulGraph(name="metadata-ownership")
+    graph.add("Original principle", node_id="root")
+    metadata = {"parent_rels": {"root": "corroborates"}}
+    graph.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata=metadata,
+    )
+
+    metadata["parent_rels"]["root"] = "contradicts"
+
+    assert graph.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes["observation"].metadata["parent_rels"] == {
+        "root": "corroborates"
+    }

@@ -406,7 +406,7 @@ class SoulGraph:
     ) -> SoulNode:
         tags = set(tags or [])
         now = self.clock()
-        _meta = dict(metadata or {})
+        _meta = deepcopy(metadata or {})
         # Auto-extract title if not provided
         if "title" not in _meta:
             _meta["title"] = _extract_title(content)
