@@ -765,6 +765,7 @@ class SoulGraph:
                 last_accessed=node.last_accessed,
                 access_count=node.access_count,
                 metadata=dict(node.metadata),
+                title=node.title,
             )
             b.splay.insert(nid, b.nodes[nid].rank_key())
         b._tag_index = {t: set(ids) for t, ids in self._tag_index.items()}

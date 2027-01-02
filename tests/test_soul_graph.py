@@ -691,3 +691,20 @@ def test_json_reload_restores_explicit_title_field(tmp_path, title):
     assert restored.metadata["title"] == title
     assert restored.title == title
     assert restored.content == original.content
+
+
+@pytest.mark.parametrize("title", ["Recall label", "", "x" * 80])
+def test_exploration_branch_preserves_explicit_title(title):
+    graph = SoulGraph(name="title-branch")
+    original = graph.add(
+        "Stored content retains its explicit recall label.", metadata={"title": title}
+    )
+
+    branch = graph.branch()
+    copied = branch.nodes[original.id]
+
+    assert copied is not original
+    assert copied.metadata["title"] == title
+    assert copied.title == title
+    assert copied.content == original.content
+    assert original.title == title
