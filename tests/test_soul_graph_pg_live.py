@@ -284,17 +284,28 @@ def test_exact_dedup_preserves_independent_provenance_across_pg_reload(soul_data
         )
 
 
-def test_exact_dedup_preserves_explicit_titles_across_pg_reload(soul_database):
+@pytest.mark.parametrize(
+    "titles",
+    [
+        ["Observed constraint", "Verified exception"],
+        ["", "   Verified exception   "],
+        ["  " + "x" * 90, "Verified exception"],
+    ],
+    ids=["distinct", "empty-and-whitespace", "truncated"],
+)
+def test_exact_dedup_preserves_explicit_titles_across_pg_reload(soul_database, titles):
     from mac.soul_mcp import SoulTools
 
     observer, dsn = soul_database
     content = "Identical text may carry distinct explicit recall labels."
-    titles = ["Observed constraint", "Verified exception"]
+    normalized_titles = [title[:80].strip() for title in titles]
     ids = []
     for run in (1, 2):
         graph = SoulGraphPG.from_pg(dsn, "agent-a", cross_agent=True)
         try:
             tools = SoulTools(graph)
+            if run == 2:
+                assert [graph.nodes[node_id].title for node_id in ids] == normalized_titles
             for index, title in enumerate(titles):
                 result = json.loads(
                     tools.soul_add(content, tags=["lesson", "visibility:private"], title=title)[
@@ -316,7 +327,7 @@ def test_exact_dedup_preserves_explicit_titles_across_pg_reload(soul_database):
 
         assert len(set(ids)) == 2
         assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (5,)
-        for title, node_id in zip(titles, ids):
+        for title, node_id in zip(normalized_titles, ids):
             assert observer.execute(
                 "SELECT content, metadata->>'title', agent, access_count FROM soul_nodes WHERE id=%s",
                 (node_id,),
