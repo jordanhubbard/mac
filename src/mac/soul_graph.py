@@ -161,6 +161,7 @@ class SoulNode:
             last_accessed=d.get("last_accessed", time.time()),
             access_count=d.get("access_count", 0),
             metadata=d.get("metadata", {}),
+            title=d.get("metadata", {}).get("title", ""),
         )
         return n
 

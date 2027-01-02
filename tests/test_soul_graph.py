@@ -676,3 +676,18 @@ class TestContradictRepulsion:
             assert ids.index(c.id) < ids.index(b.id), (
                 "neutral child must precede contradicts child in results"
             )
+
+
+@pytest.mark.parametrize("title", ["Recall label", "", "x" * 80])
+def test_json_reload_restores_explicit_title_field(tmp_path, title):
+    graph = SoulGraph(name="title-roundtrip")
+    original = graph.add(
+        "Stored content retains its explicit recall label.", metadata={"title": title}
+    )
+    path = tmp_path / "soul.json"
+    graph.save(path)
+
+    restored = SoulGraph.load(path).nodes[original.id]
+    assert restored.metadata["title"] == title
+    assert restored.title == title
+    assert restored.content == original.content
