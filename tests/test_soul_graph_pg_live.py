@@ -494,3 +494,82 @@ def test_canonical_candidate_starvation_survives_pg_mcp_restart(
             ).fetchall()
             == []
         )
+
+
+def test_distinct_explicit_titles_remain_distinct_across_pg_mcp_restart(soul_database, tmp_path):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    content = "One observation can have distinct explicit recall labels."
+    titles = ["Audit label", "Recall label"]
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": number,
+            "method": "tools/call",
+            "params": {
+                "name": "soul_add",
+                "arguments": {
+                    "content": content,
+                    "title": title,
+                    "tags": ["lesson", "visibility:private"],
+                },
+            },
+        }
+        for number, title in enumerate(titles, 1)
+    ]
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    minted = []
+    for run in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--pg-url", dsn, "--agent", "agent-a"],
+            input="\n".join(json.dumps(request) for request in requests) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1, 2]
+        for index, reply in enumerate(replies):
+            assert not reply["result"].get("isError")
+            result = json.loads(reply["result"]["content"][0]["text"])
+            result = result.get("result", result)
+            if run == 1:
+                assert "deduped" not in result
+                minted.append(result["id"])
+                assert result["title"] == titles[index]
+                assert result["dedup_efficacy"]["minted"] == index + 1
+            else:
+                assert result["existing_node"] == minted[index]
+                assert result["match"] == "normalized_content_and_attributes"
+                assert result["dedup_efficacy"]["exact_suppressed"] == index + 1
+                assert result["dedup_efficacy"]["canonical_suppressed"] == 0
+        assert len(set(minted)) == 2
+        assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (5,)
+        for node_id, title in zip(minted, titles):
+            assert observer.execute(
+                "SELECT content, metadata->>'title', agent, access_count FROM soul_nodes WHERE id=%s",
+                (node_id,),
+            ).fetchone() == (content, title, "agent-a", run - 1)
+        assert (
+            observer.execute(
+                "SELECT id FROM soul_nodes WHERE access_count <> 0 AND NOT (id = ANY(%s))",
+                (minted,),
+            ).fetchall()
+            == []
+        )
