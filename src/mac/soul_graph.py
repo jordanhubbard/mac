@@ -18,6 +18,7 @@ import uuid
 import json
 import math
 import re
+import unicodedata
 from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional, Any
 from pathlib import Path
@@ -73,12 +74,22 @@ _STOPWORDS = frozenset(
         "without",
     }
 )
-_TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9_]*")
 
 
 def tokens(text: str) -> set[str]:
-    """The searchable words of ``text``: lower-cased, punctuation-free, no stopwords."""
-    return {w for w in _TOKEN_RE.findall(text.lower()) if w not in _STOPWORDS}
+    """Caseless words, retaining combining marks and identifier continuations."""
+    normalized = unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())
+    words = set()
+    word = []
+    for char in normalized:
+        if char.isalnum() or (word and (char == "_" or unicodedata.category(char).startswith("M"))):
+            word.append(char)
+        elif word:
+            words.add("".join(word))
+            word = []
+    if word:
+        words.add("".join(word))
+    return words - _STOPWORDS
 
 
 # ---------------------------------------------------------------------------

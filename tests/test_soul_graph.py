@@ -676,3 +676,133 @@ class TestContradictRepulsion:
             assert ids.index(c.id) < ids.index(b.id), (
                 "neutral child must precede contradicts child in results"
             )
+
+
+@pytest.mark.parametrize(
+    ("query", "content", "other"),
+    [
+        ("記憶検索", "記憶検索 保存された記憶", "無関係"),
+        ("CAFÉ", "café meeting", "cafè meeting"),
+        ("ПАМЯТЬ", "память агента", "другой"),
+    ],
+    ids=["cjk", "accented", "cyrillic"],
+)
+def test_unicode_words_are_searchable_without_ascii_prefix_collisions(query, content, other):
+    graph = SoulGraph(name="unicode")
+    graph.add(content, node_id="match")
+    graph.add(other, node_id="other")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
+
+
+@pytest.mark.parametrize("identifier", ["memory_graph", "memory_記憶", "記憶_graph"])
+def test_unicode_tokenizer_preserves_underscore_identifier_boundaries(identifier):
+    graph = SoulGraph(name="identifiers")
+    graph.add(f"{identifier} retrieval", node_id="identifier")
+    separate_words = identifier.replace("_", " ")
+    graph.add(f"{separate_words} retrieval", node_id="separate-words")
+    assert [node.id for node, _ in graph.semantic_search(identifier)] == ["identifier"]
+
+
+@pytest.mark.parametrize(
+    "query, content", [("기억", "기억"), ("기억", "기억")], ids=["hangul-syllables", "hangul-jamo"]
+)
+def test_search_matches_hangul_canonical_equivalents(query, content):
+    graph = SoulGraph(name="hangul")
+    graph.add(content, node_id="match")
+    graph.add("기 unrelated", node_id="prefix")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
+
+
+@pytest.mark.parametrize("query, content", [("café", "cafe\u0301"), ("cafe\u0301", "café")])
+def test_search_matches_canonical_equivalent_unicode_words(query, content):
+    graph = SoulGraph(name="canonical-equivalence")
+    graph.add(content, node_id="match")
+    graph.add("cafe", node_id="unaccented")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["match"]
+
+
+@pytest.mark.parametrize(
+    "query, decoy",
+    [("किताब", "किरण"), ("שָׁלוֹם", "שָׁנָה"), ("عَلَم", "عِلْم"), ("a⃝", "a")],
+    ids=["devanagari", "hebrew", "arabic-vowels", "enclosing-mark"],
+)
+def test_search_preserves_noncomposing_combining_marks(query, decoy):
+    graph = SoulGraph(name="combining-marks")
+    graph.add(query, node_id="selected")
+    graph.add(decoy, node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["\u0301cobalt", "_cobalt", "---\u0301cobalt", "---_cobalt"],
+    ids=[
+        "leading-mark",
+        "leading-underscore",
+        "mark-after-punctuation",
+        "underscore-after-punctuation",
+    ],
+)
+def test_search_ignores_orphan_identifier_continuations(text):
+    from mac.soul_graph import tokens
+
+    assert tokens(text) == {"cobalt"}
+    graph = SoulGraph(name="orphan-continuation")
+    graph.add(text, node_id="selected")
+    graph.add("copper", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search("cobalt")] == ["selected"]
+    assert [node.id for node, _ in graph.semantic_search(text)] == ["selected"]
+
+
+@pytest.mark.parametrize("identifier", ["memory2graph", "memory٢graph", "memory２graph"])
+def test_search_preserves_numeric_identifier_continuations(identifier):
+    graph = SoulGraph(name="numeric-continuation")
+    graph.add(identifier, node_id="selected")
+    graph.add("memory graph", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(identifier)] == ["selected"]
+
+
+def test_merging_unicode_revision_replaces_search_index_before_and_after_reload(tmp_path):
+    graph = SoulGraph(name="unicode-revision")
+    graph.add("किताब memory_graph", node_id="revised")
+    graph.add("किरण memory graph", node_id="decoy")
+    branch = graph.branch()
+    branch.nodes["revised"].content = "שָׁלוֹם 記憶_graph"
+
+    graph.merge_from(branch, new_only=False)
+
+    def assert_current_index(current):
+        for obsolete in ("किताब", "memory_graph"):
+            assert current.semantic_search(obsolete) == []
+        for query in ("שָׁלוֹם", "記憶_graph"):
+            assert [node.id for node, _ in current.semantic_search(query)] == ["revised"]
+        assert [node.id for node, _ in current.semantic_search("किरण")] == ["decoy"]
+
+    assert_current_index(graph)
+    path = tmp_path / "soul.json"
+    graph.save(path)
+    restored = SoulGraph.load(path)
+    assert restored.nodes["revised"].content == "שָׁלוֹם 記憶_graph"
+    assert_current_index(restored)
+
+
+@pytest.mark.parametrize(
+    "query, content",
+    [("STRASSE", "Straße"), ("Straße", "STRASSE"), ("οσ", "ΟΣ"), ("ΟΣ", "οσ")],
+    ids=["sharp-s-upper-query", "sharp-s-lower-query", "sigma-lower-query", "sigma-upper-query"],
+)
+def test_search_matches_unicode_caseless_equivalents(query, content):
+    graph = SoulGraph(name="unicode-caseless")
+    graph.add(content, node_id="selected")
+    graph.add("stras unrelated", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
+    assert graph.nodes["selected"].content == content
+
+
+@pytest.mark.parametrize("query, content", [("ᾴ", "α\u0345\u0301"), ("α\u0345\u0301", "ᾴ")])
+def test_search_canonical_equivalence_precedes_casefold(query, content):
+    graph = SoulGraph(name="canonical-caseless")
+    graph.add(content, node_id="selected")
+    graph.add("αι unrelated", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
+    assert graph.nodes["selected"].content == content

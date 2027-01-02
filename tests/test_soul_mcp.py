@@ -1653,3 +1653,216 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
     if isinstance(payload, dict):
         payload = payload["result"]
     assert {node["id"] for node in payload} == ({"own", "peer"} if cross_agent else {"own"})
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+@pytest.mark.parametrize(
+    "content",
+    [
+        "restartsearchprobe memory survives process shutdown",
+        "記憶検索 café 🫎 survives process shutdown",
+        "memory_graph retrieval survives process shutdown",
+        "memory_記憶 retrieval survives process shutdown",
+        "記憶_graph retrieval survives process shutdown",
+        "cafe\u0301 retrieval survives process shutdown",
+        "café retrieval survives process shutdown",
+        "기억 retrieval survives process shutdown",
+        "기억 retrieval survives process shutdown",
+        "किताब retrieval survives process shutdown",
+        "שָׁלוֹם retrieval survives process shutdown",
+        "عَلَم retrieval survives process shutdown",
+        "a⃝ retrieval survives process shutdown",
+        "\u0301cobalt retrieval survives process shutdown",
+        "_cobalt retrieval survives process shutdown",
+        "---\u0301cobalt retrieval survives process shutdown",
+        "---_cobalt retrieval survives process shutdown",
+        "memory2graph retrieval survives process shutdown",
+        "memory٢graph retrieval survives process shutdown",
+        "memory２graph retrieval survives process shutdown",
+        "Straße retrieval survives process shutdown",
+        "STRASSE retrieval survives process shutdown",
+        "ΟΣ retrieval survives process shutdown",
+        "οσ retrieval survives process shutdown",
+        "α\u0345\u0301 retrieval survives process shutdown",
+        "ᾴ retrieval survives process shutdown",
+    ],
+    ids=[
+        "ascii",
+        "unicode",
+        "identifier",
+        "unicode-suffix",
+        "unicode-prefix",
+        "decomposed",
+        "composed",
+        "hangul-syllables",
+        "hangul-jamo",
+        "devanagari",
+        "hebrew",
+        "arabic-vowels",
+        "enclosing-mark",
+        "leading-mark",
+        "leading-underscore",
+        "mark-after-punctuation",
+        "underscore-after-punctuation",
+        "ascii-digit",
+        "arabic-indic-digit",
+        "fullwidth-digit",
+        "caseless-sharp-s-lower",
+        "caseless-sharp-s-upper",
+        "caseless-sigma-upper",
+        "caseless-sigma-lower",
+        "caseless-canonical-decomposed",
+        "caseless-canonical-composed",
+    ],
+)
+def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
+    import unicodedata
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    graph = _graph()
+    graph.add(
+        {
+            "किताब": "किरण retrieval",
+            "שָׁלוֹם": "שָׁנָה retrieval",
+            "عَلَم": "عِلْم retrieval",
+            "a⃝": "a retrieval",
+        }[content.split()[0]]
+        if content.split()[0] in {"किताब", "שָׁלוֹם", "عَلَم", "a⃝"}
+        else "cafe retrieval"
+        if content.startswith(("café ", "café "))
+        else "copper retrieval"
+        if "cobalt" in content
+        else content.replace("_", " ")
+        if "_" in content
+        else "unrelated memory graph",
+        node_id="separate-words",
+    )
+    graph.save(path)
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    search = {
+        "jsonrpc": "2.0",
+        "id": "search",
+        "method": "tools/call",
+        "params": {
+            "name": "soul_search",
+            "arguments": {
+                "query": unicodedata.normalize(
+                    "NFD" if unicodedata.is_normalized("NFC", content) else "NFC",
+                    "cobalt"
+                    if "cobalt" in content
+                    else {"Straße": "STRASSE", "STRASSE": "Straße", "ΟΣ": "οσ", "οσ": "ΟΣ"}.get(
+                        content.split()[0], content.split()[0]
+                    ),
+                )
+            },
+        },
+    }
+    add = {
+        "jsonrpc": "2.0",
+        "id": "add",
+        "method": "tools/call",
+        "params": {"name": "soul_add", "arguments": {"content": content, "tags": ["lesson"]}},
+    }
+    expected_id = None
+    for session in range(2):
+        requests = [add, search] if session == 0 else [search]
+        completed = subprocess.run(
+            [sys.executable, "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input="".join(json.dumps(request) + "\n" for request in requests),
+            text=True,
+            capture_output=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [request["id"] for request in requests]
+        if session == 0:
+            expected_id = _payload(replies[0]["result"])["id"]
+        hits = _payload(replies[-1]["result"])
+        if isinstance(hits, dict):
+            hits = hits["result"]
+        assert [(hit["id"], hit["content"]) for hit in hits] == [(expected_id, content)]
+        persisted = SoulGraph.load(path)
+        assert set(persisted.nodes) == set(graph.nodes) | {expected_id}
+        assert persisted.nodes[expected_id].content == content
+        assert {nid: node.access_count for nid, node in persisted.nodes.items()} == {
+            **{nid: 0 for nid in graph.nodes},
+            expected_id: session + 1,
+        }
+
+
+@pytest.mark.parametrize("holdout_percent", [0, 100], ids=["treatment", "control"])
+def test_search_reloads_unicode_revision_without_reviving_obsolete_terms(tmp_path, holdout_percent):
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    path = tmp_path / "soul.json"
+    graph = SoulGraph(name="unicode-revision-restart")
+    graph.add("किताब memory_graph", node_id="revised")
+    graph.add("किरण memory graph", node_id="decoy")
+    branch = graph.branch()
+    content = "שָׁלוֹם 記憶_graph"
+    branch.nodes["revised"].content = content
+    graph.merge_from(branch, new_only=False)
+    tools = SoulTools(graph)
+    for obsolete in ("किताब", "memory_graph"):
+        assert _payload(tools.soul_search(obsolete)) == []
+    assert graph.nodes["revised"].access_count == 0
+    graph.save(path)
+
+    env = {key: value for key, value in os.environ.items() if key in {"PATH", "LANG", "LC_ALL"}}
+    env.update(
+        HOME=str(tmp_path),
+        XDG_CONFIG_HOME=str(tmp_path / ".config"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+        MAC_CONTACT_SURFACE_HOLDOUT_PERCENT=str(holdout_percent),
+    )
+    queries = ("किताब", "memory_graph", "שָׁלוֹם", "記憶_graph")
+    requests = [
+        {
+            "jsonrpc": "2.0",
+            "id": query,
+            "method": "tools/call",
+            "params": {"name": "soul_search", "arguments": {"query": query}},
+        }
+        for query in queries
+    ]
+    for session in range(2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--soul-file", str(path)],
+            input="".join(json.dumps(request) + "\n" for request in requests),
+            text=True,
+            capture_output=True,
+            timeout=10,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == list(queries)
+        for index, reply in enumerate(replies):
+            hits = _payload(reply["result"])
+            if isinstance(hits, dict):
+                hits = hits["result"]
+            assert [(hit["id"], hit["content"]) for hit in hits] == (
+                [] if index < 2 else [("revised", content)]
+            )
+        restored = SoulGraph.load(path)
+        assert set(restored.nodes) == {"revised", "decoy"}
+        assert restored.nodes["revised"].content == content
+        assert restored.nodes["revised"].access_count == 2 * (session + 1)
+        assert restored.nodes["decoy"].access_count == 0
