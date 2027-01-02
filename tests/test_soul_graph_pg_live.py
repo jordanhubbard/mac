@@ -339,3 +339,73 @@ def test_exact_dedup_preserves_explicit_titles_across_pg_reload(soul_database, t
             ).fetchall()
             == []
         )
+
+
+@pytest.mark.parametrize("title", ["", "   Recall label   ", "  " + "x" * 90])
+def test_explicit_title_replay_survives_pg_mcp_process_restart(soul_database, tmp_path, title):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    content = "Explicit recall labels survive a complete database-backed process restart."
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_add",
+            "arguments": {
+                "content": content,
+                "title": title,
+                "tags": ["lesson", "visibility:private"],
+            },
+        },
+    }
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    node_id = None
+    for run in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--pg-url", dsn, "--agent", "agent-a"],
+            input=json.dumps(request) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert len(replies) == 1
+        assert replies[0]["id"] == 1
+        assert not replies[0]["result"].get("isError")
+        result = json.loads(replies[0]["result"]["content"][0]["text"])
+        result = result.get("result", result)
+        if run == 1:
+            assert "deduped" not in result
+            node_id = result["id"]
+        else:
+            assert result["existing_node"] == node_id
+            assert result["match"] == "normalized_content_and_attributes"
+            assert result["dedup_efficacy"]["exact_suppressed"] == 1
+            assert result["dedup_efficacy"]["canonical_suppressed"] == 0
+        assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (4,)
+        assert observer.execute(
+            "SELECT content, metadata->>'title', agent, access_count FROM soul_nodes WHERE id=%s",
+            (node_id,),
+        ).fetchone() == (content, title[:80].strip(), "agent-a", run - 1)
+        assert (
+            observer.execute(
+                "SELECT id FROM soul_nodes WHERE access_count <> 0 AND id <> %s",
+                (node_id,),
+            ).fetchall()
+            == []
+        )
