@@ -797,3 +797,24 @@ def test_from_dict_owns_nested_metadata_independently_of_input(tmp_path):
     assert SoulGraph.load(path).nodes[original.id].metadata["parent_rels"] == {
         "root": "corroborates"
     }
+
+
+def test_to_dict_metadata_snapshot_cannot_change_live_provenance(tmp_path):
+    graph = SoulGraph(name="serialization-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata={"parent_rels": {"root": "corroborates"}},
+    )
+    payload = original.to_dict()
+
+    payload["metadata"]["parent_rels"]["root"] = "contradicts"
+
+    assert original.metadata["parent_rels"] == {"root": "corroborates"}
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes[original.id].metadata["parent_rels"] == {
+        "root": "corroborates"
+    }

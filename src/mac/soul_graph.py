@@ -146,7 +146,7 @@ class SoulNode:
             "created_at": self.created_at,
             "last_accessed": self.last_accessed,
             "access_count": self.access_count,
-            "metadata": self.metadata,
+            "metadata": deepcopy(self.metadata),
         }
 
     @classmethod
