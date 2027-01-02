@@ -818,3 +818,21 @@ def test_to_dict_metadata_snapshot_cannot_change_live_provenance(tmp_path):
     assert SoulGraph.load(path).nodes[original.id].metadata["parent_rels"] == {
         "root": "corroborates"
     }
+
+
+@pytest.mark.parametrize("edge_field", ["parents", "children"])
+def test_to_dict_edge_snapshot_cannot_change_live_topology(tmp_path, edge_field):
+    graph = SoulGraph(name="serialized-edge-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add("Approved observation", parents=["root"], node_id="observation")
+    graph.add("Approved followup", parents=["observation"], node_id="followup")
+    expected = list(getattr(original, edge_field))
+    payload = original.to_dict()
+
+    payload[edge_field].append("unapproved")
+
+    assert getattr(original, edge_field) == expected
+    assert graph.path("root", "followup") == ["root", "observation", "followup"]
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert getattr(SoulGraph.load(path).nodes[original.id], edge_field) == expected
