@@ -708,3 +708,20 @@ def test_exploration_branch_preserves_explicit_title(title):
     assert copied.title == title
     assert copied.content == original.content
     assert original.title == title
+
+
+def test_exploration_relation_edits_do_not_change_main_graph(tmp_path):
+    graph = SoulGraph(name="relation-sandbox")
+    graph.add("Original principle", node_id="root")
+    graph.add("Supporting observation", node_id="observation")
+    assert graph.link("root", "observation", rel="corroborates")
+
+    branch = graph.branch()
+    assert branch.link("root", "observation", rel="contradicts")
+    assert branch.nodes["observation"].metadata["parent_rels"] == {"root": "contradicts"}
+    assert graph.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}
+
+    path = tmp_path / "main.json"
+    graph.save(path)
+    restored = SoulGraph.load(path)
+    assert restored.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}

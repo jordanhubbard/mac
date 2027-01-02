@@ -13,6 +13,7 @@ Architecture (per Reto Stamm's design, 2026-09-12):
 """
 
 from __future__ import annotations
+from copy import deepcopy
 import time
 import uuid
 import json
@@ -764,7 +765,7 @@ class SoulGraph:
                 created_at=node.created_at,
                 last_accessed=node.last_accessed,
                 access_count=node.access_count,
-                metadata=dict(node.metadata),
+                metadata=deepcopy(node.metadata),
                 title=node.title,
             )
             b.splay.insert(nid, b.nodes[nid].rank_key())
