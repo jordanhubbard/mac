@@ -1683,6 +1683,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "STRASSE retrieval survives process shutdown",
         "ΟΣ retrieval survives process shutdown",
         "οσ retrieval survives process shutdown",
+        "α\u0345\u0301 retrieval survives process shutdown",
+        "ᾴ retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1709,6 +1711,8 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "caseless-sharp-s-upper",
         "caseless-sigma-upper",
         "caseless-sigma-lower",
+        "caseless-canonical-decomposed",
+        "caseless-canonical-composed",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):

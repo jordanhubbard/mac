@@ -797,3 +797,12 @@ def test_search_matches_unicode_caseless_equivalents(query, content):
     graph.add("stras unrelated", node_id="decoy")
     assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
     assert graph.nodes["selected"].content == content
+
+
+@pytest.mark.parametrize("query, content", [("ᾴ", "α\u0345\u0301"), ("α\u0345\u0301", "ᾴ")])
+def test_search_canonical_equivalence_precedes_casefold(query, content):
+    graph = SoulGraph(name="canonical-caseless")
+    graph.add(content, node_id="selected")
+    graph.add("αι unrelated", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
+    assert graph.nodes["selected"].content == content

@@ -78,7 +78,7 @@ _STOPWORDS = frozenset(
 
 def tokens(text: str) -> set[str]:
     """Caseless words, retaining combining marks and identifier continuations."""
-    normalized = unicodedata.normalize("NFC", text.casefold())
+    normalized = unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold())
     words = set()
     word = []
     for char in normalized:
