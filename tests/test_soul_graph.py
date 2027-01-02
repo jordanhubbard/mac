@@ -784,3 +784,16 @@ def test_merging_unicode_revision_replaces_search_index_before_and_after_reload(
     restored = SoulGraph.load(path)
     assert restored.nodes["revised"].content == "שָׁלוֹם 記憶_graph"
     assert_current_index(restored)
+
+
+@pytest.mark.parametrize(
+    "query, content",
+    [("STRASSE", "Straße"), ("Straße", "STRASSE"), ("οσ", "ΟΣ"), ("ΟΣ", "οσ")],
+    ids=["sharp-s-upper-query", "sharp-s-lower-query", "sigma-lower-query", "sigma-upper-query"],
+)
+def test_search_matches_unicode_caseless_equivalents(query, content):
+    graph = SoulGraph(name="unicode-caseless")
+    graph.add(content, node_id="selected")
+    graph.add("stras unrelated", node_id="decoy")
+    assert [node.id for node, _ in graph.semantic_search(query)] == ["selected"]
+    assert graph.nodes["selected"].content == content

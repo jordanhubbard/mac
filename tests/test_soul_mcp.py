@@ -1679,6 +1679,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "memory2graph retrieval survives process shutdown",
         "memory٢graph retrieval survives process shutdown",
         "memory２graph retrieval survives process shutdown",
+        "Straße retrieval survives process shutdown",
+        "STRASSE retrieval survives process shutdown",
+        "ΟΣ retrieval survives process shutdown",
+        "οσ retrieval survives process shutdown",
     ],
     ids=[
         "ascii",
@@ -1701,6 +1705,10 @@ runpy.run_module('mac.soul_mcp', run_name='__main__')
         "ascii-digit",
         "arabic-indic-digit",
         "fullwidth-digit",
+        "caseless-sharp-s-lower",
+        "caseless-sharp-s-upper",
+        "caseless-sigma-upper",
+        "caseless-sigma-lower",
     ],
 )
 def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout_percent, content):
@@ -1746,7 +1754,11 @@ def test_search_reloads_persisted_memory_after_process_restart(tmp_path, holdout
             "arguments": {
                 "query": unicodedata.normalize(
                     "NFD" if unicodedata.is_normalized("NFC", content) else "NFC",
-                    "cobalt" if "cobalt" in content else content.split()[0],
+                    "cobalt"
+                    if "cobalt" in content
+                    else {"Straße": "STRASSE", "STRASSE": "Straße", "ΟΣ": "οσ", "οσ": "ΟΣ"}.get(
+                        content.split()[0], content.split()[0]
+                    ),
                 )
             },
         },
