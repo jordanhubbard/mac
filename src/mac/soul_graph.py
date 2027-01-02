@@ -13,6 +13,7 @@ Architecture (per Reto Stamm's design, 2026-09-12):
 """
 
 from __future__ import annotations
+from copy import deepcopy
 import time
 import uuid
 import json
@@ -139,13 +140,13 @@ class SoulNode:
             "id": self.id,
             "content": self.content,
             "tags": list(self.tags),
-            "parents": self.parents,
-            "children": self.children,
+            "parents": list(self.parents),
+            "children": list(self.children),
             "pinned": self.pinned,
             "created_at": self.created_at,
             "last_accessed": self.last_accessed,
             "access_count": self.access_count,
-            "metadata": self.metadata,
+            "metadata": deepcopy(self.metadata),
         }
 
     @classmethod
@@ -154,13 +155,14 @@ class SoulNode:
             id=d["id"],
             content=d["content"],
             tags=set(d.get("tags", [])),
-            parents=d.get("parents", []),
-            children=d.get("children", []),
+            parents=list(d.get("parents", [])),
+            children=list(d.get("children", [])),
             pinned=d.get("pinned", False),
             created_at=d.get("created_at", time.time()),
             last_accessed=d.get("last_accessed", time.time()),
             access_count=d.get("access_count", 0),
-            metadata=d.get("metadata", {}),
+            metadata=deepcopy(d.get("metadata", {})),
+            title=d.get("metadata", {}).get("title", ""),
         )
         return n
 
@@ -404,7 +406,7 @@ class SoulGraph:
     ) -> SoulNode:
         tags = set(tags or [])
         now = self.clock()
-        _meta = dict(metadata or {})
+        _meta = deepcopy(metadata or {})
         # Auto-extract title if not provided
         if "title" not in _meta:
             _meta["title"] = _extract_title(content)
@@ -763,7 +765,8 @@ class SoulGraph:
                 created_at=node.created_at,
                 last_accessed=node.last_accessed,
                 access_count=node.access_count,
-                metadata=dict(node.metadata),
+                metadata=deepcopy(node.metadata),
+                title=node.title,
             )
             b.splay.insert(nid, b.nodes[nid].rank_key())
         b._tag_index = {t: set(ids) for t, ids in self._tag_index.items()}
@@ -778,6 +781,7 @@ class SoulGraph:
         """
         for nid, node in branch.nodes.items():
             if nid not in self.nodes:
+                node = deepcopy(node)
                 self.nodes[nid] = node
                 self.splay.insert(nid, node.rank_key())
                 for tag in node.tags:

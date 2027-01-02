@@ -36,6 +36,8 @@ soul_summary    graph stats
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import json
 import math
 import os
@@ -47,7 +49,7 @@ from typing import Any, Dict, List, Optional
 
 from mac.fleet_env import resolve_first
 from mac.mac_paths import hermes_home
-from mac.soul_graph import SoulGraph, SoulNode, default_soul_path
+from mac.soul_graph import SoulGraph, SoulNode, default_soul_path, tokens
 
 JsonDict = Dict[str, Any]
 
@@ -542,17 +544,15 @@ class SoulTools:
             node.content,
             tags=set(node.tags),
             parents=[p for p in node.parents if p in self._g.nodes],
-            metadata=dict(node.metadata),
+            metadata=deepcopy(node.metadata),
             node_id=exp_id,
         )
         refused = [pid for pid in (parent_ids or []) if not self._g.link(pid, exp_id)]
         return _text({"promoted": exp_id, "parents": promoted.parents, "refused_parents": refused})
 
-    # Similarity threshold for cross-agent dedup: scores above this trigger a
-    # link-not-mint. The keyword-IDF scorer used by semantic_search returns
-    # values roughly in [0, 2]; 0.7 is empirically a "clearly the same idea"
-    # match on short axiom-length content (50-200 chars). Lower = more
-    # aggressive dedup; raise if false-positives collapse distinct concepts.
+    # Jaccard similarity over searchable content tokens, bounded to [0, 1].
+    # Retrieval ranks include corpus IDF and recency boosts; they are not
+    # similarity probabilities and must never decide whether a write is dropped.
     _DEDUP_THRESHOLD: float = 0.7
 
     def soul_add(
@@ -565,8 +565,8 @@ class SoulTools:
         title: Optional[str] = None,
     ) -> JsonDict:
         """Add a node. Cross-agent dedup: if a close match exists in the fleet
-        graph (score >= _DEDUP_THRESHOLD), link to it instead of minting a new
-        node. Only mints when no match is found above the threshold.
+        graph (token Jaccard similarity >= _DEDUP_THRESHOLD), link to it instead
+        of minting a new node. Only mints when no match is found above the threshold.
 
         Fleet-canonical tagging: if the node is pinned and no
         ``visibility:*`` tag is supplied, ``visibility:fleet-canonical`` is
@@ -578,13 +578,18 @@ class SoulTools:
         if missing:
             return _error("Unknown parent node(s): %s" % ", ".join(missing))
 
+        # --- fleet-canonical auto-tagging --------------------------------
+        tag_set = set(tags or [])
+        if pinned and not any(t.startswith("visibility:") for t in tag_set):
+            tag_set.add("visibility:fleet-canonical")
+
         self._dedup_attempts += 1
         # Enforce exact local dedup here instead of asking every caller to search.
         normalized = " ".join(content.split()).casefold()
         for existing in self._g.nodes.values():
             if (
                 " ".join(existing.content.split()).casefold() == normalized
-                and existing.tags == set(tags or [])
+                and existing.tags == tag_set
                 and set(existing.parents) == set(parents or [])
                 and existing.pinned == pinned
                 and (title is None or existing.title == title[:80].strip())
@@ -611,8 +616,20 @@ class SoulTools:
         # explicitly marked as shared axioms. We do NOT dedup arbitrary
         # operational content (agent descriptions, lessons, etc.) because
         # coincidental word overlap (e.g. "fleet") would collapse distinct ideas.
-        hits = self._g.semantic_search(content, top_k=3)
-        for peer_node, score in hits:
+        canonical_ids = self._g.tagged("visibility:fleet-canonical")
+        # Retrieval rank is not Jaccard similarity: high-overlap verbose
+        # candidates can outrank the only eligible match. Check every canonical
+        # overlap hit rather than truncating before the suppression decision.
+        hits = self._g.semantic_search(
+            content,
+            top_k=len(canonical_ids),
+            candidates=canonical_ids,
+        )
+        query_tokens = tokens(content)
+        for peer_node, _rank in hits:
+            peer_tokens = tokens(peer_node.content)
+            union = query_tokens | peer_tokens
+            score = len(query_tokens & peer_tokens) / len(union) if union else 0.0
             if (
                 score >= self._DEDUP_THRESHOLD
                 and peer_node.id != id
@@ -637,11 +654,6 @@ class SoulTools:
                         % (score, self._DEDUP_THRESHOLD),
                     }
                 )
-
-        # --- fleet-canonical auto-tagging --------------------------------
-        tag_set = set(tags or [])
-        if pinned and not any(t.startswith("visibility:") for t in tag_set):
-            tag_set.add("visibility:fleet-canonical")
 
         # Build metadata with explicit title override if provided
         add_meta: dict = {}
@@ -939,7 +951,7 @@ class SoulTools:
             "name": "soul_add",
             "description": (
                 "Add a node to the core graph. "
-                "Cross-agent dedup: if a close match (similarity >= 0.7) already exists in "
+                "Cross-agent dedup: if a close match (token Jaccard similarity >= 0.7) exists in "
                 "the fleet graph, returns the existing node ID and a 'deduped: true' flag "
                 "instead of minting a duplicate — use soul_link to register your agent's "
                 "edge to the canonical node. "

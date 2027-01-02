@@ -676,3 +676,183 @@ class TestContradictRepulsion:
             assert ids.index(c.id) < ids.index(b.id), (
                 "neutral child must precede contradicts child in results"
             )
+
+
+@pytest.mark.parametrize("title", ["Recall label", "", "x" * 80])
+def test_json_reload_restores_explicit_title_field(tmp_path, title):
+    graph = SoulGraph(name="title-roundtrip")
+    original = graph.add(
+        "Stored content retains its explicit recall label.", metadata={"title": title}
+    )
+    path = tmp_path / "soul.json"
+    graph.save(path)
+
+    restored = SoulGraph.load(path).nodes[original.id]
+    assert restored.metadata["title"] == title
+    assert restored.title == title
+    assert restored.content == original.content
+
+
+@pytest.mark.parametrize("title", ["Recall label", "", "x" * 80])
+def test_exploration_branch_preserves_explicit_title(title):
+    graph = SoulGraph(name="title-branch")
+    original = graph.add(
+        "Stored content retains its explicit recall label.", metadata={"title": title}
+    )
+
+    branch = graph.branch()
+    copied = branch.nodes[original.id]
+
+    assert copied is not original
+    assert copied.metadata["title"] == title
+    assert copied.title == title
+    assert copied.content == original.content
+    assert original.title == title
+
+
+def test_exploration_relation_edits_do_not_change_main_graph(tmp_path):
+    graph = SoulGraph(name="relation-sandbox")
+    graph.add("Original principle", node_id="root")
+    graph.add("Supporting observation", node_id="observation")
+    assert graph.link("root", "observation", rel="corroborates")
+
+    branch = graph.branch()
+    assert branch.link("root", "observation", rel="contradicts")
+    assert branch.nodes["observation"].metadata["parent_rels"] == {"root": "contradicts"}
+    assert graph.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}
+
+    path = tmp_path / "main.json"
+    graph.save(path)
+    restored = SoulGraph.load(path)
+    assert restored.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}
+
+
+def test_promoted_exploration_node_stays_isolated_from_later_branch_edits(tmp_path):
+    graph = SoulGraph(name="promotion-sandbox")
+    graph.add("Original principle", node_id="root")
+    branch = graph.branch()
+    branch.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata={"title": "Approved recall label"},
+    )
+    assert branch.link("root", "observation", rel="corroborates")
+    graph.merge_from(branch)
+    approved = json.loads(json.dumps(graph.nodes["observation"].to_dict()))
+
+    branch.touch("observation")
+    assert branch.link("root", "observation", rel="contradicts")
+    branch.nodes["observation"].tags.add("unapproved")
+    branch.nodes["observation"].metadata["title"] = "Unapproved recall label"
+
+    assert graph.nodes["observation"].to_dict() == approved
+    assert [n.id for n, _ in graph.semantic_search("Approved observation")] == ["observation"]
+    assert graph.tagged("unapproved") == set()
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes["observation"].to_dict() == approved
+
+
+def test_add_owns_nested_metadata_independently_of_caller(tmp_path):
+    graph = SoulGraph(name="metadata-ownership")
+    graph.add("Original principle", node_id="root")
+    metadata = {"parent_rels": {"root": "corroborates"}}
+    graph.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata=metadata,
+    )
+
+    metadata["parent_rels"]["root"] = "contradicts"
+
+    assert graph.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes["observation"].metadata["parent_rels"] == {
+        "root": "corroborates"
+    }
+
+
+def test_from_dict_owns_nested_metadata_independently_of_input(tmp_path):
+    graph = SoulGraph(name="deserialization-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata={"parent_rels": {"root": "corroborates"}},
+    )
+    payload = json.loads(json.dumps(original.to_dict()))
+    restored = SoulNode.from_dict(payload)
+
+    payload["metadata"]["parent_rels"]["root"] = "contradicts"
+
+    assert restored.metadata["parent_rels"] == {"root": "corroborates"}
+    assert original.metadata["parent_rels"] == {"root": "corroborates"}
+    graph.nodes[original.id] = restored
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes[original.id].metadata["parent_rels"] == {
+        "root": "corroborates"
+    }
+
+
+def test_to_dict_metadata_snapshot_cannot_change_live_provenance(tmp_path):
+    graph = SoulGraph(name="serialization-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata={"parent_rels": {"root": "corroborates"}},
+    )
+    payload = original.to_dict()
+
+    payload["metadata"]["parent_rels"]["root"] = "contradicts"
+
+    assert original.metadata["parent_rels"] == {"root": "corroborates"}
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes[original.id].metadata["parent_rels"] == {
+        "root": "corroborates"
+    }
+
+
+@pytest.mark.parametrize("edge_field", ["parents", "children"])
+def test_to_dict_edge_snapshot_cannot_change_live_topology(tmp_path, edge_field):
+    graph = SoulGraph(name="serialized-edge-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add("Approved observation", parents=["root"], node_id="observation")
+    graph.add("Approved followup", parents=["observation"], node_id="followup")
+    expected = list(getattr(original, edge_field))
+    payload = original.to_dict()
+
+    payload[edge_field].append("unapproved")
+
+    assert getattr(original, edge_field) == expected
+    assert graph.path("root", "followup") == ["root", "observation", "followup"]
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert getattr(SoulGraph.load(path).nodes[original.id], edge_field) == expected
+
+
+@pytest.mark.parametrize("edge_field", ["parents", "children"])
+def test_from_dict_owns_edge_lists_independently_of_input(tmp_path, edge_field):
+    graph = SoulGraph(name="deserialized-edge-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add("Approved observation", parents=["root"], node_id="observation")
+    graph.add("Approved followup", parents=["observation"], node_id="followup")
+    payload = original.to_dict()
+    expected = list(payload[edge_field])
+    restored = SoulNode.from_dict(payload)
+    graph.nodes[original.id] = restored
+
+    payload[edge_field].append("unapproved")
+
+    assert getattr(restored, edge_field) == expected
+    assert graph.path("root", "followup") == ["root", "observation", "followup"]
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert getattr(SoulGraph.load(path).nodes[original.id], edge_field) == expected
