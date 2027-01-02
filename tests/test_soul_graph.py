@@ -836,3 +836,23 @@ def test_to_dict_edge_snapshot_cannot_change_live_topology(tmp_path, edge_field)
     path = tmp_path / "main.json"
     graph.save(path)
     assert getattr(SoulGraph.load(path).nodes[original.id], edge_field) == expected
+
+
+@pytest.mark.parametrize("edge_field", ["parents", "children"])
+def test_from_dict_owns_edge_lists_independently_of_input(tmp_path, edge_field):
+    graph = SoulGraph(name="deserialized-edge-ownership")
+    graph.add("Original principle", node_id="root")
+    original = graph.add("Approved observation", parents=["root"], node_id="observation")
+    graph.add("Approved followup", parents=["observation"], node_id="followup")
+    payload = original.to_dict()
+    expected = list(payload[edge_field])
+    restored = SoulNode.from_dict(payload)
+    graph.nodes[original.id] = restored
+
+    payload[edge_field].append("unapproved")
+
+    assert getattr(restored, edge_field) == expected
+    assert graph.path("root", "followup") == ["root", "observation", "followup"]
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert getattr(SoulGraph.load(path).nodes[original.id], edge_field) == expected
