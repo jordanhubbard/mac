@@ -111,6 +111,28 @@ def test_promote_moves_only_the_named_hypothesis():
     assert tools.soul_promote("h1").get("isError")
 
 
+def test_promote_isolates_core_relations_from_later_exploration_edits(tmp_path):
+    graph = _graph()
+    tools = SoulTools(graph)
+    _payload(tools.soul_explore("hypothesis", "Verified quota observation"))
+    branch = tools._branch
+    assert branch is not None
+    assert branch.link("i1", "hypothesis", rel="corroborates")
+
+    promoted = _payload(tools.soul_promote("hypothesis"))
+    assert promoted["parents"] == ["i1"]
+    approved = json.loads(json.dumps(graph.nodes["hypothesis"].to_dict()))
+    assert approved["metadata"]["parent_rels"] == {"i1": "corroborates"}
+
+    assert branch.link("i1", "hypothesis", rel="contradicts")
+
+    assert branch.nodes["hypothesis"].metadata["parent_rels"] == {"i1": "contradicts"}
+    assert graph.nodes["hypothesis"].to_dict() == approved
+    path = tmp_path / "promoted.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes["hypothesis"].to_dict() == approved
+
+
 def test_prime_seeds_from_context_and_walks_its_children():
     data = _payload(SoulTools(_graph()).soul_prime(context="fleet hub", n_hot=2))
     assert data["seed"] == "i1"

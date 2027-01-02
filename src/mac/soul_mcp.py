@@ -36,6 +36,8 @@ soul_summary    graph stats
 
 from __future__ import annotations
 
+from copy import deepcopy
+
 import json
 import math
 import os
@@ -542,7 +544,7 @@ class SoulTools:
             node.content,
             tags=set(node.tags),
             parents=[p for p in node.parents if p in self._g.nodes],
-            metadata=dict(node.metadata),
+            metadata=deepcopy(node.metadata),
             node_id=exp_id,
         )
         refused = [pid for pid in (parent_ids or []) if not self._g.link(pid, exp_id)]
