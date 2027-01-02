@@ -781,6 +781,7 @@ class SoulGraph:
         """
         for nid, node in branch.nodes.items():
             if nid not in self.nodes:
+                node = deepcopy(node)
                 self.nodes[nid] = node
                 self.splay.insert(nid, node.rank_key())
                 for tag in node.tags:

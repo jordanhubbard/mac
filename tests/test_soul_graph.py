@@ -725,3 +725,30 @@ def test_exploration_relation_edits_do_not_change_main_graph(tmp_path):
     graph.save(path)
     restored = SoulGraph.load(path)
     assert restored.nodes["observation"].metadata["parent_rels"] == {"root": "corroborates"}
+
+
+def test_promoted_exploration_node_stays_isolated_from_later_branch_edits(tmp_path):
+    graph = SoulGraph(name="promotion-sandbox")
+    graph.add("Original principle", node_id="root")
+    branch = graph.branch()
+    branch.add(
+        "Approved observation",
+        parents=["root"],
+        node_id="observation",
+        metadata={"title": "Approved recall label"},
+    )
+    assert branch.link("root", "observation", rel="corroborates")
+    graph.merge_from(branch)
+    approved = json.loads(json.dumps(graph.nodes["observation"].to_dict()))
+
+    branch.touch("observation")
+    assert branch.link("root", "observation", rel="contradicts")
+    branch.nodes["observation"].tags.add("unapproved")
+    branch.nodes["observation"].metadata["title"] = "Unapproved recall label"
+
+    assert graph.nodes["observation"].to_dict() == approved
+    assert [n.id for n, _ in graph.semantic_search("Approved observation")] == ["observation"]
+    assert graph.tagged("unapproved") == set()
+    path = tmp_path / "main.json"
+    graph.save(path)
+    assert SoulGraph.load(path).nodes["observation"].to_dict() == approved
