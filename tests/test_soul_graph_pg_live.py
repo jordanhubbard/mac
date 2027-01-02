@@ -409,3 +409,88 @@ def test_explicit_title_replay_survives_pg_mcp_process_restart(soul_database, tm
             ).fetchall()
             == []
         )
+
+
+@pytest.mark.parametrize("canonical_decoys", [False, True], ids=["private", "canonical"])
+def test_canonical_candidate_starvation_survives_pg_mcp_restart(
+    soul_database, tmp_path, canonical_decoys
+):
+    import subprocess
+    import sys
+
+    observer, dsn = soul_database
+    vocabulary = "amber birch cedar delta ember fjord granite hazel indigo juniper"
+    canonical = " ".join(vocabulary.split()[:8])
+    graph = SoulGraphPG.from_pg(dsn, "agent-a")
+    try:
+        for number in range(3):
+            graph.add(
+                vocabulary
+                + (
+                    " quartz river spruce tundra umber violet willow xenon yarrow zircon"
+                    if canonical_decoys
+                    else ""
+                ),
+                node_id=f"decoy-{number}",
+                tags=["visibility:fleet-canonical"] if canonical_decoys else [],
+                pinned=True,
+            )
+        graph.add(
+            canonical,
+            node_id="canonical",
+            tags=["visibility:fleet-canonical"],
+            pinned=True,
+        )
+        graph.save_pg()
+    finally:
+        graph._pg_conn.close()
+
+    request = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {
+            "name": "soul_add",
+            "arguments": {"content": vocabulary, "id": "candidate", "tags": ["lesson"]},
+        },
+    }
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key in {"PATH", "LANG", "LC_ALL", "SYSTEMROOT"}
+    }
+    env.update(
+        HOME=str(tmp_path),
+        HERMES_HOME=str(tmp_path / "hermes"),
+        PYTHONPATH=str(Path(__file__).resolve().parents[1] / "src"),
+    )
+    for expected_touches in (1, 2):
+        completed = subprocess.run(
+            [sys.executable, "-u", "-m", "mac.soul_mcp", "--pg-url", dsn, "--agent", "agent-a"],
+            input=json.dumps(request) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=True,
+            env=env,
+        )
+        assert completed.stderr == ""
+        replies = [json.loads(line) for line in completed.stdout.splitlines()]
+        assert [reply["id"] for reply in replies] == [1]
+        assert not replies[0]["result"].get("isError")
+        result = json.loads(replies[0]["result"]["content"][0]["text"])
+        result = result.get("result", result)
+        assert result.get("deduped") is True
+        assert result["existing_node"] == "canonical"
+        assert result["similarity"] == 0.8
+        assert result["dedup_efficacy"]["canonical_suppressed"] == 1
+        assert observer.execute("SELECT count(*) FROM soul_nodes").fetchone() == (7,)
+        assert observer.execute(
+            "SELECT content, agent, access_count FROM soul_nodes WHERE id='canonical'"
+        ).fetchone() == (canonical, "agent-a", expected_touches)
+        assert (
+            observer.execute(
+                "SELECT id FROM soul_nodes WHERE access_count <> 0 AND id <> 'canonical'"
+            ).fetchall()
+            == []
+        )
